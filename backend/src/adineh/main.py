@@ -178,14 +178,28 @@ async def resolve_requirement_set(
             resolved_status = "LICENSE_NOT_CLEARED"
         elif result.status.startswith("READY") and incomplete_coverage:
             resolved_status = "PARTIAL_PROFILE_NOT_RUNNABLE"
+        source_gates_passed = (
+            result.status.startswith("READY")
+            and not preview_pending
+            and not incomplete_coverage
+            and not license_blocked
+        )
+        decision_payloads = []
+        for item in result.decisions:
+            decision = asdict(item)
+            decision["value_redacted"] = not source_gates_passed
+            if not source_gates_passed:
+                for numeric_field in ("value", "lower_value", "target_value", "upper_value"):
+                    decision[numeric_field] = None
+            decision_payloads.append(decision)
         return {
             "status": resolved_status,
             "preview_only": True,
-            "source_gates_passed": result.status.startswith("READY") and not preview_pending and all(d.coverage_status == "complete" and d.license_status in {"commercial_permitted", "public_domain"} for d in result.decisions),
+            "source_gates_passed": source_gates_passed,
             "requested_strain_profile_id": payload.strain_profile_id,
             "resolved_strain_profile_id": context.strain_profile_id,
             "selection_policy": "breeder_first_then_scoped_nasem",
-            "decisions": [asdict(item) for item in result.decisions],
+            "decisions": decision_payloads,
             "missing_nutrients": list(result.missing_nutrients),
             "ambiguous_nutrients": list(result.ambiguous_nutrients),
             "warnings": warnings,
