@@ -72,21 +72,21 @@ async def apply_sync_batch(tenant_id: str, actor_user_id: str, operations: list[
     )
 
 
-async def fetch_requirement_profiles(*, include_draft: bool = False) -> list[dict[str, Any]]:
+async def fetch_requirement_profiles(*, include_draft: bool = False, include_blocked: bool = False) -> list[dict[str, Any]]:
     url, key = _admin_config()
     params = {
         "select": (
-            "requirement_profile_id,evidence_class,policy_label,approval_status,scope,priority,market_weight_min_g,market_weight_max_g,market_class,"
-            "strain_profile_versions!inner(strain_profile_id,sex_basis,start_day,end_day,approval_status),"
+            "requirement_profile_id,evidence_class,policy_label,source_selection_note,approval_status,scope,priority,market_weight_min_g,market_weight_max_g,market_class,"
+            "strain_profile_versions!inner(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),"
             "source_versions!inner(version_label,sha256,locator,approval_status,"
-            "source_documents!inner(source_id,title,license_status,canonical_url)),"
+            "source_documents!inner(source_id,title,publication_year,license_status,canonical_url)),"
             "requirement_values(nutrient_id,age_day_min,age_day_max,bw_g_min,bw_g_max,"
             "lower_value,target_value,upper_value,unit,basis,digestibility_system,energy_system,"
             "source_locator,phase_code,constraint_role,ratio_energy_nutrient_id,ratio_numerator_unit,ratio_denominator_unit)"
         ),
-        "approval_status": "in.(approved,draft)" if include_draft else "eq.approved",
-        "source_versions.approval_status": "in.(approved,draft)" if include_draft else "eq.approved",
-        "strain_profile_versions.approval_status": "in.(approved,draft)" if include_draft else "eq.approved",
+        "approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved",
+        "source_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved",
+        "strain_profile_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved",
         "order": "priority.asc,requirement_profile_id.asc",
     }
     async with httpx.AsyncClient(timeout=20.0) as client:
@@ -115,6 +115,7 @@ async def fetch_requirement_profiles(*, include_draft: bool = False) -> list[dic
             "requirement_profile_id": row["requirement_profile_id"],
             "evidence_class": row["evidence_class"],
             "policy_label": row["policy_label"],
+            "source_selection_note": row.get("source_selection_note"),
             "approval_status": row["approval_status"],
             "priority": row.get("priority", 100),
             "strain_profile_id": strain.get("strain_profile_id"),
@@ -125,7 +126,12 @@ async def fetch_requirement_profiles(*, include_draft: bool = False) -> list[dic
             "strain_profile_approval_status": strain.get("approval_status", "unknown"),
             "license_status": source.get("license_status", "unknown"),
             "source_document_title": source.get("title"),
+            "source_document_publication_year": source.get("publication_year"),
             "source_document_url": source.get("canonical_url"),
+            "source_version_locator": version.get("locator"),
+            "strain_profile_version_label": strain.get("version_label"),
+            "strain_profile_versions": strain,
+            "source_versions": {**version, "source_documents": source},
             "source_hash": version.get("sha256", ""),
             "values": row.get("requirement_values") or [],
         })
