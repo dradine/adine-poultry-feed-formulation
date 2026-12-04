@@ -65,6 +65,10 @@ def stub_resolution(monkeypatch, item: RequirementDecision) -> None:
         assert include_draft is True
         return []
 
+    async def fake_preview_ingredient_use_policies(_context):
+        return []
+
+    monkeypatch.setattr(main, "preview_ingredient_use_policies", fake_preview_ingredient_use_policies)
     monkeypatch.setattr(main, "fetch_requirement_profiles", fake_fetch_requirement_profiles)
     monkeypatch.setattr(
         main,
