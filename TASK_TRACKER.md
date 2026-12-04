@@ -282,3 +282,9 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] Require policy creator identity and creation rationale; enforce consistent reviewed/approved actor/timestamp/status combinations in PostgreSQL.
 - [x] Add latest migration `20261204223256`; remote history now 48 versions.
 - [ ] Wait for CI 1094 production image build and hardened container smoke test; then verify the final documentation-only commit.
+
+
+## Canonical strain ID enforcement — 2026-12-05
+- [x] Add database trigger to reject policy scopes containing strain_profile_ids absent from `public.strain_profiles`.
+- [x] Verify canonical strain IDs directly against Supabase.
+- [ ] Run fresh full CI including migration `20261204223551`.
