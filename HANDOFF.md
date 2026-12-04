@@ -18,7 +18,7 @@
 - قدم بعدی: دریافت ZIP، بررسی کامل، سپس تعیین stack و طراحی اجرایی بر مبنای کد واقعی.
 
 
-## ادامه کار — وضعیت واقعی 2026-12-04
+## ادامه کار — وضعیت واقعی 2026-12-04 (snapshot تاریخی؛ جزئیات جدیدتر در handoff تکمیلی)
 - مخزن: dradine/adine-poultry-feed-formulation
 - شاخه فعال: feature/v0.10-foundation
 - بسته MVP v0.9 و Developer Handoff v0.8 هر دو از GitHub دریافت و archive inspection انجام شده است؛ شاخه intake/archive-inspection صرفاً آرشیو استخراج‌شده و مرجع بررسی است، نه شاخه انتشار.
@@ -42,6 +42,7 @@
 - اصلاح query قیمت: `price_source` به جای ستون ناموجود `source_note`.
 - FormulationRequest و RationAnalysisRequest digestibility preference را حفظ می‌کنند؛ Backend و HiGHS WASM نسبت nutrient/energy را با LP linearization پشتیبانی می‌کنند.
 - Offline Candidate فقط با source preview تأییدشده cache شده، lot synced/verified، COA پذیرفته‌شده، آنالیز approved و قیمت محلی اجرا می‌شود؛ cache منبع 7 روز اعتبار دارد. Offline run فقط در IndexedDB ذخیره می‌شود و باید آنلاین revalidate شود.
-- engine_versions در `test_passed` برای commit آزمون‌شده ثبت شده‌اند؛ این به معنی approval علمی/تولیدی نیست.
+- engine_versions در `test_passed` برای commit `c8b50bd9de4153a3cce72af0e73ecec39da4d509` ثبت شده‌اند؛ report hash برابر `a1744543e5edd7a68a7c569ca0825ce76a795e90be609b6cd88cd4e152ccc9ba` است. این به معنی approval علمی/تولیدی نیست.
+- CI نهایی run `47379280227` موفق: Backend 189 تست، Frontend 9 تست، TypeScript، PWA build و OpenAPI export موفق.
 - هیچ tenant membership، lot، COA، analysis، price، engine_run یا formula_candidate واقعی وجود ندارد؛ تست دو حساب و داده فارم واقعی باز است.
-- قبل از merge/release: CI آخرین commit باید سبز شود، source/coverage/license review انجام شود، مکمل‌ها به مدل LP وصل شوند و end-to-end با دو tenant و lot واقعی تست شود.
+- قبل از merge/release: CI آخرین commit کد `c8b50bd` سبز است؛ برای commitهای مستندات جدید نیز workflow جداگانه بررسی شود. سپس source/coverage/license review انجام شود، مکمل‌ها به مدل LP وصل شوند و end-to-end با دو tenant و lot واقعی تست شود.
