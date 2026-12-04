@@ -694,6 +694,50 @@ export default function App() {
                     <small>وضعیت: {decision.approval_status === "approved" && decision.source_version_approval_status === "approved" && decision.strain_profile_approval_status === "approved" ? "تأیید علمی" : "پیش‌نویس / نیازمند بازبینی"}</small>
                   </div>)}
                 </div>}
+                {requirementPreview?.decisions?.length > 0 && (
+                  <section className="candidate-launch-panel">
+                    <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
+                    <p className="muted-note">فقط محموله همگام‌شده و تأییدشده، COA پذیرفته‌شده، قیمت معتبر و آنالیز تأییدشده با واحد و مبنای دقیق وارد موتور می‌شود.</p>
+                    {candidateLotRows.length === 0 ? <EmptyState icon={Boxes} title="محموله‌ای ثبت نشده" text="ابتدا مواد اولیه و محموله‌های واقعی را در بانک مواد اولیه ثبت کنید." /> : (
+                      <div className="candidate-lot-list">
+                        {candidateLotRows.map(({ lot, reason }) => {
+                          const selected = selectedLotIds.includes(lot.id);
+                          const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
+                          const disabled = Boolean(reason) || duplicate || !requirementPreview.can_run;
+                          return <label className="candidate-lot-row" key={lot.id}>
+                            <input type="checkbox" checked={selected} disabled={disabled && !selected}
+                              onChange={(event) => {
+                                setCandidateResult(null); setCandidateMessage("");
+                                setSelectedLotIds((current) => event.target.checked
+                                  ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
+                                  : current.filter((id) => id !== lot.id));
+                              }} />
+                            <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{reason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : "آماده استفاده در Candidate")}</small></span>
+                            <span className="candidate-lot-price">{lot.pricePerKg?.toLocaleString("fa-IR") ?? "—"} {lot.currency}</span>
+                          </label>;
+                        })}
+                      </div>
+                    )}
+                    {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
+                    {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
+                    <div className="panel-footer">
+                      <span className="muted-note">{requirementPreview.can_run ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
+                      <button type="button" className="primary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate()}>{candidateLoading ? "در حال محاسبه..." : "اجرای بهینه‌سازی"}</button>
+                    </div>
+                    {candidateResult && (
+                      <div className="candidate-result">
+                        <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
+                        {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
+                        {Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
+                          const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
+                          return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
+                        })}
+                        <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · ذخیره پایدار: {candidateResult.persistence?.persisted ? "ثبت شد" : "ثبت نشد"}</small>
+                        <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
+                      </div>
+                    )}
+                  </section>
+                )}
                 {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
                 <div className="panel-footer">
                   <span className="muted-note">ذخیره محلی · بدون محاسبه خودکار</span>
