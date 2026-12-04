@@ -152,3 +152,45 @@ def test_missing_nutrient_blocks_even_if_other_nutrient_resolves():
     )
     assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
     assert result.missing_nutrients == ("SID_MET",)
+
+
+def test_source_precedence_respects_ingredient_digestibility_basis():
+    ctx = RequirementContext("COBB500", "male", 21, live_weight_g=900, early_developing=True)
+    breeder = profile(
+        "COBB500_2022", "breeder_recommendation", "COBB500",
+        {"bird_class": "broiler", "sex_basis": "any", "market_class": "medium_large"},
+        [row("LYSINE", 1.16, age_min=13, age_max=28, digestibility="digestible")],
+        source="COBB500_2022", version="2022",
+    )
+    nasem = profile(
+        "NASEM_14_1", "NASEM_minimum", "COBB500",
+        {"strain_profile_ids": ["COBB500"], "sex_basis": ["male", "female"],
+         "age_day_min": 1, "age_day_max": 56, "requires_early_developing": True},
+        [row("LYSINE", 1.08, age_min=21, age_max=21, digestibility="SID")],
+        source="NASEM14_1", version="2026",
+    )
+    compatible_sid = {"LYSINE": {("%", "as_fed", "SID", None)}}
+    result = resolve_requirements(
+        context=ctx, required_nutrients=["LYSINE"],
+        breeder_profiles=[breeder], nasem_profiles=[nasem],
+        nutrient_compatibility=compatible_sid,
+    )
+    assert result.status == "READY_SCOPED_NASEM"
+    assert result.decisions[0].digestibility_system == "SID"
+    assert result.decisions[0].source_id == "NASEM14_1"
+
+
+def test_incompatible_nutrient_basis_blocks_instead_of_silent_conversion():
+    ctx = RequirementContext("COBB500", "female", 21, market_class="medium_large")
+    breeder = profile(
+        "COBB500_2022", "breeder_recommendation", "COBB500",
+        {"bird_class": "broiler", "sex_basis": "any", "market_class": "medium_large"},
+        [row("LYSINE", 1.16, age_min=13, age_max=28, digestibility="digestible")],
+        source="COBB500_2022", version="2022",
+    )
+    result = resolve_requirements(
+        context=ctx, required_nutrients=["LYSINE"],
+        breeder_profiles=[breeder],
+        nutrient_compatibility={"LYSINE": {("%", "as_fed", "SID", None)}},
+    )
+    assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
