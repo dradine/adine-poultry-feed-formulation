@@ -29,6 +29,21 @@ const pageTitles: Record<Page, string> = {
   settings: "تنظیمات سامانه"
 };
 
+
+const DEFAULT_INGREDIENTS = [
+  ["MAIZE_GRAIN","ذرت دانه‌ای","grains"],["WHEAT_GRAIN","گندم","grains"],["BARLEY_GRAIN","جو","grains"],
+  ["SORGHUM_GRAIN","سورگوم","grains"],["RICE_BRAN","سبوس برنج","byproducts"],["WHEAT_BRAN","سبوس گندم","byproducts"],
+  ["SOYBEAN_MEAL_46","کنجاله سویا ۴۶٪","protein_meals"],["SOYBEAN_MEAL_48","کنجاله سویا ۴۸٪","protein_meals"],
+  ["SUNFLOWER_MEAL","کنجاله آفتابگردان","protein_meals"],["CANOLA_MEAL","کنجاله کانولا","protein_meals"],
+  ["FISH_MEAL","پودر ماهی","protein_meals"],["POULTRY_BYPRODUCT_MEAL","پودر ضایعات طیور","protein_meals"],
+  ["VEGETABLE_OIL","روغن گیاهی","oils"],["LIMESTONE","کربنات کلسیم","minerals"],
+  ["MONOCALCIUM_PHOSPHATE","مونوکلسیم فسفات","minerals"],["DICALCIUM_PHOSPHATE","دی‌کلسیم فسفات","minerals"],
+  ["SALT","نمک","minerals"],["SODIUM_BICARBONATE","بی‌کربنات سدیم","minerals"],
+  ["DL_METHIONINE","دی‌ال متیونین","amino_acids"],["L_LYSINE_HCL","ال‌لیزین هیدروکلراید","amino_acids"],
+  ["L_THR","ال‌ترئونین","amino_acids"],["L_TRP","ال‌تریپتوفان","amino_acids"],
+  ["L_VAL","ال‌والین","amino_acids"],["BROILER_VIT_MIN_PREMIX","پرمیکس ویتامین و مواد معدنی گوشتی","premixes"]
+].map(([ingredient_id, canonical_name, ingredient_group]) => ({ ingredient_id, canonical_name, ingredient_group }));
+
 export default function App() {
   const { workspace, workspaces, session, localOnly, signOut, selectWorkspace } = useAuthWorkspace();
   const [page, setPage] = useState<Page>("dashboard");
@@ -92,6 +107,36 @@ export default function App() {
     return () => { alive = false; };
   }, [localScopeId]);
 
+
+
+  useEffect(() => {
+    let alive = true;
+    const loadCatalog = async () => {
+      if (!supabase) {
+        setIngredientCatalog(DEFAULT_INGREDIENTS);
+        return;
+      }
+      const { data, error } = await supabase.from("ingredient_catalog")
+        .select("ingredient_id,canonical_name,ingredient_group")
+        .eq("is_active", true)
+        .order("canonical_name");
+      if (!alive) return;
+      if (error || !data?.length) setIngredientCatalog(DEFAULT_INGREDIENTS);
+      else setIngredientCatalog(data);
+    };
+    void loadCatalog();
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let alive = true;
+    void supabase.from("requirement_profiles")
+      .select("requirement_profile_id,evidence_class,approval_status,policy_label,market_class,market_weight_min_g,market_weight_max_g,source_versions(version_label,approval_status,source_documents(source_id,title,publication_year,canonical_url))")
+      .order("policy_label")
+      .then(({ data }) => { if (alive) setProfileSources((data ?? []) as Array<Record<string, any>>); });
+    return () => { alive = false; };
+  }, [workspace?.tenantId]);
 
   const syncStatus = useMemo(() => {
     if (!online) return { label: "حالت آفلاین", detail: "اطلاعات روی همین دستگاه ذخیره می‌شود.", icon: CloudOff };
