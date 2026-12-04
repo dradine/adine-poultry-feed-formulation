@@ -63,7 +63,7 @@ jobs:
           - research/: کد مرجع و داده‌های علمی نسخه‌دار
           - docs/: تصمیم‌ها، قراردادها و گیت‌های باز
           EOF
-          git rm -r --ignore-unmatch intake-source
+          git rm -rf --ignore-unmatch intake-source
           git add backend supabase research docs README.md
           git status --short
       - name: Commit baseline
