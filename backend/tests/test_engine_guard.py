@@ -70,7 +70,7 @@ def test_explicit_nasem_minimum_policy_resolves_scoped_nasem_profile(monkeypatch
     })
     request = SimpleNamespace(
         requirement_policy="NASEM_minimum", ingredients=[ingredient],
-        strain_profile_id="ROSS_308", profile_version="2026-Table14-3-male-pooled",
+        strain_profile_id="COBB500", profile_version="2026-Table14-3-male-pooled",
         profile_provenance=SimpleNamespace(source_id="NASEM14_3", source_version="2026", source_hash=digest, license_status="commercial_permitted", evidence_class="NASEM_minimum", locator="Table 14-3"), sex_basis="male", age_day=28,
         target_market_weight_g=None, live_weight_g=1800, market_class=None,
         early_developing=False, proxy_declaration=None,
@@ -128,3 +128,13 @@ def test_explicit_nasem_minimum_policy_resolves_scoped_nasem_profile(monkeypatch
         asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
     assert exc.value.status_code == 422
     assert exc.value.detail["code"] == "PROFILE_PROVENANCE_MISMATCH"
+
+    request.profile_provenance = SimpleNamespace(
+        source_id="NASEM14_3", source_version="2026", source_hash=digest,
+        license_status="commercial_permitted", evidence_class="NASEM_minimum",
+        locator="Table 14-3",
+    )
+    request.strain_profile_id = "ARBOR_ACRES_PLUS"
+    with pytest.raises(HTTPException) as out_of_scope:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+    assert out_of_scope.value.status_code == 422
