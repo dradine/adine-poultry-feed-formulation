@@ -25,7 +25,9 @@
 - مرجع علمی/قراردادی: فایل‌های continuity v0.8، به‌ویژه Developer_Contract، IMPLEMENTATION_ROADMAP، ENGINE_STATUS، OPEN_GATES، DATA_DICTIONARY و SOURCE_REGISTER.
 - Supabase مستقل: project id = rizjpwmyvxvtbyzcnnvr. migration اولیه با نام initial_schema_v0_9_1 اعمال شده است.
 - راستی‌آزمایی live DB: 23/23 جدول RLS فعال، 31 policy، 4 trigger، 2 private tenant helper و 7 strain profile seed.
-- آخرین CI سبز در commit f217839bf9373632ca7e06233e2349d8c3d1fbe7؛ backend و frontend موفق.
+- آخرین commit شاخه: af2f563521b78e02ca7762355c5401d7ec2d4e2d؛ CI مربوط به run 47365081729 برای backend و frontend موفق است.
+- پیش‌نویس جیره اکنون در IndexedDB ذخیره و در همان workspace فهرست می‌شود؛ حل‌گر عمداً تا تکمیل profile و matrix معتبر غیرفعال است.
+- کلید cache فضای کاری با user_id احراز‌شده namespace شده و با تغییر حساب، workspace قبلی پیش از بارگذاری مجدد پاک می‌شود.
 - هیچ service-role key، JWT secret یا credential در مخزن ثبت نشده است.
 - ادامه مسیر: (1) تست احراز هویت واقعی و cross-tenant با حساب‌های آزمایشی، (2) sync endpoint idempotent + optimistic concurrency/conflict، (3) tenant-scoped local data، (4) ingestion منبع/نسخه و پروفایل‌های عددی با گیت‌های علمی، (5) persistence و گزارش candidate، (6) آزمون دستگاه و پذیرش کاربر.
 - هرگز migration موجود را از نو اجرا نکن؛ تغییرات بعدی باید migration افزایشی جدید داشته باشند.
