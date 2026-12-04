@@ -24,6 +24,7 @@ from .database import (
     review_ingredient_lot,
     review_requirement_profile,
     review_ingredient_use_policy,
+    create_ingredient_use_policy,
     fetch_ingredient_use_policy_review_queue,
     is_platform_source_reviewer,
     create_tenant_for_user,
@@ -49,6 +50,7 @@ from .schemas import (
     CoaReviewRequest,
     SourceProfileReviewRequest,
     IngredientUsePolicyReviewRequest,
+    IngredientUsePolicyCreateRequest,
 )
 from .security import (
     TenantPrincipal,
@@ -276,6 +278,29 @@ async def register_lot_coa(
     }
 
 
+
+
+@app.post("/v1/ingredients/use-policies", tags=["ingredients"])
+async def create_ingredient_use_policy_route(
+    payload: IngredientUsePolicyCreateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or principal.role != "owner" or not await is_platform_source_reviewer(principal.user_id):
+        raise HTTPException(status_code=403, detail="Platform source reviewer with active owner membership is required.")
+    return await create_ingredient_use_policy(
+        tenant_id=principal.tenant_id,
+        actor_user_id=principal.user_id,
+        ingredient_id=payload.ingredient_id,
+        policy_version=payload.policy_version,
+        source_version_id=str(payload.source_version_id),
+        scope=payload.scope,
+        min_inclusion=payload.min_inclusion,
+        max_inclusion=payload.max_inclusion,
+        evidence_locator=payload.evidence_locator,
+        policy_label=payload.policy_label,
+        creation_note=payload.creation_note,
+        supersedes_policy_id=str(payload.supersedes_policy_id) if payload.supersedes_policy_id else None,
+    )
 
 
 @app.get("/v1/ingredients/use-policies/review-queue", tags=["ingredients"])
