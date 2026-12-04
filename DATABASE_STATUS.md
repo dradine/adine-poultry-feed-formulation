@@ -194,3 +194,11 @@
 - Security Advisor: no findings. Health Advisor: no findings. Performance Advisor: no unindexed-FK warning for the new table; 31 unused-index INFO notices remain across the database pending real workload/query-plan evidence.
 - Total public tables: 27; all 27 RLS-enabled. The registry remains empty until a policy is source-backed, license-cleared and scientifically approved. The API therefore rejects every real formulation Candidate until required ingredient policies exist.
 - No tenant, membership, lot, COA, analysis, price, engine-run or candidate records were created by this change.
+
+
+## Reviewer workflow tables/functions — 2026-12-05
+- New migrations bring remote history to 46 entries: `20261204222336`, `20261204222352`, `20261204222509`, `20261204222630`.
+- Added `public.ingredient_use_policy_reviews` with RLS and service_role SELECT-only access; added reviewer/approval/creator metadata to policy table. All new FK columns have supporting indexes.
+- Added restricted SECURITY DEFINER RPCs for draft creation and approval/block decisions; execution is service_role-only. API requires an authenticated platform reviewer with active owner membership; RPC repeats both checks.
+- Approval checks source version approval, normalized-extract SHA-256 pin and cleared source license. Supersession requires identical ingredient and scope fingerprint and is atomic.
+- Policy registry: 0 rows. Review log: 0 rows. Platform reviewer allowlist: 0 rows. No policy data or reviewer identity was seeded.
