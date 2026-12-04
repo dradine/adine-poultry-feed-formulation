@@ -267,16 +267,22 @@ export default function App() {
               <div className="panel-heading"><div><h3>بانک مواد اولیه</h3><p>هر ماده اولیه می‌تواند چند lot و چند آنالیز مستقل داشته باشد.</p></div><button className="primary-button" onClick={() => setShowIngredientForm((value) => !value)}><Plus size={17} /> افزودن ماده اولیه</button></div>
               {showIngredientForm && (
                 <form className="ingredient-form" onSubmit={handleSaveIngredient}>
-                  <label>نام ماده اولیه<input value={ingredientName} onChange={(event) => setIngredientName(event.target.value)} placeholder="مثلاً ذرت" required /></label>
-                  <label>گروه<select value={ingredientCategory} onChange={(event) => setIngredientCategory(event.target.value)}><option>غلات و فرآورده‌ها</option><option>کنجاله و منابع پروتئینی</option><option>روغن و چربی</option><option>مواد معدنی</option><option>افزودنی‌ها</option><option>سایر</option></select></label>
-                  <label>قیمت هر کیلوگرم (ریال)<input inputMode="decimal" value={ingredientPrice} onChange={(event) => setIngredientPrice(event.target.value)} placeholder="اختیاری" /></label>
-                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowIngredientForm(false)}>انصراف</button><button type="submit" className="primary-button">ذخیره روی دستگاه</button></div>
+                  <label>ماده مرجع<select value={ingredientId} onChange={(event) => setIngredientId(event.target.value)} required>{ingredientCatalog.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}</select></label>
+                  <label>کد محموله / Lot<input value={lotCode} onChange={(event) => setLotCode(event.target.value)} maxLength={100} required /></label>
+                  <label>تأمین‌کننده<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} maxLength={160} /></label>
+                  <label>کشور مبدأ<input value={originCountry} onChange={(event) => setOriginCountry(event.target.value)} maxLength={80} /></label>
+                  <label>شناسه نمونه آزمایشگاه<input value={sampleId} onChange={(event) => setSampleId(event.target.value)} maxLength={120} /></label>
+                  <label>ماده خشک (%)<input type="number" min="0.1" max="100" step="0.1" value={dryMatterPercent} onChange={(event) => setDryMatterPercent(event.target.value)} /></label>
+                  <label>قیمت هر کیلوگرم<input inputMode="decimal" value={ingredientPrice} onChange={(event) => setIngredientPrice(event.target.value)} placeholder="اختیاری" /></label>
+                  <label>واحد پول<select value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value)}><option value="IRR">ریال (IRR)</option><option value="USD">دلار (USD)</option><option value="EUR">یورو (EUR)</option></select></label>
+                  <label>گواهی آنالیز (COA)<input type="file" accept=".pdf,image/jpeg,image/png" onChange={(event) => setCoaFile(event.target.files?.[0] ?? null)} /></label>
+                  {coaFile && <small className="muted-note">{coaFile.name} · {(coaFile.size / 1024).toFixed(0)} KB · پس از اتصال، در فضای خصوصی بارگذاری می‌شود.</small>}
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowIngredientForm(false)}>انصراف</button><button type="submit" className="primary-button">ذخیره محموله</button></div>
                 </form>
-              )}
-              {saveMessage && <div className="inline-message"><Beaker size={17} />{saveMessage}</div>}
-              {ingredients.length === 0 ? <EmptyState icon={Boxes} title="هنوز ماده اولیه‌ای ثبت نشده است" text="مواد اولیه را اضافه کنید. مقادیر ترکیب تغذیه‌ای باید جداگانه و با منشأ معتبر ثبت شوند." /> : (
-                <div className="table-wrap"><table><thead><tr><th>نام ماده</th><th>گروه</th><th>قیمت (ریال/کیلو)</th><th>وضعیت داده</th><th>وضعیت همگام‌سازی</th></tr></thead><tbody>
-                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.name}</strong></td><td>{item.category}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR")}</td><td><span className="status-tag pending">ترکیب ناقص</span></td><td><span className="status-tag pending">{item.syncState === "queued" ? "در صف" : item.syncState}</span></td></tr>)}
+              )}              {saveMessage && <div className="inline-message"><Beaker size={17} />{saveMessage}</div>}
+              {ingredients.length === 0 ? <EmptyState icon={Boxes} title="هنوز محموله‌ای ثبت نشده است" text="ماده مرجع را از کاتالوگ انتخاب کنید و برای هر محموله قیمت، ماده خشک و COA مستقل ثبت کنید." /> : (
+                <div className="table-wrap"><table><thead><tr><th>ماده مرجع</th><th>کد محموله</th><th>تأمین‌کننده</th><th>قیمت / کیلو</th><th>ماده خشک</th><th>COA</th><th>وضعیت</th></tr></thead><tbody>
+                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong></td><td>{item.lotCode}</td><td>{item.supplierName ?? "—"}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.dryMatterFraction === null ? "ثبت نشده" : (item.dryMatterFraction * 100).toLocaleString("fa-IR") + "%"}</td><td>{item.coaDocumentRef ? "بارگذاری‌شده" : "ندارد"}</td><td><span className={"status-tag " + (item.syncState === "synced" ? "success" : "pending")}>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</span></td></tr>)}
                 </tbody></table></div>
               )}
             </section>
