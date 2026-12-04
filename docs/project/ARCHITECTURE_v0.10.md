@@ -81,7 +81,7 @@
 - robust optimization، MILP کارخانه، economics و feed-mill feasibility بدون داده معتبر فعال نمی‌شوند.
 
 ## 8. امنیت و Supabase
-- 17 migration محلی و remote هم‌ترازند.
+- 18 migration محلی و remote هم‌ترازند.
 - 26/26 جدول public دارای RLS و 35 policy هستند.
 - Security Advisor بدون finding است.
 - default privileges مربوط به owner واقعی پروژه postgres محدود شده و با ساخت/حذف جدول probe تأیید شده است؛ همه 26 جدول فعلی owner=postgres هستند.
@@ -91,8 +91,8 @@
 
 ## 9. وضعیت واقعی و گیت‌های باز
 - Backend sync، source resolver، lot/COA/analysis/price validation، engine persistence و reports پیاده‌سازی شده‌اند.
-- PWA فارسی RTL، IndexedDB، outbox، Persian date input و HiGHS WASM worker در شاخه فعال‌اند.
-- CI آخرین commit کد `6a508b9e5b944c80ef6bdea049c2eea74e33ccce` موفق است: Backend 195 تست، Frontend 9 تست، TypeScript، PWA build و OpenAPI export.
+- PWA فارسی RTL، IndexedDB، outbox، Persian date input و HiGHS WASM worker در شاخه فعال‌اند؛ Workbox حذف و service worker اختصاصی برای cache پوسته و فایل‌های ثابت استفاده می‌شود.
+- CI آخرین commit کد `43ab000b52134a533ee3c26967165c06c5e9b0fe` موفق است: Backend 196 تست، Frontend 10 تست، TypeScript، PWA build و OpenAPI export.
 - 6 source document/version، 7 strain profile، 13 requirement profile، 1,362 requirement value، 432 supplement spec و 27 ingredient catalog item ثبت شده‌اند.
 - همه 13 requirement profile هنوز draft/partial و license status همه منابع unknown است؛ اجرای تجاری عمداً مسدود است.
 - داده واقعی tenant هنوز وجود ندارد: membership، lot، analysis، price، engine run و formula candidate صفر هستند.
