@@ -46,6 +46,31 @@ const DEFAULT_INGREDIENTS = [
   ["L_VAL","ال‌والین","amino_acids"],["BROILER_VIT_MIN_PREMIX","پرمیکس ویتامین و مواد معدنی گوشتی","premixes"]
 ].map(([ingredient_id, canonical_name, ingredient_group]) => ({ ingredient_id, canonical_name, ingredient_group }));
 
+
+function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>) {
+  if (lot.syncState !== "synced") return "ابتدا محموله را با سرور همگام کنید.";
+  if (lot.status !== "verified") return "محموله هنوز توسط مسئول مجاز تأیید نشده است.";
+  if (lot.coaDocumentRef && lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
+  if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg < 0) return "قیمت معتبر برای این محموله ثبت نشده است.";
+  if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
+  const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
+    analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
+      && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
+      && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
+  for (const decision of decisions) {
+    const numeratorUnit = decision.ratio_energy_nutrient_id ? decision.ratio_numerator_unit : decision.unit;
+    const numeratorEnergy = decision.ratio_energy_nutrient_id ? null : decision.energy_system ?? null;
+    if (!has(decision.nutrient_id, numeratorUnit, decision.basis, decision.digestibility_system, numeratorEnergy)) {
+      return `آنالیز تأییدشده و هم‌مبنا برای ${decision.nutrient_id} موجود نیست.`;
+    }
+    if (decision.ratio_energy_nutrient_id && !has(
+      decision.ratio_energy_nutrient_id, decision.ratio_denominator_unit, decision.basis,
+      "not_applicable", decision.energy_system
+    )) return `آنالیز مخرج نسبت ${decision.ratio_energy_nutrient_id} با سیستم انرژی منتخب موجود نیست.`;
+  }
+  return "";
+}
+
 export default function App() {
   const { workspace, workspaces, session, localOnly, signOut, selectWorkspace } = useAuthWorkspace();
   const [page, setPage] = useState<Page>("dashboard");
@@ -101,8 +126,31 @@ export default function App() {
   const [arianProxyAcknowledged, setArianProxyAcknowledged] = useState(false);
   const [earlyDeveloping, setEarlyDeveloping] = useState(false);
   const [requirementPreview, setRequirementPreview] = useState<Record<string, any> | null>(null);
+  const [selectedLotIds, setSelectedLotIds] = useState<string[]>([]);
+  const [candidateLoading, setCandidateLoading] = useState(false);
+  const [candidateMessage, setCandidateMessage] = useState("");
+  const [candidateResult, setCandidateResult] = useState<Record<string, any> | null>(null);
   const [draftMessage, setDraftMessage] = useState("");
   const localScopeId = workspace?.tenantId ?? "local-only";
+  const candidateLotRows = useMemo(() => {
+    const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
+    return ingredients.map((lot) => ({ lot, reason: lotReadinessReason(lot, analysisRecords, decisions) }));
+  }, [ingredients, analysisRecords, requirementPreview]);
+  const selectedCandidateLots = useMemo(
+    () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
+    [ingredients, selectedLotIds]
+  );
+  const selectedCurrencies = useMemo(
+    () => Array.from(new Set(selectedCandidateLots.map((lot) => lot.currency))),
+    [selectedCandidateLots]
+  );
+  const candidateCanRun = Boolean(
+    requirementPreview?.can_run && workspace?.tenantId && session?.access_token && apiBaseUrl
+    && online && draftStrain !== "ARIAN" && selectedCandidateLots.length >= 2
+    && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
+    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
+    && selectedCurrencies.length === 1
+  );
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
