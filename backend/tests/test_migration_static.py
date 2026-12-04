@@ -286,7 +286,7 @@ def test_numeric_source_read_policies_require_approval_and_commercial_license():
 
 
 def test_nasem_14_3_normalized_extract_hash_is_refreshed_after_scope_correction():
-    migration = (ROOT.parent / "supabase/migrations/20261205230000_nasem14_3_extract_hash_refresh.sql").read_text(encoding="utf-8").lower()
+    migration = (ROOT.parent / "supabase/migrations/20261204215039_nasem14_3_extract_hash_refresh.sql").read_text(encoding="utf-8").lower()
     assert "source_id='nasem14_3'" in migration
     assert "60315725f8c5903f0fa2e7540b4871a8f769d5eb6caa92aa950fbe15292d67b4" in migration
     assert "24ab91d2ddb0526df0930f997f815c8de19291dfe8cb164ebcb185d2bada7bb4" in migration
