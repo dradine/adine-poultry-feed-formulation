@@ -531,7 +531,7 @@ export default function App() {
               <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>ترتیب انتخاب منبع در موتور: شرکت اصلاح‌کننده ← NASEM واجد شرایط</strong><p>NASEM جایگزین عمومی همه سویه‌ها نیست. هر fallback باید با جنسیت، سن، وزن زنده، سویه و نوع داده جدول مطابقت داشته باشد. مبنای انرژی و قابلیت هضم نیز بین منابع بدون تبدیل معتبر با هم ادغام نمی‌شوند.</p></div></div>
               <div className="notice-banner compact"><CircleHelp size={18} /><div><strong>پروفایل آرین مستقل است.</strong><p>تا زمان وجود توصیه عددی رسمی آرین، استفاده از Ross 308 فقط با برچسب Proxy و تأیید صریح متخصص مجاز است.</p></div></div>
             </section>
-          }
+          )}
           {page === "reports" && (
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>گزارش‌ها و سوابق محاسبات</h3><p>هر اجرا با snapshot ورودی، خروجی، هش منبع و گزارش اعتبارسنجی نگهداری می‌شود.</p></div><span className="panel-icon"><FileChartColumn size={18} /></span></div>
@@ -548,7 +548,7 @@ export default function App() {
               })}</div>}
               <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>گزارش، خروجی را به‌عنوان جیره تأییدشده معرفی نمی‌کند.</strong><p>هر Candidate پیش از استفاده باید توسط متخصص تغذیه و بر اساس آنالیز lot و محدودیت‌های واقعی کارخانه بررسی شود.</p></div></div>
             </section>
-          }
+          )}
           {page === "settings" && (
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>وضعیت اتصال و حافظه</h3><p>اطلاعات ساختاریافته ابتدا روی دستگاه نگهداری می‌شوند.</p></div><span className="panel-icon"><Settings size={18} /></span></div>
