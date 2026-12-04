@@ -7,9 +7,9 @@
 - هیچ service-role key، JWT secret یا credential در GitHub ذخیره نشده است.
 
 ## Migration history
-- 17 migration در مخزن و 17 migration در Supabase ثبت شده‌اند.
+- 18 migration در مخزن و 18 migration در Supabase ثبت شده‌اند.
 - نام فایل‌های `supabase/migrations` با versionهای ثبت‌شده در Supabase هم‌تراز شده‌اند؛ هیچ migration فایل‌محلیِ اجرا‌نشده یا migration ثبت‌شده فاقد فایل باقی نمانده است.
-- آخرین migration: `20261204173925_least_privilege_table_grants.sql`
+- آخرین migration: `20261204181029_register_engine_v0101.sql`
 - migration قبلی `20261204162047_executable_market_weight_scopes_and_fk_indexes.sql` محدوده وزن هدف را به‌صورت عددی و چهار FK index را ثبت کرد؛ migration آخر `20261204170000` فقط privilegeها را سخت‌گیرانه می‌کند.
 - migrationهای اعمال‌شده را ویرایش یا دوباره اجرا نکن؛ تغییرات بعدی افزایشی باشند.
 
@@ -100,3 +100,12 @@
 - default ACL پلتفرمی supabase_admin از نقش پروژه قابل تغییر نیست؛ اما هیچ جدول فعلی public متعلق به آن role نیست و migrations پروژه تحت owner=postgres اجرا می‌شوند. در صورت تغییر migration owner در آینده، این فرض باید دوباره بررسی شود.
 - صف بازبینی منبع برای owner با API `GET /v1/requirements/profiles/review` اضافه شد؛ این مسیر فقط metadata را برمی‌گرداند و مقادیر عددی خام را حذف می‌کند. non-owner از RLS-approved list استفاده می‌کند.
 - resolver منبع در صورت priority متفاوت، اولویت صریح کمتر را انتخاب می‌کند؛ در NASEM 14-1 priority=10 و 14-3 priority=20 است. تساوی priority یا چند row هم‌پوشان باعث BLOCKED_AMBIGUOUS_SOURCE می‌شود، نه انتخاب تصادفی.
+
+
+## ثبت نسخه موتور 0.10.1 — 2026-12-04
+- Migration `20261204181029_register_engine_v0101.sql` روی Supabase اجرا شد؛ local/remote history اکنون 18/18 است.
+- `ration_analysis@0.10.1` و `ration_lp@0.10.1` در `engine_versions` ثبت شدند.
+- هر دو فقط `test_passed` هستند، نه `approved` یا مجوز توصیه تجاری.
+- code_commit: `d170be0dd8ac210c206c59180e9c5004e0320811`.
+- test_report_hash: `3ecfd2f0f8068890d422f72c8f4d0ed699fc3248a3cffb79b54d4a3219228402`.
+- گزارش: `docs/validation/CI_2026-12-04_v0.10.1.md`.
