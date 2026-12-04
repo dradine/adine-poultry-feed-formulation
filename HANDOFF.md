@@ -265,3 +265,11 @@
 - Security Advisor and Health Advisor: no findings. Performance Advisor: 38 unused-index INFO notices (expected on an empty/new database); no new unindexed-FK warning for the policy workflow.
 - Reviewer API now includes draft creation, review queue and approve/block. Approval checks source approval, normalized-extract hash and license; supersession is exact-scope only and atomic.
 - Latest code changes after CI 1052 (reviewer authoring/API and latest schema/tests) require a new CI execution. Do not merge based on CI 1052 alone.
+
+
+## Policy workflow final hardening — 2026-12-05
+- Added DB constraints that restrict the current registry to chicken/broiler, non-empty exact strain/sex arrays, integer inclusive age intervals and finite positive market-weight scope bounds.
+- Added a trigger that permits supersession only for an already-approved policy of the same ingredient and identical scope fingerprint.
+- Added reviewer-only draft authoring endpoint and paginated review queue; policy creation computes the canonical scope fingerprint server-side. Creation/approval RPCs are service-role executable only and require platform reviewer + active tenant owner membership.
+- Latest remote migration history is now 47 versions; all 28 public tables have RLS. Policy/review rows and reviewer allowlist remain empty.
+- Fresh CI is still required for these latest constraints, endpoints and tests.
