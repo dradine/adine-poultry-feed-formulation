@@ -445,3 +445,61 @@ async def review_requirement_profile(
         "p_requirement_profile_id": requirement_profile_id, "p_decision": decision,
         "p_license_status": license_status, "p_review_note": review_note,
     })
+
+
+
+async def fetch_ingredient_use_policies(
+    ingredient_ids: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Load only approved, source-approved and license-cleared global ingredient-use policies."""
+    if ingredient_ids is not None and not ingredient_ids:
+        return []
+    url, key = _admin_config()
+    params: dict[str, str] = {
+        "select": (
+            "policy_id,ingredient_id,policy_version,source_version_id,approval_status,scope,"
+            "scope_fingerprint,min_inclusion,max_inclusion,evidence_locator,policy_label,"
+            "source_versions!inner(version_label,sha256,approval_status,"
+            "source_documents!inner(source_id,license_status))"
+        ),
+        "approval_status": "eq.approved",
+        "source_versions.approval_status": "eq.approved",
+        "source_versions.source_documents.license_status": "in.(commercial_permitted,public_domain)",
+        "order": "ingredient_id.asc,policy_version.desc,policy_id.asc",
+    }
+    if ingredient_ids is not None:
+        params["ingredient_id"] = "in.(" + ",".join(sorted(set(ingredient_ids))) + ")"
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/ingredient_use_policies",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=503,
+            detail="Approved ingredient-use policies could not be loaded from the source registry.",
+        )
+    result: list[dict[str, Any]] = []
+    for row in response.json():
+        version = row.get("source_versions") or {}
+        source = version.get("source_documents") or {}
+        result.append({
+            "policy_id": str(row["policy_id"]),
+            "ingredient_id": row["ingredient_id"],
+            "policy_version": row["policy_version"],
+            "source_version_id": str(row["source_version_id"]),
+            "approval_status": row["approval_status"],
+            "scope": row.get("scope") or {},
+            "scope_fingerprint": row["scope_fingerprint"],
+            "min_inclusion": float(row["min_inclusion"]),
+            "max_inclusion": float(row["max_inclusion"]),
+            "evidence_locator": row["evidence_locator"],
+            "policy_label": row["policy_label"],
+            "source_id": source.get("source_id", ""),
+            "source_version": version.get("version_label", ""),
+            "source_hash": version.get("sha256", ""),
+            "source_version_approval_status": version.get("approval_status", "unknown"),
+            "license_status": source.get("license_status", "unknown"),
+        })
+    return result
