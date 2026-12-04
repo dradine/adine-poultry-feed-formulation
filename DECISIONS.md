@@ -84,3 +84,9 @@
 - اجرای review نیازمند هر دو شرط است: عضویت فعال با نقش owner در workspace و حضور actor در allowlist خصوصی `platform_source_reviewers`.
 - allowlist فعلاً خالی است؛ هیچ کاربری خودکار به این نقش افزوده نمی‌شود. bootstrap فقط پس از احراز هویت دقیق و تأیید صریح مالک پروژه انجام می‌شود.
 - draft/partial یا license=unknown نباید با تغییر status صوری به approved تبدیل شود.
+
+
+## D-014 — تفکیک دامنه جدول 14-3 از رگرسیون (2026-12-04)
+- lookup چاپی Table 14-3 برای گروه نر pooled Ross/Cobb در باندهای BW از 0 تا 4,300 g استفاده می‌شود؛ باند اول 0–600 g است.
+- دامنه تجربی 108–4,306 g مربوط به midpointهای معادلات رگرسیون SID-lysine است، نه حداقل وزن جدول lookup.
+- معادلات رگرسیون تا بازبینی مستقل و golden-data validation فعال نمی‌شوند؛ هیچ interpolation/extrapolation انجام نمی‌شود.
