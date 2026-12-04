@@ -219,3 +219,17 @@ Latest full CI: [47432724820](https://github.com/dradine/adine-poultry-feed-form
 - [ ] Complete full offline sync acceptance on actual devices: network interruption/reconnect, duplicate replay, server version conflict, conflict resolution, COA upload retries and tenant boundaries.
 
 Latest CI: [47433489232](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47433489232) — backend 258, Vitest 21, Playwright 2; 192 archive entries verified.
+
+
+## Ingredient inclusion policy safety guard — 2026-12-05
+- [x] Add frontend parser requiring exactly one approved, license-cleared, scope-matched ingredient-use policy with source/version/evidence provenance and finite min/max bounds.
+- [x] Block online and offline Candidate unless the preview explicitly asserts server enforcement and provides a valid policy for every selected ingredient.
+- [x] Replace hard-coded 0..1 candidate bounds with the approved policy bounds in the UI request construction.
+- [x] Add unit tests for accepted and rejected policy states, duplicate policies and missing per-ingredient coverage.
+- [ ] Implement the authoritative versioned policy table and server-side resolver/enforcement in Backend + Supabase. Ignore/reject client-supplied bounds; resolve policy against tenant, species, production class, strain/variant, sex, age and ingredient. Missing/ambiguous policy must block.
+- [ ] Add policy IDs/version/hash/scope/source provenance to immutable engine snapshots and source manifests.
+- [ ] Add backend regression tests proving direct API calls cannot bypass the policy gate; do not rely on the frontend flag.
+- [ ] Re-run CI and verify all workflows after this patch.
+- [ ] Only enable server_enforced_inclusion_policy=true after the server-side enforcement is implemented and independently tested.
+
+**Important:** this patch intentionally fails closed in the UI. It does not claim the backend gate exists. Production remains NO-GO.
