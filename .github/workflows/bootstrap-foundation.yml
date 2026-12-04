@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p backend research/reference/v0_7 research/registries research/nasem2026 docs/project docs/audit
+          mkdir -p backend supabase research/reference/v0_7 research/registries research/nasem2026 docs/project docs/audit
           rsync -a --exclude='__pycache__' --exclude='*.pyc' --exclude='*.egg-info' intake-source/mvp/Adineh_Codebase_v0_9/ backend/
           cp -a backend/supabase/. supabase/
           rm -rf backend/supabase
