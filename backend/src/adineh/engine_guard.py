@@ -24,16 +24,14 @@ def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> 
         return False
     if not isinstance(sexes, list):
         return False
-    sex_matches = (
-        context.sex_basis in {"male", "female", "as_hatched", "mixed"}
-        if "any" in sexes
-        else context.sex_basis in sexes
-        or (context.sex_basis == "mixed" and "as_hatched" in sexes)
-    )
-    if not sex_matches:
+    if "any" not in sexes and context.sex_basis not in sexes and not (
+        context.sex_basis == "mixed" and "as_hatched" in sexes
+    ):
         return False
     age_min, age_max = scope.get("age_day_min"), scope.get("age_day_max")
-    if not isinstance(age_min, (int, float)) or not isinstance(age_max, (int, float)):
+    if (not isinstance(age_min, (int, float)) or isinstance(age_min, bool)
+        or not isinstance(age_max, (int, float)) or isinstance(age_max, bool)
+        or not math.isfinite(float(age_min)) or not math.isfinite(float(age_max))):
         return False
     if context.age_day < age_min or context.age_day > age_max:
         return False
@@ -47,10 +45,12 @@ def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> 
         if weight is None:
             return False
         if weight_min is not None:
-            if not isinstance(weight_min, (int, float)) or not math.isfinite(float(weight_min)) or weight < weight_min:
+            if (not isinstance(weight_min, (int, float)) or isinstance(weight_min, bool)
+                or not math.isfinite(float(weight_min)) or weight < weight_min):
                 return False
         if weight_max is not None:
-            if not isinstance(weight_max, (int, float)) or not math.isfinite(float(weight_max)) or weight > weight_max:
+            if (not isinstance(weight_max, (int, float)) or isinstance(weight_max, bool)
+                or not math.isfinite(float(weight_max)) or weight > weight_max):
                 return False
     return True
 
@@ -68,7 +68,8 @@ def _validated_policy_snapshot(row: dict[str, Any]) -> dict[str, Any]:
     if row.get("license_status") not in {"commercial_permitted", "public_domain"}:
         raise HTTPException(status_code=422, detail={"code": "BLOCKED_INGREDIENT_POLICY_LICENSE"})
     minimum, maximum = row.get("min_inclusion"), row.get("max_inclusion")
-    if (not isinstance(minimum, (int, float)) or not isinstance(maximum, (int, float))
+    if (not isinstance(minimum, (int, float)) or isinstance(minimum, bool)
+        or not isinstance(maximum, (int, float)) or isinstance(maximum, bool)
         or not 0 <= minimum <= maximum <= 1):
         raise HTTPException(status_code=422, detail={"code": "BLOCKED_INVALID_INGREDIENT_POLICY_BOUNDS"})
     required = ("policy_id", "ingredient_id", "policy_version", "source_version_id", "source_id",
