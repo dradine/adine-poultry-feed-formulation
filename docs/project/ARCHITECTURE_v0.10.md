@@ -105,3 +105,12 @@
 - صف بازبینی source برای owner از endpoint جداگانه استفاده می‌کند؛ non-owner فقط approved profiles را از RLS می‌بیند.
 - در resolver، source priority صریح اعمال می‌شود؛ tie/overlap مبهم است و موتور را block می‌کند.
 - 13/13 profile هنوز draft/partial و license unknown؛ این داده‌ها به هیچ عنوان به‌صورت خودکار approved نمی‌شوند.
+
+
+## 11. ممیزی زنده و گیت‌های اجرایی — 2026-12-04
+- GitHub branch `feature/v0.10-foundation` و Supabase اکنون 33/33 migration دقیقاً هم‌تراز دارند.
+- DB: 26/26 public tables دارای RLS، 32 policy و 6 public triggers. Supabase project ACTIVE_HEALTHY؛ Security checks بدون finding؛ 28 unused index در سطح INFO و تا زمان workload واقعی حفظ می‌شوند.
+- Source approval به platform reviewer خصوصی نیاز دارد؛ tenant owner به‌تنهایی مجوز تأیید منبع global ندارد. allowlist فعلاً خالی است.
+- `source_gates_passed` فقط نشان‌دهنده عبور از گیت انتخاب منبع/مجوز/coverage است؛ آمادگی کامل اجرای candidate نیست. اجرای واقعی همچنان lot verified، COA پذیرفته‌شده، آنالیز approved، قیمت معتبر، تطبیق ارز و validation پس از rounding را لازم دارد.
+- NASEM 14-1 و 14-3 universal نیستند؛ 14-1 فقط Cobb500 early-developing، 14-3 فقط male pooled Ross/Cobb و جدول چاپی 0–4,300 g. رگرسیون 14-3 در دامنه 108–4,306 g research-only/not implemented است.
+- همه 13 پروفایل هنوز draft/partial و license unknown؛ tenant و lot واقعی صفر؛ product برای توصیه تجاری/تولیدی NO-GO است.

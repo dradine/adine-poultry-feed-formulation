@@ -107,3 +107,20 @@
 - [ ] Commit کردن lockfile قطعی برای frontend و backend؛ فعلاً direct dependencyهای frontend pin شده‌اند و CI audit را اجرا می‌کند، اما dependency resolution ترانزیتی هنوز کاملاً reproducible نیست.
 - [ ] اجرای smoke test واقعی HiGHS WASM در مرورگر و PWA offline/update روی دستگاه.
 - [ ] ساخت دو حساب/tenant واقعی برای آزمون cross-tenant و اجرای end-to-end با lot/COA/price واقعی.
+
+
+## بازبینی تکمیلی و تطبیق زنده — 2026-12-04
+- [x] هر دو archive ورودی و ZIPهای تو‌در‌تو از شاخه intake بررسی شدند؛ manifest: 227 OK، صفر FAIL/ERROR/MISSING.
+- [x] تطبیق migration history: 33 فایل محلی و 33 نسخه remote با نام و version دقیق؛ هیچ migration pending یا remote-only باقی نمانده است.
+- [x] NASEM 14-3: دامنه جدول چاپی 0–4,300 g از دامنه رگرسیون SID-Lys (108–4,306 g) جدا شده؛ رگرسیون فعال نیست.
+- [x] آزمون صریح عدم تعمیم NASEM 14-3 به Ross 308 AP، Arbor Acres Plus، Hubbard Efficiency Plus و Arian افزوده شد.
+- [x] پیش‌نمایش منبع از آمادگی کامل جیره تفکیک شد؛ API اکنون `source_gates_passed` را گزارش می‌کند و UI صریحاً lot، آنالیز، قیمت و اعتبارسنجی موتور را پیش‌نیاز اجرای واقعی می‌داند.
+- [x] Supabase live: 26/26 RLS، 32 policy، 6 trigger؛ پروژه ACTIVE_HEALTHY؛ Security checks کامل و بدون finding امنیتی.
+- [x] CI قبلی کامل: Backend 223، Vitest 12، Playwright 2؛ HiGHS WASM smoke و PWA offline reload موفق.
+- [ ] CI نهایی روی آخرین commit بعد از تغییرات اخیر باید سبز شود.
+- [ ] allowlist پلتفرمی source reviewer خالی است؛ تعیین هویت reviewer مجاز نیازمند تأیید مالک پروژه است.
+- [ ] بازبینی علمی و حقوقی 13 پروفایل، کامل‌کردن coverage و license status.
+- [ ] ادغام امن 432 added_supplement_specs پس از ثبت ترکیب واقعی premix، غلظت، واحد/basis و COA.
+- [ ] ساخت دو حساب/tenant آزمایشی و تست زنده isolation، idempotency، retry و conflict پس از قطع اینترنت.
+- [ ] ثبت lot/COA/analysis/price واقعی و تست end-to-end موتور.
+- [ ] تست Safari/iOS و Android واقعی؛ lockfileهای frontend/backend هنوز باید به‌صورت reproducible تولید و commit شوند.

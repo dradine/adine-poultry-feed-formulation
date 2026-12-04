@@ -118,3 +118,17 @@
 
 
 - گزارش CI پس از migration registry و تست 196تایی: `docs/validation/CI_2026-12-04_post_registry.md`; SHA-256: `ff7ad3657b4eb86b09fea891af86d8befabf90e6c72e2cd689c7a9015063663b`.
+
+
+## snapshot زنده Supabase — 2026-12-04 (جدیدترین بررسی)
+- Project ID: `rizjpwmyvxvtbyzcnnvr`؛ وضعیت `ACTIVE_HEALTHY`؛ PostgreSQL 17.12.0.002؛ region `eu-central-2`.
+- Migration history: 33/33 نسخه در Supabase و فایل‌های GitHub دقیقاً هم‌تراز؛ آخرین version `20261204202521`. هیچ migration محلی pending یا remote-only نیست.
+- ساختار public: 26 جدول، 26/26 RLS فعال، 32 policy و 6 trigger غیرسیستمی در schema public.
+- Supabase Issues: security/performance/health checks کامل. Finding امنیتی گزارش نشد. 28 unused-index در سطح INFO عملکردی دیده شد؛ با نبود workload واقعی فعلاً حذف نشوند.
+- Storage bucket `ingredient-coa`: خصوصی، سقف 10 MiB، MIME مجاز PDF/JPEG/PNG.
+- رکوردهای واقعی: tenant memberships=0، ingredient lots=0، analyses=0، prices=0، engine_runs=0، formula_candidates=0.
+- `private.platform_source_reviewers` فعلاً صفر رکورد دارد. تأیید منبع global علاوه بر owner فعال workspace به reviewer پلتفرمی نیاز دارد؛ این نقش نباید بدون تأیید هویت و مجوز صریح اعطا شود.
+- داده علمی: 6 source docs، 6 source versions، 7 strain profiles، 13 requirement profiles، 1,362 requirement values، 432 added supplement specs و 27 ingredient catalog item. همه 13 profile هنوز draft/partial و همه license statusها unknown هستند.
+- NASEM 14-1 فقط Cobb500 early-developing و دامنه/جنسیت تعریف‌شده در جدول. NASEM 14-3 فقط male pooled Ross/Cobb و lookup چاپی 0–4,300 g؛ دامنه 108–4,306 g فقط برای رگرسیون مجزا است و در موتور فعال نیست. تعمیم به variant یا سویه دیگر ممنوع است.
+- سه اصلاح NASEM با نام‌های تاریخی اصلی و سه اجرای idempotent بعدی در history ثبت شده‌اند؛ هر شش نسخه در فایل‌های migration محلی mirror شده‌اند تا تاریخچه واقعی remote دقیقاً بازسازی‌پذیر باشد. نسخه‌های تکراری SQL تغییری در نتیجه نهایی schema/data ایجاد نمی‌کنند.
+- نتیجه: ساختار و امنیت پایه قابل‌قبول است، اما داده واقعی و مجوز علمی/حقوقی وجود ندارد؛ اجرای توصیه تجاری مسدود است.

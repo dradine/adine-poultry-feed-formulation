@@ -86,3 +86,14 @@
 - engine_versions دو رکورد 0.10.1 برای `ration_analysis` و `ration_lp` دارد؛ هر دو `test_passed` و به report hash ثبت‌شده متصل‌اند، نه approved.
 - Regression test migration registry افزوده شد؛ CI روی commit `43ab000b52134a533ee3c26967165c06c5e9b0fe` سبز: Backend 196 tests، Frontend 10 tests.
 - npm audit صفر vulnerability و pip-audit بدون vulnerability شناخته‌شده.
+
+
+## 2026-12-04 — بازبینی تکمیلی آرشیو، NASEM و تطبیق migration
+- دو بسته ورودی و آرشیوهای تو‌در‌تو از شاخه `intake/archive-inspection` بازبینی شدند؛ 227 مورد manifest با وضعیت OK و بدون FAIL/ERROR/MISSING.
+- کشف شد تاریخچه Supabase سه migration NASEM را با timestamp اجرای واقعی ذخیره کرده بود، درحالی‌که نام فایل‌های محلی timestamp متفاوت داشت. فایل‌ها با نسخه‌های remote mirror شدند و فایل‌های نامنطبق حذف شدند؛ سپس سه اصلاح idempotent دوباره اجرا شد. اکنون 33/33 فایل و migration remote دقیقاً با هم منطبق‌اند. نسخه‌های تکراری در تاریخچه حفظ شده‌اند و حذف/بازنویسی migration اعمال‌شده انجام نشد.
+- سیاست NASEM 14-3 به‌طور صریح جدول چاپی 0–4,300 g را از دامنه رگرسیون 108–4,306 g جدا می‌کند؛ رگرسیون هنوز research-only/not implemented است.
+- تست عدم تعمیم NASEM 14-3 به Ross 308 AP، Arbor Acres Plus، Hubbard Efficiency Plus و Arian افزوده شد.
+- توضیح resolver اصلاح شد: preview می‌تواند draftها را برای نمایش منبع انتخاب کند، اما approval/license/coverage فقط در مسیر اجرای candidate gate می‌شوند.
+- API و UI از نام مبهم `can_run` به `source_gates_passed` تغییر کردند تا عبور گیت منبع با آمادگی کامل جیره اشتباه نشود.
+- آخرین CI کامل قبل از اصلاحات اخیر: Backend 223 passed، Vitest 12 passed، Playwright 2 passed، HiGHS WASM smoke و PWA offline موفق. اجرای CI آخرین commit‌ها در زمان ثبت این یادداشت هنوز باید نهایی شود.
+- Supabase live: 26/26 RLS، 32 policy، 6 trigger؛ no security finding؛ 28 unused-index INFO؛ reviewer allowlist و داده‌های tenant هنوز خالی‌اند.

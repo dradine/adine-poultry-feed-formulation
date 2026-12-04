@@ -77,3 +77,10 @@
 - anon و authenticated نباید privilegeهای table-wide مثل TRUNCATE/MAINTAIN/REFERENCES/TRIGGER داشته باشند.
 - مجوزهای client فقط به SELECT/INSERT/UPDATE موردنیاز و مطابق RLS محدود می‌شوند؛ service_role فقط در backend secret store باقی می‌ماند.
 - default privileges مربوط به owner واقعی پروژه postgres باید برای جداول آینده نیز least-privilege باشد و با probe زنده کنترل شود.
+
+
+## D-013 — بازبینی منبع جهانی، نقش reviewer پلتفرمی (2026-12-04)
+- تأیید global source profile و license تصمیمی پلتفرمی است، نه صرفاً تصمیم مالک یک workspace.
+- اجرای review نیازمند هر دو شرط است: عضویت فعال با نقش owner در workspace و حضور actor در allowlist خصوصی `platform_source_reviewers`.
+- allowlist فعلاً خالی است؛ هیچ کاربری خودکار به این نقش افزوده نمی‌شود. bootstrap فقط پس از احراز هویت دقیق و تأیید صریح مالک پروژه انجام می‌شود.
+- draft/partial یا license=unknown نباید با تغییر status صوری به approved تبدیل شود.
