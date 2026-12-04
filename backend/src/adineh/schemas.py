@@ -348,7 +348,7 @@ class IngredientUsePolicyCreateRequest(StrictModel):
             or len(strains) != len(set(strains))):
             raise ValueError("At least one exact strain_profile_id is required")
         if (not isinstance(sexes, list) or not sexes
-            or any(item not in {"male", "female", "as_hatched", "mixed", "any"} for item in sexes)
+            or any(not isinstance(item, str) or item not in {"male", "female", "as_hatched", "mixed", "any"} for item in sexes)
             or len(sexes) != len(set(sexes))):
             raise ValueError("sex_basis must contain supported sex categories")
         age_min, age_max = self.scope.get("age_day_min"), self.scope.get("age_day_max")
