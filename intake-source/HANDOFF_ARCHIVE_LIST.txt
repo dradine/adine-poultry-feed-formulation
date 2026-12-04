@@ -1,0 +1,29 @@
+
+7-Zip 26.00 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-02-12
+ 64-bit locale=C.UTF-8 Threads:4 OPEN_MAX:65536, ASM
+
+Scanning the drive for archives:
+1 file, 21811382 bytes (21 MiB)
+
+Listing archive: Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z
+
+--
+Path = Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z
+Type = 7z
+Physical Size = 21811382
+Headers Size = 194
+Method = LZMA2:25
+Solid = -
+Blocks = 1
+
+----------
+Path = Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip
+Size = 36360715
+Packed Size = 21811188
+Modified = 2026-12-04 13:51:23.2414865
+Attributes = A
+CRC = 4BEAF543
+Encrypted = -
+Method = LZMA2:25
+Block = 0
+

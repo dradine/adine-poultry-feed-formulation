@@ -1,4 +1,6 @@
 intake-source/FILE_INDEX.txt
+intake-source/HANDOFF_ARCHIVE_LIST.txt
+intake-source/MVP_ARCHIVE_LIST.txt
 intake-source/mvp/Adineh_Codebase_v0_9/.github/PULL_REQUEST_TEMPLATE.md
 intake-source/mvp/Adineh_Codebase_v0_9/.github/workflows/ci.yml
 intake-source/mvp/Adineh_Codebase_v0_9/MANIFEST_SHA256.txt
