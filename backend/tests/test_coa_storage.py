@@ -18,9 +18,9 @@ def test_coa_path_is_content_addressed_and_tenant_scoped(monkeypatch):
     )
     captured = {}
 
-    async def fake_attach(tenant, lot, object_path, sha256, file_name, mime_type):
+    async def fake_attach(tenant, actor, lot, object_path, sha256, file_name, mime_type):
         captured.update({
-            "tenant": tenant, "lot": lot, "object_path": object_path,
+            "tenant": tenant, "actor": actor, "lot": lot, "object_path": object_path,
             "sha256": sha256, "file_name": file_name, "mime_type": mime_type,
         })
         return {
@@ -42,6 +42,7 @@ def test_coa_path_is_content_addressed_and_tenant_scoped(monkeypatch):
         response = client.post(f"/v1/ingredients/lots/{lot_id}/coa", json=payload)
         assert response.status_code == 200
         assert captured["tenant"] == tenant_id
+        assert captured["actor"] == principal.user_id
         assert captured["lot"] == lot_id
         assert captured["object_path"] == payload["object_path"]
     finally:
@@ -108,19 +109,23 @@ def test_coa_metadata_attach_verifies_storage_bytes_and_mime(monkeypatch):
             assert f"/storage/v1/object/ingredient-coa/{tenant_id}/{lot_id}/" in url
             return Response(body=content, headers={"content-type": "application/pdf"})
 
-        async def patch(self, *_args, **_kwargs):
-            return Response(rows=[{"coa_document_ref": "stored", "coa_sha256": digest, "coa_review_status": "pending"}])
+    async def fake_rpc(function_name, payload):
+        assert function_name == "adineh_attach_coa_metadata"
+        assert payload["p_actor_user_id"] == actor_id
+        return {"coa_document_ref": payload["p_object_path"], "coa_sha256": payload["p_sha256"], "coa_review_status": "pending"}
 
+    actor_id = str(uuid4())
+    monkeypatch.setattr(database, "_rpc", fake_rpc)
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
     result = asyncio.run(database.attach_coa_metadata(
-        tenant_id, lot_id, f"{tenant_id}/{lot_id}/{digest}_COA.pdf",
+        tenant_id, actor_id, lot_id, f"{tenant_id}/{lot_id}/{digest}_COA.pdf",
         digest, "COA.pdf", "application/pdf",
     ))
     assert result["coa_sha256"] == digest
 
     with pytest.raises(HTTPException) as mismatch:
         asyncio.run(database.attach_coa_metadata(
-            tenant_id, lot_id, f"{tenant_id}/{lot_id}/{'0' * 64}_COA.pdf",
+            tenant_id, actor_id, lot_id, f"{tenant_id}/{lot_id}/{'0' * 64}_COA.pdf",
             "0" * 64, "COA.pdf", "application/pdf",
         ))
     assert mismatch.value.status_code == 422
