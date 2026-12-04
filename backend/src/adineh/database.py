@@ -289,7 +289,7 @@ async def fetch_approved_lot_inputs(
         for lot in lots:
             if lot.get("status") != "verified" or lot.get("deleted_at") is not None:
                 raise HTTPException(status_code=422, detail={"code":"BLOCKED_UNVERIFIED_LOT","lot_id":lot["lot_id"]})
-            if lot.get("coa_document_ref") and lot.get("coa_review_status") != "approved":
+            if lot.get("coa_document_ref") and lot.get("coa_review_status") not in {"approved", "accepted"}:
                 raise HTTPException(status_code=422, detail={"code":"BLOCKED_UNREVIEWED_COA","lot_id":lot["lot_id"]})
 
         analysis_response = await client.get(
@@ -335,6 +335,8 @@ async def fetch_approved_lot_inputs(
     for supplied in supplied_ingredients:
         lot_id = str(supplied.lot_id)
         lot = lots_by_id[lot_id]
+        if supplied.ingredient_id != lot["ingredient_id"]:
+            raise HTTPException(status_code=422, detail={"code":"LOT_INGREDIENT_MISMATCH","lot_id":lot_id})
         rows = analyses_by_lot.get(lot_id, [])
         if not rows:
             raise HTTPException(status_code=422, detail={"code":"BLOCKED_NO_APPROVED_ANALYSES","lot_id":lot_id})
@@ -353,12 +355,15 @@ async def fetch_approved_lot_inputs(
         if not valid_prices:
             raise HTTPException(status_code=422, detail={"code":"BLOCKED_NO_VALID_PRICE","lot_id":lot_id})
         price = valid_prices[0]
-        if currency and price["currency"] != currency:
-            raise HTTPException(status_code=422, detail={"code":"PRICE_CURRENCY_MISMATCH","lot_id":lot_id,"expected":currency,"actual":price["currency"]})
+        effective_currency = currency or (result[0].cost_currency if result else price["currency"])
+        if price["currency"] != effective_currency:
+            raise HTTPException(status_code=422, detail={"code":"PRICE_CURRENCY_MISMATCH","lot_id":lot_id,"expected":effective_currency,"actual":price["currency"]})
 
         nutrient_values: dict[str, NutrientValue] = {}
         matrix_hash = sha256_snapshot(sorted(rows, key=lambda x: (x["nutrient_id"],x["analysis_id"])))
         for row in rows:
+            if row.get("value") is None:
+                raise HTTPException(status_code=422, detail={"code":"NULL_ANALYSIS_VALUE","lot_id":lot_id,"nutrient_id":row["nutrient_id"]})
             row_hash = sha256_snapshot(row)
             provenance = SourceProvenance(
                 source_id=row.get("lab_name") or "APPROVED_LAB_ANALYSIS",
