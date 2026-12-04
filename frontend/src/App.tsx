@@ -210,6 +210,31 @@ export default function App() {
     setIngredients(await getLocalIngredientLots(localScopeId));
   }
 
+  async function handleResolveRequirements() {
+    if (!apiBaseUrl || !session?.access_token) { setDraftMessage("برای بررسی منبع نیازمندی‌ها باید وارد حساب شوید و API امن پیکربندی شده باشد."); return; }
+    const ageDay = Number(draftAge);
+    const targetWeight = Number(draftMarketWeight);
+    const liveWeight = draftLiveWeight.trim() ? Number(draftLiveWeight) : null;
+    if (!Number.isInteger(ageDay) || ageDay < 1 || ageDay > 70 || !Number.isFinite(targetWeight) || targetWeight <= 0) { setDraftMessage("سن و وزن هدف معتبر را وارد کنید."); return; }
+    if (liveWeight !== null && (!Number.isFinite(liveWeight) || liveWeight <= 0)) { setDraftMessage("وزن زنده فعلی باید عددی مثبت باشد."); return; }
+    setRequirementPreview({ status: "LOADING", decisions: [] });
+    const response = await fetch(apiBaseUrl + "/v1/requirements/resolve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({
+        strain_profile_id: draftStrain, sex_basis: draftSex, age_day: ageDay,
+        target_market_weight_g: targetWeight,
+        market_class: draftStrain === "COBB500" ? draftMarketClass : null,
+        live_weight_g: liveWeight, early_developing: earlyDeveloping,
+        proxy_acknowledged: arianProxyAcknowledged, allow_nasem_fallback: true,
+        digestibility_preference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference,
+        required_nutrients: ["ME", "AMEn", "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE", "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE", "SODIUM", "CHLORIDE", "POTASSIUM"]
+      })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { setRequirementPreview({ status: "BLOCKED", detail: body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.", decisions: [] }); return; }
+    setRequirementPreview(body);
+  }
   async function handleSaveFormulaDraft(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const ageDay = Number(draftAge);
