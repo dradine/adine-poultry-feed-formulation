@@ -56,3 +56,14 @@ def test_rounding_rejects_duplicate_ingredient_identifiers():
     ingredients = [ingredient("a", 100), ingredient("a", 200)]
     with pytest.raises(InputValidationError, match="unique ingredient identifiers"):
         round_inclusions_with_mass_balance({"a": 0.5}, ingredients, 2)
+
+
+def test_rounding_clamps_tiny_negative_solver_noise():
+    ingredients = [ingredient("a", 100), ingredient("b", 200), ingredient("c", 300)]
+    rounded = round_inclusions_with_mass_balance(
+        {"a": -1e-10, "b": 0.5, "c": 0.5000000001},
+        ingredients,
+        2,
+    )
+    assert rounded == {"a": 0.0, "b": 0.5, "c": 0.5}
+    assert sum(rounded.values()) == pytest.approx(1.0, abs=1e-10)
