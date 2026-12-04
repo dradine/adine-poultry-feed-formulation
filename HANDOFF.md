@@ -290,3 +290,10 @@
 ## Final CI acceptance — 2026-12-05
 - CI run **1102** on the 49-migration code head passed all three jobs: archive integrity, frontend typecheck/build, and backend. Backend reports **284 passed**; OpenAPI export, production Compose validation, Docker image build and hardened read-only container health smoke test all passed.
 - This confirms repository/CI correctness, not scientific approval or production release readiness. Policy registry and reviewer allowlist remain empty; no real ingredient lots/COAs/lab analyses/prices are loaded.
+
+
+## Latest final-head verification — CI 1107 (2026-12-05)
+- CI 1107 passed all three jobs on the final documentation head: archive integrity, frontend typecheck/build, backend. Backend: **285 passed**; OpenAPI export, production Compose validation, Docker image build and hardened container health smoke test passed.
+- Final code head before this handoff note: `f44534741f897076c2289ac36c4999e7ea60cfe1`. PR #2 remains Draft/open; temporary QA PR #3 is closed.
+- Live Supabase: 49 migrations, 28/28 public tables RLS-enabled, no Security/Health Advisor findings, 38 unused-index INFO notices. Policy rows/review rows/platform reviewer allowlist all remain zero.
+- Production NO-GO remains intentional until source license clearance, evidence-backed policy population, verified reviewer bootstrap, real lot/COA/lab/price data and field/offline acceptance.
