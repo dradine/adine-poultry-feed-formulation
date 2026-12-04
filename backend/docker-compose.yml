@@ -1,12 +1,20 @@
 services:
   adineh-api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "8000:8000"
-    environment:
-      APP_ENV: development
-      API_KEY: ${API_KEY:?Set API_KEY in your shell or .env file}
-      LOG_LEVEL: INFO
     env_file:
-      - .env
+      - ../.env
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      API_KEY: ${API_KEY:?Set API_KEY in the repository-root .env file}
+      SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in the repository-root .env file}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?Set the backend-only service role key in the repository-root .env file}
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
