@@ -429,7 +429,7 @@ export default function App() {
       }
       const offlineRequest: OfflineLpRequest = {
         currency: selectedCurrencies[0],
-        decimals: 5,
+        decimals: Number(draftDecimals),
         ingredients: selectedCandidateLots.map((lot) => {
           const nutrients: OfflineLpRequest["ingredients"][number]["nutrients"] = {};
           const rows = analysisRecords
