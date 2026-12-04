@@ -107,3 +107,13 @@ def test_source_review_cannot_reactivate_superseded_versions():
 def test_coa_storage_is_private_and_create_only():
     migration = (ROOT.parent / "supabase/migrations/20261204184430_coa_object_immutability.sql").read_text(encoding="utf-8").lower()
     assert "drop policy if exists ingredient_coa_update on storage.objects" in migration
+
+
+def test_coa_attachment_is_atomic_audited_and_idempotent():
+    migration = (ROOT.parent / "supabase/migrations/20261204185007_coa_attach_audit_validation.sql").read_text(encoding="utf-8").lower()
+    assert "adineh_actor_has_tenant_role" in migration
+    assert "coa.uploaded" in migration
+    assert "before_hash,after_hash,event_payload" in migration
+    assert "status='provisional'" in migration
+    assert "coa_review_status='pending'" in migration
+    assert "if v_row.coa_document_ref=p_object_path and v_row.coa_sha256=p_sha256 then" in migration
