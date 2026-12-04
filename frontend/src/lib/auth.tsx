@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { localDb } from "./db";
-import { supabase } from "./supabase";
+import { apiBaseUrl, supabase } from "./supabase";
 
 export interface Workspace {
   tenantId: string;
@@ -150,9 +150,19 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
 
   const createWorkspace = useCallback(async (name: string) => {
     if (!supabase) throw new Error("تنظیمات Supabase وارد نشده است.");
-    const { error: rpcError } = await supabase.rpc("create_tenant_for_current_user", { p_tenant_name: name });
-    if (rpcError) throw rpcError;
-    if (session) await refreshWorkspaces(session);
+    if (!apiBaseUrl) throw new Error("نشانی API امن سمت سرور تنظیم نشده است.");
+    const activeSession = session ?? (await supabase.auth.getSession()).data.session;
+    if (!activeSession) throw new Error("ابتدا وارد حساب کاربری شوید.");
+    const response = await fetch(`${apiBaseUrl}/v1/workspaces`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${activeSession.access_token}`
+      },
+      body: JSON.stringify({ name })
+    });
+    if (!response.ok) throw new Error(`ساخت فضای کاری ناموفق بود (${response.status}).`);
+    await refreshWorkspaces(activeSession);
   }, [session, refreshWorkspaces]);
 
   const selectWorkspace = useCallback(async (tenantId: string) => {
