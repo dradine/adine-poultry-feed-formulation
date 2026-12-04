@@ -571,7 +571,7 @@ export default function App() {
       evidence_class: "price_quote",
       license_status: "unknown"
     };
-    const profileVersionRow = profileSources.map((row) => ({
+    const priceProfileVersionRow = profileSources.map((row) => ({
       row,
       strain: Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions
     })).find(({ strain }) => strain?.strain_profile_id === draftStrain)?.strain;
