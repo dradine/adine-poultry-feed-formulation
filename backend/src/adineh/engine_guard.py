@@ -53,11 +53,29 @@ async def resolve_request_requirements(request: Any) -> dict[str, Any]:
     elif policy == "breeder_recommendation" or is_arian_proxy:
         nasem_profiles = []
 
+    nutrient_compatibility = {}
+    for requirement in request.requirements:
+        metadata = set()
+        complete = True
+        for ingredient in request.ingredients:
+            nutrient = ingredient.nutrients.get(requirement.nutrient_id)
+            if nutrient is None:
+                complete = False
+                break
+            metadata.add((
+                str(nutrient.unit),
+                str(nutrient.basis),
+                str(nutrient.digestibility_system),
+                str(nutrient.energy_system) if nutrient.energy_system is not None else None,
+            ))
+        nutrient_compatibility[requirement.nutrient_id] = metadata if complete and len(metadata) == 1 else set()
+
     resolution = resolve_requirements(
         context=context,
         required_nutrients=[item.nutrient_id for item in request.requirements],
         breeder_profiles=breeder_profiles,
         nasem_profiles=nasem_profiles,
+        nutrient_compatibility=nutrient_compatibility,
     )
     if not resolution.status.startswith("READY"):
         raise HTTPException(
