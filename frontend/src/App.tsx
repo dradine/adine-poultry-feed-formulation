@@ -29,7 +29,7 @@ const pageTitles: Record<Page, string> = {
 };
 
 export default function App() {
-  const { workspace, session, localOnly, signOut } = useAuthWorkspace();
+  const { workspace, workspaces, session, localOnly, signOut, selectWorkspace } = useAuthWorkspace();
   const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
@@ -149,6 +149,7 @@ export default function App() {
               <span>{online ? "آنلاین" : "آفلاین"}</span>
             </div>
             <div className="workspace-label">{workspace?.name ?? (localOnly ? "حافظه محلی" : "فضای کاری")}</div>
+            {session && workspaces.length > 1 && <select className="workspace-select" value={workspace?.tenantId ?? ""} onChange={(event) => void selectWorkspace(event.target.value)} aria-label="انتخاب فضای کاری">{workspaces.map((item) => <option key={item.tenantId} value={item.tenantId}>{item.name}</option>)}</select>}
             <div className="avatar">{session?.user.email?.slice(0, 1).toLocaleUpperCase("fa-IR") ?? "آ"}</div>
             {session && <button className="icon-button signout-button" onClick={() => void signOut()} aria-label="خروج از حساب" title="خروج"><LogOut size={17} /></button>}
           </div>
