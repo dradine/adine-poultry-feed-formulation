@@ -115,3 +115,6 @@
 - Runهای `47394959551` و `47394948853` هر دو موفق؛ Backend 196 تست، Frontend 10 تست.
 - npm audit: صفر vulnerability؛ pip-audit: بدون vulnerability شناخته‌شده.
 - Migration history: 18/18 و نام/نسخه local/remote تطبیق دارد.
+
+
+- گزارش CI پس از migration registry و تست 196تایی: `docs/validation/CI_2026-12-04_post_registry.md`; SHA-256: `ff7ad3657b4eb86b09fea891af86d8befabf90e6c72e2cd689c7a9015063663b`.
