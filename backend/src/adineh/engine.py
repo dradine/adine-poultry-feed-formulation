@@ -95,9 +95,10 @@ def analyze(request: RationAnalysisRequest) -> dict:
         )
     nutrient_results = []
     for req in request.requirements:
-        supply = sum(
-            fractions[ing.ingredient_id] * _require_metadata_match(ing, req).value
-            for ing in request.ingredients
+        supply = (
+            _ratio_supply(fractions, request.ingredients, req)
+            if req.ratio_energy_nutrient_id
+            else sum(fractions[ing.ingredient_id] * _require_metadata_match(ing, req).value for ing in request.ingredients)
         )
         if req.lower is not None and supply < req.lower - 1e-8:
             status = "LOW"
@@ -116,11 +117,12 @@ def analyze(request: RationAnalysisRequest) -> dict:
             "upper": req.upper,
             "status": status,
             "evidence_class": req.provenance.evidence_class,
+            "source_id": req.provenance.source_id,
+            "source_version": req.provenance.source_version,
+            "source_hash": req.provenance.source_hash,
+            "source_locator": req.provenance.locator,
         })
-    warnings = [
-        "REQUIREMENT_SCOPE_NOT_RESOLVED: phase, age, sex and weight are recorded; "
-        "the API does not independently select or certify the supplied requirement rows."
-    ]
+    warnings = ["Source selection is enforced by the authenticated API before this calculation is executed."]
     if request.proxy_declaration:
         warnings.append(
             "ARIAN_PROXY_WARNING: Arian estimates use the declared Ross 308 proxy; "
