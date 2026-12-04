@@ -169,3 +169,11 @@
 - This fixes error classification only. End-to-end acceptance under real network interruption, retry, duplicate payload, server conflict resolution and device storage remains open.
 - Latest CI [47433489232](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47433489232), commit `0232083cae27dd7482b60bc7e97055beb216f793`: Backend **258 passed**, Vitest **21 passed**, Playwright **2 passed**; archive 192/192; npm audit 0; pip-audit clean; HiGHS WASM/PWA offline/Docker health smoke passed.
 - Non-fatal warnings remain: Vite reports `node:module` externalized from the HiGHS package; PWA and WASM browser tests pass. Node also emits a `punycode` deprecation warning.
+
+
+## Frontend inclusion-policy fail-closed guard — 2026-12-05
+- Added getApprovedIngredientUsePolicy and hasApprovedIngredientUsePolicies to the frontend solver module. Policy acceptance requires unique ingredient mapping, approved status, cleared license, server-confirmed scope match, valid 0..1 bounds, source version, evidence locator and stable scope fingerprint.
+- Candidate availability now additionally requires server_enforced_inclusion_policy=true and a valid policy for every selected ingredient. Missing policies disable lot selection and show an explicit blocking explanation.
+- Offline solver bounds and online request bounds now come from policy data instead of fixed 0..1 values.
+- Added unit tests for the positive case and 10+ fail-closed cases.
+- This is a client-side guard only. No Supabase migration was applied. A server-side policy table, resolver, validation and immutable provenance are still required; UI flags cannot be treated as authorization.
