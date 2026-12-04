@@ -49,6 +49,9 @@ jobs:
       - name: Install frontend
         working-directory: frontend
         run: npm install --no-audit --no-fund
+      - name: Install Chromium for browser tests
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
       - name: Audit frontend dependencies
         working-directory: frontend
         run: |
@@ -66,3 +69,4 @@ jobs:
           grep -q "highs" dist/sw.js
           npm run smoke:solver
           npm run test
+          npm run e2e:worker
