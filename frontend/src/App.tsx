@@ -479,7 +479,15 @@ export default function App() {
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
                   {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است و مجوز اجرای موتور محسوب نمی‌شود. {requirementPreview.can_run ? "پروفایل‌ها و گیت‌ها برای اجرا تأیید شده‌اند." : "اجرای موتور تا تکمیل پوشش و تأیید نسخه منبع مسدود است."}</p>}
                   {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
-                  {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}><strong>{decision.nutrient_id}</strong><span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM محدود به دامنه"}</span><small>{decision.source_id} · {decision.source_version} · {decision.digestibility_system} · {decision.unit}</small><small>مجوز: {decision.license_status} · تأیید: {decision.approval_status}/{decision.source_version_approval_status}/{decision.strain_profile_approval_status}</small><small>{decision.source_locator}</small></div>)}
+                  {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}>
+                    <strong>{decision.nutrient_id}</strong>
+                    <span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM با دامنه محدود"}</span>
+                    <small>مقدار: {decision.value?.toLocaleString("fa-IR")} {decision.unit} · مبنا: {decision.basis} · قابلیت هضم: {decision.digestibility_system}</small>
+                    <small>حد پایین: {decision.lower_value ?? "—"} · هدف: {decision.target_value ?? "—"} · حد بالا: {decision.upper_value ?? "—"} · نقش: {decision.constraint_role}</small>
+                    <small>{decision.source_id} · نسخه {decision.source_version} · مجوز: {decision.license_status ?? "نامشخص"} · پوشش: {decision.coverage_status}</small>
+                    <small>{decision.source_locator}</small>
+                    <small>وضعیت: {decision.approval_status === "approved" && decision.source_version_approval_status === "approved" && decision.strain_profile_approval_status === "approved" ? "تأیید علمی" : "پیش‌نویس / نیازمند بازبینی"}</small>
+                  </div>)}
                 </div>}
                 {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
                 <div className="panel-footer">
