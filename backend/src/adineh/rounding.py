@@ -37,8 +37,9 @@ def round_inclusions_with_mass_balance(
             value = float(fractions[iid])
         except (TypeError, ValueError, OverflowError) as exc:
             raise InputValidationError(f"Invalid inclusion fraction for {iid}") from exc
-        if not math.isfinite(value) or value < 0:
+        if not math.isfinite(value) or value < -1e-8:
             raise InputValidationError(f"Invalid inclusion fraction for {iid}")
+        value = max(0.0, value)
         rounded_ticks[iid] = int(
             (Decimal(str(value)) * scale).quantize(quantum, rounding=ROUND_HALF_UP)
         )
