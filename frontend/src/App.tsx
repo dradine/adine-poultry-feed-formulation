@@ -440,8 +440,10 @@ export default function App() {
                 {requirementPreview && <div className="source-preview">
                   <div className="draft-section-heading"><strong>نتیجه انتخاب منبع</strong><span>{requirementPreview.status}</span></div>
                   {requirementPreview.detail && <p className="muted-note">{typeof requirementPreview.detail === "string" ? requirementPreview.detail : JSON.stringify(requirementPreview.detail)}</p>}
+                  {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
+                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است و مجوز اجرای موتور محسوب نمی‌شود. {requirementPreview.can_run ? "پروفایل‌ها و گیت‌ها برای اجرا تأیید شده‌اند." : "اجرای موتور تا تکمیل پوشش و تأیید نسخه منبع مسدود است."}</p>}
                   {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
-                  {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}><strong>{decision.nutrient_id}</strong><span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM محدود به دامنه"}</span><small>{decision.source_id} · {decision.source_version} · {decision.digestibility_system} · {decision.unit}</small><small>{decision.source_locator}</small></div>)}
+                  {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}><strong>{decision.nutrient_id}</strong><span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM محدود به دامنه"}</span><small>{decision.source_id} · {decision.source_version} · {decision.digestibility_system} · {decision.unit} · {decision.approval_status === "approved" && decision.source_version_approval_status === "approved" ? "تأییدشده" : "پیش‌نویس"}</small><small>{decision.source_locator}</small></div>)}
                 </div>}
                 {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
                 <div className="panel-footer">
