@@ -875,6 +875,7 @@ export default function App() {
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
                         <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · ذخیره پایدار: {candidateResult.persistence?.persisted ? "ثبت شد" : candidateResult.offline ? "ذخیره محلی" : "ثبت نشد"}</small>
+                        {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
                       </div>
                     )}
