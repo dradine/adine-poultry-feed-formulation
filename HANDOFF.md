@@ -156,3 +156,32 @@
 - After the engine registry migration, report-hash test and documentation commit, branch head `c2eb067a97f6c0f7920d0dd06170cb32c84b7556` passed GitHub Actions run `47426688781`.
 - This integration run includes the registry/report SHA-256 assertion: Backend **249 passed**, Frontend **19 passed**, Playwright **2 passed**; archive integrity 192 entries, pip-audit, npm audit, Docker build and hardened container health smoke all passed.
 - The engine registry evidence remains anchored to engine source commit `1402b2316772ae3bd4147d16ada014417dc96125` and report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`; the later commit adds registry/report integration and documentation, not engine logic.
+
+
+## Independent full-scope audit — 2026-12-05
+
+### Verified against live GitHub and Supabase
+- Active branch remains `feature/v0.10-foundation`; PR #2 remains Draft and must not be merged as a production release.
+- Current live Supabase project `rizjpwmyvxvtbyzcnnvr`: 36/36 migrations matched at audit start; 26/26 public tables have RLS; 32 policies; six non-internal public triggers; no public SECURITY DEFINER functions; private tenant/reviewer helpers use `search_path=pg_catalog` and are permission-gated.
+- Source inventory: 6 source documents, 6 source versions, 7 strain profiles, 13 requirement profiles, 1,362 requirement-value rows and 432 added-supplement rows. All six source licenses remain `unknown`; all 13 requirement profiles and all 432 added-supplement rows remain draft/partial.
+- Ingredient catalog has 27 entries, including only one premix. Live tenant, membership, ingredient lot, COA, lab analysis, price, engine run and formula candidate counts are all zero.
+- Engine registry still marks v0.10.2 as `test_passed`, not `approved`; its code/report linkage is intentionally pinned to source commit `1402b2316772ae3bd4147d16ada014417dc96125`.
+
+### New code hardening in this audit
+- Frontend's two visible version labels were stale at 0.10.0 despite package/API 0.10.2; both now display 0.10.2.
+- Ration analysis previously checked 0..1 and mass balance but did not check each ingredient's declared min/max. It now rejects below-minimum and above-maximum inclusions; two regression tests were added.
+- Archive CI now additionally compares the checked-in `backend/MANIFEST_SHA256.txt` against the manifest extracted from the original v0.9 archive before verifying all 55 entries. This closes the manifest-copy consistency gap, but is not a full semantic mapping of every archived source file to the current architecture.
+- CI for the new code and archive-manifest comparison is pending at the time of this note; do not describe these changes as green until the new run completes.
+
+### Critical scientific/product safety gap discovered
+- The UI currently sends `min_inclusion=0` and `max_inclusion=1` for every ingredient. The API replaces ingredient nutrient/cost values from verified lots, but carries those client-supplied inclusion bounds through unchanged. Therefore the optimizer has no authoritative, source-reviewed ingredient-specific inclusion ceilings/floors (e.g. antinutritional/toxicological, processing, species/age and market constraints). The new analysis check validates the declared bounds only; it does not make those bounds scientifically authoritative.
+- Before any online candidate can be considered release-ready, implement a versioned, source-backed, approval/license-gated ingredient-use policy table, resolve it server-side by species/production class/strain/sex/age, intersect user/mill bounds with approved policy bounds, include policy provenance in the immutable source manifest, and block when no unique approved policy exists. Do not invent inclusion limits or populate them from generic internet tables without source and scope review.
+- The 27-entry ingredient catalog and single premix entry are not a complete commercial formulation matrix. Premix composition, guaranteed analysis, inclusion rates, nutrient contributions, mineral/vitamin coverage, enzyme matrix effects, antinutritional factors, and Iranian supplier-lot variability still require structured data and review.
+
+### Scientific benchmark update
+- Official National Academies Press confirms the 10th Revised Edition of *Nutrient Requirements of Poultry* was published in 2026; Table 14-1, 14-2 and 14-3 are in Chapter 14. The source register already identifies the edition and its table-specific limitations. The supplied working PDF is watermarked; keep license status unknown until commercial rights are confirmed.
+- Official Ross 2022 nutrition specifications explicitly use SID digestible amino acids and classical available phosphorus definitions, while Cobb 2022 uses AMEn and its own digestible-AA terminology, and Hubbard Efficiency Plus expresses nutrient recommendations per 1,000 kcal ME. Keep these systems separate; no implicit conversions.
+- WUFFDA is a University of Georgia least-cost Excel formulation workbook; UffdAu (Pesti et al., Poultry Science 2024, DOI 10.1016/j.psj.2024.103636) combines ingredient matrix, ingredient minimum/maximum bounds, nutrient bounds and prices, with additional worksheets for raw data, energy measures, result visualization and step-function handling of nonlinear responses. Adineh's LP foundation is comparable at the basic linear-programming level, but does not yet implement the broader nonlinear, robust, multi-blend, multi-period and ingredient-policy workflows.
+
+### Release status
+- Software verification remains distinct from nutritional validation. No commercial feed recommendation or production release until source licenses/reviews, complete nutrient coverage, ingredient-use policies, real lot/COA/lab/price data, two-tenant RLS tests, offline conflict/retry acceptance, device tests and feed-mill/biological validation are complete.
