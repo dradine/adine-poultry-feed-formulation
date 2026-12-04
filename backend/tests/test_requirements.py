@@ -150,6 +150,23 @@ def test_nasem_14_3_is_male_pooled_only_and_bw_bounded():
     assert blocked.status == "BLOCKED_MISSING_REQUIREMENTS"
 
 
+@pytest.mark.parametrize("strain", ["ROSS_308_AP", "ARBOR_ACRES_PLUS", "HUBBARD_EFFICIENCY_PLUS", "ARIAN"])
+def test_nasem_14_3_is_not_a_universal_cross_strain_fallback(strain):
+    nasem = profile(
+        "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
+        {"strain_profile_ids": ["ROSS_308", "COBB500"], "sex_basis": ["male"],
+         "requires_live_weight": True, "bw_g_min": 0, "bw_g_max": 4300},
+        [row("SID_LYSINE", 1.0, bw_min=1601, bw_max=2800)],
+        source="NASEM14_3", version="2026",
+    )
+    result = resolve_requirements(
+        context=RequirementContext(strain, "male", 28, live_weight_g=1800),
+        required_nutrients=["SID_LYSINE"], breeder_profiles=[], nasem_profiles=[nasem],
+    )
+    assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
+    assert result.missing_nutrients == ("SID_LYSINE",)
+
+
 def test_nasem_14_3_never_extrapolates_outside_weight_domain():
     ctx = RequirementContext("COBB500", "male", 60, live_weight_g=4500)
     nasem = profile(
