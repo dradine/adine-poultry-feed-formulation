@@ -79,7 +79,11 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
     const saved = await localDb.settings.get("activeTenantId");
     const selected = mapped.find((item) => item.tenantId === saved?.value) ?? mapped[0] ?? null;
     setWorkspace(selected);
-    if (selected) await localDb.settings.put({ key: "activeTenantId", value: selected.tenantId });
+    if (selected) {
+      await localDb.settings.put({ key: "activeTenantId", value: selected.tenantId });
+    await localDb.settings.put({ key: "activeWorkspace", value: selected });
+      await localDb.settings.put({ key: "activeWorkspace", value: selected });
+    }
   }, []);
 
   useEffect(() => {
@@ -92,8 +96,16 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
     let alive = true;
     setLoading(true);
     void refreshWorkspaces(session)
-      .catch((queryError: unknown) => {
-        if (alive) setError(queryError instanceof Error ? queryError.message : "خطا در دریافت فضای کاری");
+      .catch(async (queryError: unknown) => {
+        const cached = await localDb.settings.get("activeWorkspace");
+        if (alive && !navigator.onLine && cached?.value) {
+          const cachedWorkspace = cached.value as Workspace;
+          setWorkspace(cachedWorkspace);
+          setWorkspaces([cachedWorkspace]);
+          setLocalOnly(true);
+        } else if (alive) {
+          setError(queryError instanceof Error ? queryError.message : "خطا در دریافت فضای کاری");
+        }
       })
       .finally(() => {
         if (alive) setLoading(false);
