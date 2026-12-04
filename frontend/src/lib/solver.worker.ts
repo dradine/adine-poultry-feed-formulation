@@ -1,5 +1,5 @@
 import loadHighs from "highs";
-import { buildLpText, extractHighsInclusions, roundInclusions, validateOfflineResult, type OfflineLpRequest, type OfflineLpResult } from "./solver";
+import { buildLpText, extractHighsInclusions, roundInclusionsForRequest, validateOfflineResult, type OfflineLpRequest, type OfflineLpResult } from "./solver";
 
 let highsPromise: ReturnType<typeof loadHighs> | null = null;
 
