@@ -27,8 +27,11 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   await page.waitForFunction(async () => {
     const registration = await navigator.serviceWorker.getRegistration("/");
     const keys = await caches.keys();
-    return Boolean(registration?.active && navigator.serviceWorker.controller
-      && keys.some((key) => key.startsWith("adineh-static-")));
+    const cacheName = keys.find((key) => key.startsWith("adineh-static-"));
+    if (!registration?.active || !navigator.serviceWorker.controller || !cacheName) return false;
+    const cache = await caches.open(cacheName);
+    const paths = (await cache.keys()).map((request) => new URL(request.url).pathname);
+    return paths.includes("/index.html") && paths.includes("/solver-assets/highs.wasm");
   }, { timeout: 30_000 });
 
   const cachedPaths = await page.evaluate(async () => {
