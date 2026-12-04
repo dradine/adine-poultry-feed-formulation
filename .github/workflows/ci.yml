@@ -47,4 +47,6 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Typecheck and build PWA
         working-directory: frontend
-        run: npm run build
+        run: |
+          npm run build
+          npm run test
