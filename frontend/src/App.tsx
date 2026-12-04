@@ -1,0 +1,285 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Activity, Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp,
+  Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
+  Plus, Settings, ShieldCheck, Sprout, Wheat, X
+} from "lucide-react";
+import { getLocalCounts, localDb, saveIngredientLocal, type LocalIngredient } from "./lib/db";
+import { getSyncReadiness } from "./lib/sync";
+import { supabase } from "./lib/supabase";
+
+type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "settings";
+
+const navigation: { id: Page; label: string; icon: typeof Home }[] = [
+  { id: "dashboard", label: "نمای کلی", icon: Home },
+  { id: "formulation", label: "فرمولاسیون جیره", icon: Wheat },
+  { id: "ingredients", label: "بانک مواد اولیه", icon: Boxes },
+  { id: "profiles", label: "استانداردهای تغذیه‌ای", icon: BookOpen },
+  { id: "reports", label: "گزارش‌ها", icon: FileChartColumn },
+  { id: "settings", label: "تنظیمات", icon: Settings }
+];
+
+const pageTitles: Record<Page, string> = {
+  dashboard: "نمای کلی سامانه",
+  formulation: "فرمولاسیون جیره",
+  ingredients: "بانک مواد اولیه",
+  profiles: "پروفایل‌های تغذیه‌ای",
+  reports: "گزارش‌ها و سوابق",
+  settings: "تنظیمات سامانه"
+};
+
+export default function App() {
+  const [page, setPage] = useState<Page>("dashboard");
+  const [online, setOnline] = useState(navigator.onLine);
+  const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
+  const [tenantReady, setTenantReady] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [showIngredientForm, setShowIngredientForm] = useState(false);
+  const [ingredients, setIngredients] = useState<LocalIngredient[]>([]);
+  const [ingredientName, setIngredientName] = useState("");
+  const [ingredientCategory, setIngredientCategory] = useState("غلات و فرآورده‌ها");
+  const [ingredientPrice, setIngredientPrice] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
+
+  useEffect(() => {
+    const updateOnline = () => setOnline(navigator.onLine);
+    window.addEventListener("online", updateOnline);
+    window.addEventListener("offline", updateOnline);
+    return () => {
+      window.removeEventListener("online", updateOnline);
+      window.removeEventListener("offline", updateOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = async () => {
+      const next = await getLocalCounts();
+      const rows = await localDb.ingredients.orderBy("updatedAt").reverse().toArray();
+      if (alive) {
+        setCounts(next);
+        setIngredients(rows);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 2500);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    void supabase.auth.getSession().then(({ data }) => setSessionReady(Boolean(data.session)));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setSessionReady(Boolean(session)));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const syncStatus = useMemo(() => {
+    if (!online) return { label: "حالت آفلاین", detail: "اطلاعات روی همین دستگاه ذخیره می‌شود.", icon: CloudOff };
+    if (counts.pendingSync > 0) return { label: "در انتظار همگام‌سازی", detail: "اطلاعات محلی هنوز به سرور ارسال نشده است.", icon: Cloud };
+    return { label: "اتصال برقرار", detail: "همگام‌سازی سرور پس از تکمیل API فعال می‌شود.", icon: Cloud };
+  }, [online, counts.pendingSync]);
+
+  async function handleSaveIngredient(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ingredientName.trim()) return;
+    const price = ingredientPrice.trim() ? Number(ingredientPrice) : null;
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
+      setSaveMessage("قیمت باید عددی نامنفی باشد.");
+      return;
+    }
+    await saveIngredientLocal({
+      name: ingredientName.trim(),
+      category: ingredientCategory,
+      pricePerKg: price,
+      currency: "IRR",
+      nutrients: {},
+      evidenceClass: "user_entered",
+      sourceRef: null
+    });
+    setIngredientName("");
+    setIngredientPrice("");
+    setShowIngredientForm(false);
+    setSaveMessage("ماده اولیه در حافظه محلی ثبت شد؛ ترکیب تغذیه‌ای و منشأ داده هنوز تکمیل نشده است.");
+    setCounts(await getLocalCounts());
+    setIngredients(await localDb.ingredients.orderBy("updatedAt").reverse().toArray());
+  }
+
+  const readiness = getSyncReadiness(sessionReady, tenantReady);
+
+  return (
+    <div className="app-shell" dir="rtl">
+      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+        <div className="brand">
+          <div className="brand-mark"><Sprout size={22} strokeWidth={2.2} /></div>
+          <div>
+            <strong>آدینه</strong>
+            <span>سامانه تخصصی جیره طیور</span>
+          </div>
+          <button className="icon-button mobile-close" onClick={() => setMobileMenu(false)} aria-label="بستن منو"><X size={18} /></button>
+        </div>
+        <div className="workspace-switch">
+          <span className="workspace-dot" />
+          <div><small>فضای کاری</small><strong>مرکز تخصصی سلامت طیور آدینه</strong></div>
+          <ChevronLeft size={16} />
+        </div>
+        <nav className="side-nav" aria-label="منوی اصلی">
+          <small className="nav-caption">محیط کار</small>
+          {navigation.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button key={item.id} className={`nav-item ${page === item.id ? "active" : ""}`} onClick={() => { setPage(item.id); setMobileMenu(false); }}>
+                <Icon size={18} /><span>{item.label}</span>{page === item.id && <span className="active-mark" />}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="safety-note"><ShieldCheck size={18} /><span>خروجی‌های محاسباتی تا تأیید متخصص، کاندیدا هستند.</span></div>
+          <div className="sidebar-version"><span>نسخه توسعه</span><strong>0.10.0</strong></div>
+        </div>
+      </aside>
+
+      {mobileMenu && <button className="scrim" onClick={() => setMobileMenu(false)} aria-label="بستن منو" />}
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="topbar-heading">
+            <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu(true)} aria-label="بازکردن منو"><Menu size={20} /></button>
+            <div><span className="eyebrow">آدینه / {navigation.find((item) => item.id === page)?.label}</span><h1>{pageTitles[page]}</h1></div>
+          </div>
+          <div className="topbar-actions">
+            <div className={`connection-pill ${online ? "online" : "offline"}`}>
+              {online ? <Cloud size={15} /> : <CloudOff size={15} />}
+              <span>{online ? "آنلاین" : "آفلاین"}</span>
+            </div>
+            <div className="avatar">آ</div>
+          </div>
+        </header>
+
+        <div className="page-content">
+          {page === "dashboard" && (
+            <>
+              <section className="welcome-row">
+                <div><p className="eyebrow">محیط تخصصی تغذیه و فرمولاسیون</p><h2>سلام، به فضای کاری آدینه خوش آمدید</h2><p>اطلاعات مواد اولیه، پروفایل‌های تغذیه‌ای و فرمول‌های خود را در یک محیط یکپارچه مدیریت کنید.</p></div>
+                <div className="welcome-icon"><Leaf size={32} /></div>
+              </section>
+              <section className="stats-grid">
+                <StatCard icon={Boxes} label="مواد اولیه ثبت‌شده" value={counts.ingredients.toLocaleString("fa-IR")} note="ذخیره‌شده روی این دستگاه" />
+                <StatCard icon={Wheat} label="پیش‌نویس جیره‌ها" value={counts.drafts.toLocaleString("fa-IR")} note="فرمول‌های در حال تکمیل" />
+                <StatCard icon={Cloud} label="در صف همگام‌سازی" value={counts.pendingSync.toLocaleString("fa-IR")} note="عملیات منتظر ارسال" />
+                <StatCard icon={Activity} label="موتور محاسباتی" value="آماده‌سازی" note="LP آفلاین در حال یکپارچه‌سازی" />
+              </section>
+              <section className="content-grid">
+                <div className="panel quick-panel">
+                  <div className="panel-heading"><div><h3>شروع سریع</h3><p>کارهای اصلی سامانه</p></div><span className="panel-icon"><Sprout size={18} /></span></div>
+                  <div className="quick-actions">
+                    <button className="quick-action" onClick={() => { setPage("formulation"); }}><span className="quick-icon green"><Wheat size={19} /></span><span><strong>ساخت جیره جدید</strong><small>تعریف سویه، سن و نیازهای تغذیه‌ای</small></span><ChevronLeft size={17} /></button>
+                    <button className="quick-action" onClick={() => { setPage("ingredients"); setShowIngredientForm(true); }}><span className="quick-icon sand"><Plus size={19} /></span><span><strong>ثبت ماده اولیه</strong><small>افزودن قیمت و اطلاعات ترکیب</small></span><ChevronLeft size={17} /></button>
+                    <button className="quick-action" onClick={() => setPage("profiles")}><span className="quick-icon blue"><BookOpen size={19} /></span><span><strong>بررسی استانداردها</strong><small>مشاهده وضعیت منابع و پروفایل‌ها</small></span><ChevronLeft size={17} /></button>
+                  </div>
+                </div>
+                <div className="panel status-panel">
+                  <div className="panel-heading"><div><h3>وضعیت سامانه</h3><p>ذخیره‌سازی و اعتبار علمی</p></div><span className="panel-icon"><ShieldCheck size={18} /></span></div>
+                  <div className="status-row"><span className="status-indicator good" /><div><strong>حافظه محلی فعال</strong><small>ثبت داده بدون اینترنت امکان‌پذیر است.</small></div><span className="status-tag success">فعال</span></div>
+                  <div className="status-row"><span className="status-indicator warn" /><div><strong>همگام‌سازی ابری</strong><small>{syncStatus.detail}</small></div><span className="status-tag pending">در حال توسعه</span></div>
+                  <div className="status-row"><span className="status-indicator warn" /><div><strong>پروفایل‌های عددی</strong><small>تا تأیید منبع و نسخه، برای تولید مسدودند.</small></div><span className="status-tag pending">محدود</span></div>
+                </div>
+              </section>
+              <section className="notice-banner"><ShieldCheck size={20} /><div><strong>اصل ایمنی علمی</strong><p>هیچ مقدار ناشناخته‌ای صفر فرض نمی‌شود؛ استانداردهای NASEM و توصیه‌های شرکت‌های ژنتیکی جدا نگه داشته می‌شوند.</p></div></section>
+            </>
+          )}
+
+          {page === "formulation" && (
+            <section className="panel workspace-panel">
+              <div className="panel-heading"><div><h3>تعریف مسئله فرمولاسیون</h3><p>ابتدا مشخصات گله و دامنه علمی را تعیین کنید.</p></div><span className="panel-icon"><Wheat size={18} /></span></div>
+              <div className="form-grid">
+                <label>سویه / لاین<select defaultValue="ROSS_308"><option value="ROSS_308">Ross 308</option><option value="ROSS_308_AP">Ross 308 AP</option><option value="COBB500">Cobb 500</option><option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus</option><option value="ARBOR_ACRES_PLUS">Arbor Acres Plus</option><option value="ARIAN">آرین (با Proxy راس ۳۰۸)</option></select></label>
+                <label>سن گله (روز)<input type="number" min="1" max="70" defaultValue="21" /></label>
+                <label>جنسیت<select defaultValue="mixed"><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">تعیین‌نشده در زمان تفکیک</option></select></label>
+                <label>مرحله پرورش<select defaultValue="grower"><option value="starter">آغازین</option><option value="grower">رشد</option><option value="finisher">پایانی</option></select></label>
+              </div>
+              <div className="blocked-state"><div className="blocked-icon"><CircleHelp size={22} /></div><div><strong>پروفایل نیازمندی تأییدشده هنوز بارگذاری نشده است</strong><p>برای جلوگیری از تولید جیره بر پایه اعداد ناقص، حل‌گر تا اتصال پروفایل معتبر، ماتریس مواد اولیه و نسخه منبع غیرفعال می‌ماند.</p></div></div>
+              <div className="panel-footer"><span className="muted-note">وضعیت فعلی: INCOMPLETE_PROFILE</span><button className="primary-button" disabled>بهینه‌سازی جیره <ChevronLeft size={16} /></button></div>
+            </section>
+          )}
+
+          {page === "ingredients" && (
+            <section className="panel workspace-panel">
+              <div className="panel-heading"><div><h3>بانک مواد اولیه</h3><p>هر ماده اولیه می‌تواند چند lot و چند آنالیز مستقل داشته باشد.</p></div><button className="primary-button" onClick={() => setShowIngredientForm((value) => !value)}><Plus size={17} /> افزودن ماده اولیه</button></div>
+              {showIngredientForm && (
+                <form className="ingredient-form" onSubmit={handleSaveIngredient}>
+                  <label>نام ماده اولیه<input value={ingredientName} onChange={(event) => setIngredientName(event.target.value)} placeholder="مثلاً ذرت" required /></label>
+                  <label>گروه<select value={ingredientCategory} onChange={(event) => setIngredientCategory(event.target.value)}><option>غلات و فرآورده‌ها</option><option>کنجاله و منابع پروتئینی</option><option>روغن و چربی</option><option>مواد معدنی</option><option>افزودنی‌ها</option><option>سایر</option></select></label>
+                  <label>قیمت هر کیلوگرم (ریال)<input inputMode="decimal" value={ingredientPrice} onChange={(event) => setIngredientPrice(event.target.value)} placeholder="اختیاری" /></label>
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowIngredientForm(false)}>انصراف</button><button type="submit" className="primary-button">ذخیره روی دستگاه</button></div>
+                </form>
+              )}
+              {saveMessage && <div className="inline-message"><Beaker size={17} />{saveMessage}</div>}
+              {ingredients.length === 0 ? <EmptyState icon={Boxes} title="هنوز ماده اولیه‌ای ثبت نشده است" text="مواد اولیه را اضافه کنید. مقادیر ترکیب تغذیه‌ای باید جداگانه و با منشأ معتبر ثبت شوند." /> : (
+                <div className="table-wrap"><table><thead><tr><th>نام ماده</th><th>گروه</th><th>قیمت (ریال/کیلو)</th><th>وضعیت داده</th><th>وضعیت همگام‌سازی</th></tr></thead><tbody>
+                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.name}</strong></td><td>{item.category}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR")}</td><td><span className="status-tag pending">ترکیب ناقص</span></td><td><span className="status-tag pending">{item.syncState === "queued" ? "در صف" : item.syncState}</span></td></tr>)}
+                </tbody></table></div>
+              )}
+            </section>
+          )}
+
+          {page === "profiles" && (
+            <section className="panel workspace-panel">
+              <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>پروفایل‌ها مستقل، نسخه‌دار و وابسته به دامنه منبع هستند.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
+              <div className="profile-list">
+                {[
+                  ["Ross 308", "راهنمای شرکت ژنتیکی", "نیازمند استخراج و تأیید نسخه عددی"],
+                  ["Ross 308 AP", "لاین مستقل", "با Ross 308 ادغام نمی‌شود"],
+                  ["Cobb 500", "AMEn / SID AA", "پروفایل نیازمند تکمیل و تطبیق"],
+                  ["Hubbard Efficiency Plus", "ME basis", "با Hubbard عمومی یکسان فرض نمی‌شود"],
+                  ["Arbor Acres Plus", "لاین مستقل", "Plus و Plus S جدا می‌مانند"],
+                  ["آرین", "Proxy صریح Ross 308", "فقط با هشدار و تأیید کاربر"]
+                ].map(([name, type, status]) => <div className="profile-row" key={name}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{name}</strong><small>{type}</small></div><span className="profile-status">{status}</span></div>)}
+              </div>
+              <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>هیچ پروفایل ناقصی به موتور تولیدی وصل نمی‌شود.</strong><p>اعداد NASEM minimum و breeder recommendation به‌صورت دو سیاست جدا نگهداری می‌شوند.</p></div></div>
+            </section>
+          )}
+
+          {page === "reports" && (
+            <section className="panel workspace-panel">
+              <div className="panel-heading"><div><h3>گزارش‌ها و سوابق محاسبات</h3><p>هر خروجی باید snapshot و هش ورودی قابل بازتولید داشته باشد.</p></div><span className="panel-icon"><FileChartColumn size={18} /></span></div>
+              <EmptyState icon={Archive} title="هنوز گزارشی تولید نشده است" text="پس از تکمیل پروفایل‌های معتبر و ثبت مواد اولیه، نتایج تحلیل و کاندیداهای جیره در این بخش نمایش داده می‌شوند." />
+            </section>
+          )}
+
+          {page === "settings" && (
+            <section className="panel workspace-panel">
+              <div className="panel-heading"><div><h3>وضعیت اتصال و حافظه</h3><p>اطلاعات ساختاریافته ابتدا روی دستگاه نگهداری می‌شوند.</p></div><span className="panel-icon"><Settings size={18} /></span></div>
+              <div className="settings-list">
+                <div><strong>حافظه محلی</strong><span className="status-tag success">IndexedDB فعال</span></div>
+                <div><strong>کش برنامه و حل‌گر WASM</strong><span className="status-tag pending">پس از build و نصب PWA</span></div>
+                <div><strong>Supabase Auth</strong><span className={`status-tag ${supabase ? "success" : "pending"}`}>{supabase ? "پیکربندی شده" : "کلیدهای محیطی تنظیم نشده"}</span></div>
+                <div><strong>همگام‌سازی سرور</strong><span className="status-tag pending">API هنوز پیاده‌سازی نشده</span></div>
+                <div><strong>عملیات در صف</strong><strong>{counts.pendingSync.toLocaleString("fa-IR")}</strong></div>
+              </div>
+              <div className="inline-message"><Cloud size={17} />{syncStatus.detail}</div>
+              <div className="inline-message"><CircleHelp size={17} />{readiness.then ? "": "همگام‌سازی تا آماده‌شدن endpoint و احراز هویت سمت سرور غیرفعال است."}</div>
+            </section>
+          )}
+        </div>
+        <footer className="app-footer"><span>آدینه · سامانه تخصصی تحلیل و فرمولاسیون جیره طیور</span><span>نسخه توسعه 0.10.0</span></footer>
+      </main>
+
+      <nav className="mobile-bottom-nav" aria-label="دسترسی سریع">
+        {navigation.slice(0, 4).map((item) => { const Icon = item.icon; return <button key={item.id} className={page === item.id ? "selected" : ""} onClick={() => setPage(item.id)}><Icon size={18} /><span>{item.label}</span></button>; })}
+      </nav>
+    </div>
+  );
+}
+
+function StatCard({ icon: Icon, label, value, note }: { icon: typeof Home; label: string; value: string; note: string }) {
+  return <div className="stat-card"><span className="stat-icon"><Icon size={19} /></span><span className="stat-label">{label}</span><strong className="stat-value">{value}</strong><small>{note}</small></div>;
+}
+
+function EmptyState({ icon: Icon, title, text }: { icon: typeof Home; title: string; text: string }) {
+  return <div className="empty-state"><span className="empty-icon"><Icon size={24} /></span><strong>{title}</strong><p>{text}</p></div>;
+}
