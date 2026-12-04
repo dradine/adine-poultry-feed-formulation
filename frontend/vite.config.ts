@@ -22,7 +22,16 @@ const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(PRECACHE_URLS);
+    await Promise.all(PRECACHE_URLS.map(async (url) => {
+      const response = await fetch(url, { cache: "reload" });
+      if (!response.ok) throw new Error("Precache failed for " + url + ": HTTP " + response.status);
+      await cache.put(url, response);
+    }));
+    const cached = await cache.keys();
+    const cachedPaths = cached.map((request) => new URL(request.url).pathname);
+    for (const required of ["/index.html", "/solver-assets/highs.wasm"]) {
+      if (!cachedPaths.includes(required)) throw new Error("Required offline asset was not cached: " + required);
+    }
     await self.skipWaiting();
   })());
 });
