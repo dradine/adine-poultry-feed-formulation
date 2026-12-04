@@ -64,3 +64,16 @@
 - 13/13 requirement profile هنوز draft/partial و license status همه منابع unknown است. 432 added supplement specs جدا هستند و هنوز با composition واقعی premix به LP وصل نشده‌اند. این گیت‌ها نباید با approve ساختگی دور زده شوند.
 - tenant membership، lot، COA، analysis، price، engine run و formula candidate واقعی صفرند؛ cross-tenant واقعی و end-to-end با داده فارم هنوز باز است.
 - نتیجه: کد و CI فعلی سبز و امنیت پایه سخت‌گیرانه‌تر شده؛ محصول برای تست معماری و ورود داده کنترل‌شده آماده است، اما برای توصیه جیره تجاری/تولیدی production-ready نیست.
+
+
+## handoff تکمیلی v0.10.1 — 2026-12-04
+- آخرین ثبت کد تست‌شده: `d170be0dd8ac210c206c59180e9c5004e0320811`; CI runهای `47394642791` و `47394632839` هر دو سبز.
+- Backend: 195 تست؛ Frontend: 10 تست؛ compileall، TypeScript، Vite build و OpenAPI export موفق.
+- pip-audit: بدون vulnerability؛ npm audit: صفر vulnerability.
+- نسخه‌های مستقیم frontend در package.json دقیق و pinned شده‌اند؛ Vitest 5.1.2 و HiGHS 1.16.0.
+- زنجیره Workbox آسیب‌پذیر حذف شد؛ PWA از service worker کوچک و اختصاصی استفاده می‌کند که فقط app shell و فایل‌های ثابت/HiGHS را precache می‌کند و API/Auth/Storage را cache نمی‌کند.
+- migration جدید `20261204181029_register_engine_v0101.sql` اجرا شد؛ 18/18 migration محلی و remote.
+- `ration_analysis@0.10.1` و `ration_lp@0.10.1` با وضعیت `test_passed` و report hash ثبت شدند؛ این وضعیت به معنی production approval نیست.
+- گزارش CI: `docs/validation/CI_2026-12-04_v0.10.1.md`.
+- هشدارهای غیرمسدودکننده: Vite درباره externalized شدن `node:module` در package highs؛ Starlette درباره deprecation استفاده httpx در TestClient. اجرای واقعی WASM و offline PWA در browser/device هنوز تست نشده.
+- گیت‌های علمی/حقوقی همچنان باز: 13 profile draft/partial، license unknown، 432 supplement spec بدون composition واقعی premix برای LP؛ tenant و lot واقعی صفر.
