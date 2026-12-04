@@ -31,3 +31,17 @@
 - هیچ service-role key، JWT secret یا credential در مخزن ثبت نشده است.
 - ادامه مسیر: (1) تست احراز هویت واقعی و cross-tenant با حساب‌های آزمایشی، (2) sync endpoint idempotent + optimistic concurrency/conflict، (3) tenant-scoped local data، (4) ingestion منبع/نسخه و پروفایل‌های عددی با گیت‌های علمی، (5) persistence و گزارش candidate، (6) آزمون دستگاه و پذیرش کاربر.
 - هرگز migration موجود را از نو اجرا نکن؛ تغییرات بعدی باید migration افزایشی جدید داشته باشند.
+
+## handoff تکمیلی — 2026-12-04
+- شاخه فعال: `feature/v0.10-foundation`؛ PR #2 همچنان Draft و merge نشده است.
+- migrationهای فایل و Supabase با 16 نسخه remote هم‌تراز شدند؛ آخرین migration `20261204162047_executable_market_weight_scopes_and_fk_indexes.sql`.
+- DB live: 26/26 public tables دارای RLS، 35 policy، 6 trigger؛ Security Advisor بدون هشدار.
+- source registry: 6 source docs، 6 versions، 7 strain profiles، 13 requirement profiles، 1,362 requirement values و 432 supplement specs.
+- تمام 13 requirement profiles هنوز draft/partial و license status اسناد unknown است. این یک گیت واقعی است و نباید با دستکاری status دور زده شود.
+- resolver اکنون breeder-first است و NASEM فقط per-nutrient fallback با scope محدود است. باندهای market weight شرکت در DB enforce می‌شوند.
+- اصلاح query قیمت: `price_source` به جای ستون ناموجود `source_note`.
+- FormulationRequest و RationAnalysisRequest digestibility preference را حفظ می‌کنند؛ Backend و HiGHS WASM نسبت nutrient/energy را با LP linearization پشتیبانی می‌کنند.
+- Offline Candidate فقط با source preview تأییدشده cache شده، lot synced/verified، COA پذیرفته‌شده، آنالیز approved و قیمت محلی اجرا می‌شود؛ cache منبع 7 روز اعتبار دارد. Offline run فقط در IndexedDB ذخیره می‌شود و باید آنلاین revalidate شود.
+- engine_versions در `test_passed` برای commit آزمون‌شده ثبت شده‌اند؛ این به معنی approval علمی/تولیدی نیست.
+- هیچ tenant membership، lot، COA، analysis، price، engine_run یا formula_candidate واقعی وجود ندارد؛ تست دو حساب و داده فارم واقعی باز است.
+- قبل از merge/release: CI آخرین commit باید سبز شود، source/coverage/license review انجام شود، مکمل‌ها به مدل LP وصل شوند و end-to-end با دو tenant و lot واقعی تست شود.
