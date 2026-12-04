@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "smoke:solver": "node scripts/smoke-highs.mjs",
-    "e2e:worker": "playwright test tests/e2e/solver-worker.spec.ts"
+    "e2e:worker": "playwright test e2e/solver-worker.spec.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
