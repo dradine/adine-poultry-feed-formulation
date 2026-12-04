@@ -53,7 +53,7 @@
 
 ## 2026-12-04 — ممیزی امنیت مجوزهای Supabase و CI
 - در بررسی مستقیم `has_table_privilege` مشخص شد RLS فعال به‌تنهایی کافی نیست: مجوزهای inherited `TRUNCATE` و `MAINTAIN` برای نقش‌های client در ACL برخی/تمام جداول وجود داشت؛ این مجوزها RLS را دور می‌زنند.
-- Migration افزایشی `20261204170000_least_privilege_table_grants.sql` ایجاد و روی Supabase اجرا شد. تمام privileges فعلی anon/authenticated revoke و فقط SELECT/INSERT/UPDATEهای لازم مطابق policy دوباره اعطا شدند؛ default privileges نیز برای جداول آینده محدود شد.
+- Migration افزایشی `20261204173925_least_privilege_table_grants.sql` ایجاد و روی Supabase اجرا شد. تمام privileges فعلی anon/authenticated revoke و فقط SELECT/INSERT/UPDATEهای لازم مطابق policy دوباره اعطا شدند؛ default privileges نیز برای جداول آینده محدود شد.
 - پس از اجرا، audit زنده 26/26 RLS، صفر client TRUNCATE، صفر client MAINTAIN را تأیید کرد. added_supplement_specs فقط SELECT برای authenticated و ingredient_lot_prices فقط SELECT/INSERT دارد. service_role دسترسی backend-only دریافت کرد.
 - Security Advisor بدون finding؛ Performance Advisor فقط unused-indexهای INFO به علت نبود workload واقعی دارد. bucket COA خصوصی و محدود به 10 MiB و PDF/JPEG/PNG است.
 - CI پس از انتشار FastAPI 0.165.1 و OpenTelemetry API 1.46.0 شکست خورد؛ علت ناسازگاری امضای get_logger در FastAPI telemetry بود. وابستگی opentelemetry-api به `>=1.44,<1.46` محدود شد و regression test برای مجوزهای دیتابیس افزوده شد.
