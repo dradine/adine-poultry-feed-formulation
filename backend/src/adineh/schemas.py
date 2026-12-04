@@ -307,3 +307,8 @@ class SourceProfileReviewRequest(StrictModel):
     decision: Literal["approved", "blocked"]
     license_status: Literal["unknown", "research_only", "non_commercial", "commercial_permitted", "public_domain"] | None = None
     review_note: str | None = Field(default=None, max_length=500)
+
+
+class IngredientUsePolicyReviewRequest(StrictModel):
+    decision: Literal["approved", "blocked"]
+    review_note: str = Field(min_length=5, max_length=2000)
