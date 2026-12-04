@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import loadHighs from "highs";
+import { buildLpText, validateOfflineResult, type OfflineLpRequest } from "./solver";
+
+describe("offline HiGHS formulation", () => {
+  it("solves a synthetic least-cost blend and independently validates it", async () => {
+    const request: OfflineLpRequest = {
+      currency: "IRR",
+      ingredients: [
+        { id: "corn", costPerKg: 200, minInclusion: 0, maxInclusion: 1, nutrients: { CP: 8 } },
+        { id: "soy", costPerKg: 500, minInclusion: 0, maxInclusion: 1, nutrients: { CP: 46 } }
+      ],
+      requirements: [{ nutrientId: "CP", lower: 18, upper: 19 }]
+    };
+    const highs = await loadHighs();
+    const raw = highs.solve(buildLpText(request)) as Record<string, unknown>;
+    expect(String(raw.Status ?? raw.status)).toMatch(/optimal/i);
+    const inclusions = {
+      corn: Number(raw.x0),
+      soy: Number(raw.x1)
+    };
+    const validation = validateOfflineResult(request, inclusions);
+    expect(validation.valid).toBe(true);
+    expect(validation.massBalance).toBeCloseTo(1, 8);
+    expect(inclusions.soy).toBeGreaterThan(0.26);
+    expect(inclusions.soy).toBeLessThan(0.27);
+    expect(Number(raw.ObjectiveValue)).toBeCloseTo(278.947368, 4);
+  });
+});
