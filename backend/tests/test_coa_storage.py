@@ -72,3 +72,55 @@ def test_coa_path_rejects_wrong_hash_or_cross_tenant_reference(monkeypatch):
         assert response.status_code == 422
     finally:
         main_module.app.dependency_overrides.pop(require_tenant_context, None)
+
+
+def test_coa_metadata_attach_verifies_storage_bytes_and_mime(monkeypatch):
+    import asyncio
+    import hashlib
+
+    from fastapi import HTTPException
+    import pytest
+    import adineh.database as database
+
+    tenant_id, lot_id = str(uuid4()), str(uuid4())
+    content = b"verified-pdf-bytes"
+    digest = hashlib.sha256(content).hexdigest()
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+
+    class Response:
+        def __init__(self, *, status_code=200, body=None, headers=None, rows=None):
+            self.status_code = status_code
+            self.content = body or b""
+            self.headers = headers or {}
+            self._rows = rows or []
+
+        def json(self):
+            return self._rows
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get(self, url, *, headers):
+            assert url.endswith(f"/storage/v1/object/ingredient-coa/{tenant_id}/{lot_id}/{digest}_COA.pdf")
+            return Response(body=content, headers={"content-type": "application/pdf"})
+
+        async def patch(self, *_args, **_kwargs):
+            return Response(rows=[{"coa_document_ref": "stored", "coa_sha256": digest, "coa_review_status": "pending"}])
+
+    monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
+    result = asyncio.run(database.attach_coa_metadata(
+        tenant_id, lot_id, f"{tenant_id}/{lot_id}/{digest}_COA.pdf",
+        digest, "COA.pdf", "application/pdf",
+    ))
+    assert result["coa_sha256"] == digest
+
+    with pytest.raises(HTTPException) as mismatch:
+        asyncio.run(database.attach_coa_metadata(
+            tenant_id, lot_id, f"{tenant_id}/{lot_id}/{'0' * 64}_COA.pdf",
+            "0" * 64, "COA.pdf", "application/pdf",
+        ))
+    assert mismatch.value.status_code == 422
