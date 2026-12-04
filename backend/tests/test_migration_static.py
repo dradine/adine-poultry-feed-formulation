@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -295,7 +296,7 @@ def test_nasem_14_3_normalized_extract_hash_is_refreshed_after_scope_correction(
 
 
 def test_breeder_seed_is_idempotent_and_source_data_is_reproducible():
-    migration = (ROOT.parent / "supabase/migrations/20261205210000_breeder_supplement_seed_idempotency.sql").read_text(encoding="utf-8").lower()
+    migration = (ROOT.parent / "supabase/migrations/20261204214749_breeder_supplement_seed_idempotency.sql").read_text(encoding="utf-8").lower()
     assert "added_supplement_specs_seed_identity_uidx" in migration
     assert "on conflict do nothing" in migration
     assert "get diagnostics v_inserted = row_count" in migration
