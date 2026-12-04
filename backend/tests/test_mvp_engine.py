@@ -416,3 +416,12 @@ def test_production_requires_configured_api_key(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         require_api_key(x_api_key=None)
     assert exc.value.status_code == 503
+
+
+def test_analysis_and_formulation_requests_preserve_digestibility_preference():
+    analysis = sample_analysis_payload()
+    analysis["digestibility_preference"] = "SID"
+    assert RationAnalysisRequest.model_validate(analysis).digestibility_preference == "SID"
+    formulation = sample_formulation_payload()
+    formulation["digestibility_preference"] = "digestible"
+    assert FormulationRequest.model_validate(formulation).digestibility_preference == "digestible"
