@@ -154,6 +154,20 @@ export default function App() {
   );
 
   useEffect(() => {
+    setRequirementPreview(null);
+    setSelectedLotIds([]);
+    setCandidateResult(null);
+    setCandidateMessage("");
+  }, [localScopeId]);
+
+  useEffect(() => {
+    setRequirementPreview(null);
+    setSelectedLotIds([]);
+    setCandidateResult(null);
+    setCandidateMessage("");
+  }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
+
+  useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", updateOnline);
