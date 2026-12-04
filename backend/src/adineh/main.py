@@ -4,6 +4,7 @@ import logging
 import os
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
 from .engine import analyze, formulate, request_snapshot_hash
@@ -21,6 +22,15 @@ app = FastAPI(
         "Controlled MVP: ration analysis and continuous LP candidate generation. "
         "No biological growth prediction or commercial approval."
     ),
+)
+
+_allowed_origins = [item.strip() for item in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if item.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Tenant-ID", "X-API-Key", "apikey"],
 )
 
 
