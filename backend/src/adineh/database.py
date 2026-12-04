@@ -77,15 +77,16 @@ async def fetch_requirement_profiles(*, include_draft: bool = False) -> list[dic
     params = {
         "select": (
             "requirement_profile_id,evidence_class,policy_label,approval_status,scope,priority,market_weight_min_g,market_weight_max_g,market_class,"
-            "strain_profile_versions!inner(strain_profile_id,sex_basis,start_day,end_day),"
+            "strain_profile_versions!inner(strain_profile_id,sex_basis,start_day,end_day,approval_status),"
             "source_versions!inner(version_label,sha256,locator,approval_status,"
-            "source_documents!inner(source_id)),"
+            "source_documents!inner(source_id,title,license_status,canonical_url)),"
             "requirement_values(nutrient_id,age_day_min,age_day_max,bw_g_min,bw_g_max,"
             "lower_value,target_value,upper_value,unit,basis,digestibility_system,energy_system,"
             "source_locator,phase_code,constraint_role,ratio_energy_nutrient_id,ratio_numerator_unit,ratio_denominator_unit)"
         ),
         "approval_status": "in.(approved,draft)" if include_draft else "eq.approved",
         "source_versions.approval_status": "in.(approved,draft)" if include_draft else "eq.approved",
+        "strain_profile_versions.approval_status": "in.(approved,draft)" if include_draft else "eq.approved",
         "order": "priority.asc,requirement_profile_id.asc",
     }
     async with httpx.AsyncClient(timeout=20.0) as client:
@@ -121,6 +122,10 @@ async def fetch_requirement_profiles(*, include_draft: bool = False) -> list[dic
             "source_id": source.get("source_id", "UNKNOWN_SOURCE"),
             "source_version": version.get("version_label", "UNKNOWN_VERSION"),
             "source_version_approval_status": version.get("approval_status", "unknown"),
+            "strain_profile_approval_status": strain.get("approval_status", "unknown"),
+            "license_status": source.get("license_status", "unknown"),
+            "source_document_title": source.get("title"),
+            "source_document_url": source.get("canonical_url"),
             "source_hash": version.get("sha256", ""),
             "values": row.get("requirement_values") or [],
         })
