@@ -31,7 +31,6 @@ export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
-  const [sessionReady, setSessionReady] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
   const [ingredients, setIngredients] = useState<LocalIngredient[]>([]);
@@ -68,12 +67,7 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!supabase) return;
-    void supabase.auth.getSession().then(({ data }) => setSessionReady(Boolean(data.session)));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setSessionReady(Boolean(session)));
-    return () => data.subscription.unsubscribe();
-  }, []);
+;
 
   const syncStatus = useMemo(() => {
     if (!online) return { label: "حالت آفلاین", detail: "اطلاعات روی همین دستگاه ذخیره می‌شود.", icon: CloudOff };
