@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["solver-assets/highs.wasm"],
+      includeAssets: ["icons/icon.svg", "solver-assets/highs.wasm"],
       manifest: {
         name: "آدینه | فرمولاسیون جیره طیور",
         short_name: "آدینه",
@@ -19,7 +19,7 @@ export default defineConfig({
         scope: "/",
         theme_color: "#123c32",
         background_color: "#f5f7f5",
-        icons: []
+        icons: [{ src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }]
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,wasm,json}"],
