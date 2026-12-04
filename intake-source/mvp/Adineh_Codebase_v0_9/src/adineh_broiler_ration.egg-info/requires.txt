@@ -1,0 +1,12 @@
+fastapi<1,>=0.110
+uvicorn[standard]<1,>=0.27
+pydantic<3,>=2.6
+numpy<3,>=1.26
+scipy<2,>=1.12
+PyYAML<7,>=6
+
+[dev]
+pytest<9,>=8
+pytest-cov<7,>=5
+httpx<1,>=0.27
+ruff<1,>=0.5
