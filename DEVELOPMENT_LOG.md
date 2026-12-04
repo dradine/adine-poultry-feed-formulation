@@ -219,3 +219,8 @@
 ## Canonical strain policy-scope validation — 2026-12-05
 - Applied migration `20261204223551` to validate every policy strain ID against `public.strain_profiles` in the database trigger. This closes the gap where a syntactically valid but nonexistent strain could otherwise be approved and remain unusable.
 - Verified seven canonical strain IDs in Supabase; registry remains empty. Fresh CI for the new migration is pending.
+
+
+## CI 1102 acceptance — 2026-12-05
+- Full CI run 1102 passed: archive integrity, frontend, backend. Backend: 284 tests passed; OpenAPI, Compose, production image and hardened container health smoke test passed.
+- This is the latest full code/migration verification. No policy rows or reviewer identities were seeded; production remains blocked by scientific/legal/data gates.
