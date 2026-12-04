@@ -16,14 +16,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Checkout verified archive extraction
+      - name: Checkout original MVP archive
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: archive-main
+      - name: Checkout continuity archive extraction
         uses: actions/checkout@v5
         with:
           ref: intake/archive-inspection
           path: archive-intake
-      - name: Verify v0.9 MVP archive SHA-256 manifest
-        working-directory: archive-intake/intake-source/mvp/Adineh_Codebase_v0_9
-        run: sha256sum -c MANIFEST_SHA256.txt
+      - name: Verify original v0.9 ZIP CRC and SHA-256 manifest
+        run: |
+          unzip -tq archive-main/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip
+          mkdir -p "$RUNNER_TEMP/adineh-mvp"
+          unzip -q archive-main/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip -d "$RUNNER_TEMP/adineh-mvp"
+          cd "$RUNNER_TEMP/adineh-mvp/Adineh_Codebase_v0_9"
+          sha256sum -c MANIFEST_SHA256.txt
       - name: Verify v0.8 continuity archive SHA-256 manifest
         working-directory: archive-intake/intake-source/continuity/Adineh_RnD_Continuity_v0_8
         run: sha256sum -c MANIFEST_SHA256.txt
