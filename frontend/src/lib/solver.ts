@@ -1,3 +1,52 @@
+
+export interface ApprovedIngredientUsePolicy {
+  policyId: string;
+  policyVersion: string;
+  minInclusion: number;
+  maxInclusion: number;
+  sourceVersionId: string;
+  evidenceLocator: string;
+  scopeFingerprint: string;
+}
+
+export function getApprovedIngredientUsePolicy(policyRows: unknown, ingredientId: string): ApprovedIngredientUsePolicy | null {
+  if (!Array.isArray(policyRows) || !ingredientId.trim()) return null;
+  const matches = policyRows.filter((row) =>
+    row && typeof row === "object" && (row as Record<string, unknown>).ingredient_id === ingredientId
+  ) as Array<Record<string, unknown>>;
+  if (matches.length !== 1) return null;
+  const row = matches[0];
+  const min = row.min_inclusion;
+  const max = row.max_inclusion;
+  const license = row.license_status;
+  if (row.approval_status !== "approved"
+    || !["commercial_permitted", "public_domain"].includes(String(license))
+    || row.scope_match !== true
+    || typeof row.policy_id !== "string" || !row.policy_id.trim()
+    || typeof row.policy_version !== "string" || !row.policy_version.trim()
+    || typeof row.source_version_id !== "string" || !row.source_version_id.trim()
+    || typeof row.evidence_locator !== "string" || !row.evidence_locator.trim()
+    || typeof row.scope_fingerprint !== "string" || !row.scope_fingerprint.trim()
+    || typeof min !== "number" || !Number.isFinite(min) || min < 0 || min > 1
+    || typeof max !== "number" || !Number.isFinite(max) || max < 0 || max > 1 || min > max) {
+    return null;
+  }
+  return {
+    policyId: row.policy_id,
+    policyVersion: row.policy_version,
+    minInclusion: min,
+    maxInclusion: max,
+    sourceVersionId: row.source_version_id,
+    evidenceLocator: row.evidence_locator,
+    scopeFingerprint: row.scope_fingerprint
+  };
+}
+
+export function hasApprovedIngredientUsePolicies(ingredientIds: string[], policyRows: unknown): boolean {
+  const uniqueIds = [...new Set(ingredientIds)];
+  return uniqueIds.length > 0 && uniqueIds.every((id) => getApprovedIngredientUsePolicy(policyRows, id) !== null);
+}
+
 export interface NutrientObservation {
   value: number;
   unit: string;
