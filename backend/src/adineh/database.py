@@ -314,7 +314,7 @@ async def fetch_approved_lot_inputs(
         price_response = await client.get(
             f"{url}/rest/v1/ingredient_lot_prices",
             headers=headers,
-            params={"select":"price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,valid_until,source_note", "tenant_id":f"eq.{tenant_id}", "lot_id":in_filter, "order":"valid_from.desc"},
+            params={"select":"price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,valid_until,price_source", "tenant_id":f"eq.{tenant_id}", "lot_id":in_filter, "order":"valid_from.desc"},
         )
         price_response.raise_for_status()
         prices = price_response.json()
@@ -393,7 +393,7 @@ async def fetch_approved_lot_inputs(
             license_status="unknown",
         )
         price_provenance = SourceProvenance(
-            source_id="INGREDIENT_LOT_PRICE",
+            source_id=str(price.get("price_source") or "INGREDIENT_LOT_PRICE"),
             source_version=str(price["valid_from"]),
             source_hash=sha256_snapshot(price),
             locator=f"ingredient_lot_prices/{price['price_id']}",
