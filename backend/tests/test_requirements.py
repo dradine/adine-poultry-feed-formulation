@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from adineh.requirements import RequirementContext, resolve_requirements
 
 HASH = "a" * 64
