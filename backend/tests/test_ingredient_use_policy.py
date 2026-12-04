@@ -10,6 +10,7 @@ from adineh.engine_guard import (
 )
 from adineh.provenance import sha256_snapshot
 from adineh.requirements import RequirementContext
+from adineh.schemas import IngredientUsePolicyCreateRequest, IngredientUsePolicyReviewRequest
 
 
 def context(**overrides):
@@ -129,3 +130,52 @@ def test_preview_only_returns_scope_matched_approved_policy_rows():
     assert len(visible) == 1
     assert visible[0]["policy_id"] == "policy-1"
     assert visible[0]["scope_match"] is True
+
+
+def create_payload(**overrides):
+    payload = {
+        "ingredient_id": "MAIZE_GRAIN",
+        "policy_version": "1.0.0",
+        "source_version_id": "11111111-1111-4111-8111-111111111111",
+        "scope": {
+            "species": "chicken",
+            "production_class": "broiler",
+            "strain_profile_ids": ["ROSS_308_AP"],
+            "sex_basis": ["male", "female"],
+            "age_day_min": 1,
+            "age_day_max": 35,
+            "market_class": "standard",
+        },
+        "min_inclusion": 0.05,
+        "max_inclusion": 0.65,
+        "evidence_locator": "Table 4, page 18",
+        "policy_label": "Maize maximum for broiler grower",
+        "creation_note": "Draft for specialist review against the cited source.",
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_policy_create_request_accepts_explicit_scope_and_fraction_bounds():
+    request = IngredientUsePolicyCreateRequest.model_validate(create_payload())
+    assert request.min_inclusion == pytest.approx(0.05)
+    assert request.max_inclusion == pytest.approx(0.65)
+
+
+@pytest.mark.parametrize("changes", [
+    {"min_inclusion": 0.7, "max_inclusion": 0.6},
+    {"scope": {"species": "turkey", "production_class": "broiler"}},
+    {"scope": {"species": "chicken", "production_class": "layer"}},
+    {"scope": {"species": "chicken", "production_class": "broiler", "strain_profile_ids": [], "sex_basis": ["any"], "age_day_min": 1, "age_day_max": 35}},
+    {"scope": {"species": "chicken", "production_class": "broiler", "strain_profile_ids": ["ROSS_308_AP"], "sex_basis": ["unknown"], "age_day_min": 1, "age_day_max": 35}},
+])
+def test_policy_create_request_rejects_unsafe_scope_or_bounds(changes):
+    with pytest.raises(Exception):
+        IngredientUsePolicyCreateRequest.model_validate(create_payload(**changes))
+
+
+def test_policy_review_request_requires_auditable_decision_and_note():
+    request = IngredientUsePolicyReviewRequest(decision="approved", review_note="Reviewed against source table and scope.")
+    assert request.decision == "approved"
+    with pytest.raises(Exception):
+        IngredientUsePolicyReviewRequest(decision="rejected", review_note="No")
