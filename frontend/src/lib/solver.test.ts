@@ -117,3 +117,47 @@ describe("offline inclusion precision", () => {
     expect(() => roundInclusions({ corn: 0.5, soy: 0.5 }, 9)).toThrow(/بین صفر تا هشت/);
   });
 });
+
+
+describe("offline solver input integrity", () => {
+  const validRequest = (): OfflineLpRequest => ({
+    currency: "IRR",
+    ingredients: [
+      { id: "corn", costPerKg: 200, minInclusion: 0, maxInclusion: 1, nutrients: {
+        CP: { value: 80, unit: "g/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: null }
+      } },
+      { id: "soy", costPerKg: 500, minInclusion: 0, maxInclusion: 1, nutrients: {
+        CP: { value: 460, unit: "g/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: null }
+      } }
+    ],
+    requirements: [{ nutrientId: "CP", lower: 180, upper: 190, unit: "g/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: null }]
+  });
+
+  it("rejects negative costs and negative nutrient concentrations", () => {
+    const negativeCost = validRequest();
+    negativeCost.ingredients[0].costPerKg = -1;
+    expect(() => buildLpText(negativeCost)).toThrow(/قیمت ماده اولیه/);
+
+    const negativeNutrient = validRequest();
+    negativeNutrient.ingredients[0].nutrients.CP.value = -1;
+    expect(() => buildLpText(negativeNutrient)).toThrow(/منفی/);
+  });
+
+  it("rejects duplicate ingredient identifiers and impossible mass-balance bounds", () => {
+    const duplicate = validRequest();
+    duplicate.ingredients[1].id = duplicate.ingredients[0].id;
+    expect(() => buildLpText(duplicate)).toThrow(/غیرخالی و یکتا/);
+
+    const impossible = validRequest();
+    impossible.ingredients[0].minInclusion = 0.7;
+    impossible.ingredients[1].minInclusion = 0.7;
+    expect(() => buildLpText(impossible)).toThrow(/تراز جرمی/);
+  });
+
+  it("rejects unexpected ingredient keys during independent offline validation", () => {
+    const request = validRequest();
+    const validation = validateOfflineResult(request, { corn: 0.5, soy: 0.5, hidden: 0 });
+    expect(validation.valid).toBe(false);
+    expect(validation.violations).toContain("unexpected_inclusion");
+  });
+});
