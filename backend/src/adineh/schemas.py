@@ -46,6 +46,7 @@ class NutrientValue(StrictModel):
 
 class Ingredient(StrictModel):
     ingredient_id: str = Field(min_length=1, max_length=100)
+    lot_id: str | None = Field(default=None, max_length=80)
     canonical_name: str = Field(min_length=1, max_length=160)
     nutrients: dict[str, NutrientValue]
     cost_per_kg: float = Field(ge=0, allow_inf_nan=False)
@@ -115,7 +116,7 @@ class RationAnalysisRequest(StrictModel):
     age_day: int = Field(ge=0)
     sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
     target_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-    requirement_policy: Literal["NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
+    requirement_policy: Literal["auto", "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
     inclusions: dict[str, float]
     ingredients: list[Ingredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
@@ -126,8 +127,8 @@ class RationAnalysisRequest(StrictModel):
         if self.strain_profile_id == "ARIAN" and self.proxy_declaration is None:
             raise ValueError("Arian profile requires an explicit Ross 308 proxy declaration")
         if self.strain_profile_id == "ARIAN":
-            if self.requirement_policy != "breeder_recommendation":
-                raise ValueError("Arian Ross 308 proxy requires breeder_recommendation policy, not NASEM minimum")
+            if self.requirement_policy not in {"auto", "breeder_recommendation"}:
+                raise ValueError("Arian Ross 308 proxy can use only its declared breeder profile or source-aware auto selection")
             if self.profile_provenance.evidence_class != "owner_proxy":
                 raise ValueError("Arian profile provenance must be owner_proxy")
             if (self.profile_provenance.source_hash != self.proxy_declaration.source_hash or
@@ -139,8 +140,13 @@ class RationAnalysisRequest(StrictModel):
             raise ValueError("Profile provenance must identify an approved source class")
         if self.strain_profile_id != "ARIAN" and self.proxy_declaration is not None:
             raise ValueError("Proxy declaration is only valid for Arian profile")
-        if any(r.provenance.evidence_class != self.requirement_policy for r in self.requirements):
-            raise ValueError("Requirement evidence class must match requirement_policy; do not blend standards")
+        allowed_requirement_classes = (
+            {"breeder_recommendation", "NASEM_minimum"}
+            if self.requirement_policy == "auto"
+            else {self.requirement_policy}
+        )
+        if any(r.provenance.evidence_class not in allowed_requirement_classes for r in self.requirements):
+            raise ValueError("Requirement evidence class is incompatible with selected policy; auto permits only source-resolved breeder/NASEM rows")
         if self.requirement_policy == "synthetic" and os.getenv("APP_ENV", "development") == "production":
             raise ValueError("Synthetic requirements are forbidden in production")
         return self
@@ -192,3 +198,34 @@ class EngineResponse(StrictModel):
     source_snapshot_hash: str
     payload: dict
     warnings: list[str] = Field(default_factory=list)
+
+
+class RequirementResolutionRequest(StrictModel):
+    strain_profile_id: str = Field(min_length=1, max_length=100)
+    sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
+    age_day: int = Field(ge=0, le=70)
+    target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    live_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    market_class: str | None = Field(default=None, max_length=80)
+    early_developing: bool = False
+    allow_nasem_fallback: bool = True
+    proxy_acknowledged: bool = False
+    required_nutrients: list[str] = Field(min_length=1, max_length=100)
+
+
+class SyncOperationRequest(StrictModel):
+    operation_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
+    entity_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
+    entity_type: Literal["ingredient_lot", "flock", "feed_mill_constraint", "ration_draft"]
+    action: Literal["upsert", "delete"]
+    base_version: int = Field(ge=0)
+    device_id: str | None = Field(default=None, max_length=120)
+    payload: dict
+
+
+class SyncBatchRequest(StrictModel):
+    operations: list[SyncOperationRequest] = Field(min_length=1, max_length=100)
+
+
+class WorkspaceCreateRequest(StrictModel):
+    name: str = Field(min_length=2, max_length=120)
