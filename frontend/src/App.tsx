@@ -181,7 +181,7 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     const restoreOfflineState = async () => {
-      if (!requirementCacheKey || !workspace?.tenantId || !session?.user.id) return;
+      if (online || !requirementCacheKey || !workspace?.tenantId || !session?.user.id) return;
       const cachedPreview = await localDb.settings.get(requirementCacheKey);
       const previewValue = cachedPreview?.value as { contextKey?: string; preview?: Record<string, any>; savedAt?: string } | undefined;
       if (alive && previewValue?.contextKey === requirementContextKey && previewValue.preview?.can_run) {
@@ -197,7 +197,7 @@ export default function App() {
     };
     void restoreOfflineState();
     return () => { alive = false; };
-  }, [requirementCacheKey, requirementContextKey, workspace?.tenantId, session?.user.id]);
+  }, [requirementCacheKey, requirementContextKey, workspace?.tenantId, session?.user.id, online]);
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
