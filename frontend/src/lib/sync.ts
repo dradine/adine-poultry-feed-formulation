@@ -1,15 +1,191 @@
-import { localDb } from "./db";
+import {
+  deleteLocalCoaFile,
+  getLocalCoaFile,
+  getPendingOutbox,
+  localDb,
+  markDraftSynced,
+  markEntityConflict,
+  markLotSynced,
+  updateOutboxStatus,
+  type OutboxOperation
+} from "./db";
+import { apiBaseUrl, supabase } from "./supabase";
 
-export interface SyncReadiness {
-  ready: boolean;
-  reason: string;
+export interface SyncSummary {
+  applied: number;
+  conflicts: number;
+  failed: number;
   pending: number;
 }
 
-export async function getSyncReadiness(hasSession: boolean, hasTenant: boolean): Promise<SyncReadiness> {
-  const pending = await localDb.outbox.where("status").equals("pending").count();
-  if (!navigator.onLine) return { ready: false, reason: "اتصال اینترنت برقرار نیست؛ اطلاعات در حافظه محلی صف می‌شوند.", pending };
-  if (!hasSession) return { ready: false, reason: "برای همگام‌سازی باید وارد حساب کاربری شوید.", pending };
-  if (!hasTenant) return { ready: false, reason: "فضای کاری فعالی برای این حساب انتخاب نشده است.", pending };
-  return { ready: false, reason: "درگاه همگام‌سازی سمت سرور هنوز در این نسخه فعال نشده است؛ هیچ داده‌ای به‌عنوان همگام‌شده علامت نمی‌خورد.", pending };
+function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  return crypto.subtle.digest("SHA-256", bytes).then((digest) =>
+    Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("")
+  );
+}
+
+function safeFileName(name: string) {
+  return name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120) || "coa.pdf";
+}
+
+async function sendOperation(
+  operation: OutboxOperation,
+  tenantId: string,
+  accessToken: string,
+  payload: Record<string, unknown>
+) {
+  if (!apiBaseUrl) throw new Error("VITE_API_BASE_URL is not configured");
+  const response = await fetch(`${apiBaseUrl}/v1/sync/batch`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      "X-Tenant-ID": tenantId
+    },
+    body: JSON.stringify({
+      operations: [{
+        operation_id: operation.opId,
+        entity_id: operation.entityId,
+        entity_type: operation.entityType,
+        action: operation.action,
+        base_version: operation.baseVersion,
+        device_id: "web-pwa",
+        payload
+      }]
+    })
+  });
+  if (!response.ok) throw new Error(`Sync API returned ${response.status}`);
+  const body = await response.json() as { results?: Array<{ status: string; server_record?: Record<string, unknown> }> };
+  const result = body.results?.[0];
+  if (!result) throw new Error("Sync API returned an empty operation result");
+  return result;
+}
+
+async function uploadCoa(tenantId: string, lotId: string) {
+  if (!supabase) throw new Error("Supabase client is not configured");
+  const file = await getLocalCoaFile(lotId);
+  if (!file) return null;
+  const objectPath = `${tenantId}/${lotId}/${safeFileName(file.fileName)}`;
+  const { error } = await supabase.storage.from("ingredient-coa").upload(objectPath, file.blob, {
+    contentType: file.mimeType,
+    upsert: true
+  });
+  if (error) throw new Error(`COA upload failed: ${error.message}`);
+  return {
+    objectPath,
+    sha256: await sha256Hex(await file.blob.arrayBuffer()),
+    fileName: file.fileName,
+    mimeType: file.mimeType
+  };
+}
+
+async function attachCoaMetadata(
+  tenantId: string,
+  lotId: string,
+  accessToken: string,
+  metadata: { objectPath: string; sha256: string; fileName: string; mimeType: string }
+) {
+  if (!apiBaseUrl) throw new Error("VITE_API_BASE_URL is not configured");
+  const response = await fetch(`${apiBaseUrl}/v1/ingredients/lots/${lotId}/coa`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      "X-Tenant-ID": tenantId
+    },
+    body: JSON.stringify({
+      object_path: metadata.objectPath,
+      sha256: metadata.sha256,
+      file_name: metadata.fileName,
+      mime_type: metadata.mimeType
+    })
+  });
+  if (!response.ok) throw new Error(`COA metadata registration failed: ${response.status}`);
+}
+
+async function syncPrice(operation: OutboxOperation, tenantId: string) {
+  if (!supabase) throw new Error("Supabase client is not configured");
+  const { error } = await supabase.from("ingredient_lot_prices").insert({
+    tenant_id: tenantId,
+    lot_id: operation.entityId,
+    operation_id: operation.opId,
+    price_per_kg_as_fed: operation.payload.price_per_kg_as_fed,
+    currency: operation.payload.currency,
+    valid_from: operation.payload.valid_from,
+    price_source: operation.payload.price_source ?? "user_entered"
+  });
+  if (error && error.code !== "23505") throw new Error(`Price sync failed: ${error.message}`);
+  if (error?.code === "23505") {
+    const { data, error: lookupError } = await supabase
+      .from("ingredient_lot_prices")
+      .select("price_id")
+      .eq("operation_id", operation.opId)
+      .maybeSingle();
+    if (lookupError || !data) throw new Error("Price operation idempotency check failed");
+  }
+}
+
+export async function syncPendingOperations(
+  tenantId: string,
+  accessToken: string
+): Promise<SyncSummary> {
+  if (!navigator.onLine) throw new Error("Device is offline");
+  const pending = await getPendingOutbox(tenantId);
+  const ordered = pending.sort((a, b) => {
+    const time = a.createdAt.localeCompare(b.createdAt);
+    if (time !== 0) return time;
+    const rank = (type: string) => type === "ingredient_lot" ? 0 : type === "ingredient_lot_price" ? 1 : 2;
+    return rank(a.entityType) - rank(b.entityType);
+  });
+  const summary: SyncSummary = { applied: 0, conflicts: 0, failed: 0, pending: 0 };
+
+  for (const operation of ordered) {
+    try {
+      if (operation.entityType === "ingredient_lot_price") {
+        const lot = await localDb.ingredientLots.get(operation.entityId);
+        if (!lot || lot.syncState !== "synced") {
+          summary.pending += 1;
+          continue;
+        }
+        await syncPrice(operation, tenantId);
+        await updateOutboxStatus(operation.opId, "sent");
+        summary.applied += 1;
+        continue;
+      }
+
+      let payload = { ...operation.payload };
+      let coa: Awaited<ReturnType<typeof uploadCoa>> = null;
+      if (operation.entityType === "ingredient_lot") {
+        coa = await uploadCoa(tenantId, operation.entityId);
+        if (coa) payload.coa_document_ref = coa.objectPath;
+      }
+
+      const result = await sendOperation(operation, tenantId, accessToken, payload);
+      if (result.status === "conflict") {
+        await updateOutboxStatus(operation.opId, "conflict", "Server record version differs from base_version");
+        await markEntityConflict(operation.entityType, operation.entityId);
+        summary.conflicts += 1;
+        continue;
+      }
+      if (result.status !== "applied") throw new Error(`Unexpected sync status: ${result.status}`);
+
+      const recordVersion = Number(result.server_record?.record_version ?? 1);
+      if (operation.entityType === "ingredient_lot") {
+        if (coa) await attachCoaMetadata(tenantId, operation.entityId, accessToken, coa);
+        await markLotSynced(operation.entityId, recordVersion, coa?.objectPath ?? String(payload.coa_document_ref ?? ""));
+        if (coa) await deleteLocalCoaFile(operation.entityId);
+      } else {
+        await markDraftSynced(operation.entityId, recordVersion);
+      }
+      await updateOutboxStatus(operation.opId, "sent");
+      summary.applied += 1;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown sync error";
+      await updateOutboxStatus(operation.opId, "pending", message);
+      summary.failed += 1;
+    }
+  }
+
+  summary.pending = (await getPendingOutbox(tenantId)).length;
+  return summary;
 }
