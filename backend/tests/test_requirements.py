@@ -33,28 +33,101 @@ def row(nutrient, value, *, age_min=None, age_max=None, bw_min=None, bw_max=None
     }
 
 
-def test_exact_breeder_value_precedes_nasem():
-    ctx = RequirementContext("ROSS_308", "as_hatched", 21, 2800)
+def test_exact_breeder_value_precedes_applicable_nasem():
     breeder = profile(
         "ROSS_2022", "breeder_recommendation", "ROSS_308",
-        {"bird_class": "broiler", "sex_basis": "as_hatched",
+        {"bird_class": "broiler", "sex_basis": "any",
          "market_weight_min_g": 2000, "market_weight_max_g": 3500},
         [row("SID_LYSINE", 1.18, age_min=11, age_max=24)],
+        source="ROSS_NUTRITION_2022", version="2022", priority=10,
     )
     nasem = profile(
-        "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
-        {"strain_profile_ids": ["ROSS_308"], "sex_basis": ["male"],
-         "requires_live_weight": True, "bw_g_min": 108, "bw_g_max": 4306},
+        "NASEM_14_3", "NASEM_minimum", "ROSS_308",
+        {"strain_profile_ids": ["ROSS_308", "COBB500"], "sex_basis": ["male"],
+         "requires_live_weight": True, "bw_g_min": 108, "bw_g_max": 4300},
         [row("SID_LYSINE", 1.09, bw_min=601, bw_max=1600)],
-        source="NASEM14_3", version="2026",
+        source="NASEM14_3", version="2026", priority=20,
     )
-    # Male context deliberately permits NASEM, but breeder as-hatched profile does not match.
-    male_ctx = RequirementContext("ROSS_308", "as_hatched", 21, 2800, live_weight_g=1200)
-    result = resolve_requirements(context=male_ctx, required_nutrients=["SID_LYSINE"],
-                                  breeder_profiles=[breeder], nasem_profiles=[nasem])
+    # Both sources are eligible for this male Ross 308 bird; breeder has precedence.
+    ctx = RequirementContext(
+        "ROSS_308", "male", 21, target_market_weight_g=2800, live_weight_g=1200
+    )
+    result = resolve_requirements(
+        context=ctx, required_nutrients=["SID_LYSINE"],
+        breeder_profiles=[breeder], nasem_profiles=[nasem],
+    )
     assert result.status == "READY_BREEDER_PROFILE"
     assert result.decisions[0].value == 1.18
+    assert result.decisions[0].source_id == "ROSS_NUTRITION_2022"
     assert result.decisions[0].evidence_class == "breeder_recommendation"
+
+
+def test_nasem_fills_only_nutrients_missing_from_breeder_profile():
+    breeder = profile(
+        "ROSS_2022", "breeder_recommendation", "ROSS_308",
+        {"bird_class": "broiler", "sex_basis": "any"},
+        [row("SID_LYSINE", 1.18, age_min=11, age_max=24)],
+        source="ROSS_NUTRITION_2022", version="2022",
+    )
+    nasem = profile(
+        "NASEM_14_3", "NASEM_minimum", "ROSS_308",
+        {"strain_profile_ids": ["ROSS_308", "COBB500"], "sex_basis": ["male"],
+         "requires_live_weight": True, "bw_g_min": 108, "bw_g_max": 4300},
+        [row("SID_MET", 0.42, bw_min=601, bw_max=1600)],
+        source="NASEM14_3", version="2026",
+    )
+    result = resolve_requirements(
+        context=RequirementContext("ROSS_308", "male", 21, live_weight_g=1200),
+        required_nutrients=["SID_LYSINE", "SID_MET"],
+        breeder_profiles=[breeder], nasem_profiles=[nasem],
+    )
+    assert result.status == "READY_MIXED_WITH_PROVENANCE"
+    assert [item.source_id for item in result.decisions] == ["ROSS_NUTRITION_2022", "NASEM14_3"]
+    assert result.decisions[0].evidence_class == "breeder_recommendation"
+    assert result.decisions[1].evidence_class == "NASEM_minimum"
+    assert any("SID_MET" in warning and "NASEM fallback" in warning for warning in result.warnings)
+
+
+def test_breeder_market_weight_bands_are_disjoint_at_all_boundaries():
+    profiles = [
+        profile("ROSS_T1", "breeder_recommendation", "ROSS_308_AP",
+                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":0,"market_weight_max_g":2000},
+                [row("SID_LYSINE",1.3,age_min=1,age_max=10)], priority=10),
+        profile("ROSS_T2", "breeder_recommendation", "ROSS_308_AP",
+                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":2001,"market_weight_max_g":3500},
+                [row("SID_LYSINE",1.2,age_min=1,age_max=10)], priority=20),
+        profile("ROSS_T3", "breeder_recommendation", "ROSS_308_AP",
+                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":3501},
+                [row("SID_LYSINE",1.1,age_min=1,age_max=10)], priority=30),
+    ]
+    expected = [(2000, "ROSS_T1", 1.3), (2001, "ROSS_T2", 1.2),
+                (3500, "ROSS_T2", 1.2), (3501, "ROSS_T3", 1.1)]
+    for weight, profile_id, value in expected:
+        result = resolve_requirements(
+            context=RequirementContext("ROSS_308_AP","as_hatched",5,target_market_weight_g=weight),
+            required_nutrients=["SID_LYSINE"], breeder_profiles=profiles,
+        )
+        assert result.status == "READY_BREEDER_PROFILE"
+        assert result.decisions[0].profile_id == profile_id
+        assert result.decisions[0].value == value
+
+
+def test_hubbard_2200g_boundary_selects_lower_band_without_overlap():
+    profiles = [
+        profile("HUBBARD_18_22", "breeder_recommendation", "HUBBARD_EFFICIENCY_PLUS",
+                {"bird_class":"broiler","sex_basis":"any","market_weight_min_g":1800,"market_weight_max_g":2200},
+                [row("SID_LYSINE",1.1,age_min=1,age_max=21)], priority=10),
+        profile("HUBBARD_22_30", "breeder_recommendation", "HUBBARD_EFFICIENCY_PLUS",
+                {"bird_class":"broiler","sex_basis":"any","market_weight_min_g":2201,"market_weight_max_g":3000},
+                [row("SID_LYSINE",1.0,age_min=1,age_max=21)], priority=20),
+    ]
+    for weight, expected in [(2200,"HUBBARD_18_22"),(2201,"HUBBARD_22_30")]:
+        result = resolve_requirements(
+            context=RequirementContext("HUBBARD_EFFICIENCY_PLUS","as_hatched",7,target_market_weight_g=weight),
+            required_nutrients=["SID_LYSINE"], breeder_profiles=profiles,
+        )
+        assert result.status == "READY_BREEDER_PROFILE"
+        assert result.decisions[0].profile_id == expected
 
 
 def test_nasem_14_3_is_male_pooled_only_and_bw_bounded():
