@@ -279,3 +279,9 @@
 - Remote migration history is now **48** versions; latest is `20261204223256_ingredient_use_policy_audit_metadata_constraints`.
 - Draft policies must have a creator UUID and a nonblank 5–2000 character creation rationale. Review timestamps/actors must be paired; approved/superseded statuses must retain approval actor/time; reviewed/blocked/draft states cannot retain approval metadata. A completed review requires a reviewer note.
 - Latest CI run 1094 has passed archive integrity, frontend, backend compile/tests, OpenAPI and Compose checks; production image build and container smoke test are still in progress at this snapshot.
+
+
+## Canonical strain registry guard — 2026-12-05
+- Added migration `20261204223551` (49th remote migration). Every new policy scope must reference existing IDs in `public.strain_profiles`; the database trigger enforces this even if a policy is inserted outside the API.
+- Canonical IDs verified live include `ARBOR_ACRES_PLUS`, `ARBOR_ACRES_PLUS_S`, `ARIAN`, `COBB500`, `HUBBARD_EFFICIENCY_PLUS`, `ROSS_308`, and `ROSS_308_AP`.
+- Policy registry remains empty; no rows or reviewer identities were inserted. Fresh CI is required for the new trigger migration.
