@@ -88,3 +88,6 @@
 
 
 - گزارش CI پس از migration registry و تست 196تایی: `docs/validation/CI_2026-12-04_post_registry.md`; SHA-256: `ff7ad3657b4eb86b09fea891af86d8befabf90e6c72e2cd689c7a9015063663b`.
+
+
+- Remaining reproducibility gate: frontend/backend lockfiles are not yet committed. Direct frontend dependencies are pinned and CI audits dependencies, but transitive resolution is not fully deterministic until lockfiles are added.
