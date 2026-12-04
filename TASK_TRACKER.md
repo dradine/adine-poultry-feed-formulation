@@ -96,3 +96,8 @@
 - [x] pip-audit: no known vulnerabilities؛ npm audit: 0 vulnerabilities.
 - [x] PWA بدون Workbox build می‌شود؛ sw.js و manifest و مسیرهای app shell/HiGHS بررسی می‌شوند.
 - [ ] تست اجرای واقعی HiGHS WASM در مرورگر واقعی و نصب/به‌روزرسانی PWA روی iOS/Android باقی است.
+
+
+## CI پس از migration engine registry
+- [x] Run `47394959551` و `47394948853` موفق روی commit `43ab000b52134a533ee3c26967165c06c5e9b0fe`: Backend 196، Frontend 10.
+- [x] 18 migration محلی و remote هم‌تراز.
