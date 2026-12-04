@@ -74,7 +74,7 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         live_weight_g=request.live_weight_g,
         market_class=request.market_class,
         early_developing=request.early_developing,
-        allow_nasem_fallback=policy == "auto" and not is_arian_proxy,
+        allow_nasem_fallback=policy in {"auto", "NASEM_minimum"} and not is_arian_proxy,
         proxy_acknowledged=not is_arian_proxy or bool(request.proxy_declaration and request.proxy_declaration.user_acknowledgement),
         digestibility_preference=getattr(request, "digestibility_preference", None),
     )
