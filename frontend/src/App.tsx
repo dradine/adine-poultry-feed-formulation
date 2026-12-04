@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { getLocalCounts, getLocalIngredients, saveFormulaDraftLocal, saveIngredientLocal, type LocalIngredient } from "./lib/db";
+import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredients, saveFormulaDraftLocal, saveIngredientLocal, type LocalFormulaDraft, type LocalIngredient } from "./lib/db";
 import { supabase } from "./lib/supabase";
 import { useAuthWorkspace } from "./lib/auth";
 
@@ -36,6 +36,7 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
   const [ingredients, setIngredients] = useState<LocalIngredient[]>([]);
+  const [formulaDrafts, setFormulaDrafts] = useState<LocalFormulaDraft[]>([]);
   const [ingredientName, setIngredientName] = useState("");
   const [ingredientCategory, setIngredientCategory] = useState("غلات و فرآورده‌ها");
   const [ingredientPrice, setIngredientPrice] = useState("");
@@ -63,9 +64,11 @@ export default function App() {
     const refresh = async () => {
       const next = await getLocalCounts(localScopeId);
       const rows = await getLocalIngredients(localScopeId);
+      const drafts = await getLocalFormulaDrafts(localScopeId);
       if (alive) {
         setCounts(next);
         setIngredients(rows);
+        setFormulaDrafts(drafts);
       }
     };
     void refresh();
@@ -128,6 +131,7 @@ export default function App() {
     });
     setDraftMessage("پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
     setCounts(await getLocalCounts(localScopeId));
+    setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
   }
 
   return (
@@ -235,6 +239,17 @@ export default function App() {
                   <button className="primary-button" type="submit"><Plus size={16} /> ذخیره پیش‌نویس</button>
                 </div>
               </form>
+              {formulaDrafts.length > 0 && (
+                <div className="draft-section">
+                  <div className="draft-section-heading"><strong>پیش‌نویس‌های ذخیره‌شده</strong><span>{formulaDrafts.length.toLocaleString("fa-IR")} مورد</span></div>
+                  <div className="draft-list">
+                    {formulaDrafts.map((draft) => <div className="draft-row" key={draft.id}>
+                      <div><strong>{draft.name}</strong><small>{draft.strainProfileId.replaceAll("_", " ")} · روز {draft.ageDay.toLocaleString("fa-IR")} · {draft.phaseCode}</small></div>
+                      <span>{new Date(draft.updatedAt).toLocaleDateString("fa-IR")}</span>
+                    </div>)}
+                  </div>
+                </div>
+              )}
               <div className="blocked-state"><div className="blocked-icon"><CircleHelp size={22} /></div><div><strong>حل‌گر تا تکمیل داده‌های معتبر غیرفعال است</strong><p>پروفایل عددی تأییدشده، ترکیب مواد اولیه با واحد و مبنای مشخص، قیمت معتبر و نسخه منبع باید پیش از تولید candidate به مسئله متصل شوند. داده ناقص صفر فرض نمی‌شود.</p></div></div>
               <div className="panel-footer"><span className="muted-note">وضعیت موتور: INCOMPLETE_PROFILE</span><button className="primary-button" disabled>بهینه‌سازی جیره <ChevronLeft size={16} /></button></div>
             </section>
