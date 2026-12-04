@@ -264,6 +264,40 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
   return record;
 }
 
+export async function saveIngredientAnalysisLocal(input: Omit<LocalIngredientAnalysis, "id" | "version" | "createdAt" | "syncState" | "reviewStatus">) {
+  const now = new Date().toISOString();
+  const record: LocalIngredientAnalysis = { ...input, id: crypto.randomUUID(), version: 0, createdAt: now, syncState: "queued", reviewStatus: "pending" };
+  const operation: OutboxOperation = {
+    opId: crypto.randomUUID(), tenantId: input.tenantId, entityType: "ingredient_analysis", entityId: record.id, action: "upsert",
+    payload: { lot_id: input.lotId, nutrient_id: input.nutrientId, value: input.value, unit: input.unit, basis: input.basis,
+      digestibility_system: input.digestibilitySystem, energy_system: input.energySystem, method: input.method,
+      lab_name: input.labName, uncertainty: input.uncertainty, sample_date: input.sampleDate },
+    baseVersion: 0, createdAt: now, status: "pending"
+  };
+  await localDb.transaction("rw", localDb.ingredientAnalyses, localDb.outbox, async () => {
+    await localDb.ingredientAnalyses.add(record);
+    await localDb.outbox.add(operation);
+  });
+  return record;
+}
+
+export async function getLocalIngredientAnalyses(tenantId: string) {
+  const rows = await localDb.ingredientAnalyses.where("tenantId").equals(tenantId).toArray();
+  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function getLocalAnalysesForLot(tenantId: string, lotId: string) {
+  const rows = await localDb.ingredientAnalyses.where("[tenantId+lotId]").equals([tenantId, lotId]).toArray();
+  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function markAnalysisSynced(analysisId: string) {
+  await localDb.ingredientAnalyses.update(analysisId, { syncState: "synced", reviewStatus: "pending" });
+}
+
+export async function markAnalysisReviewed(analysisId: string, reviewStatus: LocalIngredientAnalysis["reviewStatus"]) {
+  await localDb.ingredientAnalyses.update(analysisId, { reviewStatus });
+}
 export async function getLocalFormulaDrafts(tenantId: string) {
   const rows = await localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray();
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -315,7 +349,7 @@ export async function markDraftSynced(draftId: string, recordVersion: number) {
   });
 }
 
-export async function markEntityConflict(entityType: "ingredient_lot" | "ration_draft", entityId: string) {
+export async function markEntityConflict(entityType: "ingredient_lot" | "ingredient_analysis" | "ration_draft", entityId: string) {
   if (entityType === "ingredient_lot") await localDb.ingredientLots.update(entityId, { syncState: "conflict" });
   else await localDb.formulaDrafts.update(entityId, { syncState: "conflict" });
 }
