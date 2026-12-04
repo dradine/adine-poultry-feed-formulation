@@ -262,7 +262,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let alive = true;
     const loadSourceProfiles = async () => {
       let profiles: Array<Record<string, any>> | null = null;
@@ -280,7 +281,7 @@ export default function App() {
         }
       }
       if (profiles === null) {
-        const { data } = await supabase.from("requirement_profiles")
+        const { data } = await client.from("requirement_profiles")
           .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),source_versions(version_label,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
           .order("policy_label");
         profiles = (data ?? []) as Array<Record<string, any>>;
@@ -288,7 +289,7 @@ export default function App() {
       if (alive) setProfileSources(profiles);
     };
     void loadSourceProfiles();
-    void supabase.from("added_supplement_specs").select("supplement_spec_id,nutrient_id,value,unit,basis,source_locator,scope,approval_status")
+    void client.from("added_supplement_specs").select("supplement_spec_id,nutrient_id,value,unit,basis,source_locator,scope,approval_status")
       .then(({ data, count }) => { if (alive) { setSupplementSpecs(data ?? []); setSupplementSpecCount(count ?? data?.length ?? 0); } });
     return () => { alive = false; };
   }, [workspace?.tenantId, workspace?.role, session?.access_token]);
