@@ -491,9 +491,14 @@ def test_source_review_queue_is_owner_only_and_hides_numeric_values(monkeypatch)
         }]
 
     monkeypatch.setattr(main_module, "fetch_requirement_profiles", fake_profiles)
+
+    async def fake_reviewer(_user_id):
+        return False
+
+    monkeypatch.setattr(main_module, "is_platform_source_reviewer", fake_reviewer)
     dependency = main_module.require_tenant_context
     previous = app.dependency_overrides.get(dependency)
-    app.dependency_overrides[dependency] = lambda: SimpleNamespace(role="owner")
+    app.dependency_overrides[dependency] = lambda: SimpleNamespace(role="owner", user_id="11111111-1111-4111-8111-111111111111")
     try:
         with TestClient(app) as client:
             response = client.get("/v1/requirements/profiles/review")
@@ -502,6 +507,7 @@ def test_source_review_queue_is_owner_only_and_hides_numeric_values(monkeypatch)
         assert profile["approval_status"] == "draft"
         assert profile["source_selection_note"] == "Review pending"
         assert "values" not in profile
+        assert response.json()["can_review"] is False
     finally:
         if previous is None:
             app.dependency_overrides.pop(dependency, None)
