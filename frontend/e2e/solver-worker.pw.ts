@@ -19,6 +19,8 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   const page = await context.newPage();
   const pageErrors: string[] = [];
   const workerLogs: string[] = [];
+  const failedRequests: string[] = [];
+  page.on("requestfailed", (request) => failedRequests.push(request.url() + " :: " + (request.failure()?.errorText ?? "unknown")));
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") pageErrors.push(message.text());
@@ -79,8 +81,8 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator("#root")).toBeAttached();
-  await expect(page.locator("body")).not.toBeEmpty();
-  expect(pageErrors).toEqual([]);
+  await expect(page.locator("body"), JSON.stringify({ pageErrors, failedRequests, workerLogs })).not.toBeEmpty({ timeout: 10_000 });
+  expect(pageErrors, JSON.stringify({ failedRequests, workerLogs })).toEqual([]);
 
   await context.setOffline(false);
   await context.close();
