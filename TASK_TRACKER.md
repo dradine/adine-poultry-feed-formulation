@@ -3,10 +3,11 @@
 ## وضعیت شش محور اصلی
 
 ### 1) Sync، تعارض و جداسازی tenant
-- [x] Backend batch sync با operation ID و مسیر idempotency.
+- [x] Backend batch sync در مسیر `POST /v1/sync/batch` با operation ID، actor/tenant معتبر، role matrix، allow-list و idempotency.
 - [x] Outbox محلی، وضعیت pending/sent/conflict و resolve conflict.
 - [x] Sync عملیات lot، analysis و draft؛ قیمت با Supabase authenticated client و operation ID.
 - [x] کنترل tenant قبل از ارسال عملیات وابسته به lot.
+- [x] least-privilege grants؛ حذف TRUNCATE/MAINTAIN و دسترسی‌های اضافی client که RLS را دور می‌زنند.
 - [x] کنترل workspace cache بر اساس user_id و tenant_id.
 - [x] دکمه همگام‌سازی دستی و وضعیت sync در UI.
 - [ ] آزمون واقعی دو حساب/دو tenant با read/write isolation و retry پس از قطع اینترنت.
@@ -24,6 +25,7 @@
 - [x] 6 سند منبع، 6 نسخه، 7 سویه، 13 پروفایل نیازمندی، 1,362 مقدار و 432 مشخصه مکمل ثبت شده‌اند.
 - [x] hash نسخه extract، locator، evidence class، license status و approval status نگهداری می‌شود.
 - [x] رابط نمایش منبع، نسخه، شواهد، محدوده، مجوز و وضعیت تأیید.
+- [x] Migration و API بازبینی owner-only برای پروفایل منبع و license review.
 - [x] مسیر بازبینی منبع با یادداشت مستند و کنترل owner.
 - [ ] بازبینی محتوایی هر سند و تطبیق مقدار/واحد/صفحه با فایل اصلی.
 - [ ] تعیین license status بر اساس شرایط واقعی استفاده و ثبت تصمیم مستند.
@@ -59,11 +61,14 @@
 - [ ] بهبود گزارش نهایی پس از ورود داده واقعی و validation فارم.
 
 ## CI / build
-- [x] Backend compileall، 189 pytest، و OpenAPI export.
+- [x] Backend compileall، 189 pytest، و OpenAPI export در آخرین baseline سبز.
+- [x] رفع ناسازگاری dependency FastAPI/OpenTelemetry که در CI جدید آشکار شد؛ OpenTelemetry API به بازه سازگار محدود شد.
+- [ ] CI آخرین commit پس از افزودن regression test امنیتی باید سبز شود.
 - [x] Frontend TypeScript، Vite PWA production build و 9 Vitest.
 - [x] CI نهایی موفق در run `47379280227` روی commit `c8b50bd9de4153a3cce72af0e73ecec39da4d509`.
 - [x] گزارش CI و SHA-256 آن در `docs/validation/CI_2026-12-04.md` و engine_versions ثبت شد.
 - [ ] آزمون‌های واقعی دو tenant، lot/COA/analysis و اجرای زنده هنوز باز است.
+- [ ] integration واقعی 432 added_supplement_specs با مشخصات premix و قیدهای LP؛ تا ثبت ترکیب محصول premix و مجوز منبع، ادغام مستقیم ممنوع است.
 
 ## موانع انتشار / NO-GO
 - [ ] 13 requirement profile هنوز draft و partial هستند.
