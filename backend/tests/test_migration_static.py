@@ -275,9 +275,9 @@ def test_numeric_source_read_policies_require_approval_and_commercial_license():
     assert "drop policy if exists requirement_values_read" in migration
 
 
-def test_engine_v0102_registry_migration_matches_verified_report():
+def test_engine_v0102_registry_migration_matches_immutable_engine_source_report():
     migration = (ROOT.parent / "supabase/migrations/20261204211310_register_engine_v0102.sql").read_text(encoding="utf-8").lower()
-    report = ROOT.parent / "docs/validation/CI_2026-12-05_v0.10.2.md"
+    report = ROOT.parent / "docs/validation/ENGINE_SOURCE_CI_2026-12-05_v0.10.2.md"
     report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
     assert "ration_analysis','0.10.2'" in migration
     assert "ration_lp','0.10.2'" in migration
