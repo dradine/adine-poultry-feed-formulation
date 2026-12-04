@@ -15,6 +15,7 @@ class RequirementContext:
     early_developing: bool = False
     allow_nasem_fallback: bool = True
     proxy_acknowledged: bool = False
+    digestibility_preference: str | None = None
 
 
 @dataclass(frozen=True)
@@ -89,9 +90,16 @@ def _scope_matches(profile: dict[str, Any], ctx: RequirementContext) -> bool:
 
 
 def _row_matches(row: dict[str, Any], ctx: RequirementContext) -> bool:
+    amino_acids = {"LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE", "ARGININE", "TRYPTOPHAN", "LEUCINE", "HISTIDINE", "PHENYLALANINE"}
+    digestibility_ok = (
+        ctx.digestibility_preference is None
+        or row.get("nutrient_id") not in amino_acids
+        or row.get("digestibility_system") == ctx.digestibility_preference
+    )
     return (
         _in_range(ctx.age_day, row.get("age_day_min"), row.get("age_day_max"))
         and _in_range(ctx.live_weight_g, row.get("bw_g_min"), row.get("bw_g_max"))
+        and digestibility_ok
     )
 
 
