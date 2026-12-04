@@ -65,9 +65,9 @@
 ## CI / build
 - [x] Backend compileall، 189 pytest، و OpenAPI export در آخرین baseline سبز.
 - [x] رفع ناسازگاری dependency FastAPI/OpenTelemetry که در CI جدید آشکار شد؛ OpenTelemetry API به بازه سازگار محدود شد.
-- [x] CI آخرین commit `6a508b9e5b944c80ef6bdea049c2eea74e33ccce` سبز است: backend 195 تست، frontend 9 تست، typecheck/build و OpenAPI export موفق.
+- [x] CI آخرین commit `43ab000b52134a533ee3c26967165c06c5e9b0fe` سبز است: backend 196 تست، frontend 10 تست، typecheck/build و OpenAPI export موفق.
 - [x] Frontend TypeScript، Vite PWA production build و 9 Vitest.
-- [x] CI نهایی فعلی موفق در runهای `47391531857` و `47391521248` روی commit `6a508b9e5b944c80ef6bdea049c2eea74e33ccce`.
+- [x] CI نهایی فعلی موفق در runهای `47394959551` و `47394948853` روی commit `43ab000b52134a533ee3c26967165c06c5e9b0fe`.
 - [x] گزارش CI و SHA-256 آن در `docs/validation/CI_2026-12-04.md` و engine_versions ثبت شد.
 - [ ] آزمون‌های واقعی دو tenant، lot/COA/analysis و اجرای زنده هنوز باز است.
 - [ ] integration واقعی 432 added_supplement_specs با مشخصات premix و قیدهای LP؛ تا ثبت ترکیب محصول premix و مجوز منبع، ادغام مستقیم ممنوع است.
@@ -85,7 +85,7 @@
 - [x] رفع ناسازگاری FastAPI/OpenTelemetry که در CI آشکار شد.
 - [x] Regression test برای source review queue owner-only و عدم بازگشت مقادیر عددی.
 - [x] Regression test برای اولویت NASEM 14-1/14-3 و توقف در priority tie.
-- [x] CI سبز روی آخرین commit با 195 backend tests و 10 frontend tests.
+- [x] CI سبز روی آخرین commit با 196 backend tests و 10 frontend tests.
 - [x] تست زنده default privileges برای جدول جدید تحت owner=postgres؛ client TRUNCATE/MAINTAIN اعطا نمی‌شود.
 - [ ] تغییر default ACL پلتفرمی supabase_admin از نقش پروژه ممکن نیست؛ فعلاً هیچ جدول public پروژه با آن owner ساخته نشده و migrations با postgres owner هستند.
 
