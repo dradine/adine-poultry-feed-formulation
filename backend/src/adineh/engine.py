@@ -33,16 +33,33 @@ def _metadata_tuple(rec):
 
 def _require_metadata_match(ingredient: Ingredient, requirement: NutrientRequirement):
     rec = _nutrient(ingredient, requirement.nutrient_id)
-    expected = (
-        requirement.unit, requirement.basis,
-        requirement.digestibility_system, requirement.energy_system
-    )
+    if requirement.ratio_energy_nutrient_id:
+        expected_num = (requirement.ratio_numerator_unit, requirement.basis, requirement.digestibility_system, None)
+        if _metadata_tuple(rec) != expected_num:
+            raise MetadataMismatchError(f"Ratio numerator metadata mismatch for {requirement.nutrient_id} in {ingredient.ingredient_id}")
+        energy = _nutrient(ingredient, requirement.ratio_energy_nutrient_id)
+        expected_energy = (requirement.ratio_denominator_unit, requirement.basis, "not_applicable", requirement.energy_system)
+        if _metadata_tuple(energy) != expected_energy:
+            raise MetadataMismatchError(f"Ratio energy metadata mismatch for {requirement.ratio_energy_nutrient_id} in {ingredient.ingredient_id}")
+        return rec
+    expected = (requirement.unit, requirement.basis, requirement.digestibility_system, requirement.energy_system)
     if _metadata_tuple(rec) != expected:
-        raise MetadataMismatchError(
-            f"Metadata mismatch for {requirement.nutrient_id} in {ingredient.ingredient_id}: "
-            f"{_metadata_tuple(rec)} != {expected}"
-        )
+        raise MetadataMismatchError(f"Metadata mismatch for {requirement.nutrient_id} in {ingredient.ingredient_id}: {_metadata_tuple(rec)} != {expected}")
     return rec
+
+def _ratio_supply(fractions, ingredients, requirement):
+    numerator = 0.0
+    denominator = 0.0
+    for ingredient in ingredients:
+        rec = _require_metadata_match(ingredient, requirement)
+        energy = _nutrient(ingredient, requirement.ratio_energy_nutrient_id)
+        if rec.value is None or energy.value is None:
+            raise MissingNutrientError("Ratio constraints require known nutrient and energy values")
+        numerator += fractions[ingredient.ingredient_id] * _check_finite(rec.value, "ratio numerator")
+        denominator += fractions[ingredient.ingredient_id] * _check_finite(energy.value, "ratio denominator")
+    if denominator <= 0:
+        raise InputValidationError("Ratio denominator energy supply must be positive")
+    return 1000.0 * numerator / denominator
 
 
 def _validate_catalog(ingredients: list[Ingredient], requirements: list[NutrientRequirement]):
