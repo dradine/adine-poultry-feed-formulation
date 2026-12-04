@@ -362,7 +362,15 @@ export default function App() {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) { setRequirementPreview({ status: "BLOCKED", detail: body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.", decisions: [] }); return; }
-    setRequirementPreview(body);
+    const savedAt = new Date().toISOString();
+    setRequirementPreview({ ...body, offline_cached_at: savedAt });
+    if (requirementCacheKey) {
+      if (body.can_run) {
+        await localDb.settings.put({ key: requirementCacheKey, value: { contextKey: requirementContextKey, preview: body, savedAt } });
+      } else {
+        await localDb.settings.delete(requirementCacheKey);
+      }
+    }
   }
 
   async function handleRunCandidate() {
