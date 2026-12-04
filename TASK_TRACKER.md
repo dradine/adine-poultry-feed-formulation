@@ -214,3 +214,8 @@
 - [ ] Complete semantic crosswalk of every historical ZIP/7z file to current modules.
 
 Latest full CI: [47432724820](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47432724820) — backend 258, frontend 19, Playwright 2; 192 archive entries verified. PR #2 remains Draft/NO-GO.
+
+- [x] Classify price idempotency mismatches and mismatched content-addressed COA objects as outbox conflicts rather than endless pending retries; add unit tests for conflict vs retryable classification.
+- [ ] Complete full offline sync acceptance on actual devices: network interruption/reconnect, duplicate replay, server version conflict, conflict resolution, COA upload retries and tenant boundaries.
+
+Latest CI: [47433489232](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47433489232) — backend 258, Vitest 21, Playwright 2; 192 archive entries verified.
