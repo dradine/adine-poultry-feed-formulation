@@ -469,19 +469,29 @@ async def fetch_ingredient_use_policies(
     }
     if ingredient_ids is not None:
         params["ingredient_id"] = "in.(" + ",".join(sorted(set(ingredient_ids))) + ")"
+    rows: list[dict[str, Any]] = []
     async with httpx.AsyncClient(timeout=20.0) as client:
-        response = await client.get(
-            f"{url}/rest/v1/ingredient_use_policies",
-            params=params,
-            headers=_admin_headers(key),
-        )
-    if response.status_code >= 400:
-        raise HTTPException(
-            status_code=503,
-            detail="Approved ingredient-use policies could not be loaded from the source registry.",
-        )
+        offset = 0
+        page_size = 1000
+        while True:
+            page_params = {**params, "limit": str(page_size), "offset": str(offset)}
+            response = await client.get(
+                f"{url}/rest/v1/ingredient_use_policies",
+                params=page_params,
+                headers=_admin_headers(key),
+            )
+            if response.status_code >= 400:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Approved ingredient-use policies could not be loaded from the source registry.",
+                )
+            page = response.json()
+            rows.extend(page)
+            if len(page) < page_size:
+                break
+            offset += len(page)
     result: list[dict[str, Any]] = []
-    for row in response.json():
+    for row in rows:
         version = row.get("source_versions") or {}
         source = version.get("source_documents") or {}
         result.append({
