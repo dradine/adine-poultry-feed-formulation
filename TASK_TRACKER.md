@@ -101,3 +101,9 @@
 ## CI پس از migration engine registry
 - [x] Run `47394959551` و `47394948853` موفق روی commit `43ab000b52134a533ee3c26967165c06c5e9b0fe`: Backend 196، Frontend 10.
 - [x] 18 migration محلی و remote هم‌تراز.
+
+
+## باقی‌مانده‌های مهندسی پیش از production
+- [ ] Commit کردن lockfile قطعی برای frontend و backend؛ فعلاً direct dependencyهای frontend pin شده‌اند و CI audit را اجرا می‌کند، اما dependency resolution ترانزیتی هنوز کاملاً reproducible نیست.
+- [ ] اجرای smoke test واقعی HiGHS WASM در مرورگر و PWA offline/update روی دستگاه.
+- [ ] ساخت دو حساب/tenant واقعی برای آزمون cross-tenant و اجرای end-to-end با lot/COA/price واقعی.
