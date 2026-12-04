@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+import pytest
+from fastapi import HTTPException
+
+from adineh.engine_guard import (
+    ingredient_policy_scope_matches,
+    ingredient_use_policy_preview,
+    resolve_ingredient_use_policy_map,
+)
+from adineh.provenance import sha256_snapshot
+from adineh.requirements import RequirementContext
+
+
+def context(**overrides):
+    values = {
+        "strain_profile_id": "ROSS_308_AP",
+        "sex_basis": "male",
+        "age_day": 21,
+        "target_market_weight_g": 2500.0,
+        "market_class": "standard",
+    }
+    values.update(overrides)
+    return RequirementContext(**values)
+
+
+def policy(**overrides):
+    scope = {
+        "species": "chicken",
+        "production_class": "broiler",
+        "strain_profile_ids": ["ROSS_308_AP"],
+        "sex_basis": ["male"],
+        "age_day_min": 1,
+        "age_day_max": 35,
+        "market_class": "standard",
+        "target_market_weight_min_g": 2000,
+        "target_market_weight_max_g": 3000,
+    }
+    row = {
+        "policy_id": "policy-1",
+        "ingredient_id": "MAIZE_GRAIN",
+        "policy_version": "1.0.0",
+        "source_version_id": "source-version-1",
+        "approval_status": "approved",
+        "source_version_approval_status": "approved",
+        "license_status": "commercial_permitted",
+        "scope": scope,
+        "scope_fingerprint": sha256_snapshot(scope),
+        "min_inclusion": 0.05,
+        "max_inclusion": 0.65,
+        "source_id": "BREEDER-GUIDE",
+        "source_version": "2026",
+        "source_hash": "a" * 64,
+        "evidence_locator": "Table 4, page 18",
+    }
+    row.update(overrides)
+    return row
+
+
+def test_policy_scope_matches_exact_strain_sex_age_market_and_weight():
+    assert ingredient_policy_scope_matches(policy()["scope"], context())
+    assert not ingredient_policy_scope_matches(policy()["scope"], context(strain_profile_id="ROSS_308"))
+    assert not ingredient_policy_scope_matches(policy()["scope"], context(sex_basis="female"))
+    assert not ingredient_policy_scope_matches(policy()["scope"], context(age_day=40))
+    assert not ingredient_policy_scope_matches(policy()["scope"], context(market_class="heavy"))
+    assert not ingredient_policy_scope_matches(policy()["scope"], context(target_market_weight_g=3500))
+
+
+def test_any_sex_policy_is_explicitly_supported():
+    row = policy()
+    row["scope"]["sex_basis"] = ["any"]
+    assert ingredient_policy_scope_matches(row["scope"], context(sex_basis="female"))
+
+
+def test_resolver_returns_server_owned_bounds_and_provenance():
+    result = resolve_ingredient_use_policy_map([policy()], ["MAIZE_GRAIN"], context())
+    assert result["MAIZE_GRAIN"]["min_inclusion"] == pytest.approx(0.05)
+    assert result["MAIZE_GRAIN"]["max_inclusion"] == pytest.approx(0.65)
+    assert result["MAIZE_GRAIN"]["source_hash"] == "a" * 64
+    assert result["MAIZE_GRAIN"]["scope_fingerprint"] == sha256_snapshot(policy()["scope"])
+
+
+def test_missing_policy_fails_closed():
+    with pytest.raises(HTTPException) as exc:
+        resolve_ingredient_use_policy_map([], ["MAIZE_GRAIN"], context())
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "BLOCKED_NO_APPROVED_INGREDIENT_USE_POLICY"
+
+
+def test_duplicate_matching_policies_are_ambiguous():
+    with pytest.raises(HTTPException) as exc:
+        resolve_ingredient_use_policy_map([policy(), policy(policy_id="policy-2")], ["MAIZE_GRAIN"], context())
+    assert exc.value.detail["code"] == "BLOCKED_AMBIGUOUS_INGREDIENT_USE_POLICY"
+
+
+@pytest.mark.parametrize("changes", [
+    {"approval_status": "draft"},
+    {"source_version_approval_status": "draft"},
+    {"license_status": "unknown"},
+])
+def test_unapproved_or_unlicensed_policy_is_not_eligible(changes):
+    with pytest.raises(HTTPException) as exc:
+        resolve_ingredient_use_policy_map([policy(**changes)], ["MAIZE_GRAIN"], context())
+    assert exc.value.detail["code"] == "BLOCKED_NO_APPROVED_INGREDIENT_USE_POLICY"
+
+
+def test_tampered_scope_fingerprint_is_rejected():
+    row = policy(scope_fingerprint="0" * 64)
+    with pytest.raises(HTTPException) as exc:
+        resolve_ingredient_use_policy_map([row], ["MAIZE_GRAIN"], context())
+    assert exc.value.detail["code"] == "BLOCKED_INVALID_INGREDIENT_POLICY_PROVENANCE"
+
+
+@pytest.mark.parametrize("minimum,maximum", [(-0.1, 0.5), (0.2, 1.1), (0.8, 0.2)])
+def test_invalid_policy_bounds_are_rejected(minimum, maximum):
+    with pytest.raises(HTTPException) as exc:
+        resolve_ingredient_use_policy_map(
+            [policy(min_inclusion=minimum, max_inclusion=maximum)],
+            ["MAIZE_GRAIN"], context()
+        )
+    assert exc.value.detail["code"] == "BLOCKED_INVALID_INGREDIENT_POLICY_BOUNDS"
+
+
+def test_preview_only_returns_scope_matched_approved_policy_rows():
+    rows = [policy(), policy(policy_id="wrong-strain", scope={
+        **policy()["scope"], "strain_profile_ids": ["COBB500"]
+    })]
+    visible = ingredient_use_policy_preview(rows, context())
+    assert len(visible) == 1
+    assert visible[0]["policy_id"] == "policy-1"
+    assert visible[0]["scope_match"] is True
