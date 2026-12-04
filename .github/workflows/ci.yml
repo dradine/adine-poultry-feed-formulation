@@ -92,6 +92,28 @@ jobs:
           rm -f "$GITHUB_WORKSPACE/.env"
       - name: Build production API image
         run: docker build --pull -f backend/Dockerfile -t adineh-api:ci backend
+      - name: Smoke test hardened production API container
+        run: |
+          docker run -d --name adineh-api-ci \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            -p 127.0.0.1:8000:8000 \
+            -e SUPABASE_URL=https://example.supabase.co \
+            -e SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_only \
+            -e SUPABASE_SERVICE_ROLE_KEY=ci-only-not-a-secret \
+            -e SUPABASE_JWT_SECRET=ci-only-jwt-secret-not-used-by-health \
+            -e API_KEY=ci-only-unused \
+            -e CORS_ORIGINS=http://localhost:5173 \
+            adineh-api:ci
+          for attempt in {1..20}; do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              docker rm -f adineh-api-ci
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs adineh-api-ci
+          docker rm -f adineh-api-ci
+          exit 1
   frontend:
     needs: archive-integrity
     runs-on: ubuntu-latest
