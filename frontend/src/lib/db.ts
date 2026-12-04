@@ -127,6 +127,7 @@ class AdinehLocalDatabase extends Dexie {
       outbox: "opId, tenantId, entityType, entityId, status, createdAt, [status+createdAt], [tenantId+status+createdAt]",
       settings: "key"
     }).upgrade(async (transaction) => {
+      await transaction.table("ingredientLots").toCollection().modify((row: Partial<LocalIngredientLot>) => { row.status ??= "unverified"; row.coaReviewStatus ??= row.coaDocumentRef ? "pending" : "not_submitted"; });
       await transaction.table("formulaDrafts").toCollection().modify((row: Partial<LocalFormulaDraft>) => {
         row.marketClass ??= null; row.liveWeightG ??= null; row.earlyDeveloping ??= false;
         row.digestibilityPreference ??= null; row.proxyAcknowledged ??= false;
