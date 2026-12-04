@@ -1,5 +1,5 @@
 import loadHighs from "highs";
-import { buildLpText, validateOfflineResult, type OfflineLpRequest, type OfflineLpResult } from "./solver";
+import { buildLpText, extractHighsInclusions, validateOfflineResult, type OfflineLpRequest, type OfflineLpResult } from "./solver";
 
 let highsPromise: ReturnType<typeof loadHighs> | null = null;
 
@@ -14,14 +14,7 @@ self.onmessage = async (event: MessageEvent<OfflineLpRequest>) => {
     if (!/optimal/i.test(solverStatus)) {
       throw new Error(`حل‌گر جواب بهینه قابل قبول برنگرداند: ${solverStatus || "وضعیت نامشخص"}`);
     }
-    const columns = raw.Columns as Record<string, { Primal?: unknown }>;
-    const inclusions = Object.fromEntries(
-      event.data.ingredients.map((item, index) => {
-        const value = columns[`x${index}`]?.Primal;
-        if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("خروجی متغیرهای حل‌گر ناقص است.");
-        return [item.id, value];
-      })
-    );
+    const inclusions = extractHighsInclusions(raw, event.data.ingredients);
     const validation = validateOfflineResult(event.data, inclusions);
     const objective = event.data.ingredients.reduce((sum, item) => sum + inclusions[item.id] * item.costPerKg, 0);
     const result: OfflineLpResult = {
