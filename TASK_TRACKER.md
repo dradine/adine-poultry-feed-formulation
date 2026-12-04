@@ -133,3 +133,32 @@
 - [ ] تعیین platform reviewer واقعی فقط پس از تأیید صریح هویت و مجوز؛ allowlist فعلاً خالی است.
 
 - [x] مستندات handoff و معماری اصلاح شدند تا دامنه جدول چاپی 14-3 (0–4,300 g) با دامنه رگرسیون (108–4,306 g؛ غیرفعال) اشتباه نشود.
+
+
+## وضعیت نهایی بازبینی — 2026-12-05
+
+### تکمیل‌شده
+- [x] بررسی ZIP/7zهای اصلی با CRC و SHA-256؛ 192 ورودی manifest تأیید شد.
+- [x] Backend independent validator و آزمون‌های مستقل آن.
+- [x] پشتیبانی قید upper-only بدون ساختن حداقل فرضی.
+- [x] اعتبارسنجی ورودی Offline HiGHS و اصلاح گردکردن mass balance با رعایت bounds.
+- [x] redaction مقادیر عددی source preview تا approval/license؛ پیام UI مشخص.
+- [x] RLS read policy برای requirement profiles/values و added supplements به approval و license تجاری/public-domain وابسته شد؛ migration زنده و role probe موفق.
+- [x] engine registry برای 0.10.2 با status=test_passed و hash گزارش ثبت شد.
+- [x] lockهای dev و production، frontend lock و Dockerfile hashed runtime تکمیل شدند.
+- [x] CI نهایی run 47426024296: Backend 248، Vitest 19، Playwright 2؛ pip-audit و npm audit پاک؛ Docker smoke، HiGHS WASM و PWA offline موفق.
+- [x] migrationهای GitHub/Supabase: 36/36 دقیقاً هم‌تراز.
+
+### گیت‌های باز و مسدودکننده انتشار
+- [ ] احراز هویت و افزودن platform reviewer واقعی با تأیید مالک؛ allowlist فعلاً خالی.
+- [ ] بازبینی علمی/حقوقی و license status برای 6 source docs و 13 requirement profiles.
+- [ ] تعیین semantics و تأیید 432 added-supplement specs؛ ثبت ترکیب واقعی premix و COA؛ عدم استفاده به‌عنوان total requirement.
+- [ ] ثبت lot/COA/analysis/price واقعی برای مواد اولیه.
+- [ ] دو حساب و tenant واقعی برای آزمون cross-tenant RLS، idempotency، retry و conflict.
+- [ ] آزمون offline sync واقعی پس از قطع/وصل شبکه و پذیرش روی دستگاه.
+- [ ] آزمون Safari/iOS و Android واقعی.
+- [ ] feed-mill constraints، feasibility، pellet/mixer validation و validation زیستی مستقل.
+- [ ] طراحی و پیاده‌سازی خانواده‌های layer/breeder/turkey/quail با داده و موتور مستقل.
+- [ ] استقرار production، load test، observability و پذیرش نهایی مالک.
+
+**وضعیت انتشار: NO-GO / Candidate-only.** سبز بودن CI به معنی تأیید علمی جیره یا آمادگی تولید نیست.

@@ -110,3 +110,43 @@
 - Migration history دقیقاً 34/34 local/remote است؛ آخرین version `20261204203138`.
 - API صف review اکنون `can_review` را از RPC محدود به service_role دریافت می‌کند. UI فقط به platform reviewer دکمه تأیید/مسدودکردن نشان می‌دهد؛ owner عادی فقط metadata صف را می‌بیند.
 - allowlist platform reviewer صفر است و نباید بدون احراز هویت/تأیید صریح پر شود.
+
+
+## وضعیت مرجع جدید — 2026-12-05 (این بخش بر یادداشت‌های قدیمی‌تر مقدم است)
+
+### کد و CI
+- مخزن: `dradine/adine-poultry-feed-formulation`
+- شاخه فعال: `feature/v0.10-foundation`
+- commit کد تأییدشده: `1402b2316772ae3bd4147d16ada014417dc96125`
+- نسخه نرم‌افزار: `0.10.2`
+- PR شماره 2 همچنان Open/Draft است؛ هیچ Merge به main انجام نشده است.
+- CI نهایی: run `47426024296`، موفق؛ گزارش و SHA-256: `docs/validation/CI_2026-12-05_v0.10.2.md`، hash برابر `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`.
+- Backend: 248 تست؛ Frontend: 19 تست؛ Playwright: 2 تست؛ pip-audit بدون vulnerability؛ npm audit صفر؛ HiGHS WASM و PWA offline موفق؛ Docker image و container health smoke موفق.
+- دو آرشیو اصلی از فایل‌های باینری اصلی بررسی شدند: 55 ورودی manifest برای MVP v0.9 و 137 ورودی برای continuity v0.8؛ مجموع 192 hash تأییدشده.
+
+### اصلاحات فنی جدید
+- اعتبارسنج مستقل در `backend/src/adineh/validation.py` قرار دارد و محاسبات mass balance، bounds، nutrient/ratio supply و objective را دوباره بررسی می‌کند.
+- گردکردن کسر مصرف در Backend و Offline Worker اکنون residual تراز جرمی را فقط در محدوده مجاز مواد اولیه و به‌صورت deterministic توزیع می‌کند؛ اگر اصلاح بدون نقض bounds ممکن نباشد، Candidate نامعتبر می‌ماند و precision/reformulation لازم است.
+- وابستگی‌ها با سه lock تثبیت شده‌اند: frontend package-lock، backend development requirements.lock و backend production requirements-prod.lock. Docker از Python 3.11 و نصب hashed runtime استفاده می‌کند.
+- Migration `20261204210243_license_gated_numeric_source_reads` روی Supabase اجرا شد. Preview API اعداد منابع draft/unlicensed را redacted می‌کند و RLS خواندن مستقیم آن‌ها را می‌بندد.
+- Migration `20261204211310_register_engine_v0102` روی Supabase اجرا شد؛ `ration_analysis@0.10.2` و `ration_lp@0.10.2` با status=`test_passed` ثبت شده‌اند، نه approved.
+
+### Supabase زنده
+- Migration history: 36/36 local/remote دقیقاً هم‌تراز؛ آخرین version: `20261204211310`.
+- 26/26 جدول public دارای RLS؛ 32 policy؛ 6 trigger؛ Security Advisor بدون finding.
+- 6 source docs، 13 requirement profiles، 1,362 requirement values و 432 added-supplement specs؛ تمام پروفایل‌ها/مشخصات هنوز draft و licenseها unknown هستند.
+- 27 ingredient catalog item و فقط یک premix entry؛ lot، COA، analysis، price، tenant membership، engine run و formula candidate واقعی صفر.
+- COA Storage خصوصی است، سقف 10 MiB و MIMEهای PDF/JPEG/PNG دارد.
+- تست role=authenticated پس از migration: صفر numeric rows برای profile/value/supplement draft و 6 ردیف metadata منبع قابل مشاهده.
+
+### گیت‌های باز — NO-GO برای تولید
+1. تأیید علمی و حقوقی هر منبع، license تجاری/public-domain و coverage کامل 13 پروفایل.
+2. هویت platform reviewer؛ allowlist فعلاً خالی است و نباید بدون تأیید صریح پر شود.
+3. ثبت ترکیب واقعی premix، نرخ inclusion، غلظت و COA برای 432 added-supplement specs؛ این مقادیر فعلاً قید LP نیستند.
+4. ثبت lot، COA، آنالیز آزمایشگاهی و قیمت معتبر مواد اولیه.
+5. ساخت دو tenant واقعی و آزمون live cross-tenant isolation، idempotency، retry و conflict در قطع/وصل اینترنت.
+6. آزمون Safari/iOS و Android واقعی، پذیرش sync آفلاین و validation کارخانه خوراک.
+7. خانواده‌های تخم‌گذار، مادر، بوقلمون و سایر طیور هنوز پیاده‌سازی/اعتبارسنجی نشده‌اند؛ scope فعلی broiler است.
+8. استقرار production و پایش بار/پایداری انجام نشده است.
+
+**قاعده ادامه:** PR شماره 2 Draft باقی بماند و هیچ خروجی Candidate به‌عنوان جیره قطعی یا توصیه تجاری/تولیدی معرفی نشود تا گیت‌های علمی، مجوز، داده و فارم بسته شوند.

@@ -104,3 +104,16 @@
 - API صف review فیلد `can_review` را فقط از RPC service-role دریافت می‌کند؛ UI دکمه‌های global review را برای owner عادی مخفی می‌کند و علت محدودیت را نمایش می‌دهد.
 - تست route با reviewer=false و تست واحد helper اضافه شد؛ تست NASEM 14-3 نیز برای جلوگیری از تعمیم به variantهای خارج از scope گسترش یافت.
 - CI commit `4e23adc5d97f364be57ae8336378724d4505287b` / run `47419943382` موفق: Backend 230 passed، Frontend 12 passed، Playwright 2 passed، Docker/Compose build، OpenAPI، HiGHS WASM smoke و offline PWA موفق؛ pip-audit بدون vulnerability و npm audit صفر.
+
+
+## 2026-12-05 — v0.10.2 implementation and live hardening
+
+- Verified original v0.9 ZIP and nested v0.8 7z/ZIP archives in CI; all 192 SHA-256 manifest entries and archive CRC checks passed.
+- Added separate backend independent validator and tests; fixed upper-only requirement resolution; strengthened offline input validation.
+- Added deterministic bound-aware rounding in Python and the HiGHS Web Worker. Residual mass is assigned only within ingredient min/max bounds; if impossible, the candidate remains invalid rather than violating bounds.
+- Redacted numeric requirement preview values unless profile, source version, strain profile and commercial/public-domain license gates all pass. Updated UI messaging.
+- Applied Supabase migration `20261204210243_license_gated_numeric_source_reads`; live authenticated-role probe confirmed draft numeric rows are hidden while source metadata remains readable.
+- Generated and committed dev/runtime Python locks and frontend lock; production Docker image now uses Python 3.11 and `requirements-prod.lock` with `--require-hashes`. Added hardened container health smoke test.
+- Applied `20261204211310_register_engine_v0102`; registered both engine IDs as `test_passed`, linked to CI report hash. This is not scientific/production approval.
+- CI run `47426024296` on commit `1402b2316772ae3bd4147d16ada014417dc96125` passed: Backend 248, Vitest 19, Playwright 2, pip-audit clean, npm audit 0, HiGHS WASM/PWA offline and Docker container smoke passed.
+- Supabase migration history is 36/36 exact. Security Advisor has no findings. Production gate remains closed because source licensing, real COA/lot/price data, tenant isolation acceptance, device testing and feed-mill/biological validation are open.

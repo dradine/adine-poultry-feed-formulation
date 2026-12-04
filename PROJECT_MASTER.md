@@ -153,3 +153,14 @@
 - Frontend: 12 تست Vitest و 2 تست Playwright passed؛ TypeScript/PWA build، HiGHS WASM smoke و offline shell reload موفق؛ npm audit صفر vulnerability.
 - Migrationها 34/34 دقیقاً با Supabase هم‌ترازند. Migration `20261204203138_platform_reviewer_capability_rpc` قابلیت reviewer را فقط برای service_role قابل خواندن می‌کند؛ UI دکمه‌های review را برای owner فاقد این نقش پنهان می‌کند.
 - بررسی permission زنده: anon/authenticated قادر به فراخوانی capability RPC یا خواندن جدول reviewer نیستند؛ service_role مجاز است. allowlist فعلاً صفر است.
+
+
+## Verified project snapshot — 2026-12-05
+
+- Current dev version 0.10.2, branch `feature/v0.10-foundation`, source commit `1402b2316772ae3bd4147d16ada014417dc96125`; PR #2 remains open Draft and main is not merged.
+- Final CI run 47426024296 passed: 248 backend, 19 Vitest, 2 Playwright; dependency audits clear; HiGHS WASM/PWA offline, Docker build and hardened container health smoke passed.
+- Both original archives were verified in CI: 55 MVP v0.9 and 137 v0.8 continuity SHA-256 entries (192 total).
+- Supabase is live and synchronized at 36/36 migrations; 26/26 public tables RLS, 32 policies, 6 triggers, no Security Advisor findings. Numeric source reads are approval/license-gated.
+- Engine registry has `ration_analysis@0.10.2` and `ration_lp@0.10.2` at `test_passed`, not approved.
+- Product remains broiler MVP / candidate-only. All 13 source requirement profiles are draft/partial and licenses unknown; no live lots, COAs, lab analyses, prices, tenants, engine runs or candidates exist.
+- Open release gates: scientific/legal source approval, platform reviewer identity, premix composition/COA and semantics, real ingredient data, live tenant isolation, offline sync/device tests, feed-mill/biological validation, additional poultry product families and production deployment.

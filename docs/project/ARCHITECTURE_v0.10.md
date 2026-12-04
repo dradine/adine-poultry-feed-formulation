@@ -121,3 +121,31 @@
 - public capability RPC فقط برای service_role مجاز است؛ anon/authenticated نه آن را اجرا می‌کنند و نه جدول private reviewer را می‌خوانند.
 - صف metadata برای owner workspace باقی است؛ اقدام تأیید global فقط با platform reviewer مجاز است. UI این قابلیت را از API می‌گیرد و برای کاربر فاقد آن، دکمه‌ها را مخفی می‌کند.
 - آخرین CI سبز روی commit `4e23adc5d97f364be57ae8336378724d4505287b`: Backend 230، Vitest 12، Playwright 2، build/Compose/OpenAPI، HiGHS smoke و offline PWA موفق.
+
+
+## 13. Verified implementation snapshot — 2026-12-05
+
+### Implemented and CI-verified
+- Backend independent validator: `backend/src/adineh/validation.py`; recomputes mass balance, ingredient bounds, nutrient/ratio supply and objective independently from optimizer internals.
+- Bound-aware deterministic rounding: `backend/src/adineh/rounding.py` and `frontend/src/lib/solver.ts`; the residual is corrected only within min/max inclusion bounds. An infeasible rounded vector remains blocked.
+- Numeric source disclosure: API preview redacts values unless all scientific/source/license gates pass. RLS on requirement profiles, values and added supplements requires approved profile/version and `commercial_permitted` or `public_domain` license.
+- Dependency reproducibility: frontend package lock, backend dev lock and runtime-only production lock with hashes. Docker uses Python 3.11 and pinned pip 26.3; CI builds and starts the hardened container.
+- Archive provenance: original MVP v0.9 ZIP and nested v0.8 handoff/continuity archives verified in CI; 192 SHA-256 manifest entries passed.
+- Latest CI run 47426024296 on source commit 1402b2316772ae3bd4147d16ada014417dc96125: Backend 248, Vitest 19, Playwright 2; audits clear; HiGHS WASM, PWA offline and Docker health smoke passed.
+- Supabase migration history 36/36 exact; 26/26 public tables RLS, 32 policies, 6 triggers; no Security Advisor findings.
+
+### Current source and engine registry
+- Both `ration_analysis@0.10.2` and `ration_lp@0.10.2` are registered as `test_passed`, linked to the CI report hash. They are not approved for production/scientific use.
+- Six source documents, 13 requirement profiles, 1,362 requirement values and 432 added-supplement specs remain unapproved; license statuses are unknown.
+- The 432 added-supplement specs are separate from total dietary requirements and are not LP constraints until their semantics and product-specific premix composition/COA are verified.
+
+### Remaining release gates
+- Platform reviewer identity and explicit allowlist bootstrap.
+- Scientific/legal review and commercial/public-domain license clearance for every active source.
+- Real ingredient lots, COAs, lab analyses, current prices and feed-mill constraints.
+- Two real tenant accounts for live cross-tenant RLS and offline-sync acceptance.
+- iOS/Safari and Android device testing; network interruption/retry/conflict tests.
+- Feed-mill feasibility, biological validation and additional poultry product families.
+- Production deployment, monitoring, load test and owner acceptance.
+
+**Release state: NO-GO / candidate-only.** Automated software verification does not establish nutritional correctness or production readiness.

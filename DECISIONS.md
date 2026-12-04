@@ -90,3 +90,32 @@
 - lookup چاپی Table 14-3 برای گروه نر pooled Ross/Cobb در باندهای BW از 0 تا 4,300 g استفاده می‌شود؛ باند اول 0–600 g است.
 - دامنه تجربی 108–4,306 g مربوط به midpointهای معادلات رگرسیون SID-lysine است، نه حداقل وزن جدول lookup.
 - معادلات رگرسیون تا بازبینی مستقل و golden-data validation فعال نمی‌شوند؛ هیچ interpolation/extrapolation انجام نمی‌شود.
+
+
+## D-015 — Numeric source data is approval- and license-gated (2026-12-05)
+- Draft or unlicensed numeric source values must not be exposed through direct Supabase reads or the requirement preview API.
+- Numeric reads require approved requirement profile, approved source version, approved strain profile version and license status `commercial_permitted` or `public_domain`.
+- Draft preview returns metadata/status only; numeric fields are redacted. Supabase RLS independently enforces the same gate.
+- Source metadata may remain readable without releasing the underlying numeric values.
+
+## D-016 — Candidate rounding must preserve mass balance without violating ingredient bounds (2026-12-05)
+- Rounding residual is distributed deterministically to feasible ingredients, ordered by cost and remaining capacity.
+- Positive residual is assigned to the lowest-cost feasible ingredient(s); negative residual is removed from the highest-cost feasible ingredient(s).
+- If no rounded vector can satisfy mass balance and all ingredient bounds, do not force a correction. Keep the rounded vector invalid and require higher precision or reformulation.
+- Independent validation runs after rounding and rechecks every constraint.
+
+## D-017 — Separate development and production dependency locks (2026-12-05)
+- `backend/requirements.lock` is the hash-pinned development/test environment.
+- `backend/requirements-prod.lock` is the runtime-only hash-pinned environment used by Docker.
+- Docker uses Python 3.11 to match lock generation and pins pip 26.3; frontend uses `npm ci`.
+- Lock generation is automated and CI verifies the lock installation.
+
+## D-018 — Added-supplement specifications remain separate from total dietary requirements (2026-12-05)
+- The 432 manufacturer-added specifications are not total dietary nutrient requirements.
+- They remain reference-only and are not LP constraints until source semantics, license, product-specific premix composition, inclusion rate, units/basis and COA are validated.
+- Authenticated users see only approved and license-cleared supplement rows.
+
+## D-019 — Engine 0.10.2 is test-passed, not scientifically approved (2026-12-05)
+- `ration_analysis@0.10.2` and `ration_lp@0.10.2` are registered as `test_passed`.
+- The registry references source commit `1402b2316772ae3bd4147d16ada014417dc96125` and CI report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`.
+- This status records automated software verification only; it does not authorize commercial or production feed recommendations.

@@ -138,3 +138,17 @@
 - Migration `20261204203138_platform_reviewer_capability_rpc` اجرا و در GitHub ثبت شد؛ تاریخچه 34/34 دقیقاً هم‌تراز است.
 - RPC عمومی `adineh_is_platform_source_reviewer(uuid)` فقط برای service_role قابل اجرا است؛ anon/authenticated هر دو false در privilege check دارند. جدول private reviewer نیز RLS فعال دارد و برای anon/authenticated قابل خواندن نیست.
 - allowlist platform reviewer فعلاً خالی است؛ review منبع global عمداً غیرفعال می‌ماند تا هویت reviewer مجاز تأیید شود.
+
+
+## Live snapshot — 2026-12-05 (supersedes older counts)
+
+- Project: `rizjpwmyvxvtbyzcnnvr`, status ACTIVE_HEALTHY.
+- Migration history: **36/36** local and remote versions exactly match; latest `20261204211310_register_engine_v0102`.
+- Public schema: **26/26** tables have RLS; **32** policies; **6** triggers.
+- Security Advisor: no findings. Performance Advisor: 28 unused-index INFO notices; retain until real workload and query plans exist.
+- Numeric-source RLS migration `20261204210243_license_gated_numeric_source_reads` is live. Authenticated-role probe returned 0 rows for draft requirement_profiles, requirement_values and added_supplement_specs; source-document metadata remained readable (6 rows).
+- Source data: 6 source documents, 6 source versions, 7 strain profiles, 13 requirement profiles, 1,362 requirement values, 432 added-supplement specs, 27 ingredient catalog entries. All 13 profiles/specifications remain draft/partial and all source license statuses remain unknown.
+- Ingredient lots, COAs, analyses, prices, tenants, tenant memberships, engine runs and formula candidates: zero live records.
+- Engine registry: both `ration_analysis@0.10.2` and `ration_lp@0.10.2` are registered as `test_passed` with code commit `1402b2316772ae3bd4147d16ada014417dc96125` and report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`. This is not scientific or production approval.
+- Storage bucket `ingredient-coa`: private, 10 MiB limit, PDF/JPEG/PNG only.
+- Candidate/production gate remains closed until scientific source approval, license clearance, real COA/lot/price data, live tenant isolation and farm/feed-mill validation.
