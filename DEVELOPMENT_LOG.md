@@ -18,3 +18,15 @@
 - کاربر ترجیح داد نرم‌افزارهای گروه‌های طیور جداگانه ساخته شوند، نه در یک برنامه واحد.
 - تصمیم D-008 ثبت شد؛ معماری خانواده محصولات به مدل نرم‌افزارهای مستقل با ارتباط اختیاری تغییر کرد.
 - قراردادهای تبادل سبک و نسخه‌دار، شناسه‌های پایدار و import/export آفلاین به‌عنوان مسیر اتصال آینده ثبت شدند.
+
+
+## 2026-12-04 — بررسی بسته‌ها و شروع v0.10 foundation
+- هر دو بسته از GitHub قابل دریافت بودند. بسته Handoff شامل Developer Handoff ZIP و Continuity Archive تو در تو بود؛ archive inspection انجام و فایل‌های متنی/کد/CSV و خروجی PDF/Excel قابل استفاده استخراج شدند.
+- قرارداد توسعه و گیت‌های علمی بررسی شد. 114 آزمون مرجع v0.7 و تطبیق 616 مقدار Table 14-1 و 110 مقدار Table 14-3 گزارش شده‌اند؛ این‌ها اعتبار کل محصول یا مدل‌های research را تأیید نمی‌کنند.
+- شاخه feature/v0.10-foundation ایجاد/توسعه یافت: PWA RTL، IndexedDB، outbox، HiGHS WASM، backend API، JWT/JWKS و tenant guard.
+- چند شکست CI شناسایی و اصلاح شد: parser migration، parse خروجی HiGHS از Columns[].Primal، unused import تست، و مسیرهای migration tests.
+- تست‌های CI نهایی در commit f217839bf9373632ca7e06233e2349d8c3d1fbe7: backend success، frontend typecheck/build/tests success.
+- migration اولیه با نام initial_schema_v0_9_1 به Supabase مستقل rizjpwmyvxvtbyzcnnvr اعمال شد.
+- بررسی live: 23/23 public tables دارای RLS، 31 policy، 4 trigger، 2 private helper function و 7 strain profile seed.
+- اصلاح مهم آفلاین: رکوردهای IndexedDB و Outbox اکنون با tenantId جدا می‌شوند؛ داده‌های قدیمی فاقد tenant به فضای local-only مهاجرت می‌کنند.
+- گیت باقی‌مانده: sync API، conflict resolution، آزمون cross-tenant با دو کاربر واقعی، داده‌های عددی کامل و اعتبارسنجی علمی/فارم. محصول برای انتشار تجاری آماده نیست.
