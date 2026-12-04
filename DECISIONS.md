@@ -174,3 +174,9 @@
 - Empty policy data must block Candidate generation. Do not add generic values to make the optimizer appear functional.
 - The authoring API can create draft records only for verified platform reviewers; approval requires an independent review decision and source/license gates.
 - Latest CI 1052 predates the final reviewer API/schema changes; a fresh green run is mandatory before merge.
+
+
+## D-024 — Policy scope and supersession are database-enforced (2026-12-05)
+- The current policy registry is explicitly chicken/broiler only; non-empty strain/sex arrays, integer age ranges and valid market-weight bounds are checked in PostgreSQL, not only in Pydantic.
+- Supersession requires an already-approved policy for the same ingredient and identical scope fingerprint. This is enforced by a database trigger and rechecked during approval.
+- Approved-policy and reviewer-queue reads are paginated; a 1000-row PostgREST limit must never silently truncate policy coverage.
