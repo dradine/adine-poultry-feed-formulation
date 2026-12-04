@@ -154,13 +154,23 @@ def _candidate_payload(request: FormulationRequest) -> dict:
     bounds = [(i.min_inclusion, i.max_inclusion) for i in request.ingredients]
     A_ub, b_ub = [], []
     for req in request.requirements:
-        coeff = [_require_metadata_match(ing, req).value for ing in request.ingredients]
-        if req.lower is not None:
-            A_ub.append([-v for v in coeff])
-            b_ub.append(-req.lower)
-        if req.upper is not None:
-            A_ub.append(coeff)
-            b_ub.append(req.upper)
+        if req.ratio_energy_nutrient_id:
+            numerator = [_require_metadata_match(ing, req).value for ing in request.ingredients]
+            denominator = [_nutrient(ing, req.ratio_energy_nutrient_id).value for ing in request.ingredients]
+            if req.lower is not None:
+                A_ub.append([-n + (req.lower / 1000.0) * e for n, e in zip(numerator, denominator)])
+                b_ub.append(0.0)
+            if req.upper is not None:
+                A_ub.append([n - (req.upper / 1000.0) * e for n, e in zip(numerator, denominator)])
+                b_ub.append(0.0)
+        else:
+            coeff = [_require_metadata_match(ing, req).value for ing in request.ingredients]
+            if req.lower is not None:
+                A_ub.append([-v for v in coeff])
+                b_ub.append(-req.lower)
+            if req.upper is not None:
+                A_ub.append(coeff)
+                b_ub.append(req.upper)
     result = linprog(
         c,
         A_ub=np.asarray(A_ub, dtype=float) if A_ub else None,
