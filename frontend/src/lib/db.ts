@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 
 export type SyncState = "local" | "queued" | "synced" | "conflict";
-export type OutboxStatus = "pending" | "sent" | "conflict" | "failed";
+export type OutboxStatus = "pending" | "sent" | "conflict" | "failed" | "resolved_server" | "resolved_local";
 export type OutboxEntity = "ingredient_lot" | "ingredient_lot_price" | "ingredient_analysis" | "ration_draft";
 
 export interface LocalIngredientLot {
@@ -72,6 +72,8 @@ export interface OutboxOperation {
   createdAt: string;
   status: OutboxStatus;
   lastError?: string;
+  serverSnapshot?: Record<string, unknown>;
+  serverVersion?: number;
 }
 
 class AdinehLocalDatabase extends Dexie {
@@ -333,8 +335,61 @@ export async function getLocalCounts(tenantId: string) {
   return { ingredients, drafts, pendingSync };
 }
 
-export async function updateOutboxStatus(opId: string, status: OutboxStatus, lastError?: string) {
-  await localDb.outbox.update(opId, { status, lastError });
+export async function updateOutboxStatus(opId: string, status: OutboxStatus, lastError?: string, serverSnapshot?: Record<string, unknown>, serverVersion?: number) {
+  await localDb.outbox.update(opId, { status, lastError, ...(serverSnapshot ? { serverSnapshot } : {}), ...(serverVersion !== undefined ? { serverVersion } : {}) });
+}
+
+export async function getConflictOutbox(tenantId: string) {
+  const rows = await localDb.outbox.where("[tenantId+status+createdAt]").between(
+    [tenantId, "conflict", Dexie.minKey], [tenantId, "conflict", Dexie.maxKey]
+  ).toArray();
+  return rows.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function resolveConflictUseServer(opId: string) {
+  const operation = await localDb.outbox.get(opId);
+  if (!operation || operation.status !== "conflict" || !operation.serverSnapshot) throw new Error("Conflict snapshot is unavailable.");
+  const row = operation.serverSnapshot;
+  const version = operation.serverVersion ?? Number(row.record_version ?? 1);
+  await localDb.transaction("rw", localDb.ingredientLots, localDb.ingredientAnalyses, localDb.formulaDrafts, localDb.outbox, async () => {
+    if (operation.entityType === "ingredient_lot") {
+      const current = await localDb.ingredientLots.get(operation.entityId);
+      if (current) await localDb.ingredientLots.put({ ...current, lotCode: String(row.lot_code ?? current.lotCode), supplierName: (row.supplier_name as string | null) ?? current.supplierName, dryMatterFraction: (row.dry_matter_fraction as number | null) ?? current.dryMatterFraction, coaDocumentRef: (row.coa_document_ref as string | null) ?? current.coaDocumentRef, status: (row.status as LocalIngredientLot["status"]) ?? current.status, coaReviewStatus: (row.coa_review_status as LocalIngredientLot["coaReviewStatus"]) ?? current.coaReviewStatus, version, updatedAt: String(row.updated_at ?? new Date().toISOString()), syncState: "synced" });
+    } else if (operation.entityType === "ration_draft") {
+      const current = await localDb.formulaDrafts.get(operation.entityId);
+      if (current) await localDb.formulaDrafts.put({ ...current, name: String(row.draft_name ?? current.name), strainProfileId: String(row.strain_profile_id ?? current.strainProfileId), ageDay: Number(row.age_day ?? current.ageDay), sexBasis: (row.sex_basis as LocalFormulaDraft["sexBasis"]) ?? current.sexBasis, phaseCode: String(row.phase_code ?? current.phaseCode), targetMarketWeightG: (row.target_market_weight_g as number | null) ?? current.targetMarketWeightG, version, updatedAt: String(row.updated_at ?? new Date().toISOString()), syncState: "synced" });
+    } else if (operation.entityType === "ingredient_analysis") {
+      const current = await localDb.ingredientAnalyses.get(operation.entityId);
+      if (current) await localDb.ingredientAnalyses.put({ ...current, reviewStatus: (row.review_status as LocalIngredientAnalysis["reviewStatus"]) ?? current.reviewStatus, syncState: "synced" });
+    }
+    await localDb.outbox.update(opId, { status: "resolved_server", lastError: undefined });
+  });
+}
+
+export async function resolveConflictKeepLocal(opId: string) {
+  const operation = await localDb.outbox.get(opId);
+  if (!operation || operation.status !== "conflict") throw new Error("Conflict operation not found.");
+  const version = operation.serverVersion ?? Number(operation.serverSnapshot?.record_version ?? 0);
+  await localDb.transaction("rw", localDb.ingredientLots, localDb.ingredientAnalyses, localDb.formulaDrafts, localDb.outbox, async () => {
+    let nextOperation: OutboxOperation = { ...operation, opId: crypto.randomUUID(), baseVersion: operation.entityType === "ingredient_analysis" ? 0 : version, createdAt: new Date().toISOString(), status: "pending", lastError: undefined, serverSnapshot: undefined, serverVersion: undefined };
+    if (operation.entityType === "ingredient_lot") {
+      const current = await localDb.ingredientLots.get(operation.entityId);
+      if (current) await localDb.ingredientLots.update(operation.entityId, { version, syncState: "queued" });
+    } else if (operation.entityType === "ration_draft") {
+      const current = await localDb.formulaDrafts.get(operation.entityId);
+      if (current) await localDb.formulaDrafts.update(operation.entityId, { version, syncState: "queued" });
+    } else if (operation.entityType === "ingredient_analysis") {
+      const current = await localDb.ingredientAnalyses.get(operation.entityId);
+      if (current) {
+        const newId = crypto.randomUUID();
+        await localDb.ingredientAnalyses.delete(operation.entityId);
+        await localDb.ingredientAnalyses.add({ ...current, id: newId, version: 0, createdAt: new Date().toISOString(), syncState: "queued", reviewStatus: "pending" });
+        nextOperation = { ...nextOperation, entityId: newId };
+      }
+    }
+    await localDb.outbox.add(nextOperation);
+    await localDb.outbox.update(opId, { status: "resolved_local", lastError: "Local version explicitly re-submitted after conflict." });
+  });
 }
 
 export async function markLotSynced(lotId: string, recordVersion: number, coaDocumentRef?: string, status?: LocalIngredientLot["status"], coaReviewStatus?: LocalIngredientLot["coaReviewStatus"]) {
