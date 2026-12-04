@@ -76,12 +76,14 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
       return { tenantId: row.tenant_id, name: tenant?.tenant_name ?? "فضای کاری", role: row.role };
     });
     setWorkspaces(mapped);
-    const saved = await localDb.settings.get("activeTenantId");
+    const tenantKey = `activeTenantId:${activeSession.user.id}`;
+    const workspaceKey = `activeWorkspace:${activeSession.user.id}`;
+    const saved = await localDb.settings.get(tenantKey);
     const selected = mapped.find((item) => item.tenantId === saved?.value) ?? mapped[0] ?? null;
     setWorkspace(selected);
     if (selected) {
-      await localDb.settings.put({ key: "activeTenantId", value: selected.tenantId });
-      await localDb.settings.put({ key: "activeWorkspace", value: selected });
+      await localDb.settings.put({ key: tenantKey, value: selected.tenantId });
+      await localDb.settings.put({ key: workspaceKey, value: selected });
     }
   }, []);
 
@@ -93,10 +95,13 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
       return;
     }
     let alive = true;
+    setWorkspace(null);
+    setWorkspaces([]);
+    setLocalOnly(false);
     setLoading(true);
     void refreshWorkspaces(session)
       .catch(async (queryError: unknown) => {
-        const cached = await localDb.settings.get("activeWorkspace");
+        const cached = await localDb.settings.get(`activeWorkspace:${session.user.id}`);
         if (alive && !navigator.onLine && cached?.value) {
           const cachedWorkspace = cached.value as Workspace;
           setWorkspace(cachedWorkspace);
@@ -151,9 +156,11 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
     const selected = workspaces.find((item) => item.tenantId === tenantId);
     if (!selected) throw new Error("فضای کاری انتخاب‌شده معتبر نیست.");
     setWorkspace(selected);
-    await localDb.settings.put({ key: "activeTenantId", value: selected.tenantId });
-    await localDb.settings.put({ key: "activeWorkspace", value: selected });
-  }, [workspaces]);
+    if (session) {
+      await localDb.settings.put({ key: `activeTenantId:${session.user.id}`, value: selected.tenantId });
+      await localDb.settings.put({ key: `activeWorkspace:${session.user.id}`, value: selected });
+    }
+  }, [workspaces, session]);
 
   const value = useMemo<AuthWorkspaceContextValue>(() => ({
     session, workspaces, workspace, loading, localOnly, error,
