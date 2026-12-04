@@ -231,3 +231,8 @@
 - Remote migration history: **49** versions; latest `20261204223551_ingredient_use_policy_strain_registry_guard`.
 - Policy insert trigger now requires every `scope.strain_profile_ids` entry to exist in `public.strain_profiles`, in addition to the same-ingredient/same-scope supersession guard.
 - Public tables remain 28/28 RLS-enabled. Policy rows, review rows and platform reviewer allowlist remain 0. Security/Health Advisors clear; Performance Advisor has 38 unused-index INFO notices.
+
+
+## CI verification reference — 2026-12-05
+- CI run **1102** passed all three jobs on the 49-migration head. Backend: 284 tests passed; production container health smoke test passed.
+- Live database remains 28/28 public tables RLS-enabled, 49 migrations, service_role SELECT-only on policy/review tables, and service_role-only execution for authoring/review RPCs. Policy/review/reviewer rows remain zero.
