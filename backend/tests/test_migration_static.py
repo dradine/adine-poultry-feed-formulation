@@ -72,7 +72,7 @@ def test_initial_migration_parses_as_postgresql():
 
 
 def test_least_privilege_migration_revokes_rls_bypassing_table_privileges():
-    migration = (ROOT.parent / "supabase/migrations/20261204170000_least_privilege_table_grants.sql").read_text(encoding="utf-8").lower()
+    migration = (ROOT.parent / "supabase/migrations/20261204173925_least_privilege_table_grants.sql").read_text(encoding="utf-8").lower()
     assert "revoke all privileges on all tables in schema public from anon, authenticated" in migration
     assert "public.added_supplement_specs" in migration and "to authenticated" in migration
     assert "public.ingredient_lot_prices to authenticated" in migration
