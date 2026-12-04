@@ -31,6 +31,7 @@ export interface OfflineLpRequest {
   ingredients: IngredientInput[];
   requirements: NutrientConstraint[];
   currency: string;
+  decimals?: number;
 }
 
 export interface OfflineLpResult {
@@ -39,6 +40,8 @@ export interface OfflineLpResult {
   inclusions: Record<string, number>;
   massBalance: number;
   validation: { valid: boolean; violations: string[] };
+  roundedInclusions: Record<string, number>;
+  roundedValidation: { valid: boolean; violations: string[]; massBalance: number };
 }
 
 function metadataMatches(observation: NutrientObservation, requirement: NutrientConstraint) {
@@ -179,6 +182,13 @@ export function validateOfflineResult(request: OfflineLpRequest, inclusions: Rec
     if (constraint.upper !== undefined && supply > constraint.upper + tolerance) violations.push(`upper:${constraint.nutrientId}`);
   }
   return { valid: violations.length === 0, violations, massBalance };
+}
+
+export function roundInclusions(inclusions: Record<string, number>, decimals = 5) {
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 8) {
+    throw new Error("دقت گرد کردن باید عدد صحیح بین صفر تا هشت باشد.");
+  }
+  return Object.fromEntries(Object.entries(inclusions).map(([id, value]) => [id, Number(value.toFixed(decimals))]));
 }
 
 export function extractHighsInclusions(
