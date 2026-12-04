@@ -11,6 +11,7 @@ from adineh.engine_guard import (
 from adineh.provenance import sha256_snapshot
 from adineh.requirements import RequirementContext
 from adineh.schemas import IngredientUsePolicyCreateRequest, IngredientUsePolicyReviewRequest
+from types import SimpleNamespace
 
 
 def context(**overrides):
@@ -179,3 +180,35 @@ def test_policy_review_request_requires_auditable_decision_and_note():
     assert request.decision == "approved"
     with pytest.raises(Exception):
         IngredientUsePolicyReviewRequest(decision="rejected", review_note="No")
+
+
+def test_policy_authoring_and_review_routes_require_platform_reviewer(monkeypatch):
+    import asyncio
+    from adineh import main
+
+    async def not_a_reviewer(_user_id):
+        return False
+
+    monkeypatch.setattr(main, "is_platform_source_reviewer", not_a_reviewer)
+    principal = SimpleNamespace(
+        user_id="11111111-1111-4111-8111-111111111111",
+        tenant_id="22222222-2222-4222-8222-222222222222",
+        role="owner",
+    )
+    with pytest.raises(HTTPException) as create_error:
+        asyncio.run(main.create_ingredient_use_policy_route(
+            IngredientUsePolicyCreateRequest.model_validate(create_payload()), principal
+        ))
+    assert create_error.value.status_code == 403
+
+    with pytest.raises(HTTPException) as queue_error:
+        asyncio.run(main.ingredient_use_policy_review_queue(principal))
+    assert queue_error.value.status_code == 403
+
+    with pytest.raises(HTTPException) as review_error:
+        asyncio.run(main.review_ingredient_use_policy_route(
+            "33333333-3333-4333-8333-333333333333",
+            IngredientUsePolicyReviewRequest(decision="approved", review_note="Review completed."),
+            principal,
+        ))
+    assert review_error.value.status_code == 403
