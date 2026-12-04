@@ -110,6 +110,9 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         )
 
     if isinstance(request, FormulationRequest):
+        license_blocked = sorted({item.license_status for item in resolution.decisions if item.license_status not in {"commercial_permitted", "public_domain"}})
+        if license_blocked:
+            raise HTTPException(status_code=422, detail={"code":"SOURCE_LICENSE_NOT_CLEARED","license_statuses":license_blocked})
         partial = [item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"]
         if partial:
             raise HTTPException(
