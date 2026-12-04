@@ -5,7 +5,6 @@ import {
   Plus, Settings, ShieldCheck, Sprout, Wheat, X
 } from "lucide-react";
 import { getLocalCounts, localDb, saveIngredientLocal, type LocalIngredient } from "./lib/db";
-import { getSyncReadiness } from "./lib/sync";
 import { supabase } from "./lib/supabase";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "settings";
@@ -32,7 +31,6 @@ export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
-  const [tenantReady, setTenantReady] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
@@ -108,7 +106,6 @@ export default function App() {
     setIngredients(await localDb.ingredients.orderBy("updatedAt").reverse().toArray());
   }
 
-  const readiness = getSyncReadiness(sessionReady, tenantReady);
 
   return (
     <div className="app-shell" dir="rtl">
@@ -262,7 +259,7 @@ export default function App() {
                 <div><strong>عملیات در صف</strong><strong>{counts.pendingSync.toLocaleString("fa-IR")}</strong></div>
               </div>
               <div className="inline-message"><Cloud size={17} />{syncStatus.detail}</div>
-              <div className="inline-message"><CircleHelp size={17} />{readiness.then ? "": "همگام‌سازی تا آماده‌شدن endpoint و احراز هویت سمت سرور غیرفعال است."}</div>
+              <div className="inline-message"><CircleHelp size={17} />همگام‌سازی تا آماده‌شدن endpoint و احراز هویت سمت سرور غیرفعال است.</div>
             </section>
           )}
         </div>
