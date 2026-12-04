@@ -40,10 +40,10 @@ async function sendOperation(operation: OutboxOperation, tenantId: string, acces
     })
   });
   if (!response.ok) throw new Error(`Sync API returned ${response.status}`);
-  const body = await response.json() as { status?: string; server_record?: Record<string, unknown>; results?: Array<{ status: string; server_record?: Record<string, unknown> }> };
+  const body = await response.json() as { status?: string; server_record?: Record<string, unknown>; current_version?: number; results?: Array<{ status: string; server_record?: Record<string, unknown>; current_version?: number }> };
   const result = analysis ? body : body.results?.[0];
   if (!result) throw new Error("Sync API returned an empty operation result");
-  return result as { status: string; server_record?: Record<string, unknown> };
+  return result as { status: string; server_record?: Record<string, unknown>; current_version?: number };
 }
 
 async function uploadCoa(tenantId: string, lotId: string) {
@@ -153,7 +153,7 @@ export async function syncPendingOperations(
 
       const result = await sendOperation(operation, tenantId, accessToken, payload);
       if (result.status === "conflict") {
-        await updateOutboxStatus(operation.opId, "conflict", "Server record version differs from base_version");
+        await updateOutboxStatus(operation.opId, "conflict", "Server record version differs from base_version", result.server_record, result.current_version);
         await markEntityConflict(operation.entityType, operation.entityId);
         summary.conflicts += 1;
         continue;
