@@ -68,7 +68,7 @@ export function isoToJalali(value: string) {
 
 export function jalaliToIso(value: string) {
   const normalized = toEnglishDigits(value.trim()).replace(/[.-]/g, "/");
-  const match = /^(\\d{4})\\/(\\d{1,2})\\/(\\d{1,2})$/.exec(normalized);
+  const match = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(normalized);
   if (!match) return null;
   const jy = Number(match[1]), jm = Number(match[2]), jd = Number(match[3]);
   if (jm < 1 || jm > 12 || jd < 1 || jd > (jm <= 6 ? 31 : jm <= 11 ? 30 : 30)) return null;
