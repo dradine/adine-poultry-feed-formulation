@@ -1,0 +1,75 @@
+name: Bootstrap Adineh v0.10 foundation
+on:
+  push:
+    branches:
+      - feature/v0.10-foundation
+    paths:
+      - .github/workflows/bootstrap-foundation.yml
+permissions:
+  contents: write
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/v0.10-foundation
+          fetch-depth: 0
+      - name: Fetch audited archive extraction
+        run: |
+          git fetch origin intake/archive-inspection
+          git checkout FETCH_HEAD -- intake-source/mvp/Adineh_Codebase_v0_9
+          git checkout FETCH_HEAD -- intake-source/continuity/Adineh_RnD_Continuity_v0_8
+      - name: Assemble maintainable repository layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backend research/reference/v0_7 research/registries research/nasem2026 docs/project docs/audit
+          rsync -a --exclude='__pycache__' --exclude='*.pyc' --exclude='*.egg-info' intake-source/mvp/Adineh_Codebase_v0_9/ backend/
+          cp -a backend/supabase/. supabase/
+          rm -rf backend/supabase
+          RND=intake-source/continuity/Adineh_RnD_Continuity_v0_8
+          cp "$RND/00_START_HERE/DATA_DICTIONARY_v0_7.md" docs/project/
+          cp "$RND/00_START_HERE/SCIENTIFIC_MODEL_REGISTER_FA_v0_7.md" docs/project/
+          cp "$RND/00_START_HERE/FINAL_TRANSFER_DECISIONS_FA_v0_8.md" docs/project/
+          cp "$RND/00_START_HERE/IMPLEMENTATION_ROADMAP_v0_7_FA.md" docs/project/
+          cp "$RND/02_AUDIT_REGISTERS/ENGINE_STATUS_v0_8.csv" docs/audit/
+          cp "$RND/02_AUDIT_REGISTERS/OPEN_GATES_v0_8.csv" docs/audit/
+          cp "$RND/02_AUDIT_REGISTERS/OWNER_DECISIONS_CLOSED_v0_8.csv" docs/audit/
+          cp "$RND/02_AUDIT_REGISTERS/TRANSFER_STATUS_v0_8.json" docs/audit/
+          cp -a "$RND/03_REFERENCE_CODE/." research/reference/v0_7/
+          cp "$RND/06_NASEM_AND_RESEARCH/NASEM_14-1_Lys_lookup.csv" research/nasem2026/
+          cp "$RND/06_NASEM_AND_RESEARCH/Sakomura2026_Gompertz_Parameters.csv" research/nasem2026/
+          cp "$RND/06_NASEM_AND_RESEARCH/Sakomura2026_Table9_Golden.csv" research/nasem2026/
+          cp "$RND/06_NASEM_AND_RESEARCH/Sakomura2026_Table9_Reproduction_v0_7.csv" research/nasem2026/
+          cp "$RND/06_NASEM_AND_RESEARCH/SOURCE_REGISTER_v0_7.csv" research/registries/
+          find "$RND/06_NASEM_AND_RESEARCH" -maxdepth 1 -type f -iname '*NASEM_14-3*' -exec cp {} research/nasem2026/ \;
+          find "$RND/06_NASEM_AND_RESEARCH" -maxdepth 1 -type f -iname '*Table20-2*' -exec cp {} research/nasem2026/ \;
+          cat > README.md <<'EOF'
+          # آدینه | سامانه تخصصی تحلیل و فرمولاسیون جیره طیور
+          
+          این مخزن شامل هسته محاسباتی پایتون، رابط وب آفلاین‌محور، مدل داده Supabase و رجیستری منابع علمی است.
+          
+          ## وضعیت انتشار
+          - تحلیل جیره و حل LP فقط در وضعیت candidate-only هستند.
+          - هیچ خروجی بدون اعتبارسنجی مستقل و تأیید متخصص، توصیه تولیدی محسوب نمی‌شود.
+          - مدل‌های زیستی و فاکتوریل حل‌نشده تا بسته‌شدن گیت علمی مسدود می‌مانند.
+          - مواد اولیه ادبیات، prior هستند و جایگزین COA محموله واقعی نیستند.
+          
+          ## ساختار
+          - backend/: API و موتور محاسباتی
+          - frontend/: رابط فارسی PWA و حافظه آفلاین
+          - supabase/: migrationها و سیاست‌های RLS
+          - research/: کد مرجع و داده‌های علمی نسخه‌دار
+          - docs/: تصمیم‌ها، قراردادها و گیت‌های باز
+          EOF
+          git rm -r --ignore-unmatch intake-source
+          git add backend supabase research docs README.md
+          git status --short
+      - name: Commit baseline
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: bootstrap audited v0.9 backend and v0.8 research baseline"
+          git push origin feature/v0.10-foundation
