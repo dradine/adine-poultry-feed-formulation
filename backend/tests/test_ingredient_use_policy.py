@@ -12,6 +12,7 @@ from adineh.provenance import sha256_snapshot
 from adineh.requirements import RequirementContext
 from adineh.schemas import IngredientUsePolicyCreateRequest, IngredientUsePolicyReviewRequest
 from types import SimpleNamespace
+import json
 
 
 def context(**overrides):
@@ -158,7 +159,7 @@ def create_payload(**overrides):
 
 
 def test_policy_create_request_accepts_explicit_scope_and_fraction_bounds():
-    request = IngredientUsePolicyCreateRequest.model_validate(create_payload())
+    request = IngredientUsePolicyCreateRequest.model_validate_json(json.dumps(create_payload()))
     assert request.min_inclusion == pytest.approx(0.05)
     assert request.max_inclusion == pytest.approx(0.65)
 
@@ -174,7 +175,7 @@ def test_policy_create_request_accepts_explicit_scope_and_fraction_bounds():
 ])
 def test_policy_create_request_rejects_unsafe_scope_or_bounds(changes):
     with pytest.raises(Exception):
-        IngredientUsePolicyCreateRequest.model_validate(create_payload(**changes))
+        IngredientUsePolicyCreateRequest.model_validate_json(json.dumps(create_payload(**changes)))
 
 
 def test_policy_review_request_requires_auditable_decision_and_note():
@@ -199,7 +200,7 @@ def test_policy_authoring_and_review_routes_require_platform_reviewer(monkeypatc
     )
     with pytest.raises(HTTPException) as create_error:
         asyncio.run(main.create_ingredient_use_policy_route(
-            IngredientUsePolicyCreateRequest.model_validate(create_payload()), principal
+            IngredientUsePolicyCreateRequest.model_validate_json(json.dumps(create_payload())), principal
         ))
     assert create_error.value.status_code == 403
 
