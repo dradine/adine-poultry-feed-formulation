@@ -29,8 +29,11 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
     or `_analyze_vector`. It recomputes mass balance, ingredient bounds, metadata,
     nutrient supply and cost from source records.
     """
-    if not math.isfinite(float(tolerance)) or tolerance < 0:
-        raise InputValidationError("Validator tolerance must be finite and non-negative")
+    tolerance_value = _finite(tolerance, "validator tolerance")
+    if tolerance_value < 0:
+        raise InputValidationError("Validator tolerance must be non-negative")
+    if not isinstance(candidate, dict):
+        raise InputValidationError("Candidate must be an object")
     if candidate.get("currency") != currency:
         raise InputValidationError("Candidate currency mismatch")
     ingredient_ids = [item.ingredient_id for item in ingredients]
@@ -65,6 +68,14 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
 
     nutrient_checks = []
     for req in requirements:
+        if req.lower is None and req.upper is None:
+            raise InputValidationError(f"Independent validator: missing bounds for {req.nutrient_id}")
+        lower = None if req.lower is None else _finite(req.lower, f"lower bound {req.nutrient_id}")
+        upper = None if req.upper is None else _finite(req.upper, f"upper bound {req.nutrient_id}")
+        if (lower is not None and lower < 0) or (upper is not None and upper < 0):
+            raise InputValidationError(f"Independent validator: negative requirement bound for {req.nutrient_id}")
+        if lower is not None and upper is not None and lower > upper:
+            raise InputValidationError(f"Independent validator: inverted bounds for {req.nutrient_id}")
         supply = 0.0
         numerator_supply = 0.0
         denominator_supply = 0.0
@@ -103,8 +114,8 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
             if denominator_supply <= 0:
                 raise InputValidationError("Independent validator found non-positive ratio denominator")
             supply = 1000.0 * numerator_supply / denominator_supply
-        lower_ok = req.lower is None or supply >= req.lower - tolerance
-        upper_ok = req.upper is None or supply <= req.upper + tolerance
+        lower_ok = lower is None or supply >= lower - tolerance_value
+        upper_ok = upper is None or supply <= upper + tolerance_value
         nutrient_checks.append({
             "nutrient_id": req.nutrient_id,
             "supply": float(supply),
