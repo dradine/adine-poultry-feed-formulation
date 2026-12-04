@@ -68,7 +68,7 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 گزارش کامل: [CI v0.10.2](docs/validation/CI_2026-12-05_v0.10.2.md)
 
 - Backend: 258 تست موفق.
-- Frontend: 19 تست Vitest و 2 تست Playwright موفق.
+- Frontend: 21 تست Vitest و 2 تست Playwright موفق.
 - pip-audit بدون آسیب‌پذیری شناخته‌شده و npm audit با صفر آسیب‌پذیری.
 - آزمون HiGHS WASM، بارگذاری PWA آفلاین، ساخت Docker و smoke test کانتینر موفق.
 - 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند؛ manifest نسخه 0.9 در مخزن با نسخه داخل ZIP اصلی byte-for-byte تطبیق دارد.
