@@ -43,6 +43,8 @@ class RequirementDecision:
     coverage_status: str
     approval_status: str
     source_version_approval_status: str
+    strain_profile_approval_status: str
+    license_status: str
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,8 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         coverage_status=str((profile.get("scope") or {}).get("coverage_status", "partial")),
         approval_status=str(profile.get("approval_status", "draft")),
         source_version_approval_status=str(profile.get("source_version_approval_status", "draft")),
+        strain_profile_approval_status=str(profile.get("strain_profile_approval_status", "draft")),
+        license_status=str(profile.get("license_status", "unknown")),
     )
 
 
