@@ -293,3 +293,49 @@ def test_digestibility_preference_selects_only_the_requested_amino_acid_basis():
     assert result.status == "READY_BREEDER_PROFILE"
     assert result.decisions[0].digestibility_system == "SID"
     assert result.decisions[0].value == 1.15
+
+
+def test_nasem_14_1_priority_precedes_14_3_only_for_early_developing_cobb500():
+    ctx = RequirementContext("COBB500", "male", 21, live_weight_g=900, early_developing=True)
+    table_14_1 = profile(
+        "NASEM_14_1", "NASEM_minimum", "COBB500",
+        {"strain_profile_ids":["COBB500"],"sex_basis":["male"],"age_day_min":1,"age_day_max":56,"requires_early_developing":True},
+        [row("LYSINE", 1.08, age_min=21, age_max=21)],
+        source="NASEM14_1", version="2026", priority=10,
+    )
+    table_14_3 = profile(
+        "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
+        {"strain_profile_ids":["COBB500","ROSS_308"],"sex_basis":["male"],"requires_live_weight":True,"bw_g_min":108,"bw_g_max":4300},
+        [row("LYSINE", 1.03, bw_min=601, bw_max=1600)],
+        source="NASEM14_3", version="2026", priority=20,
+    )
+    result = resolve_requirements(
+        context=ctx, required_nutrients=["LYSINE"], breeder_profiles=[],
+        nasem_profiles=[table_14_1, table_14_3],
+    )
+    assert result.status == "READY_SCOPED_NASEM"
+    assert result.decisions[0].source_id == "NASEM14_1"
+    assert result.decisions[0].value == 1.08
+
+
+def test_equal_priority_nasem_sources_are_blocked_not_arbitrarily_selected():
+    ctx = RequirementContext("COBB500", "male", 21, live_weight_g=900, early_developing=True)
+    first = profile(
+        "NASEM_14_1", "NASEM_minimum", "COBB500",
+        {"strain_profile_ids":["COBB500"],"sex_basis":["male"],"age_day_min":1,"age_day_max":56,"requires_early_developing":True},
+        [row("LYSINE", 1.08, age_min=21, age_max=21)],
+        source="NASEM14_1", version="2026", priority=10,
+    )
+    second = profile(
+        "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
+        {"strain_profile_ids":["COBB500"],"sex_basis":["male"],"requires_live_weight":True,"bw_g_min":108,"bw_g_max":4300},
+        [row("LYSINE", 1.03, bw_min=601, bw_max=1600)],
+        source="NASEM14_3", version="2026", priority=10,
+    )
+    result = resolve_requirements(
+        context=ctx, required_nutrients=["LYSINE"], breeder_profiles=[],
+        nasem_profiles=[first, second],
+    )
+    assert result.status == "BLOCKED_AMBIGUOUS_SOURCE"
+    assert result.ambiguous_nutrients == ("LYSINE",)
+    assert result.decisions == ()
