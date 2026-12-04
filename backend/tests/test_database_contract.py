@@ -42,3 +42,15 @@ def test_source_review_queue_is_owner_only_and_does_not_return_numeric_payload()
     assert '"/v1/requirements/profiles/review"' in main
     assert 'principal.role != "owner"' in main
     assert 'if key != "values"' in main
+
+
+def test_price_selection_rejects_multiple_active_prices_and_inactive_catalog_items():
+    assert '"code":"AMBIGUOUS_ACTIVE_PRICE"' in DATABASE
+    assert '"is_active":"eq.true"' in DATABASE
+
+
+def test_database_migration_prevents_overlapping_lot_price_windows():
+    migration = (ROOT.parent / "supabase/migrations/20261204001600_price_overlap_guard.sql").read_text(encoding="utf-8")
+    assert "ingredient_lot_prices_no_overlapping_validity" in migration
+    assert "EXCLUDE USING gist" in migration
+    assert "tstzrange(valid_from" in migration
