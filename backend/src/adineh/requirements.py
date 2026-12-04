@@ -41,6 +41,8 @@ class RequirementDecision:
     ratio_numerator_unit: str | None
     ratio_denominator_unit: str | None
     coverage_status: str
+    approval_status: str
+    source_version_approval_status: str
 
 
 @dataclass(frozen=True)
@@ -131,6 +133,8 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         ratio_numerator_unit=row.get("ratio_numerator_unit"),
         ratio_denominator_unit=row.get("ratio_denominator_unit"),
         coverage_status=str((profile.get("scope") or {}).get("coverage_status", "partial")),
+        approval_status=str(profile.get("approval_status", "draft")),
+        source_version_approval_status=str(profile.get("source_version_approval_status", "draft")),
     )
 
 
