@@ -196,3 +196,5 @@
 - WUFFDA (University of Georgia): https://fieldreport.caes.uga.edu/publications/RB438-EN/wuffda-english/
 - UffdAu paper: https://doi.org/10.1016/j.psj.2024.103636
 - UffdAu workbook: https://www.poultryhub.org/research/resources-for-researchers/uffdau
+
+- [ ] Preserve the NASEM 2026 Table 14-1 male/female body-weight-by-age series in a separate reference-data structure; it is present in the checked-in CSV but absent from current `requirement_values` (which stores four other series per sex/day). Keep it reference-only, not an LP nutrient or hard weight filter.
