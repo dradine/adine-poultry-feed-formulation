@@ -549,8 +549,7 @@ def test_formulation_rejects_client_supplied_ingredient_policy_manifest():
         FormulationRequest.model_validate(payload)
 
 
-@pytest.mark.anyio
-async def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monkeypatch):
+def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monkeypatch):
     import adineh.engine_guard as engine_guard
     from fastapi import HTTPException
 
@@ -565,7 +564,11 @@ async def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monke
     monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", fake_lots)
     monkeypatch.setattr(engine_guard, "fetch_ingredient_use_policies", no_policies)
 
+    import asyncio
+
     with pytest.raises(HTTPException) as exc:
-        await engine_guard.resolve_request_requirements(request, "11111111-1111-4111-8111-111111111111")
+        asyncio.run(engine_guard.resolve_request_requirements(
+            request, "11111111-1111-4111-8111-111111111111"
+        ))
     assert exc.value.status_code == 422
     assert exc.value.detail["code"] == "BLOCKED_NO_APPROVED_INGREDIENT_USE_POLICY"
