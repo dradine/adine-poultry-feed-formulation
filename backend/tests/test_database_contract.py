@@ -50,7 +50,7 @@ def test_price_selection_rejects_multiple_active_prices_and_inactive_catalog_ite
 
 
 def test_database_migration_prevents_overlapping_lot_price_windows():
-    migration = (ROOT.parent / "supabase/migrations/20261204001600_price_overlap_guard.sql").read_text(encoding="utf-8")
+    migration = (ROOT.parent / "supabase/migrations/20261204183607_price_overlap_guard.sql").read_text(encoding="utf-8")
     assert "ingredient_lot_prices_no_overlapping_validity" in migration
     assert "EXCLUDE USING gist" in migration
     assert "tstzrange(valid_from" in migration
