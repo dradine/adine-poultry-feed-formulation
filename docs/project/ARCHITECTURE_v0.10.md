@@ -1,80 +1,98 @@
-# معماری اجرایی آدینه — v0.10 foundation
+# معماری اجرایی آدینه — v0.10 foundation (بازبینی‌شده 2026-12-04)
 
 ## 1. اصل طراحی
+رابط کاربری فارسی، RTL، ساده و کم‌مرحله است. پیچیدگی علمی و محاسباتی در سرویس‌های دامنه و موتور مستقل نگهداری می‌شود. هیچ خروجی حل‌گر، حتی اگر از نظر ریاضی feasible باشد، به‌تنهایی توصیه تولیدی نیست.
 
-رابط کاربری باید ساده، راست‌چین و کم‌مرحله باشد؛ پیچیدگی علمی در لایه سرویس و موتور محاسباتی باقی می‌ماند. هیچ نتیجه‌ای صرفاً به‌دلیل حل‌شدن توسط optimizer، توصیه تولیدی تلقی نمی‌شود.
+## 2. حافظه و ذخیره‌سازی
 
-## 2. لایه‌های حافظه و ذخیره‌سازی
+### IndexedDB / Dexie
+- پیش‌نویس جیره، مواد اولیه محلی، lot، COA فایل محلی، آنالیز، تنظیمات و صف Outbox در IndexedDB نگهداری می‌شوند.
+- رکوردهای محلی با tenant_id جدا و کلید workspace cache با user_id احراز‌شده namespace می‌شود.
+- داده قدیمی فاقد tenant به فضای local-only منتقل می‌شود و خودکار به tenant جدید نسبت داده نمی‌شود.
+- localStorage برای داده حجیم، COA یا ماتریس تغذیه‌ای استفاده نمی‌شود.
 
-### حافظه ساختاریافته دستگاه: IndexedDB
-- دیتابیس محلی از طریق Dexie در مرورگر/ PWA نگهداری می‌شود.
-- مواد اولیه، پیش‌نویس جیره‌ها، snapshotها، تنظیمات سبک و صف عملیات در IndexedDB ذخیره می‌شوند.
-- این داده‌ها با بسته‌شدن مرورگر از بین نمی‌روند و برای کار آفلاین طراحی شده‌اند.
-- localStorage برای ذخیره جداول تغذیه‌ای، COA یا داده حجیم استفاده نمی‌شود.
+### Cache Storage / Service Worker
+- فقط پوسته PWA، فایل‌های ثابت، فونت/آیکون و فایل HiGHS WASM cache می‌شوند.
+- داده کاربر، توکن احراز هویت و پاسخ API وارد cache عمومی Service Worker نمی‌شود.
+- source snapshot فقط در صورت approved بودن profile، source version و strain-profile version و نیز license clearance cache می‌شود؛ TTL حداکثر 7 روز است.
 
-### حافظه فایل‌های برنامه: Cache Storage / Service Worker
-- فقط پوسته برنامه، فایل‌های ثابت، فونت/آیکون‌های محلی و فایل HiGHS WebAssembly cache می‌شوند.
-- داده کاربر و توکن‌های احراز هویت وارد cache عمومی Service Worker نمی‌شوند.
-- درخواست‌های API و Supabase در نسخه فعلی cache عمومی ندارند.
+### Outbox و همگام‌سازی
+- هر عملیات دارای UUID، entity، payload، base_version و زمان ثبت است.
+- endpoint سرور `POST /v1/sync/batch` پیاده‌سازی شده و با operation ID، actor و tenant تأییدشده، نقش، payload allow-list، idempotency و optimistic version کنترل می‌شود.
+- عملیات lot، analysis و ration draft از مسیر batch sync انجام می‌شود. قیمت lot با Supabase authenticated client و operation_id یکتا ثبت می‌شود.
+- عملیات وابسته به lot تا synced شدن lot در صف می‌ماند؛ COA ابتدا در bucket خصوصی `ingredient-coa` بارگذاری و سپس metadata ثبت می‌شود.
+- پاسخ conflict شامل snapshot و record_version سرور است؛ تصمیم keep-local با operation ID جدید و base_version سرور دوباره ارسال می‌شود. overwrite خاموش ممنوع است.
+- وضعیت pending/conflict/failed/sent در UI نمایش داده می‌شود. پس از قطع اینترنت، عملیات محلی باقی می‌ماند و synced اعلام نمی‌شود.
 
-### صف همگام‌سازی: Outbox
-- هر تغییر محلی یک operation دارای UUID مستقل، entity، payload، base_version و زمان ثبت دارد.
-- ارسال تکراری باید idempotent باشد.
-- در تعارض نسخه، داده نباید بی‌صدا overwrite شود؛ باید conflict ثبت و برای تصمیم کاربر/سرویس نگهداری شود.
-- در نسخه فعلی ذخیره محلی و صف Outbox ایجاد شده است؛ پیش‌نویس جیره در workspace محلی قابل ذخیره و فهرست‌کردن است. endpoint همگام‌سازی سرور هنوز پیاده‌سازی نشده و عملیات queued نباید synced علامت بخورد.
-- کلیدهای فضای کاری cache‌شده با user_id احراز‌شده namespace می‌شوند؛ داده محلی نیز با tenant_id جدا است. داده‌های قدیمی فاقد tenant به فضای local-only مهاجرت می‌کنند.
+### مرجع ابری
+- Supabase PostgreSQL مرجع canonical داده‌های همگام‌شده است.
+- Backend توکن Supabase Auth را اعتبارسنجی می‌کند، tenant membership و role را از دیتابیس می‌خواند و tenant_id را از ورودی قابل اعتماد کاربر نمی‌پذیرد.
+- service_role فقط در Backend secret store است. Backend برای queryهای privileged، tenant_id و actor_user_id تأییدشده را صریحاً اعمال می‌کند.
+- 26/26 جدول public دارای RLS هستند. دسترسی‌های اضافی TRUNCATE/MAINTAIN/REFERENCES/TRIGGER از anon و authenticated گرفته شده و فقط مجوزهای لازم دوباره اعطا شده‌اند.
 
-### مرجع ابری: Supabase Postgres
-- پس از پیاده‌سازی sync، PostgreSQL مرجع canonical داده‌های تأییدشده خواهد بود.
-- جداسازی tenant و RLS الزامی است.
-- کلیدهای service-role/secret هرگز در مرورگر قرار نمی‌گیرند.
-- Backend با JWT کاربر و publishable/anon key، عضویت او را از policy خود-خوانی tenant_memberships بررسی می‌کند.
+## 3. سلسله‌مراتب منبع نیازمندی
+1. منبع اول، توصیه نسخه‌دار و تأییدشده شرکت اصلاح‌کننده برای strain/variant، جنسیت، سن، وزن هدف بازار، کلاس بازار، سیستم انرژی و digestibility basis دقیق است.
+2. فقط برای nutrient فاقد مقدار شرکت، NASEM به‌صورت per-nutrient fallback مجاز است؛ مشروط به انطباق کامل scope.
+3. NASEM 14-1 فقط lookup چاپ‌شده برای Cobb500 early-developing، روز 1 تا 56 و جنسیت منطبق است. معادله فاکتوریل به دلیل ابهام واحد feather protein فعال نیست.
+4. NASEM 14-3 فقط داده pooled نرهای Ross/Cobb و live BW حدود 108 تا 4300 g است. برای Ross 308 AP، ماده‌ها، Hubbard یا سایر سویه‌ها تعمیم خودکار ندارد.
+5. NASEM minimum و breeder recommendation دو کلاس شواهد جدا هستند؛ میانگین‌گیری یا جایگزینی خودکار ممنوع است.
+6. اگر منبع منطبق نباشد، requirement missing/blocked می‌ماند؛ صفر، interpolation یا extrapolation ساخته نمی‌شود.
+7. UI برای هر nutrient منبع، نسخه، locator، evidence class، مجوز، وضعیت تأیید و دلیل انتخاب/fallback را نشان می‌دهد.
 
-## 3. موتورهای محاسباتی
+## 4. سویه و variant
+- Ross 308، Ross 308 AP، Cobb500، Hubbard Efficiency Plus، Arbor Acres Plus و Arbor Acres Plus S شناسه‌های مستقل‌اند.
+- Arian فقط با تأیید صریح کاربر می‌تواند از Ross 308 proxy استفاده کند؛ هشدار و منشأ proxy در خروجی حفظ می‌شود.
+- Ross 308 پژوهشی به Ross 308 AP، Hubbard عمومی به Efficiency Plus و Arbor Acres Plus به Plus S نگاشت خودکار نمی‌شوند.
 
-### موتور تحلیل جیره
-- محاسبه عرضه مواد مغذی از inclusion و composition با حفظ واحد، basis، digestibility_system و energy_system.
-- NULL به معنی unknown است؛ تبدیل missing به zero ممنوع.
-- mismatch بین AME/AMEn/ME/NE یا Total/AID/SID باید خطا یا وضعیت غیرقابل ارزیابی ایجاد کند.
+## 5. داده مواد اولیه، lot و COA
+- catalog، lot، price، analysis و COA از هم جدا هستند.
+- Backend فقط lot verified و حذف‌نشده، COA پذیرفته‌شده در صورت وجود، analysis دارای review_status=approved و بدون supersession، و price معتبر در بازه زمانی را می‌پذیرد.
+- داده NULL ناشناخته است؛ هرگز صفر فرض نمی‌شود.
+- واحد، basis، digestibility_system و energy_system برای هر nutrient کنترل می‌شود.
+- قیمت‌ها currency و valid_from/valid_until دارند؛ قیمت منقضی یا ارز ناسازگار، موتور را متوقف می‌کند.
+- داده ادبیات، prior است نه composition قطعی lot؛ COA/آزمایش lot باید جدا ثبت و تأیید شود.
 
-### موتور LP / Least-cost
-- هدف فعلی: کمینه‌سازی هزینه تحت محدودیت جرم، حداقل/حداکثر ورود مواد و حدود مواد مغذی.
-- نسخه Backend از SciPy linprog با HiGHS استفاده می‌کند.
-- برای محاسبه آفلاین مرورگر، HiGHS WebAssembly در Web Worker در نظر گرفته شده است.
-- خروجی مرورگر و سرور باید با golden fixtures و validator مستقل مقایسه شوند.
-- خروجی هر دو مسیر candidate-only است؛ validation مستقل، hash ورودی و وضعیت منبع لازم است.
+## 6. مشخصات مکمل‌ها
+- `added_supplement_specs` شامل مقادیر توصیه‌شده افزودنی شرکت به ازای هر کیلو خوراک است؛ این مقادیر «کل نیاز غذایی جیره» یا «ترکیب premix تجاری» نیستند.
+- این 432 رکورد جدا از requirement_values نگهداری می‌شوند و در حال حاضر به‌عنوان قید مستقل premix در LP نهایی ادغام نشده‌اند.
+- برای ادغام ایمن باید مشخصات واقعی محصول premix/مکمل، غلظت هر nutrient، واحد و basis، نرخ مصرف، COA و نگاشت دقیق به توصیه افزودنی وجود داشته باشد. تبدیل مستقیم مقدار added-per-kg به inclusion premix بدون ترکیب محصول ممنوع است.
+- تا تکمیل این اتصال و coverage، profileها partial می‌مانند و اجرای LP تجاری مسدود است.
 
-### موتورهای زیستی و پژوهشی
-- Gompertz در وضعیت potential-growth باقی می‌ماند؛ realized growth یا compensatory growth نیست.
-- NASEM 14-1 فقط lookup محدود Cobb500 early-developing است؛ معادله فاکتوریل مسدود است.
-- NASEM 14-3 فقط در scope نرهای pooled Ross/Cobb و دامنه BW مستند قابل استفاده است.
-- Sakomura Model 1/2 و Allometry تا بسته‌شدن گیت‌های منبع، واحد و golden-example به production requirement متصل نمی‌شوند.
+## 7. موتورهای محاسباتی
 
-## 4. زنجیره اعتبار علمی
+### تحلیل جیره
+- عرضه nutrient از inclusion و composition محاسبه می‌شود.
+- mismatch واحد/basis/digestibility/energy و missing nutrient موجب خطا یا وضعیت غیرقابل ارزیابی است.
+- تحلیل، فرمول کاربر را خودکار اصلاح نمی‌کند.
 
-1. انتخاب profile و version با scope دقیق سویه، variant، جنس، سن و BW.
-2. انتخاب سیاست مستقل requirement: NASEM minimum یا breeder recommendation.
-3. انتخاب composition ماده اولیه از COA/آزمایش lot؛ literature prior به‌عنوان داده قطعی محموله استفاده نمی‌شود.
-4. کنترل unit، basis، digestibility و energy system.
-5. ساخت مدل LP و حل آن.
-6. بازاعتبارسنجی مستقل mass balance، bounds، nutrient supply و objective.
-7. ثبت immutable input snapshot، source snapshot hash، engine version و وضعیت candidate.
-8. نمایش واضح proxy، داده ناقص و محدودیت‌های تولید.
+### LP / Least-cost
+- هدف فعلی کمینه‌سازی هزینه تحت mass balance، min/max inclusion و حدود nutrient است.
+- Backend از SciPy linprog با HiGHS استفاده می‌کند.
+- محاسبه آفلاین از HiGHS WASM در Web Worker استفاده می‌کند.
+- نسبت SID amino acid به AMEn با linearization مناسب و اعتبارسنجی مستقل در هر دو مسیر پشتیبانی می‌شود.
+- بعد از rounding، mass balance، bounds، nutrient supply و objective دوباره محاسبه می‌شوند.
+- خروجی فقط candidate است؛ source snapshot، engine version، input/output hash و validation ذخیره می‌شود.
 
-## 5. لاین‌ها و پروفایل‌ها
+### موتورهای زیستی/پژوهشی
+- Gompertz فقط potential-growth و با exact profile/source است؛ realized growth یا compensatory growth نیست.
+- NASEM 14-1 فقط lookup محدود است؛ معادله فاکتوریل فعال نیست.
+- Sakomura Model 1/2 و Allometry تا رفع گیت‌های علمی/واحد/golden example به requirement production متصل نمی‌شوند.
+- robust optimization، MILP کارخانه، economics و feed-mill feasibility بدون داده معتبر فعال نمی‌شوند.
 
-Ross 308، Ross 308 AP، Cobb500، Hubbard Efficiency Plus، Arbor Acres Plus و Arian شناسه‌های مستقل‌اند. Arian فقط با proxy صریح Ross 308، ثبت source hash و تأیید کاربر مجاز است. Hubbard عمومی به Efficiency Plus و Ross 308 پژوهشی به Ross 308 AP نگاشت خودکار نمی‌شود.
+## 8. امنیت و Supabase
+- 17 migration محلی و remote هم‌ترازند.
+- 26/26 جدول public دارای RLS و 35 policy هستند.
+- Security Advisor بدون finding است.
+- مجوزهای anon/authenticated به least privilege محدود شده‌اند؛ هیچ‌کدام روی جداول public بررسی‌شده TRUNCATE یا MAINTAIN ندارند.
+- bucket فایل COA خصوصی است، سقف 10 MiB و MIME محدود PDF/JPEG/PNG دارد؛ policyها با tenant membership و role محدود شده‌اند.
+- RPCهای حساس public از anon/authenticated revoke شده و فقط service_role مجاز است؛ توابع privileged از actor/tenant تأییدشده استفاده می‌کنند.
 
-## 6. وضعیت پیاده‌سازی
-
-- موجود: Backend API، schemaهای سخت‌گیرانه، تحلیل و LP candidate، provenance hash، تست‌های backend.
-- اضافه‌شده در v0.10: پوسته PWA فارسی، IndexedDB، outbox محلی، پیکربندی Supabase Auth، مسیر احراز هویت JWT و عضویت tenant، HiGHS WASM adapter اولیه.
-- باز: تکمیل داده‌های منبع، sync endpoint و conflict resolution، persistence گزارش‌ها، اجرای migration امن روی Supabase، parity test مرورگر/سرور، تکمیل UX و آزمون دستگاه.
-
-## اجرای واقعی و گیت‌ها — 2026-12-04
-- HiGHS WASM Worker اکنون برای offline Candidate به UI متصل است. این مسیر فقط با snapshot منبع approved و license-cleared (حداکثر 7 روز)، lot همگام‌شده/verified، COA پذیرفته‌شده، آنالیز approved و قیمت محلی اجرا می‌شود.
-- Offline Candidate فقط در IndexedDB ذخیره می‌شود؛ قیمت ممکن است در زمان آفلاین منقضی شده باشد. قبل از استفاده عملی باید online rerun و source/price revalidation شود.
-- Online Candidate به Backend authenticated متصل است؛ Backend lot/analysis/price را از Supabase دوباره می‌خواند و ورودی client را جایگزین می‌کند.
-- پروفایل‌های فعلی 13/13 draft و partial و مجوز منبع unknown هستند؛ بنابراین اجرای تجاری عمداً مسدود است. added_supplement_specs هنوز به‌عنوان قید مستقل premix در LP نهایی وارد نشده‌اند.
-- NASEM 14-1 و 14-3 فقط در scopeهای صریح source registry استفاده می‌شوند؛ NASEM عمومی برای همه سویه‌ها نیست.
-- Engine versions در test_passed صرفاً CI هستند؛ خروجی candidate-only و plant feasibility NOT_ASSESSED می‌ماند.
+## 9. وضعیت واقعی و گیت‌های باز
+- Backend sync، source resolver، lot/COA/analysis/price validation، engine persistence و reports پیاده‌سازی شده‌اند.
+- PWA فارسی RTL، IndexedDB، outbox، Persian date input و HiGHS WASM worker در شاخه فعال‌اند.
+- CI قبلی روی commitهای قبل از آخرین اصلاحات موفق بوده؛ CI آخرین commit باید پیش از تحویل دوباره تأیید شود.
+- 6 source document/version، 7 strain profile، 13 requirement profile، 1,362 requirement value، 432 supplement spec و 27 ingredient catalog item ثبت شده‌اند.
+- همه 13 requirement profile هنوز draft/partial و license status همه منابع unknown است؛ اجرای تجاری عمداً مسدود است.
+- داده واقعی tenant هنوز وجود ندارد: membership، lot، analysis، price، engine run و formula candidate صفر هستند.
+- آزمون زنده دو tenant، retry پس از قطع اینترنت، lot/COA واقعی، موبایل/iOS و parity واقعی مرورگر/سرور هنوز انجام نشده است.
+- محصول برای توسعه و ورود کنترل‌شده داده آماده است؛ برای توصیه تغذیه‌ای تجاری یا انتشار عمومی production-ready نیست.
