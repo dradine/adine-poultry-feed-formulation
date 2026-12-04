@@ -202,3 +202,10 @@
 - Policy registry and review log have SELECT-only service_role grants; anon/authenticated have no table privileges. Create/review RPCs are executable by service_role only; anon/authenticated cannot execute them.
 - Policy rows, review rows and platform reviewer allowlist are all zero. Security Advisor and Health Advisor clear; 38 unused-index INFO notices remain because this project has no meaningful production workload yet.
 - Latest reviewer API and schema/test changes are newer than CI 1052; fresh full CI remains required.
+
+
+## Final policy scope hardening — 2026-12-05
+- Added live PostgreSQL checks for chicken/broiler only, nonempty strain/sex scope arrays, integer age range and finite positive optional market-weight bounds.
+- Added a trigger to prevent superseding a policy unless ingredient and scope fingerprint are identical. This prevents a new narrow policy from silently removing coverage from a broader approved policy.
+- Added pagination for the approved policy registry and reviewer queue. Added tests for market-weight scope validation and reviewer-only API denial.
+- Remote migration history is now 47 versions; final CI for this exact head remains pending.
