@@ -15,9 +15,10 @@ describe("offline HiGHS formulation", () => {
     const highs = await loadHighs();
     const raw = highs.solve(buildLpText(request)) as Record<string, unknown>;
     expect(String(raw.Status ?? raw.status)).toMatch(/optimal/i);
+    const columns = raw.Columns as Record<string, { Primal?: number }>;
     const inclusions = {
-      corn: Number(raw.x0),
-      soy: Number(raw.x1)
+      corn: Number(columns.x0?.Primal),
+      soy: Number(columns.x1?.Primal)
     };
     const validation = validateOfflineResult(request, inclusions);
     expect(validation.valid, JSON.stringify({ raw, inclusions, validation })).toBe(true);
