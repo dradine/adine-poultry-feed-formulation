@@ -177,3 +177,13 @@
 - Offline solver bounds and online request bounds now come from policy data instead of fixed 0..1 values.
 - Added unit tests for the positive case and 10+ fail-closed cases.
 - This is a client-side guard only. No Supabase migration was applied. A server-side policy table, resolver, validation and immutable provenance are still required; UI flags cannot be treated as authorization.
+
+
+## Ingredient-use policy server enforcement and live migration — 2026-12-05
+- Applied three Supabase migrations and checked them into GitHub with exact remote version names. Live migration history is now 42 entries.
+- Added `public.ingredient_use_policies` with versioning, source provenance, scope JSON/fingerprint, bounds, evidence locator and supersession relation.
+- Live security check: RLS enabled; anon/authenticated have no grants; service_role has SELECT only. A first advisor pass identified missing FK indexes and inherited service-role DML grants; both were corrected with follow-up migrations. The final grant probe returned only service_role SELECT. Security Advisor has no findings.
+- Backend now fetches only approved policies tied to approved source versions and cleared licenses, matches the request scope, validates fingerprint/provenance/bounds, overrides client min/max, and snapshots the policy manifest. Preview exposes matching policy rows and the server enforcement flag.
+- Frontend candidate path is blocked without one valid policy per ingredient; offline result snapshots now retain the policy manifest.
+- No policy rows were seeded because all six current source licenses are unknown and no ingredient-use limit has completed scientific/legal review. Zero rows is intentional; no generic limits were fabricated.
+- CI run 47436668671 caught five requirement-preview test failures caused by the new preview dependency. The test fixture was patched to mock the policy preview; latest branch head still needs a fresh CI run.
