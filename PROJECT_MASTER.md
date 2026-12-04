@@ -183,3 +183,28 @@
 - Official scientific benchmark references: NASEM 10th edition (2026), official Ross 2022 and Cobb 2022 specifications, Hubbard Efficiency Plus 2022, UGA WUFFDA RB 438 (reviewed 2024), and Pesti et al. UffdAu (Poultry Science 103, 103636, 2024; DOI 10.1016/j.psj.2024.103636). Energy/digestibility systems remain distinct; no implicit conversion.
 
 **Release decision remains NO-GO.** CI verifies software behavior, not source licensing, biological/nutritional validity, feed-mill feasibility, real-lot data quality, tenant isolation acceptance or production readiness.
+
+
+## Reproducibility and scientific data audit — 2026-12-05
+
+### Data/seed corrections completed
+- NASEM 2026 Table 14-3: corrected all 33 first-band normalized rows to the printed 0–600 g interval; corrected profile table scope to 0–4,300 g; retained the separate 108–4,306 g SID-lysine regression midpoint domain as research-only/not implemented. The source JSON and SQL seed now match the applied migrations, including the regression-domain metadata and selection notes.
+- Refreshed the draft NASEM14_3 normalized-extract SHA-256 from the prior value to `24ab91d2ddb0526df0930f997f815c8de19291dfe8cb164ebcb185d2bada7bb4`; NASEM14_1 hash remained unchanged. A live seed dry-run returned zero new profiles/values, confirming the seed hash now matches live normalized data.
+- Added source-data regression tests: all 56 daily NASEM14_1 rows for both sexes are checked against the four normalized series; all 55 NASEM14_3 source rows are checked against 165 normalized values, including nutrient roles and BW bands. The NASEM14_1 BW reference series is still absent from the normalized DB and remains a tracked non-constraint data-fidelity task.
+- Added the missing reproducible breeder seed from `data/requirements/breeder_profiles_v1.json` (10 profiles, 749 requirement values, 432 added-supplement rows) and configured both seed files in `supabase/config.toml`; local PostgreSQL major version now matches live PostgreSQL 17.
+- Fixed breeder seed idempotency: a unique source-row identity index plus profile-derived scope reconstruction now matches existing normalized rows. A live transaction/rollback seed probe returned 0 inserted profiles, 0 requirement values and 0 supplement rows; the existing 432 rows were not duplicated.
+- Live migrations now **39/39 exact match** between GitHub and Supabase. Security Advisor still has no findings; 28 unused-index notices remain informational pending real workload measurements.
+
+### Latest full CI
+- Run [47432724820](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47432724820), commit `332028bca8d4687d5bce0b5ea77bca948379258b`: Backend **258 passed**; Vitest **19 passed**; Playwright **2 passed**.
+- Archive integrity: 55 original v0.9 entries and 137 v0.8 continuity entries (192 total) passed SHA-256/CRC; checked-in v0.9 manifest matches original ZIP manifest byte-for-byte.
+- npm audit: 0 vulnerabilities; pip-audit: no known vulnerabilities; HiGHS WASM smoke, PWA offline reload, Docker build and hardened container health smoke passed.
+
+### Remaining release blockers
+- The app currently sends `min_inclusion=0` and `max_inclusion=1` for every ingredient. Server-side optimization still lacks a source-backed, license-cleared, approved ingredient-use policy per species/production class/strain/sex/age. Declared client bounds are not scientific safety limits. Implement and enforce this policy before any production Candidate.
+- All six source licenses remain unknown; all 13 requirement profiles and 432 added-supplement rows remain draft/partial. Do not activate numeric values until source review/licensing and complete coverage.
+- Ingredient catalog remains 27 entries with one premix. Real ingredient lots, COAs, lab analyses, prices, tenants, memberships, engine runs and formula candidates are still zero.
+- Full semantic crosswalk of every historical ZIP/7z file to current source modules remains open; current CI verifies archive integrity, manifests and v0.9 manifest-copy equality.
+- Two-tenant RLS acceptance, real offline retry/conflict/network interruption, iOS/Android device testing, feed-mill feasibility, biological validation and production load testing remain open.
+
+**Release decision remains NO-GO; PR #2 stays Draft and unmerged.** Software CI success is not scientific, licensing or production approval.
