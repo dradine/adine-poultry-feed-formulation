@@ -396,11 +396,21 @@ export default function App() {
           }
           {page === "reports" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>گزارش‌ها و سوابق محاسبات</h3><p>هر خروجی باید snapshot و هش ورودی قابل بازتولید داشته باشد.</p></div><span className="panel-icon"><FileChartColumn size={18} /></span></div>
-              <EmptyState icon={Archive} title="هنوز گزارشی تولید نشده است" text="پس از تکمیل پروفایل‌های معتبر و ثبت مواد اولیه، نتایج تحلیل و کاندیداهای جیره در این بخش نمایش داده می‌شوند." />
+              <div className="panel-heading"><div><h3>گزارش‌ها و سوابق محاسبات</h3><p>هر اجرا با snapshot ورودی، خروجی، هش منبع و گزارش اعتبارسنجی نگهداری می‌شود.</p></div><span className="panel-icon"><FileChartColumn size={18} /></span></div>
+              {reportMessage && <div className="inline-message"><Archive size={17} />{reportMessage}</div>}
+              {reports.length > 0 && <div className="report-list">{reports.map((report) => {
+                const engine = Array.isArray(report.engine_versions) ? report.engine_versions[0] : report.engine_versions;
+                const result = report.output_snapshot ?? {};
+                const manifest = Array.isArray(report.source_manifest) ? report.source_manifest : [];
+                return <article className="report-row" key={report.engine_run_id}>
+                  <div className="report-row-main"><strong>{engine?.engine_id === "ration_lp" ? "اجرای موتور بهینه‌سازی" : "تحلیل جیره"}</strong><small>{formatPersianDate(report.created_at)} · نسخه {engine?.semantic_version ?? "نامشخص"}</small></div>
+                  <div className="report-row-meta"><span className="status-tag success">{report.result_class === "candidate_only" ? "کاندیدای جیره" : "تحلیل"}</span><span>{result.status ?? report.status}</span><small>{manifest.length.toLocaleString("fa-IR")} منبع ثبت‌شده</small><code>{String(report.engine_run_id).slice(0, 8)}</code></div>
+                  <details><summary>جزئیات منشأ و اعتبارسنجی</summary><p>هش ورودی: <code>{report.source_snapshot_hash}</code></p><p>هش خروجی: <code>{report.output_snapshot_hash ?? "ثبت نشده"}</code></p><p>وضعیت اعتبارسنجی: {report.validation_snapshot?.status ?? "نامشخص"}</p><ul>{manifest.map((source: any, index: number) => <li key={index}>{source.source_id} · {source.source_version} · {source.evidence_class ?? "منبع"}</li>)}</ul></details>
+                </article>;
+              })}</div>}
+              <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>گزارش، خروجی را به‌عنوان جیره تأییدشده معرفی نمی‌کند.</strong><p>هر Candidate پیش از استفاده باید توسط متخصص تغذیه و بر اساس آنالیز lot و محدودیت‌های واقعی کارخانه بررسی شود.</p></div></div>
             </section>
-          )}
-
+          }
           {page === "settings" && (
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>وضعیت اتصال و حافظه</h3><p>اطلاعات ساختاریافته ابتدا روی دستگاه نگهداری می‌شوند.</p></div><span className="panel-icon"><Settings size={18} /></span></div>
