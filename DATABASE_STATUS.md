@@ -60,8 +60,10 @@
 
 ## موتور و persistence
 - دو engine version با `approval_status=test_passed` ثبت شده‌اند؛ این فقط گواهی CI است، نه approval تغذیه‌ای یا مجوز تولید.
-- code commit گواهی‌شده: `658581e39df0c1cae0c01cad879080f0f6e9847f`
-- test report hash در جدول engine_versions ثبت شده است.
+- code commit گواهی‌شده: `c8b50bd9de4153a3cce72af0e73ecec39da4d509`
+- test report: `docs/validation/CI_2026-12-04.md`
+- test report SHA-256 ثبت‌شده در engine_versions: `a1744543e5edd7a68a7c569ca0825ce76a795e90be609b6cd88cd4e152ccc9ba`
+- Backend CI: 189 tests passed؛ Frontend: 9 tests passed؛ typecheck/build/OpenAPI موفق.
 - engine_runs و formula_candidates هنوز رکورد واقعی ندارند؛ هیچ tenant membership آزمایشی یا run واقعی وجود ندارد.
 - تمام خروجی‌ها candidate-only هستند؛ plant feasibility و feed-mill validation انجام نشده‌اند.
 
