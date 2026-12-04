@@ -35,9 +35,10 @@
 2. فقط برای nutrient فاقد مقدار شرکت، NASEM به‌صورت per-nutrient fallback مجاز است؛ مشروط به انطباق کامل scope.
 3. NASEM 14-1 فقط lookup چاپ‌شده برای Cobb500 early-developing، روز 1 تا 56 و جنسیت منطبق است. معادله فاکتوریل به دلیل ابهام واحد feather protein فعال نیست.
 4. NASEM 14-3 فقط داده pooled نرهای Ross/Cobb و live BW حدود 108 تا 4300 g است. برای Ross 308 AP، ماده‌ها، Hubbard یا سایر سویه‌ها تعمیم خودکار ندارد.
+5. در overlap معتبر برای یک nutrient، NASEM 14-1 با priority=10 بر NASEM 14-3 با priority=20 مقدم است؛ این اولویت فقط در صورت انطباق کامل scope اعمال می‌شود. تساوی priority یا row هم‌پوشان باعث BLOCKED_AMBIGUOUS_SOURCE می‌شود.
 5. NASEM minimum و breeder recommendation دو کلاس شواهد جدا هستند؛ میانگین‌گیری یا جایگزینی خودکار ممنوع است.
 6. اگر منبع منطبق نباشد، requirement missing/blocked می‌ماند؛ صفر، interpolation یا extrapolation ساخته نمی‌شود.
-7. UI برای هر nutrient منبع، نسخه، locator، evidence class، مجوز، وضعیت تأیید و دلیل انتخاب/fallback را نشان می‌دهد.
+8. UI برای هر nutrient منبع، نسخه، locator، evidence class، مجوز، وضعیت تأیید و دلیل انتخاب/fallback را نشان می‌دهد. صف بازبینی draftها فقط از API owner-only خوانده می‌شود و مقادیر عددی خام را برنمی‌گرداند.
 
 ## 4. سویه و variant
 - Ross 308، Ross 308 AP، Cobb500، Hubbard Efficiency Plus، Arbor Acres Plus و Arbor Acres Plus S شناسه‌های مستقل‌اند.
@@ -83,6 +84,7 @@
 - 17 migration محلی و remote هم‌ترازند.
 - 26/26 جدول public دارای RLS و 35 policy هستند.
 - Security Advisor بدون finding است.
+- default privileges مربوط به owner واقعی پروژه postgres محدود شده و با ساخت/حذف جدول probe تأیید شده است؛ همه 26 جدول فعلی owner=postgres هستند.
 - مجوزهای anon/authenticated به least privilege محدود شده‌اند؛ هیچ‌کدام روی جداول public بررسی‌شده TRUNCATE یا MAINTAIN ندارند.
 - bucket فایل COA خصوصی است، سقف 10 MiB و MIME محدود PDF/JPEG/PNG دارد؛ policyها با tenant membership و role محدود شده‌اند.
 - RPCهای حساس public از anon/authenticated revoke شده و فقط service_role مجاز است؛ توابع privileged از actor/tenant تأییدشده استفاده می‌کنند.
@@ -90,9 +92,16 @@
 ## 9. وضعیت واقعی و گیت‌های باز
 - Backend sync، source resolver، lot/COA/analysis/price validation، engine persistence و reports پیاده‌سازی شده‌اند.
 - PWA فارسی RTL، IndexedDB، outbox، Persian date input و HiGHS WASM worker در شاخه فعال‌اند.
-- CI قبلی روی commitهای قبل از آخرین اصلاحات موفق بوده؛ CI آخرین commit باید پیش از تحویل دوباره تأیید شود.
+- CI آخرین commit کد `6a508b9e5b944c80ef6bdea049c2eea74e33ccce` موفق است: Backend 195 تست، Frontend 9 تست، TypeScript، PWA build و OpenAPI export.
 - 6 source document/version، 7 strain profile، 13 requirement profile، 1,362 requirement value، 432 supplement spec و 27 ingredient catalog item ثبت شده‌اند.
 - همه 13 requirement profile هنوز draft/partial و license status همه منابع unknown است؛ اجرای تجاری عمداً مسدود است.
 - داده واقعی tenant هنوز وجود ندارد: membership، lot، analysis، price، engine run و formula candidate صفر هستند.
 - آزمون زنده دو tenant، retry پس از قطع اینترنت، lot/COA واقعی، موبایل/iOS و parity واقعی مرورگر/سرور هنوز انجام نشده است.
 - محصول برای توسعه و ورود کنترل‌شده داده آماده است؛ برای توصیه تغذیه‌ای تجاری یا انتشار عمومی production-ready نیست.
+
+
+## 10. ممیزی نهایی
+- آخرین commit مستندات بعد از CI روی شاخه feature/v0.10-foundation قرار دارد؛ هر تغییر کد جدید باید دوباره CI شود.
+- صف بازبینی source برای owner از endpoint جداگانه استفاده می‌کند؛ non-owner فقط approved profiles را از RLS می‌بیند.
+- در resolver، source priority صریح اعمال می‌شود؛ tie/overlap مبهم است و موتور را block می‌کند.
+- 13/13 profile هنوز draft/partial و license unknown؛ این داده‌ها به هیچ عنوان به‌صورت خودکار approved نمی‌شوند.
