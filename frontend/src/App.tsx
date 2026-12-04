@@ -429,11 +429,16 @@ export default function App() {
       const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
       const source = Array.isArray(version?.source_documents) ? version.source_documents[0] : version?.source_documents;
       return { strain, version, source };
-    }).find(({ strain, version, source }) =>
-      strain?.strain_profile_id === (draftStrain === "ARIAN" ? "ROSS_308" : draftStrain)
-      && source?.source_id === firstDecision.source_id
-      && version?.version_label === firstDecision.source_version
-    );
+    }).find(({ strain, version, source }, index) => {
+      const row = profileSources[index];
+      const scopedStrains = Array.isArray(row?.scope?.strain_profile_ids)
+        ? row.scope.strain_profile_ids
+        : [strain?.strain_profile_id];
+      const resolvedStrain = draftStrain === "ARIAN" ? "ROSS_308" : draftStrain;
+      return scopedStrains.includes(resolvedStrain)
+        && source?.source_id === firstDecision.source_id
+        && version?.version_label === firstDecision.source_version;
+    });
     if (!profileVersionMatch?.strain?.version_label || !profileVersionMatch.version?.sha256 || !profileVersionMatch.source?.source_id) {
       setCandidateMessage("نسخه و منبع پروفایل سویه با منبع انتخاب‌شده تطبیق ندارد؛ اجرای محاسبه متوقف شد.");
       return;
