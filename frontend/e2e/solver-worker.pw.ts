@@ -22,6 +22,9 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   page.on("console", (message) => {
     if (message.type() === "error") pageErrors.push(message.text());
   });
+  context.on("serviceworker", (worker) => worker.on("console", (message) => {
+    if (message.type() === "error") pageErrors.push("service worker: " + message.text());
+  }));
 
   await page.goto("http://127.0.0.1:4173/");
   await page.waitForFunction(async () => {
