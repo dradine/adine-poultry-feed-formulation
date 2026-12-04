@@ -203,8 +203,6 @@ def test_nasem_14_3_seed_matches_all_55_verified_source_records():
     reference = json.loads((ROOT.parent / "data/requirements/nasem_scoped_profiles_v1.json").read_text(encoding="utf-8"))
     csv_path = ROOT.parent / "research/nasem2026/Adineh_NASEM2026_Reference_v0_5_5_UserScopeOverlay_v0_6__NASEM_14-3_SID.csv"
     lines = csv_path.read_text(encoding="utf-8-sig").splitlines()
-    with csv.DictReader(lines[3:]) as_unused:
-        pass
     source_rows = list(csv.DictReader(lines[3:]))
     assert len(source_rows) == 55
     profile = next(p for p in reference["profiles"] if p["profile_key"] == "NASEM14_3_MALE_POOLED")
