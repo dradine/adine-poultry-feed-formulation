@@ -119,3 +119,12 @@
 - `ration_analysis@0.10.2` and `ration_lp@0.10.2` are registered as `test_passed`.
 - The registry references source commit `1402b2316772ae3bd4147d16ada014417dc96125` and CI report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`.
 - This status records automated software verification only; it does not authorize commercial or production feed recommendations.
+
+
+## Audit decision — 2026-12-05
+
+- Keep PR #2 Draft; do not merge or publish a production release.
+- Analysis calculations must reject inclusion values outside declared ingredient bounds; implemented and CI-verified in run 47430406985.
+- Declared bounds are not equivalent to scientifically approved ingredient-use limits. Production LP remains blocked until server-side, source-backed, approval/license-gated inclusion policies exist.
+- Preserve NASEM 14-1 BW reference values separately from nutrient constraints; no interpolation or hard live-weight filtering is authorized by this decision.
+- Historical archives remain immutable. CI verifies original archive integrity and v0.9 manifest-copy equality; no archive files are deleted or rewritten during this audit.
