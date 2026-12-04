@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 from adineh.engine import analyze, formulate, independently_validate
 from adineh.errors import InputValidationError, MissingNutrientError, MetadataMismatchError
 from adineh.main import app
+import adineh.main as main_module
 from adineh.provenance import sha256_snapshot
 from adineh.schemas import (
     FormulationRequest, NutrientRequirement, RationAnalysisRequest
@@ -475,3 +477,44 @@ def test_backend_ratio_fixture_matches_offline_highs_reference():
         request.ingredients, request.requirements, currency="IRR",
     )
     assert validation["valid"] is True
+
+
+def test_source_review_queue_is_owner_only_and_hides_numeric_values(monkeypatch):
+    async def fake_profiles(*, include_draft=False, include_blocked=False):
+        assert include_draft is True
+        assert include_blocked is True
+        return [{
+            "requirement_profile_id": "profile-1",
+            "approval_status": "draft",
+            "source_selection_note": "Review pending",
+            "values": [{"nutrient_id": "CP", "target_value": 210}],
+        }]
+
+    monkeypatch.setattr(main_module, "fetch_requirement_profiles", fake_profiles)
+    dependency = main_module.require_tenant_context
+    previous = app.dependency_overrides.get(dependency)
+    app.dependency_overrides[dependency] = lambda: SimpleNamespace(role="owner")
+    try:
+        with TestClient(app) as client:
+            response = client.get("/v1/requirements/profiles/review")
+        assert response.status_code == 200
+        profile = response.json()["profiles"][0]
+        assert profile["approval_status"] == "draft"
+        assert profile["source_selection_note"] == "Review pending"
+        assert "values" not in profile
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
+
+    app.dependency_overrides[dependency] = lambda: SimpleNamespace(role="nutritionist")
+    try:
+        with TestClient(app) as client:
+            response = client.get("/v1/requirements/profiles/review")
+        assert response.status_code == 403
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
