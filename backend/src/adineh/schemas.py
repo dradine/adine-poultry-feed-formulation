@@ -242,3 +242,10 @@ class SyncBatchRequest(StrictModel):
 
 class WorkspaceCreateRequest(StrictModel):
     name: str = Field(min_length=2, max_length=120)
+
+
+class CoaMetadataRequest(StrictModel):
+    object_path: str = Field(min_length=10, max_length=500)
+    sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
+    file_name: str = Field(min_length=1, max_length=180)
+    mime_type: Literal["application/pdf", "image/jpeg", "image/png"]
