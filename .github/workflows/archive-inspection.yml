@@ -27,6 +27,8 @@ jobs:
           mkdir -p /tmp/adine-archives /tmp/adine-extracted
           7z x -y Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o/tmp/adine-archives/handoff
           7z x -y Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip -o/tmp/adine-archives/mvp
+          7z l -slt Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z > intake-source/HANDOFF_ARCHIVE_LIST.txt
+          7z l -slt Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip > intake-source/MVP_ARCHIVE_LIST.txt
           for root in /tmp/adine-archives/handoff /tmp/adine-archives/mvp; do
             name="$(basename "$root")"
             mkdir -p "/tmp/adine-extracted/$name"
