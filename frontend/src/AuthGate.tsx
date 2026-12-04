@@ -6,7 +6,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const { session, workspace, loading, localOnly } = useAuthWorkspace();
   if (loading) return <GateShell><div className="gate-card"><div className="gate-mark"><Sprout size={24} /></div><strong>در حال آماده‌سازی فضای کاری…</strong></div></GateShell>;
   if (!session && !localOnly) return <AuthScreen />;
-  if (session && !workspace) return <WorkspaceScreen />;
+  if (session && !workspace && !localOnly) return <WorkspaceScreen />;
   return <>{children}</>;
 }
 
