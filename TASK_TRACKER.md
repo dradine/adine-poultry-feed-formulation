@@ -293,3 +293,9 @@ Registry currently contains zero approved policy rows; candidate generation corr
 ## CI acceptance — 2026-12-05
 - [x] Latest CI run 1102 passed all 3 jobs on the 49-migration code head; Backend 284 passed, frontend build passed, archive integrity passed, production Docker health smoke passed.
 - [ ] Scientific/legal source clearance, policy population, verified reviewer bootstrap, real lot/COA/price data, device/offline acceptance and production deployment remain open.
+
+
+## Latest CI and handoff — 2026-12-05
+- [x] CI 1107 passed all three jobs on the final head; Backend 285 passed, frontend build and archive integrity passed, production Docker health smoke passed.
+- [x] Close temporary QA PR #3; keep implementation PR #2 open as Draft.
+- [ ] Scientific/legal source clearance, policy population, verified reviewer bootstrap, real lot/COA/price data, device/offline acceptance and production deployment remain open.
