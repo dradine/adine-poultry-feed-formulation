@@ -167,3 +167,10 @@
 - Approval requires approved, normalized-extract-hash-pinned source version and a commercial_permitted/public_domain source license.
 - Supersession is allowed only for the same ingredient and identical scope fingerprint; the old policy is atomically superseded when the replacement is approved.
 - Reviewer allowlist remains empty until a verified identity is explicitly bootstrapped. Policy registry remains empty until scientific and legal review is complete.
+
+
+## D-023 — Empty reviewer registry is a deliberate release gate (2026-12-05)
+- The policy registry, review log and platform reviewer allowlist remain empty until verified identities and source-backed limits are available.
+- Empty policy data must block Candidate generation. Do not add generic values to make the optimizer appear functional.
+- The authoring API can create draft records only for verified platform reviewers; approval requires an independent review decision and source/license gates.
+- Latest CI 1052 predates the final reviewer API/schema changes; a fresh green run is mandatory before merge.
