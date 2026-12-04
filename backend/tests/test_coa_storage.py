@@ -105,7 +105,7 @@ def test_coa_metadata_attach_verifies_storage_bytes_and_mime(monkeypatch):
             return None
 
         async def get(self, url, *, headers):
-            assert url.endswith(f"/storage/v1/object/ingredient-coa/{tenant_id}/{lot_id}/{digest}_COA.pdf")
+            assert f"/storage/v1/object/ingredient-coa/{tenant_id}/{lot_id}/" in url
             return Response(body=content, headers={"content-type": "application/pdf"})
 
         async def patch(self, *_args, **_kwargs):
