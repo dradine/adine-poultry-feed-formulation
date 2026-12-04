@@ -1,4 +1,10 @@
 -- Table 14-3's first printed BW band is 0–600 g; 108 g belongs only to the separate regression midpoint domain.
+alter table public.requirement_values
+  drop constraint if exists requirement_values_bw_g_min_check;
+alter table public.requirement_values
+  add constraint requirement_values_bw_g_min_check
+  check (bw_g_min is null or bw_g_min >= 0);
+
 update public.requirement_values rv
 set bw_g_min=0
 from public.requirement_profiles rp
