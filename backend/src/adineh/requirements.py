@@ -213,7 +213,7 @@ def resolve_requirements(
                         row.get("nutrient_id") == nutrient
                         and row.get("constraint_role", "constraint") != "reference_only"
                         and _row_matches(row, context)
-                        and (nutrient_compatibility is None or (str(row["unit"]), str(row["basis"]), str(row.get("digestibility_system") or "not_applicable"), row.get("energy_system")) in nutrient_compatibility.get(nutrient, set()))
+                        and (nutrient_compatibility is None or (str(row["unit"]), str(row["basis"]), str(row.get("digestibility_system") or "not_applicable"), row.get("energy_system"), row.get("ratio_energy_nutrient_id"), row.get("ratio_numerator_unit"), row.get("ratio_denominator_unit")) in nutrient_compatibility.get(nutrient, set()))
                     ):
                         candidates.append(_decision(profile, row))
             if len(candidates) == 1:
