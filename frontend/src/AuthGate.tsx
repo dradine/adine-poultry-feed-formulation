@@ -56,7 +56,7 @@ function AuthScreen() {
 }
 
 function WorkspaceScreen() {
-  const { workspaces, createWorkspace, selectWorkspace, signOut } = useAuthWorkspace();
+  const { workspaces, createWorkspace, selectWorkspace, signOut, continueLocalOnly } = useAuthWorkspace();
   const [name, setName] = useState("مرکز تخصصی سلامت طیور آدینه");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -84,6 +84,7 @@ function WorkspaceScreen() {
         {message && <div className="gate-error">{message}</div>}
         <button className="primary-button gate-submit" disabled={busy}>{busy ? "در حال ایجاد…" : "ایجاد فضای کاری"}</button>
       </form>
+      <button className="secondary-button gate-local" onClick={continueLocalOnly}><Cloud size={16} /> ادامه با حافظه محلی</button>
       <button className="gate-switch" onClick={() => void signOut()}>خروج از حساب</button>
     </div>
   </GateShell>;
