@@ -62,4 +62,6 @@ jobs:
           test -f dist/sw.js
           test -f dist/manifest.webmanifest
           grep -q "storage" dist/sw.js
+          grep -q "index.html" dist/sw.js
+          grep -q "highs" dist/sw.js
           npm run test
