@@ -53,8 +53,8 @@ jobs:
         working-directory: frontend
         run: |
           npm audit fix
-          npm ls --all npm ls glob minimatch vitest tinypool || true
-          npm audit --audit-level=high
+          npm ls --depth=0
+          npm audit --audit-level=moderate
       - name: Typecheck and build PWA
         working-directory: frontend
         run: |
