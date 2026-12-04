@@ -29,4 +29,7 @@
 - migration اولیه با نام initial_schema_v0_9_1 به Supabase مستقل rizjpwmyvxvtbyzcnnvr اعمال شد.
 - بررسی live: 23/23 public tables دارای RLS، 31 policy، 4 trigger، 2 private helper function و 7 strain profile seed.
 - اصلاح مهم آفلاین: رکوردهای IndexedDB و Outbox اکنون با tenantId جدا می‌شوند؛ داده‌های قدیمی فاقد tenant به فضای local-only مهاجرت می‌کنند.
+- پیش‌نویس جیره اکنون به‌صورت محلی با tenant scope ذخیره و فهرست می‌شود؛ optimizer هنوز به‌درستی غیرفعال است.
+- cache فضای کاری با شناسه کاربر namespace شد و در تغییر حساب، workspace قبلی پاک می‌شود تا نشت بین حساب‌ها رخ ندهد.
+- CI سبز برای commit af2f563521b78e02ca7762355c5401d7ec2d4e2d در run 47365081729 تأیید شد.
 - گیت باقی‌مانده: sync API، conflict resolution، آزمون cross-tenant با دو کاربر واقعی، داده‌های عددی کامل و اعتبارسنجی علمی/فارم. محصول برای انتشار تجاری آماده نیست.
