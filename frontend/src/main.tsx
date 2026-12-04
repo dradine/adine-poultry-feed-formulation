@@ -13,7 +13,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
       window.location.reload();
     }
   });
-  void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
+  void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch((error) => console.error("PWA service worker registration failed", error));
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
