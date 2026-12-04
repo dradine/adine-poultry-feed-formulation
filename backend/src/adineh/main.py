@@ -16,6 +16,10 @@ from . import __version__
 from .database import (
     apply_sync_batch,
     attach_coa_metadata,
+    apply_ingredient_analysis_operation,
+    review_ingredient_analysis,
+    review_lot_coa,
+    review_ingredient_lot,
     create_tenant_for_user,
     fetch_requirement_profiles,
     list_engine_runs,
@@ -33,6 +37,10 @@ from .schemas import (
     SyncBatchRequest,
     WorkspaceCreateRequest,
     CoaMetadataRequest,
+    IngredientAnalysisSyncRequest,
+    ReviewDecisionRequest,
+    LotReviewRequest,
+    CoaReviewRequest,
 )
 from .security import (
     TenantPrincipal,
@@ -205,6 +213,60 @@ async def register_lot_coa(
     }
 
 
+
+@app.post("/v1/sync/ingredient-analysis", tags=["sync"])
+async def sync_ingredient_analysis(
+    payload: IngredientAnalysisSyncRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await apply_ingredient_analysis_operation(
+        tenant_id=principal.tenant_id,
+        actor_user_id=principal.user_id,
+        operation_id=str(payload.operation_id),
+        analysis_id=str(payload.analysis_id),
+        base_version=payload.base_version,
+        payload=payload.payload.model_dump(mode="json"),
+    )
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/analyses/{analysis_id}/review", tags=["ingredients"])
+async def review_analysis(
+    lot_id: UUID,
+    analysis_id: UUID,
+    payload: ReviewDecisionRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await review_ingredient_analysis(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        lot_id=str(lot_id), analysis_id=str(analysis_id), decision=payload.decision,
+        replace_existing=payload.replace_existing, review_note=payload.review_note,
+    )
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/coa/review", tags=["ingredients"])
+async def review_coa(
+    lot_id: UUID,
+    payload: CoaReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await review_lot_coa(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        lot_id=str(lot_id), decision=payload.decision, review_note=payload.review_note,
+    )
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/review", tags=["ingredients"])
+async def review_lot(
+    lot_id: UUID,
+    payload: LotReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await review_ingredient_lot(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        lot_id=str(lot_id), decision=payload.decision, review_note=payload.review_note,
+    )
+
+
 @app.post("/v1/sync/batch", tags=["sync"])
 async def sync_batch(
     payload: SyncBatchRequest,
@@ -363,7 +425,7 @@ async def analyze_ration(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
-        requirement_resolution = await resolve_request_requirements(payload)
+        requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = analyze(payload)
         result["requirement_resolution"] = requirement_resolution
         result.update({
