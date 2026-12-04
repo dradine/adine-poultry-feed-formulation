@@ -175,3 +175,13 @@
 - NASEM14_1 source values were cross-checked for 56 days and both sexes across ME, feed intake, SID Lys % and SID Lys mg/day. BW reference values are present in source CSV but not normalized into Supabase.
 - Data counts remain 13 requirement profiles, 1,362 requirement values and 432 added-supplement rows; all source licenses unknown and profiles/specs draft/partial. 27 catalog ingredients, one premix; no real lots, COAs, analyses, prices, tenants or engine runs.
 - Security Advisor: no findings. Performance Advisor: 28 unused-index INFO notices; retain pending production query plans.
+
+- No database changes in the final sync-conflict patch. Supabase remains 39/39 migration-aligned, Security Advisor has no findings, and breeder/NASEM seed probes return zero inserts on already-seeded data.
+
+
+### Offline sync hardening follow-up — 2026-12-05
+- A code review found that a duplicate price operation ID with a different payload (or a mismatched content-addressed COA object) was treated as a retryable pending failure, causing repeated retries instead of a visible conflict.
+- Added `SyncConflictError` and a classifier: permanent idempotency/content conflicts now move the outbox operation to `conflict`; transport/permission failures remain pending/retryable. Added two Vitest tests for classification.
+- This fixes error classification only. End-to-end acceptance under real network interruption, retry, duplicate payload, server conflict resolution and device storage remains open.
+- Latest CI [47433489232](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47433489232), commit `0232083cae27dd7482b60bc7e97055beb216f793`: Backend **258 passed**, Vitest **21 passed**, Playwright **2 passed**; archive 192/192; npm audit 0; pip-audit clean; HiGHS WASM/PWA offline/Docker health smoke passed.
+- Non-fatal warnings remain: Vite reports `node:module` externalized from the HiGHS package; PWA and WASM browser tests pass. Node also emits a `punycode` deprecation warning.
