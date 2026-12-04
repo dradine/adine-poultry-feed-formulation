@@ -87,3 +87,13 @@
 - بانک علمی: 6 سند، 6 نسخه، 7 سویه، 13 پروفایل، 1,362 مقدار و 432 added-supplement spec. همه پروفایل‌ها فعلاً draft/partial و مجوزها unknown هستند؛ از این رو Candidate تجاری مسدود است.
 - داده واقعی tenant هنوز وجود ندارد: صفر عضویت tenant، صفر lot/analysis/price، صفر engine run/candidate. آزمون واقعی دو tenant و فارم هنوز لازم است.
 - آخرین وضعیت جزئیات و گیت‌ها در TASK_TRACKER.md و DATABASE_STATUS.md ثبت شده است.
+
+
+## بازبینی انتها‌به‌انتها — 2026-12-04
+- هر دو archive ورودی از GitHub قابل بررسی بودند: بسته Developer Handoff v0.8 (7z، شامل ZIP داخلی و Continuity Archive تو در تو) و MVP Engineering v0.9. فایل‌های استخراج‌شده در شاخه `intake/archive-inspection` موجودند؛ گزارش manifest برای 227 ورودی وضعیت OK دارد و هیچ FAIL/ERROR/MISSING ثبت نشده است.
+- Supabase: 17 migration local/remote؛ 26/26 جدول public با RLS؛ 35 policy؛ Security Advisor بدون finding.
+- کشف و رفع مجوزهای اضافی inherited: anon/authenticated قبلاً روی برخی/بسیاری از جداول TRUNCATE/MAINTAIN و مجوزهای غیرضروری داشتند. Migration least-privilege اجرا شد؛ audit زنده اکنون 0 جدول client با TRUNCATE و 0 جدول client با MAINTAIN نشان می‌دهد.
+- مجوزهای SELECT افزودنی‌ها و SELECT/INSERT قیمت lot نیز با policyهای RLS هم‌تراز شدند.
+- CI جدید ناسازگاری FastAPI telemetry با OpenTelemetry API 1.46 را آشکار کرد؛ وابستگی OpenTelemetry به بازه سازگار محدود شد. Regression test امنیتی اضافه شد؛ CI نهایی commit باید پیش از تحویل سبز شود.
+- مهم‌ترین گیت‌های واقعی هنوز بازند: 13/13 profile draft/partial، license status ناشناخته، 432 مشخصه مکمل هنوز به قید مستقل premix در LP وصل نشده، داده lot/COA/price و tenant واقعی صفر، آزمون cross-tenant و دستگاه واقعی انجام نشده است.
+- بنابراین زیرساخت و حفاظت داده بهبود یافته‌اند، اما محصول هنوز برای جیره تجاری/تولیدی مجاز نیست.
