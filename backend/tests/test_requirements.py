@@ -400,3 +400,30 @@ def test_nasem_research_diet_context_is_never_an_optimizer_constraint():
     )
     assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
     assert result.missing_nutrients == ("ME_RESEARCH_DIET",)
+
+
+def test_upper_only_source_requirement_is_resolved_without_inventing_a_lower_bound():
+    upper_only = profile(
+        "ROSS_UPPER_ONLY", "breeder_recommendation", "ROSS_308",
+        {"bird_class": "broiler", "sex_basis": "any"},
+        [{
+            "nutrient_id": "MAX_SODIUM", "lower_value": None,
+            "target_value": None, "upper_value": 0.20,
+            "age_day_min": 1, "age_day_max": 21,
+            "bw_g_min": None, "bw_g_max": None,
+            "unit": "%", "basis": "as_fed",
+            "digestibility_system": "not_applicable",
+            "energy_system": None, "source_locator": "Table 2, maximum sodium",
+        }],
+        source="ROSS_NUTRITION_2022", version="2022",
+    )
+    result = resolve_requirements(
+        context=RequirementContext("ROSS_308", "as_hatched", 14),
+        required_nutrients=["MAX_SODIUM"],
+        breeder_profiles=[upper_only],
+    )
+    assert result.status == "READY_BREEDER_PROFILE"
+    assert result.decisions[0].value == 0.20
+    assert result.decisions[0].lower_value is None
+    assert result.decisions[0].target_value is None
+    assert result.decisions[0].upper_value == 0.20
