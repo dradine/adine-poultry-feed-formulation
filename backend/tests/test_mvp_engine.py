@@ -162,6 +162,22 @@ def test_analysis_rejects_negative_fraction():
         analyze(RationAnalysisRequest.model_validate(payload))
 
 
+def test_analysis_rejects_inclusion_below_declared_ingredient_minimum():
+    payload = sample_analysis_payload()
+    payload["inclusions"] = {"maize": 0.05, "soy": 0.95}
+    payload["ingredients"][0]["min_inclusion"] = 0.10
+    with pytest.raises(InputValidationError, match="outside its declared ingredient bounds"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_inclusion_above_declared_ingredient_maximum():
+    payload = sample_analysis_payload()
+    payload["inclusions"] = {"maize": 0.80, "soy": 0.20}
+    payload["ingredients"][0]["max_inclusion"] = 0.70
+    with pytest.raises(InputValidationError, match="outside its declared ingredient bounds"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
 def test_analysis_rejects_duplicate_requirement_ids():
     payload = sample_analysis_payload()
     payload["requirements"].append(payload["requirements"][0].copy())
