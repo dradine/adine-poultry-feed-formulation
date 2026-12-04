@@ -211,3 +211,10 @@
 - Both policy tables: service_role SELECT only; anon/authenticated no privileges. Create/review RPCs: service_role EXECUTE only; anon/authenticated denied.
 - Security Advisor: no findings. Health Advisor: no findings. Performance Advisor: 38 unused-index INFO notices; no policy workflow FK warnings.
 - Latest reviewer API and schema/test changes are not covered by CI 1052; fresh CI is pending.
+
+
+## Scope-constraint migration — 2026-12-05
+- Remote migration history is now **47** versions, including `20261204222900_ingredient_use_policy_scope_constraints`.
+- PostgreSQL now constrains registry rows to chicken/broiler, non-empty strain/sex arrays, integer age ranges and valid optional market-weight ranges. A trigger enforces same-ingredient and identical-scope supersession.
+- Public tables remain 28/28 RLS-enabled. Policy rows, review rows and platform reviewer allowlist remain zero. Service-role read-only grants and RPC execute restrictions remain unchanged.
+- Security/Health Advisors clear; Performance Advisor has 38 unused-index INFO notices and no new unindexed-FK warning. Fresh CI for the latest scope-constraint and reviewer API changes is pending.
