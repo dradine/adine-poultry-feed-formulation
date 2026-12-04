@@ -9,7 +9,7 @@
 ## Migration history
 - 17 migration در مخزن و 17 migration در Supabase ثبت شده‌اند.
 - نام فایل‌های `supabase/migrations` با versionهای ثبت‌شده در Supabase هم‌تراز شده‌اند؛ هیچ migration فایل‌محلیِ اجرا‌نشده یا migration ثبت‌شده فاقد فایل باقی نمانده است.
-- آخرین migration: `20261204170000_least_privilege_table_grants.sql`
+- آخرین migration: `20261204173925_least_privilege_table_grants.sql`
 - migration قبلی `20261204162047_executable_market_weight_scopes_and_fk_indexes.sql` محدوده وزن هدف را به‌صورت عددی و چهار FK index را ثبت کرد؛ migration آخر `20261204170000` فقط privilegeها را سخت‌گیرانه می‌کند.
 - migrationهای اعمال‌شده را ویرایش یا دوباره اجرا نکن؛ تغییرات بعدی افزایشی باشند.
 
@@ -82,7 +82,7 @@
 
 
 ## بازبینی امنیت و migration — 2026-12-04
-- Migration `20261204170000_least_privilege_table_grants.sql` روی پروژه زنده اعمال شد.
+- Migration `20261204173925_least_privilege_table_grants.sql` روی پروژه زنده اعمال شد.
 - local/remote migration history: 17/17.
 - RLS: 26/26.
 - client TRUNCATE: صفر؛ client MAINTAIN: صفر.
