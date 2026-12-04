@@ -125,6 +125,7 @@ async def resolve_request_requirements(request: Any) -> dict[str, Any]:
             selected.lower_value, selected.upper_value,
             selected.evidence_class, selected.source_id, selected.source_version,
             selected.source_hash, selected.source_locator,
+            selected.ratio_energy_nutrient_id, selected.ratio_numerator_unit, selected.ratio_denominator_unit,
         )
         actual = (
             supplied.unit, supplied.basis, supplied.digestibility_system, supplied.energy_system,
