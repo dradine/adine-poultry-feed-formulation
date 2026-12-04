@@ -151,3 +151,11 @@
 - Missing or ambiguous policy, unknown license, draft status, invalid bound or scope mismatch blocks the Candidate. No generic 0..1 fallback is permitted.
 - Frontend now fails closed and uses policy-derived bounds. This does not replace backend enforcement.
 - Backend must independently resolve and enforce policy, reject client-authoritative bounds, and include policy identity/version/hash/scope in immutable engine snapshots. Do not enable the server enforcement flag before backend regression tests prove direct API requests cannot bypass it.
+
+
+## D-021 — Server-authoritative ingredient-use policies implemented (2026-12-05)
+- The ingredient-use registry is global, versioned and source-backed. Policy scope must match chicken/broiler, strain, sex, age and any declared market class/weight range.
+- Only approved policies whose source version is approved and source-document license is commercial_permitted or public_domain are eligible.
+- The backend, not the client, resolves inclusion bounds and writes policy ID/version/source hash/scope fingerprint/bounds into the immutable formulation snapshot. Missing, ambiguous, malformed or out-of-scope policies block the API.
+- The frontend capability flag is informational; the backend performs the authoritative check on every formulation request.
+- Registry starts empty. No generic or guessed ingredient maximum is permitted. Candidate generation remains NO-GO until each selected ingredient has a scientifically reviewed and legally cleared policy.
