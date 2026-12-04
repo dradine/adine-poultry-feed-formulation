@@ -546,10 +546,13 @@ export default function App() {
           unrounded_inclusions: offlineResult.inclusions,
           independent_validation: { valid: offlineResult.validation.valid, violations: offlineResult.validation.violations, mass_balance: offlineResult.massBalance },
           rounded_validation: { valid: offlineResult.roundedValidation.valid, violations: offlineResult.roundedValidation.violations, mass_balance: offlineResult.roundedValidation.massBalance },
+          ingredient_use_policy_manifest: selectedCandidateLots.map((lot) =>
+            getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)
+          ),
           persistence: { persisted: false, reason: "offline_only" },
           offline: true,
           warnings: [
-            "Offline candidate only: the source snapshot and ingredient records were previously synchronized and approved.",
+            "Offline candidate only: the source snapshot, approved ingredient-use policies and ingredient records were previously synchronized and approved.",
             "Local price freshness cannot be revalidated without the server; rerun online before production use.",
             "Nutritionist approval and feed-mill feasibility are not included."
           ]
