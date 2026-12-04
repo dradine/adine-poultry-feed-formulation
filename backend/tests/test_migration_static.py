@@ -164,3 +164,13 @@ def test_platform_reviewer_capability_is_service_role_only():
     assert "private.adineh_actor_is_platform_source_reviewer" in migration
     assert "revoke all on function public.adineh_is_platform_source_reviewer(uuid) from public,anon,authenticated" in migration
     assert "grant execute on function public.adineh_is_platform_source_reviewer(uuid) to service_role" in migration
+
+
+def test_numeric_source_read_policies_require_approval_and_commercial_license():
+    migration = (ROOT.parent / "supabase/migrations/20261205220000_license_gated_numeric_source_reads.sql").read_text(encoding="utf-8").lower()
+    assert "approval_status = 'approved'" in migration
+    assert "sv.approval_status = 'approved'" in migration
+    assert "sd.license_status in ('commercial_permitted', 'public_domain')" in migration
+    assert "spv.approval_status = 'approved'" in migration
+    assert "drop policy if exists added_supplement_specs_read" in migration
+    assert "drop policy if exists requirement_values_read" in migration
