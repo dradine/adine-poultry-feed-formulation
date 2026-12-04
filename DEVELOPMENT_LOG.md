@@ -58,3 +58,14 @@
 - Security Advisor بدون finding؛ Performance Advisor فقط unused-indexهای INFO به علت نبود workload واقعی دارد. bucket COA خصوصی و محدود به 10 MiB و PDF/JPEG/PNG است.
 - CI پس از انتشار FastAPI 0.165.1 و OpenTelemetry API 1.46.0 شکست خورد؛ علت ناسازگاری امضای get_logger در FastAPI telemetry بود. وابستگی opentelemetry-api به `>=1.44,<1.46` محدود شد و regression test برای مجوزهای دیتابیس افزوده شد.
 - وضعیت نهایی CI باید روی آخرین commit پس از این اصلاحات دوباره تأیید شود.
+
+
+## 2026-12-04 — تکمیل صف بازبینی منبع و اولویت NASEM
+- کشف شد UI منبع‌ها را مستقیماً از RLS می‌خواند، درحالی‌که policy فقط approved profiles را برمی‌گرداند؛ در نتیجه owner نمی‌توانست draftها را ببیند و review کند.
+- API owner-only `GET /v1/requirements/profiles/review` اضافه شد؛ داده‌ها با service role و tenant/role تأییدشده خوانده می‌شوند و values عددی خام در response حذف شده‌اند. UI برای owner از این مسیر استفاده می‌کند و برای سایر نقش‌ها فهرست approved با RLS باقی می‌ماند.
+- resolver برای چند منبع هم‌اولویت یا row هم‌پوشان به‌جای ValueError/500 یا انتخاب دلخواه، وضعیت `BLOCKED_AMBIGUOUS_SOURCE` می‌دهد و nutrient مبهم را مشخص می‌کند.
+- اولویت profileهای NASEM در DB بررسی شد: 14-1 priority=10 و 14-3 priority=20. بنابراین در Cobb500 early-developing و انطباق هم‌زمان، 14-1 برگزیده می‌شود؛ در غیر این scope فقط 14-3 در دامنه خودش قابل استفاده است. این اولویت به‌صورت per-nutrient و قابل مشاهده در provenance است.
+- تست‌های واحد برای اولویت 14-1/14-3، ambiguity tie و owner-only review queue افزوده شد.
+- CI آخرین commit `6a508b9e5b944c80ef6bdea049c2eea74e33ccce` سبز: backend 195 تست، frontend 9 تست، compileall، OpenAPI export و PWA production build.
+- Archive manifest دوباره شمرده شد: 227 فایل OK، هیچ FAIL/ERROR/MISSING؛ هر دو آرشیو و nested continuity archive در شاخه intake بررسی شدند.
+- تست زنده default ACL برای جداول جدید تحت owner=postgres با probe موقت موفق شد؛ probe در همان بلوک ایجاد و حذف شد. default privileges مربوط به supabase_admin پلتفرمی است و role پروژه مجوز تغییر آن را ندارد؛ هیچ جدول public فعلی با owner=supabase_admin وجود ندارد.
