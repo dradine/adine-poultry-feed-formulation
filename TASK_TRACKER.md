@@ -233,3 +233,20 @@ Latest CI: [47433489232](https://github.com/dradine/adine-poultry-feed-formulati
 - [ ] Only enable server_enforced_inclusion_policy=true after the server-side enforcement is implemented and independently tested.
 
 **Important:** this patch intentionally fails closed in the UI. It does not claim the backend gate exists. Production remains NO-GO.
+
+
+## Authoritative inclusion-policy gate — implementation update 2026-12-05
+- [x] Create versioned global ingredient-use policy table with source-version FK, scope, SHA-256 scope fingerprint, min/max fractions, evidence locator and supersession reference.
+- [x] Enable RLS; deny anon/authenticated; grant service_role SELECT only; add FK indexes and verify live grants.
+- [x] Implement backend fetch restricted to approved policy + approved source version + commercial_permitted/public_domain license.
+- [x] Implement exact scope matching for chicken/broiler, strain, sex, age and optional market class/target market weight; reject missing/ambiguous/invalid policy.
+- [x] Override client inclusion bounds with server-resolved bounds before LP and include policy manifest in immutable request snapshot.
+- [x] Expose scope-matched policy preview and server-enforcement capability flag.
+- [x] Frontend online/offline candidate gate now requires policy coverage and stores policy provenance with offline results.
+- [x] Add backend and frontend regression tests for policy validity and fail-closed behavior.
+- [ ] Obtain scientifically reviewed, license-cleared policies for each ingredient and exact poultry scope; do not infer generic safe maxima.
+- [ ] Implement controlled platform-reviewer approval/rejection workflow for ingredient-use policies; current platform reviewer allowlist remains empty.
+- [ ] Run fresh full GitHub CI on latest branch head; last run 47436668671 failed five preview tests because the new registry call was not mocked. The tests have been updated, but fresh CI is pending.
+- [ ] Add two-tenant integration acceptance and test direct API bypass attempts against live service.
+
+Registry currently contains zero approved policy rows; candidate generation correctly remains blocked.
