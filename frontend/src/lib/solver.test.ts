@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import loadHighs from "highs";
-import { buildLpText, extractHighsInclusions, roundInclusions, validateOfflineResult, type OfflineLpRequest } from "./solver";
+import { buildLpText, extractHighsInclusions, roundInclusions, roundInclusionsForRequest, validateOfflineResult, type OfflineLpRequest } from "./solver";
 
 describe("offline HiGHS formulation", () => {
   it("solves a synthetic least-cost blend and independently validates it", async () => {
@@ -159,5 +159,54 @@ describe("offline solver input integrity", () => {
     const validation = validateOfflineResult(request, { corn: 0.5, soy: 0.5, hidden: 0 });
     expect(validation.valid).toBe(false);
     expect(validation.violations).toContain("unexpected_inclusion");
+  });
+});
+
+
+describe("offline inclusion rounding mass balance", () => {
+  const request = (): OfflineLpRequest => ({
+    currency: "IRR",
+    ingredients: [
+      { id: "a", costPerKg: 100, minInclusion: 0, maxInclusion: 1, nutrients: {} },
+      { id: "b", costPerKg: 200, minInclusion: 0, maxInclusion: 1, nutrients: {} },
+      { id: "c", costPerKg: 300, minInclusion: 0, maxInclusion: 1, nutrients: {} }
+    ],
+    requirements: []
+  });
+
+  it("adds a positive rounding residual to the cheapest feasible ingredient", () => {
+    const input = request();
+    const rounded = roundInclusionsForRequest(
+      input,
+      { a: 0.333333, b: 0.333333, c: 0.333334 },
+      2
+    );
+    expect(rounded).toEqual({ a: 0.34, b: 0.33, c: 0.33 });
+    expect(Object.values(rounded).reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 10);
+  });
+
+  it("removes a negative rounding residual from the most expensive feasible ingredient", () => {
+    const input = request();
+    const rounded = roundInclusionsForRequest(
+      input,
+      { a: 0.335, b: 0.335, c: 0.33 },
+      2
+    );
+    expect(rounded).toEqual({ a: 0.34, b: 0.34, c: 0.32 });
+    expect(Object.values(rounded).reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 10);
+  });
+
+  it("does not break ingredient bounds when no rounded mass-balanced vector is feasible", () => {
+    const input = request();
+    input.ingredients[0].maxInclusion = 0.333333;
+    input.ingredients[1].maxInclusion = 0.333333;
+    input.ingredients[2].maxInclusion = 0.333334;
+    const rounded = roundInclusionsForRequest(
+      input,
+      { a: 0.333333, b: 0.333333, c: 0.333334 },
+      2
+    );
+    expect(rounded).toEqual({ a: 0.33, b: 0.33, c: 0.33 });
+    expect(Object.values(rounded).reduce((sum, value) => sum + value, 0)).toBeCloseTo(0.99, 10);
   });
 });
