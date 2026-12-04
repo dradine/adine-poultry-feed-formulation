@@ -1,126 +1,93 @@
-# Adineh Broiler Ration MVP — Code Handoff v0.9
+# آدینه — API و موتور جیره‌نویسی
 
-**Status:** implementation starter for GitHub + Supabase staging.  
-**Not a commercial feed recommendation release.**
+این پوشه سرویس FastAPI و موتور تحلیل/فرمولاسیون جیره را نگهداری می‌کند. نسخه فعلی 0.10.2 است.
 
-This repository contains:
-- FastAPI service for ration analysis and continuous least-cost LP candidate generation.
-- Strict Pydantic request schemas with provenance, units, basis, digestibility and energy-system metadata.
-- Independent recomputation of LP objective and nutrient supply.
-- Mandatory post-rounding validation.
-- Explicit Arian → Ross 308 proxy disclosure and acknowledgement.
-- Supabase PostgreSQL migration with tenant-scoped composite foreign keys and RLS.
-- Regression tests from the previous v0.7 reference suite plus new MVP tests.
+## وضعیت و محدودیت ایمنی
 
-## Important boundaries
+- API فقط با Supabase JWT معتبر و عضویت فعال tenant در محیط production کار می‌کند.
+- موتور LP از SciPy/HiGHS برای تولید Candidate استفاده می‌کند؛ خروجی به‌خودی‌خود مجوز تولید یا خوراک‌دهی نیست.
+- قبل از اجرای موتور، محموله باید verified، آنالیزها approved و فعال، قیمت معتبر و COA در صورت ثبت‌شدن پذیرفته شده باشد.
+- مقادیر نیاز غذایی باید از پروفایل منبع نسخه‌دار و تأییدشده بیایند. سیاست auto ابتدا توصیه شرکت اصلاح‌کننده را بررسی می‌کند و فقط برای nutrient فاقد مقدار شرکت، NASEM را در scope محدود خودش بررسی می‌کند.
+- انتخاب مستقیم NASEM_minimum فقط NASEM را بررسی می‌کند؛ این سیاست به معنی تعمیم Table 14-1 یا 14-3 به همه سویه‌ها نیست.
+- پروفایل‌های seed فعلی هنوز draft/partial هستند و مجوز منابع نیز تا زمان بررسی مستند unknown است؛ بنابراین موتور تولیدی باید تا بسته‌شدن گیت‌های علمی/حقوقی مسدود بماند.
+- خوراک‌سازی کارخانه، محدودیت‌های میکسر/پلت، هزینه‌های واقعی تولید و اعتبارسنجی زیستی مستقل از حل LP هستند و تا ثبت داده و آزمون معتبر NOT_ASSESSED باقی می‌مانند.
 
-1. NASEM minimums and breeder recommendations are separate policies. A request may use only one evidence class at a time.
-2. Missing nutrient values are unknown, never zero.
-3. Total/AID/SID and ME/AME/AMEn/NE are not implicitly converted.
-4. Arian must declare a Ross 308 proxy; the output carries a warning. Ross 308 and Ross 308 AP are separate profile identifiers.
-5. Ingredient literature values are priors. They do not verify a delivered lot; use COA/laboratory evidence for lot verification.
-6. Feed-mill feasibility is `NOT_ASSESSED` until verified plant constraints are supplied.
-7. Sakomura Model 1/2, biological allometry, realized growth, compensatory growth, economics and robust optimization are not production features in this MVP.
+## اجرای محلی
 
-## Local setup
+از ریشه مخزن:
 
-Python 3.11+ is required.
+    python -m venv backend/.venv
+    source backend/.venv/bin/activate
+    python -m pip install --upgrade pip "setuptools>=84.1.0,<85"
+    python -m pip install -e "backend/.[dev]"
+    APP_ENV=development API_KEY=local-dev-only uvicorn adineh.main:app --app-dir backend/src --host 127.0.0.1 --port 8000
 
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
-source .venv/bin/activate
+در PowerShell متغیرهای محیطی را با $env:APP_ENV="development" و $env:API_KEY="local-dev-only" تنظیم کنید.
 
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
-cp .env.example .env
-```
+در حالت development، API key فقط برای تست محلی است. در production احراز هویت با Bearer JWT امضاشده Supabase و X-Tenant-ID انجام می‌شود.
 
-Set `API_KEY` in `.env` to a long random value. Do not commit `.env`.
+## متغیرهای محیطی
 
-## Run tests
+فایل نمونه در ریشه مخزن است: .env.example
 
-```bash
-pytest -q
-```
+    cp .env.example .env
 
-The test command includes:
-- 114 legacy reference tests (scientific kernels and source-scope guards).
-- 42 new MVP tests (API, analysis, LP candidate, provenance and safety gates).
+حداقل متغیرهای production:
+- SUPABASE_URL
+- SUPABASE_PUBLISHABLE_KEY
+- SUPABASE_SERVICE_ROLE_KEY — فقط در backend؛ هرگز در frontend قرار نگیرد.
+- SUPABASE_JWT_SECRET فقط در صورتی که پروژه هنوز از توکن‌های legacy با الگوریتم HS256 استفاده کند.
+- CORS_ORIGINS فهرست دقیق originهای رابط وب.
 
-A clean run in the build environment passed **156 tests, 0 failures**. This is code-level testing only; it is not biological validation, farm validation, live Supabase/RLS testing or production acceptance.
+API_KEY فقط برای مسیر development/test است و در production جایگزین JWT نیست. فایل .env نباید commit شود.
 
-## Run API locally
+## اجرای Docker Compose
 
-```bash
-uvicorn adineh.main:app --app-dir src --host 127.0.0.1 --port 8000 --reload
-```
+از ریشه مخزن:
 
-Health:
-`GET http://127.0.0.1:8000/health`
+    cp .env.example .env
+    # مقادیر Supabase و origin فرانت‌اند را در .env وارد کنید.
+    docker compose -f backend/docker-compose.yml config
+    docker compose -f backend/docker-compose.yml up --build -d
+    docker compose -f backend/docker-compose.yml logs -f adineh-api
 
-OpenAPI:
-`http://127.0.0.1:8000/docs`
+سرویس به‌صورت non-root، read-only و با capabilityهای حذف‌شده اجرا می‌شود و پورت فقط روی loopback میزبان bind می‌شود. برای دسترسی عمومی، آن را پشت reverse proxy با TLS قرار دهید؛ پورت API را مستقیماً روی اینترنت منتشر نکنید.
 
-Protected endpoints require `X-API-Key`:
-- `POST /v1/rations/analyze`
-- `POST /v1/rations/formulate`
+## آزمون‌ها
 
-The API key is an internal staging guard only. Before a public frontend, integrate Supabase Auth JWT verification and tenant authorization. Never put the Supabase service-role key in the browser.
+از پوشه backend:
 
-## Supabase staging
+    pytest -q
+    python -m compileall -q src tests reference
+    python scripts/export_openapi.py
 
-1. Create a new **staging** Supabase project.
-2. Review `supabase/migrations/202612040001_initial_schema.sql`.
-3. Apply using Supabase CLI or the SQL editor only after backup and review.
-4. Create test users and tenants via trusted backend/service role.
-5. Run cross-tenant read/write integration tests before deploying.
-6. The migration is not represented as live-tested in this repository.
+CI علاوه بر این‌ها، dependency audit، build/typecheck فرانت‌اند، تست HiGHS WASM و تست مرورگر را اجرا می‌کند.
 
-Supabase CLI example:
+## APIهای اصلی
 
-```bash
-supabase login
-supabase link --project-ref YOUR_STAGING_PROJECT_REF
-supabase db push
-```
+- GET /health
+- GET /v1/session/context
+- POST /v1/workspaces
+- GET /v1/requirements/profiles/review (owner)
+- POST /v1/requirements/resolve (پیش‌نمایش انتخاب منبع)
+- POST /v1/requirements/profiles/{id}/review (owner)
+- POST /v1/ingredients/lots/{id}/coa
+- POST /v1/ingredients/lots/{id}/analyses/{analysis_id}/review
+- POST /v1/ingredients/lots/{id}/coa/review
+- POST /v1/ingredients/lots/{id}/review
+- POST /v1/sync/ingredient-analysis
+- POST /v1/sync/batch
+- POST /v1/rations/analyze
+- POST /v1/rations/formulate
+- GET /v1/reports
 
-Do not run against production on first deployment.
+تمام endpointهای غیرعمومی به JWT معتبر و عضویت فعال workspace نیاز دارند.
 
-## Example request
+## مرزهای علمی
 
-See `examples/formulate_synthetic.json`. It is synthetic and must not be used as a real broiler diet.
-
-## GitHub initial push
-
-```bash
-git init
-git add .
-git commit -m "Initial Adineh MVP codebase v0.9"
-git branch -M main
-git remote add origin https://github.com/YOUR_ORG/YOUR_PRIVATE_REPO.git
-git push -u origin main
-```
-
-Keep the repository private until licensing and source-data redistribution rights have been checked.
-
-## Release verification
-
-```bash
-python scripts/check_release.py
-python scripts/export_openapi.py
-```
-
-The first command runs all tests and checks critical artifacts. The second writes `openapi.json`.
-
-## Handoff rule
-
-This codebase is a **starter implementation**. The receiving account must:
-- review every file,
-- run tests in a clean environment,
-- review the SQL migration,
-- implement Supabase Auth/JWT and integration tests,
-- create staging, apply migrations, and report actual results,
-- never claim that unexecuted live checks passed.
+- Arian پروفایل عددی مستقل تأییدشده ندارد؛ استفاده از Ross 308 proxy فقط با acknowledgement صریح و هشدار آشکار مجاز است.
+- Ross 308 و Ross 308 AP دو شناسه مجزا هستند.
+- داده ناشناخته هرگز صفر فرض نمی‌شود.
+- Total، digestible و SID و نیز ME، AME، AMEn و NE بدون تبدیل مستند با هم مخلوط نمی‌شوند.
+- NASEM Table 14-1 و 14-3 فقط در scopeهای نسخه‌دار خودشان قابل استفاده‌اند.
+- مشخصات 432 افزودنی/ویتامین/عنصر کم‌مقدار جدا از ترکیب premix هستند؛ تا ثبت ترکیب واقعی محصول premix و تأیید منبع، به‌صورت مصنوعی به LP وارد نمی‌شوند.
