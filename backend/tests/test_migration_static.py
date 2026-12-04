@@ -78,3 +78,12 @@ def test_least_privilege_migration_revokes_rls_bypassing_table_privileges():
     assert "public.ingredient_lot_prices to authenticated" in migration
     assert "grant all privileges on all tables in schema public to service_role" in migration
     assert "alter default privileges for role postgres in schema public" in migration
+
+
+def test_engine_v0101_registry_is_test_passed_not_production_approved():
+    migration = (ROOT.parent / "supabase/migrations/20261204181029_register_engine_v0101.sql").read_text(encoding="utf-8")
+    assert "'ration_analysis','0.10.1'" in migration
+    assert "'ration_lp','0.10.1'" in migration
+    assert "'test_passed'" in migration
+    assert "approval_status='test_passed'" in migration
+    assert "test_report_hash" in migration
