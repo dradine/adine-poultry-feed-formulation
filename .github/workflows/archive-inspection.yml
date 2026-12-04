@@ -1,0 +1,63 @@
+name: Inspect uploaded source archives
+on:
+  push:
+    branches:
+      - intake/archive-inspection
+    paths:
+      - .github/workflows/archive-inspection.yml
+permissions:
+  contents: write
+  actions: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: intake/archive-inspection
+          fetch-depth: 0
+      - name: Install archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+      - name: Extract archives without executing their contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/adine-archives /tmp/adine-extracted
+          7z x -y Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o/tmp/adine-archives/handoff
+          7z x -y Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip -o/tmp/adine-archives/mvp
+          for root in /tmp/adine-archives/handoff /tmp/adine-archives/mvp; do
+            name="$(basename "$root")"
+            mkdir -p "/tmp/adine-extracted/$name"
+            find "$root" -type f \
+              ! -path '*/node_modules/*' ! -path '*/.git/*' ! -path '*/dist/*' \
+              ! -path '*/build/*' ! -path '*/.next/*' \
+              \( -iname '*.ts' -o -iname '*.tsx' -o -iname '*.js' -o -iname '*.jsx' \
+                 -o -iname '*.mjs' -o -iname '*.cjs' -o -iname '*.json' \
+                 -o -iname '*.md' -o -iname '*.sql' -o -iname '*.css' \
+                 -o -iname '*.scss' -o -iname '*.html' -o -iname '*.yml' \
+                 -o -iname '*.yaml' -o -iname '*.toml' -o -iname '*.py' \
+                 -o -iname '*.txt' -o -iname '*.sh' -o -iname '*.lock' \
+                 -o -iname '*.xml' -o -iname '*.svg' \) \
+              -print0 | while IFS= read -r -d '' f; do
+                rel="${f#"$root"/}"
+                mkdir -p "/tmp/adine-extracted/$name/$(dirname "$rel")"
+                cp "$f" "/tmp/adine-extracted/$name/$rel"
+              done
+          done
+          mkdir -p intake-source
+          cp -a /tmp/adine-extracted/. intake-source/
+          find intake-source -type f | sort > intake-source/FILE_INDEX.txt
+          du -sh intake-source
+      - name: Commit extracted source files to inspection branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add intake-source
+          if git diff --cached --quiet; then
+            echo "No source files extracted."
+          else
+            git commit -m "chore: extract uploaded archives for source review"
+            git push origin intake/archive-inspection
+          fi
