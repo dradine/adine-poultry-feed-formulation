@@ -250,3 +250,14 @@ Latest CI: [47433489232](https://github.com/dradine/adine-poultry-feed-formulati
 - [ ] Add two-tenant integration acceptance and test direct API bypass attempts against live service.
 
 Registry currently contains zero approved policy rows; candidate generation correctly remains blocked.
+
+
+## Reviewer workflow implementation — 2026-12-05
+- [x] Add draft policy authoring RPC/API with server-generated scope fingerprint and rationale.
+- [x] Add reviewer-only review queue and approve/block API; require verified platform reviewer plus active workspace-owner membership in API and database.
+- [x] Add immutable review log and audit events; record creator, reviewer, approval timestamp and rationale.
+- [x] Require exact ingredient + identical scope fingerprint when superseding an approved policy; supersession and approval occur atomically.
+- [x] Add schema validation and workflow documentation.
+- [ ] Bootstrap a real, verified platform reviewer only after identity and owner membership are confirmed; current allowlist is empty.
+- [ ] Fresh full CI for authoring/reviewer workflow and final migrations.
+- [ ] Populate policy registry only after source license clearance and poultry-specialist evidence review.
