@@ -804,7 +804,7 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="safety-note"><ShieldCheck size={18} /><span>خروجی‌های محاسباتی تا تأیید متخصص، کاندیدا هستند.</span></div>
-          <div className="sidebar-version"><span>نسخه توسعه</span><strong>0.10.0</strong></div>
+          <div className="sidebar-version"><span>نسخه توسعه</span><strong>0.10.2</strong></div>
         </div>
       </aside>
 
@@ -1117,7 +1117,7 @@ export default function App() {
             </section>
           )}
         </div>
-        <footer className="app-footer"><span>آدینه · سامانه تخصصی تحلیل و فرمولاسیون جیره طیور</span><span>نسخه توسعه 0.10.0</span></footer>
+        <footer className="app-footer"><span>آدینه · سامانه تخصصی تحلیل و فرمولاسیون جیره طیور</span><span>نسخه توسعه 0.10.2</span></footer>
       </main>
 
       <nav className="mobile-bottom-nav" aria-label="دسترسی سریع">
