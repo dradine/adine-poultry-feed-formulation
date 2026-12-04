@@ -64,4 +64,5 @@ jobs:
           grep -q "storage" dist/sw.js
           grep -q "index.html" dist/sw.js
           grep -q "highs" dist/sw.js
+          npm run smoke:solver
           npm run test
