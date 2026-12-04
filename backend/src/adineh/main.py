@@ -23,6 +23,8 @@ from .database import (
     review_lot_coa,
     review_ingredient_lot,
     review_requirement_profile,
+    review_ingredient_use_policy,
+    fetch_ingredient_use_policy_review_queue,
     is_platform_source_reviewer,
     create_tenant_for_user,
     fetch_requirement_profiles,
@@ -46,6 +48,7 @@ from .schemas import (
     LotReviewRequest,
     CoaReviewRequest,
     SourceProfileReviewRequest,
+    IngredientUsePolicyReviewRequest,
 )
 from .security import (
     TenantPrincipal,
@@ -273,6 +276,32 @@ async def register_lot_coa(
     }
 
 
+
+
+@app.get("/v1/ingredients/use-policies/review-queue", tags=["ingredients"])
+async def ingredient_use_policy_review_queue(
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or principal.role != "owner" or not await is_platform_source_reviewer(principal.user_id):
+        raise HTTPException(status_code=403, detail="Platform source reviewer with active owner membership is required.")
+    return {"items": await fetch_ingredient_use_policy_review_queue()}
+
+
+@app.post("/v1/ingredients/use-policies/{policy_id}/review", tags=["ingredients"])
+async def review_ingredient_use_policy_route(
+    policy_id: UUID,
+    payload: IngredientUsePolicyReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or principal.role != "owner" or not await is_platform_source_reviewer(principal.user_id):
+        raise HTTPException(status_code=403, detail="Platform source reviewer with active owner membership is required.")
+    return await review_ingredient_use_policy(
+        tenant_id=principal.tenant_id,
+        actor_user_id=principal.user_id,
+        policy_id=str(policy_id),
+        decision=payload.decision,
+        review_note=payload.review_note,
+    )
 
 
 @app.post("/v1/requirements/profiles/{requirement_profile_id}/review", tags=["requirements"])
