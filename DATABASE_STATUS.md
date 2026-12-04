@@ -1,31 +1,76 @@
-# وضعیت پایگاه داده — 2026-12-04
+# وضعیت پایگاه داده — 2026-12-04 / v0.10
 
 ## پروژه فعال
 - Provider: Supabase
 - Project ID: `rizjpwmyvxvtbyzcnnvr`
 - این پروژه مستقل از سامانه واکسیناسیون و سامانه سلامت/پرورش است.
-- هیچ secret یا service-role key در GitHub ذخیره نشده است.
+- هیچ service-role key، JWT secret یا credential در GitHub ذخیره نشده است.
 
-## Migration اعمال‌شده
-- نام migration: `initial_schema_v0_9_1`
-- نسخه ثبت‌شده Supabase: `20261204152358`
-- فایل منبع: `supabase/migrations/20261204000100_initial_schema.sql`
-- وضعیت: اعمال موفق و تأیید ساختار live.
+## Migration history
+- 16 migration در مخزن و 16 migration در Supabase ثبت شده‌اند.
+- نام فایل‌های `supabase/migrations` با versionهای ثبت‌شده در Supabase هم‌تراز شده‌اند؛ هیچ migration فایل‌محلیِ اجرا‌نشده یا migration ثبت‌شده فاقد فایل باقی نمانده است.
+- آخرین migration: `20261204162047_executable_market_weight_scopes_and_fk_indexes.sql`
+- این migration محدوده وزن هدف را به‌صورت عددی و قابل اجرا در پروفایل‌های Aviagen/Hubbard ثبت و چهار FK index را اضافه می‌کند.
+- migrationهای اعمال‌شده را ویرایش یا دوباره اجرا نکن؛ تغییرات بعدی افزایشی باشند.
 
-## بررسی live
-- 23 جدول public؛ هر 23 جدول RLS فعال دارند.
-- 31 policy در public.
-- 4 trigger برای record_version و updated_at.
-- 2 تابع کمکی امنیتی در schema خصوصی.
-- 7 پروفایل پایه strain seed شده‌اند (از جمله Arian به‌صورت proxy صریح).
-- عضویت tenant و نقش‌ها از طریق tenant_memberships کنترل می‌شوند.
-- دسترسی مستقیم کاربر به engine_runs، formula_candidates، formula_lines و audit_events برای نوشتن تعریف نشده؛ این مسیرها backend-only هستند.
-- عضویت‌ها فقط برای user_id خود کاربر قابل خواندن است؛ tenantها فقط با عضویت معتبر قابل مشاهده‌اند.
+## بررسی live ساختار و امنیت
+- 26 جدول public؛ هر 26 جدول RLS فعال دارند.
+- 35 policy در public.
+- 6 trigger غیرسیستمی.
+- Security Advisor: بدون هشدار امنیتی فعال در زمان بررسی.
+- Performance Advisor: هشدارهای unused index دیده شد؛ با توجه به نبود workload واقعی و صفر بودن محموله‌ها، فعلاً index حذف نشود. هشدار missing-FK-index برای FKهای بررسی‌شده باقی نمانده است.
+- دسترسی نوشتن به engine_runs و formula_candidates از مسیر backend کنترل می‌شود؛ browser نباید service-role داشته باشد.
 
-## محدودیت‌ها و گیت‌ها
-- RLS live از نظر ساختاری بررسی شده، اما آزمون integration با دو حساب واقعی و اثبات cross-tenant read/write هنوز انجام نشده است.
-- Sync endpoint هنوز پیاده‌سازی نشده؛ جدول sync_operations صرفاً ledger/idempotency پایه است.
-- requirement_values و ingredient_analyses هنوز داده کامل منبع/محموله ندارند.
-- هیچ مقدار تغذیه‌ای ناقص نباید صفر فرض شود.
-- service-role key فقط در محیط امن سرور و هرگز در مرورگر.
-- تغییرات schema بعدی باید migration افزایشی جدید داشته باشند؛ migration اعمال‌شده را ویرایش یا دوباره اجرا نکن.
+## بانک علمی و رجیستری منابع — شمارش live
+- 6 source document و 6 source version.
+- 7 strain profile.
+- 13 requirement profile.
+- 1,362 requirement value.
+- 432 added supplement specification.
+- 27 ingredient catalog item.
+
+### وضعیت تأیید علمی/حقوقی
+- هر 13 requirement profile هنوز `draft` است.
+- هر 13 پروفایل coverage `partial` دارند.
+- مجوز استفاده منبع‌ها هنوز `unknown` است.
+- هیچ پروفایل یا سندی به‌صورت خودکار approved نشده است.
+- added supplement specifications هنوز به‌عنوان محدودیت مستقلِ premix در LP نهایی ادغام نشده‌اند؛ به همین دلیل coverage کامل اعلام نشده است.
+- تا بررسی محتوای سند، نسخه، scope و license توسط مسئول علمی/حقوقی، تولید جیره از این داده‌ها مسدود می‌ماند.
+
+## سیاست انتخاب منبع
+1. نخستین انتخاب، توصیه نسخه‌دار و تأییدشده شرکت اصلاح‌کننده برای سویه/لاین دقیق، جنسیت، سن، وزن هدف، کلاس بازار، سیستم انرژی و digestibility basis منطبق است.
+2. اگر شرکت برای یک nutrient مشخص مقدار ندارد، NASEM فقط در دامنه دقیق مجاز برای همان nutrient و همان گله fallback می‌شود.
+3. NASEM 14-1 فقط برای Cobb500 early-developing و با دامنه/جنسیت تعریف‌شده در جدول مجاز است.
+4. NASEM 14-3 فقط برای گروه نر pooled Ross/Cobb و بازه وزن زنده مندرج در جدول مجاز است؛ عمومی برای همه سویه‌ها یا جنسیت‌ها نیست.
+5. اگر هیچ منبع منطبق وجود نداشته باشد، نیازمندی missing/blocked می‌ماند؛ مقدار صفر یا تخمینی ساخته نمی‌شود.
+6. رابط کاربری منبع، نسخه، نوع شواهد، locator، وضعیت مجوز و وضعیت تأیید را نشان می‌دهد.
+
+## وزن هدف و انتخاب جدول شرکت
+- Ross 308 AP و Arbor Acres Plus: جدول 1 تا 2,000 g؛ جدول 2 از 2,001 تا 3,500 g؛ جدول 3 از 3,501 g به بالا.
+- Hubbard Efficiency Plus: باند 1,800–2,200 g و باند 2,201–3,000 g.
+- این باندها target market weight هستند و با live weight فعلی پرنده یکی نیستند.
+- محدوده‌ها در دیتابیس به‌صورت عددی ذخیره شده‌اند و در resolver اعمال می‌شوند؛ صرفاً توضیح متنی نیستند.
+
+## مواد اولیه، محموله و COA
+- Ingredient catalog پایه شامل 27 قلم است.
+- جدول‌های lot، قیمت، آنالیز، COA و review workflow ایجاد شده‌اند.
+- اصلاح مهم: خواندن قیمت از ستون واقعی `price_source` انجام می‌شود؛ query قبلی به ستون ناموجود `source_note` اشاره می‌کرد.
+- Backend فقط lot تأییدشده، COA پذیرفته‌شده در صورت وجود، آنالیز approved و فعالِ بدون supersession، و قیمت معتبر را برای موتور می‌پذیرد.
+- شمارش live در زمان این بررسی: صفر lot، صفر analysis، صفر price و صفر COA؛ بنابراین end-to-end روی داده واقعی فارم هنوز اجرا نشده است.
+
+## موتور و persistence
+- دو engine version با `approval_status=test_passed` ثبت شده‌اند؛ این فقط گواهی CI است، نه approval تغذیه‌ای یا مجوز تولید.
+- code commit گواهی‌شده: `658581e39df0c1cae0c01cad879080f0f6e9847f`
+- test report hash در جدول engine_versions ثبت شده است.
+- engine_runs و formula_candidates هنوز رکورد واقعی ندارند؛ هیچ tenant membership آزمایشی یا run واقعی وجود ندارد.
+- تمام خروجی‌ها candidate-only هستند؛ plant feasibility و feed-mill validation انجام نشده‌اند.
+
+## داده‌های واقعی tenant
+- tenant memberships: صفر.
+- ingredient lots / analyses / prices: صفر.
+- engine runs / formula candidates: صفر.
+- تست cross-tenant با دو حساب واقعی هنوز انجام نشده است.
+- پیش از استفاده واقعی، باید دو حساب و دو workspace آزمایشی ساخته و read/write isolation عملاً بررسی شود.
+
+## نتیجه
+ساختار دیتابیس و امنیت پایه برقرار است؛ اما بانک علمی هنوز draft/partial و بدون license clearance است و هیچ lot واقعی وجود ندارد. این پروژه برای تست معماری و ورود داده کنترل‌شده آماده است، نه برای تولید جیره تجاری.
