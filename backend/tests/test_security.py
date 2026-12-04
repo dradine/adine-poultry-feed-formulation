@@ -139,3 +139,11 @@ def test_production_rejects_non_member(monkeypatch):
             )
         )
     assert exc.value.status_code == 403
+
+
+def test_development_api_key_never_falls_back_to_a_public_default(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.delenv("API_KEY", raising=False)
+    with pytest.raises(HTTPException) as exc:
+        security.require_api_key("dev-only-change-me")
+    assert exc.value.status_code == 503
