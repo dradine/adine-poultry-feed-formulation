@@ -130,7 +130,7 @@ async def resolve_requirement_set(
                 "the result uses an explicitly acknowledged Ross 308 proxy, not Arian-specific evidence."
             )
 
-        profiles = await fetch_requirement_profiles()
+        profiles = await fetch_requirement_profiles(include_draft=True)
         breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
         nasem_profiles = [] if payload.strain_profile_id == "ARIAN" else [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
         result = resolve_requirements(
@@ -142,8 +142,11 @@ async def resolve_requirement_set(
         warnings = list(result.warnings)
         if proxy_warning:
             warnings.append(proxy_warning)
+        preview_pending = any(d.approval_status != "approved" or d.source_version_approval_status != "approved" for d in result.decisions)
         return {
-            "status": result.status,
+            "status": "DRAFT_SOURCE_MATCH" if result.status.startswith("READY") and preview_pending else result.status,
+            "preview_only": True,
+            "can_run": result.status.startswith("READY") and not preview_pending and all(d.coverage_status == "complete" for d in result.decisions),
             "requested_strain_profile_id": payload.strain_profile_id,
             "resolved_strain_profile_id": context.strain_profile_id,
             "selection_policy": "breeder_first_then_scoped_nasem",
