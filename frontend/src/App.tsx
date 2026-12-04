@@ -277,7 +277,9 @@ export default function App() {
       const version = Array.isArray(item.source_versions) ? item.source_versions[0] : item.source_versions;
       const nextVersion = { ...version, approval_status: body.source_version?.approval_status ?? (decision === "approved" ? "approved" : version?.approval_status) };
       const nextDoc = { ...(version?.source_documents ?? {}), license_status: body.source_document?.license_status ?? version?.source_documents?.license_status };
-      return { ...item, approval_status: body.requirement_profile?.approval_status ?? (decision === "approved" ? "approved" : "blocked"), source_versions: Array.isArray(item.source_versions) ? [{ ...nextVersion, source_documents: nextDoc }] : { ...nextVersion, source_documents: nextDoc } };
+      const strainProfileVersion = Array.isArray(item.strain_profile_versions) ? item.strain_profile_versions[0] : item.strain_profile_versions;
+      const nextStrainVersion = { ...strainProfileVersion, approval_status: body.strain_profile_version?.approval_status ?? (decision === "approved" ? "approved" : strainProfileVersion?.approval_status) };
+      return { ...item, strain_profile_versions: Array.isArray(item.strain_profile_versions) ? [nextStrainVersion] : nextStrainVersion, approval_status: body.requirement_profile?.approval_status ?? (decision === "approved" ? "approved" : "blocked"), source_versions: Array.isArray(item.source_versions) ? [{ ...nextVersion, source_documents: nextDoc }] : { ...nextVersion, source_documents: nextDoc } };
     }));
     setProfileReviewMessage(decision === "approved" ? "پروفایل تأیید شد؛ فقط همین جدول در موتور فعال می‌شود." : "پروفایل مسدود شد.");
   }
@@ -462,7 +464,7 @@ export default function App() {
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
                   {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است و مجوز اجرای موتور محسوب نمی‌شود. {requirementPreview.can_run ? "پروفایل‌ها و گیت‌ها برای اجرا تأیید شده‌اند." : "اجرای موتور تا تکمیل پوشش و تأیید نسخه منبع مسدود است."}</p>}
                   {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
-                  {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}><strong>{decision.nutrient_id}</strong><span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM محدود به دامنه"}</span><small>{decision.source_id} · {decision.source_version} · {decision.digestibility_system} · {decision.unit} · {decision.approval_status === "approved" && decision.source_version_approval_status === "approved" ? "تأییدشده" : "پیش‌نویس"}</small><small>{decision.source_locator}</small></div>)}
+                  {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}><strong>{decision.nutrient_id}</strong><span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM محدود به دامنه"}</span><small>{decision.source_id} · {decision.source_version} · {decision.digestibility_system} · {decision.unit}</small><small>مجوز: {decision.license_status} · تأیید: {decision.approval_status}/{decision.source_version_approval_status}/{decision.strain_profile_approval_status}</small><small>{decision.source_locator}</small></div>)}
                 </div>}
                 {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
                 <div className="panel-footer">
