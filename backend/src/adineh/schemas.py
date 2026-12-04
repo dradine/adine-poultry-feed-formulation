@@ -178,6 +178,7 @@ class FormulationRequest(StrictModel):
     target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     market_class: str | None = Field(default=None, max_length=80)
     early_developing: bool = False
+    digestibility_preference: Literal["SID", "digestible", "total"] | None = None
     requirement_policy: Literal["auto", "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
     ingredients: list[Ingredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
