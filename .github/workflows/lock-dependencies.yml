@@ -43,7 +43,7 @@ jobs:
 
       - name: Generate hashed Python dependency lock
         run: |
-          python -m pip install --upgrade "pip<25.3" "pip-tools==7.5.1"
+          python -m pip install --upgrade "pip==26.3" "pip-tools==7.7.0"
           pip-compile --extra dev --generate-hashes --resolver=backtracking \
             --output-file backend/requirements.lock backend/pyproject.toml
 
