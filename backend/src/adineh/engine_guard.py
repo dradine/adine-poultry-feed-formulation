@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from .database import fetch_requirement_profiles
+from .database import fetch_approved_lot_inputs, fetch_requirement_profiles
 from .requirements import RequirementContext, resolve_requirements
 from .schemas import FormulationRequest
 
