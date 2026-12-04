@@ -117,3 +117,9 @@
 - Applied `20261204211310_register_engine_v0102`; registered both engine IDs as `test_passed`, linked to CI report hash. This is not scientific/production approval.
 - CI run `47426024296` on commit `1402b2316772ae3bd4147d16ada014417dc96125` passed: Backend 248, Vitest 19, Playwright 2, pip-audit clean, npm audit 0, HiGHS WASM/PWA offline and Docker container smoke passed.
 - Supabase migration history is 36/36 exact. Security Advisor has no findings. Production gate remains closed because source licensing, real COA/lot/price data, tenant isolation acceptance, device testing and feed-mill/biological validation are open.
+
+
+## Follow-up branch integration CI — 2026-12-05
+- After the engine registry migration, report-hash test and documentation commit, branch head `c2eb067a97f6c0f7920d0dd06170cb32c84b7556` passed GitHub Actions run `47426688781`.
+- This integration run includes the registry/report SHA-256 assertion: Backend **249 passed**, Frontend **19 passed**, Playwright **2 passed**; archive integrity 192 entries, pip-audit, npm audit, Docker build and hardened container health smoke all passed.
+- The engine registry evidence remains anchored to engine source commit `1402b2316772ae3bd4147d16ada014417dc96125` and report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`; the later commit adds registry/report integration and documentation, not engine logic.
