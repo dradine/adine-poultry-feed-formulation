@@ -718,7 +718,7 @@ export default function App() {
                         {candidateLotRows.map(({ lot, reason }) => {
                           const selected = selectedLotIds.includes(lot.id);
                           const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
-                          const disabled = Boolean(reason) || duplicate || !requirementPreview.can_run;
+                          const disabled = Boolean(reason) || duplicate || !requirementPreview?.can_run;
                           return <label className="candidate-lot-row" key={lot.id}>
                             <input type="checkbox" checked={selected} disabled={disabled && !selected}
                               onChange={(event) => {
@@ -736,7 +736,7 @@ export default function App() {
                     {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
-                      <span className="muted-note">{requirementPreview.can_run ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
+                      <span className="muted-note">{requirementPreview?.can_run ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
                       <button type="button" className="primary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate()}>{candidateLoading ? "در حال محاسبه..." : "اجرای بهینه‌سازی"}</button>
                     </div>
                     {candidateResult && (
