@@ -63,3 +63,9 @@ def test_tenant_onboarding_rpc_uses_authenticated_user_identity():
     assert "auth.uid()" in lowered
     assert "grant execute on function public.create_tenant_for_current_user(text) to authenticated" in lowered
     assert "p_user_id" not in lowered
+
+
+def test_initial_migration_parses_as_postgresql():
+    from pglast import parse_sql
+
+    parse_sql(SQL)
