@@ -4,9 +4,10 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
+import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { syncPendingOperations } from "./lib/sync";
+import type { OfflineLpRequest, NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 
@@ -145,13 +146,23 @@ export default function App() {
     () => Array.from(new Set(selectedCandidateLots.map((lot) => lot.currency))),
     [selectedCandidateLots]
   );
-  const candidateCanRun = Boolean(
-    requirementPreview?.can_run && workspace?.tenantId && session?.access_token && apiBaseUrl
-    && online && draftStrain !== "ARIAN" && selectedCandidateLots.length >= 2
+  const requirementContextKey = JSON.stringify({
+    tenantId: workspace?.tenantId ?? null, userId: session?.user.id ?? null,
+    strain: draftStrain, ageDay: Number(draftAge), sexBasis: draftSex, phaseCode: draftPhase,
+    targetMarketWeightG: Number(draftMarketWeight), liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null,
+    marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
+    earlyDeveloping, digestibilityPreference: draftDigestibilityPreference, proxyAcknowledged: arianProxyAcknowledged
+  });
+  const requirementCacheKey = workspace?.tenantId && session?.user.id
+    ? `approvedRequirementPreview:${workspace.tenantId}:${session.user.id}` : null;
+  const candidateOfflineCanRun = Boolean(
+    requirementPreview?.can_run && workspace?.tenantId && session?.user.id
+    && draftStrain !== "ARIAN" && selectedCandidateLots.length >= 2
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
     && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
     && selectedCurrencies.length === 1
   );
+  const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
 
   useEffect(() => {
     setRequirementPreview(null);
