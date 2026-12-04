@@ -121,6 +121,7 @@ export default function App() {
   const [draftAge, setDraftAge] = useState("21");
   const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
   const [draftPhase, setDraftPhase] = useState("grower");
+  const [draftDecimals, setDraftDecimals] = useState("5");
   const [draftMarketWeight, setDraftMarketWeight] = useState("2800");
   const [draftMarketClass, setDraftMarketClass] = useState("medium_large");
   const [draftLiveWeight, setDraftLiveWeight] = useState("");
@@ -153,6 +154,7 @@ export default function App() {
     marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
     earlyDeveloping, digestibilityPreference: draftDigestibilityPreference, proxyAcknowledged: arianProxyAcknowledged
   });
+  const candidateContextKey = JSON.stringify({ requirementContextKey, decimals: Number(draftDecimals) });
   const requirementCacheKey = workspace?.tenantId && session?.user.id
     ? `approvedRequirementPreview:${workspace.tenantId}:${session.user.id}` : null;
   const sourceSnapshotFresh = Boolean(
@@ -182,6 +184,10 @@ export default function App() {
     setCandidateResult(null);
     setCandidateMessage("");
   }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
+  useEffect(() => {
+    setCandidateResult(null);
+    setCandidateMessage("");
+  }, [draftDecimals]);
 
   useEffect(() => {
     let alive = true;
@@ -195,14 +201,14 @@ export default function App() {
       const candidateKey = `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`;
       const cachedCandidate = await localDb.settings.get(candidateKey);
       const candidateValue = cachedCandidate?.value as { contextKey?: string; result?: Record<string, any>; savedAt?: string } | undefined;
-      if (alive && candidateValue?.contextKey === requirementContextKey && candidateValue.result) {
+      if (alive && candidateValue?.contextKey === candidateContextKey && candidateValue.result) {
         setCandidateResult(candidateValue.result);
         setCandidateMessage("آخرین Candidate آفلاین از حافظه همین فضای کاری بازیابی شد؛ پیش از استفاده عملی باید آنلاین بازاعتبارسنجی شود.");
       }
     };
     void restoreOfflineState();
     return () => { alive = false; };
-  }, [requirementCacheKey, requirementContextKey, workspace?.tenantId, session?.user.id, online]);
+  }, [requirementCacheKey, requirementContextKey, candidateContextKey, workspace?.tenantId, session?.user.id, online]);
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
@@ -492,7 +498,7 @@ export default function App() {
         const savedAt = new Date().toISOString();
         await localDb.settings.put({
           key: `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`,
-          value: { contextKey: requirementContextKey, result: offlineBody, savedAt }
+          value: { contextKey: candidateContextKey, result: offlineBody, savedAt }
         });
         setCandidateMessage(offlineResult.roundedValidation.valid ? "Candidate آفلاین پس از گرد کردن هم معتبر است و فقط در حافظه همین فضای کاری ذخیره شد؛ پیش از استفاده عملی آنلاین بازاعتبارسنجی شود." : "پس از گرد کردن، محدودیت‌ها نقض می‌شوند؛ دقت بیشتر یا بازتنظیم جیره لازم است. خروجی فقط محلی ذخیره شد.");
       } catch (error) {
@@ -561,7 +567,7 @@ export default function App() {
       })),
       requirements,
       currency: selectedCurrencies[0],
-      decimals: 5
+      decimals: Number(draftDecimals)
     };
     setCandidateLoading(true);
     setCandidateMessage("");
@@ -819,6 +825,7 @@ export default function App() {
                   <label>سن گله (روز)<input type="number" min="1" max="70" value={draftAge} onChange={(event) => setDraftAge(event.target.value)} required /></label>
                   <label>جنسیت<select value={draftSex} onChange={(event) => setDraftSex(event.target.value as typeof draftSex)}><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">As-hatched</option></select></label>
                   <label>مرحله پرورش<select value={draftPhase} onChange={(event) => setDraftPhase(event.target.value)}><option value="starter">آغازین</option><option value="grower">رشد</option><option value="finisher">پایانی</option></select></label>
+                  <label>دقت گرد کردن درصد ورود<select value={draftDecimals} onChange={(event) => setDraftDecimals(event.target.value)}><option value="5">۵ رقم اعشار</option><option value="6">۶ رقم اعشار</option><option value="7">۷ رقم اعشار</option><option value="8">۸ رقم اعشار</option></select></label>
                 </div>
                 <div className="form-grid source-context-grid">
                   <label>وزن هدف کشتار (گرم)<input type="number" min="500" max="8000" value={draftMarketWeight} onChange={(event) => setDraftMarketWeight(event.target.value)} /></label>
