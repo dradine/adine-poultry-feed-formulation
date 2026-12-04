@@ -110,3 +110,10 @@ describe("offline solver energy-normalized requirements", () => {
     expect(() => buildLpText(request)).toThrow(/عدم تطابق/);
   });
 });
+
+
+describe("offline inclusion precision", () => {
+  it("rejects precision outside the supported 0–8 decimal range", () => {
+    expect(() => roundInclusions({ corn: 0.5, soy: 0.5 }, 9)).toThrow(/بین صفر تا هشت/);
+  });
+});
