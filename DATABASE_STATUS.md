@@ -162,3 +162,5 @@
 - Data counts: 6 source documents and 6 versions; 7 strain profiles and versions; 13 requirement profiles, 1,362 requirement values, 432 added-supplement specs; 27 catalog ingredients. All source licenses remain unknown; requirement profiles and added-supplement specs remain draft/partial.
 - No tenant, membership, lot, analysis, price, engine-run or candidate records exist, so live tenant isolation and real lot-to-candidate workflows cannot yet be acceptance-tested.
 - Critical missing data model identified: no versioned/source-backed ingredient-use inclusion policy table exists. Current API preserves client-supplied min/max inclusion bounds. This must be corrected before any production candidate is possible; see HANDOFF.md and TASK_TRACKER.md.
+
+- NASEM 14-1 database fidelity: each sex has 56 rows for four stored series (feed intake, SID Lys %, SID Lys mg/bird/day, ME intake); the source CSV also has the daily BW series, which is not yet normalized into Supabase. Preserve it separately as reference data; do not activate it as an LP constraint.
