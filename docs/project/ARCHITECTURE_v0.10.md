@@ -70,3 +70,11 @@ Ross 308، Ross 308 AP، Cobb500، Hubbard Efficiency Plus، Arbor Acres Plus و
 - موجود: Backend API، schemaهای سخت‌گیرانه، تحلیل و LP candidate، provenance hash، تست‌های backend.
 - اضافه‌شده در v0.10: پوسته PWA فارسی، IndexedDB، outbox محلی، پیکربندی Supabase Auth، مسیر احراز هویت JWT و عضویت tenant، HiGHS WASM adapter اولیه.
 - باز: تکمیل داده‌های منبع، sync endpoint و conflict resolution، persistence گزارش‌ها، اجرای migration امن روی Supabase، parity test مرورگر/سرور، تکمیل UX و آزمون دستگاه.
+
+## اجرای واقعی و گیت‌ها — 2026-12-04
+- HiGHS WASM Worker اکنون برای offline Candidate به UI متصل است. این مسیر فقط با snapshot منبع approved و license-cleared (حداکثر 7 روز)، lot همگام‌شده/verified، COA پذیرفته‌شده، آنالیز approved و قیمت محلی اجرا می‌شود.
+- Offline Candidate فقط در IndexedDB ذخیره می‌شود؛ قیمت ممکن است در زمان آفلاین منقضی شده باشد. قبل از استفاده عملی باید online rerun و source/price revalidation شود.
+- Online Candidate به Backend authenticated متصل است؛ Backend lot/analysis/price را از Supabase دوباره می‌خواند و ورودی client را جایگزین می‌کند.
+- پروفایل‌های فعلی 13/13 draft و partial و مجوز منبع unknown هستند؛ بنابراین اجرای تجاری عمداً مسدود است. added_supplement_specs هنوز به‌عنوان قید مستقل premix در LP نهایی وارد نشده‌اند.
+- NASEM 14-1 و 14-3 فقط در scopeهای صریح source registry استفاده می‌شوند؛ NASEM عمومی برای همه سویه‌ها نیست.
+- Engine versions در test_passed صرفاً CI هستند؛ خروجی candidate-only و plant feasibility NOT_ASSESSED می‌ماند.
