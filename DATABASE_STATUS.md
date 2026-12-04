@@ -7,9 +7,9 @@
 - هیچ service-role key، JWT secret یا credential در GitHub ذخیره نشده است.
 
 ## Migration history
-- 16 migration در مخزن و 16 migration در Supabase ثبت شده‌اند.
+- 17 migration در مخزن و 17 migration در Supabase ثبت شده‌اند.
 - نام فایل‌های `supabase/migrations` با versionهای ثبت‌شده در Supabase هم‌تراز شده‌اند؛ هیچ migration فایل‌محلیِ اجرا‌نشده یا migration ثبت‌شده فاقد فایل باقی نمانده است.
-- آخرین migration: `20261204162047_executable_market_weight_scopes_and_fk_indexes.sql`
+- آخرین migration: `20261204170000_least_privilege_table_grants.sql`
 - این migration محدوده وزن هدف را به‌صورت عددی و قابل اجرا در پروفایل‌های Aviagen/Hubbard ثبت و چهار FK index را اضافه می‌کند.
 - migrationهای اعمال‌شده را ویرایش یا دوباره اجرا نکن؛ تغییرات بعدی افزایشی باشند.
 
@@ -18,6 +18,8 @@
 - 35 policy در public.
 - 6 trigger غیرسیستمی.
 - Security Advisor: بدون هشدار امنیتی فعال در زمان بررسی.
+- اصلاح امنیتی مهم: مجوزهای inherited شامل TRUNCATE/MAINTAIN/REFERENCES/TRIGGER از anon و authenticated روی تمام جداول public revoke شد؛ فقط SELECT/INSERT/UPDATE موردنیاز با RLS مجدداً اعطا شد. پس از Migration، audit زنده 0 جدول با client TRUNCATE، 0 جدول با client MAINTAIN و 26/26 جدول دارای RLS را تأیید کرد.
+- service_role دسترسی کامل backend-only به جداول دارد؛ added_supplement_specs برای authenticated فقط SELECT و ingredient_lot_prices فقط SELECT/INSERT دارد.
 - Performance Advisor: هشدارهای unused index دیده شد؛ با توجه به نبود workload واقعی و صفر بودن محموله‌ها، فعلاً index حذف نشود. هشدار missing-FK-index برای FKهای بررسی‌شده باقی نمانده است.
 - دسترسی نوشتن به engine_runs و formula_candidates از مسیر backend کنترل می‌شود؛ browser نباید service-role داشته باشد.
 
@@ -55,6 +57,7 @@
 - Ingredient catalog پایه شامل 27 قلم است.
 - جدول‌های lot، قیمت، آنالیز، COA و review workflow ایجاد شده‌اند.
 - اصلاح مهم: خواندن قیمت از ستون واقعی `price_source` انجام می‌شود؛ query قبلی به ستون ناموجود `source_note` اشاره می‌کرد.
+- مجوزهای لازم برای خواندن مشخصات افزودنی‌ها و sync قیمت lot در Migration least-privilege اضافه شد؛ پیش از آن، این جداول grantهای نامناسب/ناقص داشتند.
 - Backend فقط lot تأییدشده، COA پذیرفته‌شده در صورت وجود، آنالیز approved و فعالِ بدون supersession، و قیمت معتبر را برای موتور می‌پذیرد.
 - شمارش live در زمان این بررسی: صفر lot، صفر analysis، صفر price و صفر COA؛ بنابراین end-to-end روی داده واقعی فارم هنوز اجرا نشده است.
 
@@ -76,3 +79,13 @@
 
 ## نتیجه
 ساختار دیتابیس و امنیت پایه برقرار است؛ اما بانک علمی هنوز draft/partial و بدون license clearance است و هیچ lot واقعی وجود ندارد. این پروژه برای تست معماری و ورود داده کنترل‌شده آماده است، نه برای تولید جیره تجاری.
+
+
+## بازبینی امنیت و migration — 2026-12-04
+- Migration `20261204170000_least_privilege_table_grants.sql` روی پروژه زنده اعمال شد.
+- local/remote migration history: 17/17.
+- RLS: 26/26.
+- client TRUNCATE: صفر؛ client MAINTAIN: صفر.
+- دسترسی authenticated به added_supplement_specs: فقط SELECT؛ به ingredient_lot_prices: SELECT و INSERT، مطابق policy.
+- bucket `ingredient-coa`: خصوصی، سقف 10 MiB، MIME مجاز PDF/JPEG/PNG؛ policy خواندن بر اساس عضویت tenant و نوشتن/به‌روزرسانی بر اساس role.
+- Security Advisor: بدون finding؛ Performance Advisor فقط unused-indexهای INFO را گزارش می‌کند. با توجه به صفر بودن workload واقعی، indexها فعلاً حذف نشوند.
