@@ -77,3 +77,11 @@
 - گزارش CI: `docs/validation/CI_2026-12-04_v0.10.1.md`.
 - هشدارهای غیرمسدودکننده: Vite درباره externalized شدن `node:module` در package highs؛ Starlette درباره deprecation استفاده httpx در TestClient. اجرای واقعی WASM و offline PWA در browser/device هنوز تست نشده.
 - گیت‌های علمی/حقوقی همچنان باز: 13 profile draft/partial، license unknown، 432 supplement spec بدون composition واقعی premix برای LP؛ tenant و lot واقعی صفر.
+
+
+## آخرین CI پس از engine registry — 2026-12-04
+- Commit کد/مهاجرت: `43ab000b52134a533ee3c26967165c06c5e9b0fe`.
+- Runهای `47394959551` و `47394948853` هر دو سبز: backend 196 tests، frontend 10 tests.
+- npm audit: 0 vulnerabilities؛ pip-audit: no known vulnerabilities.
+- 18 migration محلی و Supabase با هم تطبیق دارند.
+- engine_versions شامل 0.10.1 برای ration_analysis و ration_lp است؛ test_passed، نه production-approved.
