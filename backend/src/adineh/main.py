@@ -108,10 +108,11 @@ async def resolve_requirement_set(
             early_developing=payload.early_developing,
             allow_nasem_fallback=payload.allow_nasem_fallback,
             proxy_acknowledged=payload.proxy_acknowledged,
+            digestibility_preference=payload.digestibility_preference,
         )
         proxy_warning = None
         if payload.strain_profile_id == "ARIAN" and payload.proxy_acknowledged:
-            context = replace(context, strain_profile_id="ROSS_308")
+            context = replace(context, strain_profile_id="ROSS_308", allow_nasem_fallback=False)
             proxy_warning = (
                 "ARIAN_PROXY_WARNING: no approved Arian-specific numeric profile was selected; "
                 "the result uses an explicitly acknowledged Ross 308 proxy, not Arian-specific evidence."
@@ -119,7 +120,7 @@ async def resolve_requirement_set(
 
         profiles = await fetch_requirement_profiles()
         breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
-        nasem_profiles = [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
+        nasem_profiles = [] if payload.strain_profile_id == "ARIAN" else [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
         result = resolve_requirements(
             context=context,
             required_nutrients=payload.required_nutrients,
