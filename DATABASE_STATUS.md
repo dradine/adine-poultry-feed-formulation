@@ -152,3 +152,13 @@
 - Engine registry: both `ration_analysis@0.10.2` and `ration_lp@0.10.2` are registered as `test_passed` with code commit `1402b2316772ae3bd4147d16ada014417dc96125` and report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`. This is not scientific or production approval.
 - Storage bucket `ingredient-coa`: private, 10 MiB limit, PDF/JPEG/PNG only.
 - Candidate/production gate remains closed until scientific source approval, license clearance, real COA/lot/price data, live tenant isolation and farm/feed-mill validation.
+
+
+## Live audit supplement — 2026-12-05
+
+- Rechecked live project `rizjpwmyvxvtbyzcnnvr` using its connected Supabase account. Migration history remained 36/36 aligned at audit start.
+- Direct catalog/RLS inspection: 26 public tables, all 26 RLS-enabled; 32 policies; six non-internal public triggers. No public SECURITY DEFINER functions. Private tenant-membership and role helper functions are SECURITY DEFINER with fixed `search_path=pg_catalog`; platform-reviewer helper is service-role-only. Public RPCs are invoker functions with service-role-only execute grants.
+- Storage `ingredient-coa` has authenticated insert/read policies scoped to tenant folder membership/roles; no client update/delete policy. Bucket remains private.
+- Data counts: 6 source documents and 6 versions; 7 strain profiles and versions; 13 requirement profiles, 1,362 requirement values, 432 added-supplement specs; 27 catalog ingredients. All source licenses remain unknown; requirement profiles and added-supplement specs remain draft/partial.
+- No tenant, membership, lot, analysis, price, engine-run or candidate records exist, so live tenant isolation and real lot-to-candidate workflows cannot yet be acceptance-tested.
+- Critical missing data model identified: no versioned/source-backed ingredient-use inclusion policy table exists. Current API preserves client-supplied min/max inclusion bounds. This must be corrected before any production candidate is possible; see HANDOFF.md and TASK_TRACKER.md.
