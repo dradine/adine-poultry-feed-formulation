@@ -180,7 +180,7 @@ async def resolve_requirement_set(
         return {
             "status": resolved_status,
             "preview_only": True,
-            "can_run": result.status.startswith("READY") and not preview_pending and all(d.coverage_status == "complete" and d.license_status in {"commercial_permitted", "public_domain"} for d in result.decisions),
+            "source_gates_passed": result.status.startswith("READY") and not preview_pending and all(d.coverage_status == "complete" and d.license_status in {"commercial_permitted", "public_domain"} for d in result.decisions),
             "requested_strain_profile_id": payload.strain_profile_id,
             "resolved_strain_profile_id": context.strain_profile_id,
             "selection_policy": "breeder_first_then_scoped_nasem",
