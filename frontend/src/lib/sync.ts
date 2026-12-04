@@ -50,7 +50,9 @@ async function uploadCoa(tenantId: string, lotId: string) {
   if (!supabase) throw new Error("Supabase client is not configured");
   const file = await getLocalCoaFile(lotId);
   if (!file) return null;
-  const objectPath = `${tenantId}/${lotId}/${safeFileName(file.fileName)}`;
+  const sha256 = await sha256Hex(await file.blob.arrayBuffer());
+  // Content-addressed paths make retries idempotent without overwriting a different COA.
+  const objectPath = `${tenantId}/${lotId}/${sha256}_${safeFileName(file.fileName)}`;
   const { error } = await supabase.storage.from("ingredient-coa").upload(objectPath, file.blob, {
     contentType: file.mimeType,
     upsert: true
@@ -58,7 +60,7 @@ async function uploadCoa(tenantId: string, lotId: string) {
   if (error) throw new Error(`COA upload failed: ${error.message}`);
   return {
     objectPath,
-    sha256: await sha256Hex(await file.blob.arrayBuffer()),
+    sha256,
     fileName: file.fileName,
     mimeType: file.mimeType
   };
@@ -103,10 +105,19 @@ async function syncPrice(operation: OutboxOperation, tenantId: string) {
   if (error?.code === "23505") {
     const { data, error: lookupError } = await supabase
       .from("ingredient_lot_prices")
-      .select("price_id")
+      .select("price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,price_source")
       .eq("operation_id", operation.opId)
       .maybeSingle();
-    if (lookupError || !data) throw new Error("Price operation idempotency check failed");
+    const expectedValidFrom = new Date(String(operation.payload.valid_from)).getTime();
+    const actualValidFrom = data?.valid_from ? new Date(String(data.valid_from)).getTime() : Number.NaN;
+    const matches = Boolean(data)
+      && data.tenant_id === tenantId
+      && data.lot_id === operation.entityId
+      && Number(data.price_per_kg_as_fed) === Number(operation.payload.price_per_kg_as_fed)
+      && data.currency === operation.payload.currency
+      && actualValidFrom === expectedValidFrom
+      && data.price_source === (operation.payload.price_source ?? "user_entered");
+    if (lookupError || !matches) throw new Error("Price operation idempotency key exists with a different or unverifiable payload");
   }
 }
 
