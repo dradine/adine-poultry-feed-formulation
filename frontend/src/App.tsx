@@ -138,10 +138,28 @@ export default function App() {
     return () => { alive = false; };
   }, [workspace?.tenantId]);
 
+
+  useEffect(() => {
+    if (!online || !session?.access_token || !workspace?.tenantId || !apiBaseUrl || counts.pendingSync < 1) return;
+    let alive = true;
+    void syncPendingOperations(workspace.tenantId, session.access_token)
+      .then(async (summary) => {
+        if (!alive) return;
+        setSyncMessage(`همگام‌سازی: ${summary.applied} موفق، ${summary.conflicts} تعارض، ${summary.failed} خطا.`);
+        setCounts(await getLocalCounts(workspace.tenantId));
+        setIngredients(await getLocalIngredientLots(workspace.tenantId));
+        setFormulaDrafts(await getLocalFormulaDrafts(workspace.tenantId));
+      })
+      .catch((error: unknown) => {
+        if (alive) setSyncMessage(error instanceof Error ? error.message : "همگام‌سازی ناموفق بود.");
+      });
+    return () => { alive = false; };
+  }, [online, session?.access_token, workspace?.tenantId, counts.pendingSync]);
+
   const syncStatus = useMemo(() => {
     if (!online) return { label: "حالت آفلاین", detail: "اطلاعات روی همین دستگاه ذخیره می‌شود.", icon: CloudOff };
     if (counts.pendingSync > 0) return { label: "در انتظار همگام‌سازی", detail: "اطلاعات محلی هنوز به سرور ارسال نشده است.", icon: Cloud };
-    return { label: "اتصال برقرار", detail: apiBaseUrl ? "درگاه همگام‌سازی آماده است." : "نشانی API امن هنوز پیکربندی نشده است.", icon: Cloud };
+    return { label: "اتصال برقرار", detail: syncMessage || (apiBaseUrl ? "درگاه همگام‌سازی آماده است." : "نشانی API امن هنوز پیکربندی نشده است."), icon: Cloud };
   }, [online, counts.pendingSync]);
 
   async function handleSaveIngredient(event: React.FormEvent<HTMLFormElement>) {
