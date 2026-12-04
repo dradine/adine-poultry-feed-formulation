@@ -179,6 +179,27 @@ export default function App() {
   }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
 
   useEffect(() => {
+    let alive = true;
+    const restoreOfflineState = async () => {
+      if (!requirementCacheKey || !workspace?.tenantId || !session?.user.id) return;
+      const cachedPreview = await localDb.settings.get(requirementCacheKey);
+      const previewValue = cachedPreview?.value as { contextKey?: string; preview?: Record<string, any>; savedAt?: string } | undefined;
+      if (alive && previewValue?.contextKey === requirementContextKey && previewValue.preview?.can_run) {
+        setRequirementPreview({ ...previewValue.preview, offline_cached_at: previewValue.savedAt ?? null });
+      }
+      const candidateKey = `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`;
+      const cachedCandidate = await localDb.settings.get(candidateKey);
+      const candidateValue = cachedCandidate?.value as { contextKey?: string; result?: Record<string, any>; savedAt?: string } | undefined;
+      if (alive && candidateValue?.contextKey === requirementContextKey && candidateValue.result) {
+        setCandidateResult(candidateValue.result);
+        setCandidateMessage("آخرین Candidate آفلاین از حافظه همین فضای کاری بازیابی شد؛ پیش از استفاده عملی باید آنلاین بازاعتبارسنجی شود.");
+      }
+    };
+    void restoreOfflineState();
+    return () => { alive = false; };
+  }, [requirementCacheKey, requirementContextKey, workspace?.tenantId, session?.user.id]);
+
+  useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", updateOnline);
