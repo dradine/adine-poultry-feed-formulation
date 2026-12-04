@@ -150,3 +150,11 @@ def test_nasem_14_3_lookup_domain_is_distinct_from_unimplemented_regression_doma
     assert '"bw_g_min":108' in migration
     assert '"bw_g_max":4306' in migration
     assert "research_only_not_implemented" in migration
+
+
+def test_nasem_14_3_first_table_band_starts_at_zero_grams():
+    migration = (ROOT.parent / "supabase/migrations/20261204193700_nasem14_3_first_band_min.sql").read_text(encoding="utf-8").lower()
+    assert "requirement_values_bw_g_min_check" in migration
+    assert "bw_g_min >= 0" in migration
+    assert "rv.phase_code='bw_0_600'" in migration
+    assert "set bw_g_min=0" in migration
