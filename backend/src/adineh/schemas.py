@@ -318,17 +318,23 @@ class IngredientUsePolicyReviewRequest(StrictModel):
 class IngredientUsePolicyCreateRequest(StrictModel):
     ingredient_id: str = Field(min_length=1, max_length=100)
     policy_version: str = Field(min_length=1, max_length=80)
-    source_version_id: UUID
+    source_version_id: str = Field(pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     scope: dict[str, Any]
     min_inclusion: float = Field(ge=0, le=1, allow_inf_nan=False)
     max_inclusion: float = Field(ge=0, le=1, allow_inf_nan=False)
     evidence_locator: str = Field(min_length=1, max_length=240)
     policy_label: str = Field(min_length=1, max_length=240)
     creation_note: str = Field(min_length=5, max_length=2000)
-    supersedes_policy_id: UUID | None = None
+    supersedes_policy_id: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
     @model_validator(mode="after")
     def validate_policy_scope_and_bounds(self):
+        try:
+            UUID(self.source_version_id)
+            if self.supersedes_policy_id:
+                UUID(self.supersedes_policy_id)
+        except ValueError as exc:
+            raise ValueError("Source and superseded policy IDs must be valid UUIDs") from exc
         if self.min_inclusion > self.max_inclusion:
             raise ValueError("Ingredient-use policy bounds must satisfy minimum <= maximum")
         if not self.evidence_locator.strip() or not self.policy_label.strip() or not self.creation_note.strip():
