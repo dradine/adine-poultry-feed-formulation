@@ -249,7 +249,7 @@ def _candidate_payload(request: FormulationRequest) -> dict:
 def _analyze_vector(fractions, ingredients, requirements):
     results = []
     for req in requirements:
-        supply = sum(fractions[i.ingredient_id] * _requirement_value(i, req) for i in ingredients)
+        supply = (_ratio_supply(fractions, ingredients, req) if req.ratio_energy_nutrient_id else sum(fractions[i.ingredient_id] * _requirement_value(i, req) for i in ingredients))
         results.append({
             "nutrient_id": req.nutrient_id, "supply": float(supply),
             "unit": req.unit, "basis": req.basis,
@@ -260,7 +260,11 @@ def _analyze_vector(fractions, ingredients, requirements):
                 "LOW" if req.lower is not None and supply < req.lower - 1e-8 else
                 "HIGH" if req.upper is not None and supply > req.upper + 1e-8 else
                 "WITHIN_RANGE"
-            )
+            ),
+            "source_id": req.provenance.source_id,
+            "source_version": req.provenance.source_version,
+            "source_hash": req.provenance.source_hash,
+            "source_locator": req.provenance.locator
         })
     return {"status": "ANALYSIS_ONLY_NO_FORMULA_CHANGE", "mass_balance": sum(fractions.values()), "nutrients": results}
 
@@ -275,6 +279,15 @@ def _requirement_record(ingredient, req):
 
 def _requirement_match(ingredient, req):
     rec = _nutrient(ingredient, req.nutrient_id)
+    if req.ratio_energy_nutrient_id:
+        expected_num = (req.ratio_numerator_unit, req.basis, req.digestibility_system, None)
+        if _metadata_tuple(rec) != expected_num:
+            raise MetadataMismatchError(f"Ratio numerator metadata mismatch for {req.nutrient_id} in {ingredient.ingredient_id}")
+        energy = _nutrient(ingredient, req.ratio_energy_nutrient_id)
+        expected_den = (req.ratio_denominator_unit, req.basis, "not_applicable", req.energy_system)
+        if _metadata_tuple(energy) != expected_den:
+            raise MetadataMismatchError(f"Ratio energy metadata mismatch for {req.ratio_energy_nutrient_id} in {ingredient.ingredient_id}")
+        return rec
     if _metadata_tuple(rec) != (req.unit, req.basis, req.digestibility_system, req.energy_system):
         raise MetadataMismatchError(f"Metadata mismatch for {req.nutrient_id} in {ingredient.ingredient_id}")
     return rec
