@@ -24,12 +24,9 @@ class TenantPrincipal:
 def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")):
     """Development-only API-key guard retained for local engine tests."""
     expected = os.getenv("API_KEY")
-    app_env = os.getenv("APP_ENV", "development")
+    app_env = os.getenv("APP_ENV", "production")
     if not expected:
-        if app_env == "development":
-            expected = "dev-only-change-me"
-        else:
-            raise HTTPException(status_code=503, detail="API authentication is not configured")
+        raise HTTPException(status_code=503, detail="API authentication is not configured")
     if not x_api_key or not hmac.compare_digest(x_api_key, expected):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
     if app_env == "production" and expected == "dev-only-change-me":
@@ -92,7 +89,7 @@ async def require_tenant_context(
     Local development keeps the explicit API-key path; every non-development environment
     requires a verified Supabase JWT and a membership row visible under that user's RLS.
     """
-    app_env = os.getenv("APP_ENV", "development").lower()
+    app_env = os.getenv("APP_ENV", "production").lower()
     if app_env in {"development", "test"}:
         require_api_key(x_api_key)
         if x_tenant_id:
