@@ -102,6 +102,22 @@ async def create_workspace(
     return {"tenant_id": tenant_id, "tenant_name": payload.name, "role": "owner"}
 
 
+@app.get("/v1/requirements/profiles/review", tags=["requirements"])
+async def list_source_profiles_for_review(
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if principal.role != "owner":
+        raise HTTPException(status_code=403, detail="Only workspace owners may inspect the source review queue")
+    profiles = await fetch_requirement_profiles(include_draft=True, include_blocked=True)
+    visible = []
+    for profile in profiles:
+        visible.append({
+            key: value for key, value in profile.items()
+            if key != "values"
+        })
+    return {"profiles": visible}
+
+
 @app.post("/v1/requirements/resolve", tags=["requirements"])
 async def resolve_requirement_set(
     payload: RequirementResolutionRequest,
