@@ -285,3 +285,8 @@
 - Added migration `20261204223551` (49th remote migration). Every new policy scope must reference existing IDs in `public.strain_profiles`; the database trigger enforces this even if a policy is inserted outside the API.
 - Canonical IDs verified live include `ARBOR_ACRES_PLUS`, `ARBOR_ACRES_PLUS_S`, `ARIAN`, `COBB500`, `HUBBARD_EFFICIENCY_PLUS`, `ROSS_308`, and `ROSS_308_AP`.
 - Policy registry remains empty; no rows or reviewer identities were inserted. Fresh CI is required for the new trigger migration.
+
+
+## Final CI acceptance — 2026-12-05
+- CI run **1102** on the 49-migration code head passed all three jobs: archive integrity, frontend typecheck/build, and backend. Backend reports **284 passed**; OpenAPI export, production Compose validation, Docker image build and hardened read-only container health smoke test all passed.
+- This confirms repository/CI correctness, not scientific approval or production release readiness. Policy registry and reviewer allowlist remain empty; no real ingredient lots/COAs/lab analyses/prices are loaded.
