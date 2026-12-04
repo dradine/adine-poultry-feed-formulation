@@ -76,3 +76,14 @@
 - Supabase مستقل پروژه با شناسه rizjpwmyvxvtbyzcnnvr انتخاب شده؛ migration اولیه اعمال و 23 جدول از 23 جدول دارای RLS، 31 policy، چهار trigger و دو تابع امنیتی private تأیید شده‌اند.
 - CI در commit f217839bf9373632ca7e06233e2349d8c3d1fbe7 موفق شده است (backend tests + frontend typecheck/build/tests).
 - هنوز sync API، conflict resolution، ورود کامل مواد اولیه و پروفایل‌های تغذیه‌ای، ذخیره دائمی engine runs و آزمون زنده cross-tenant با دو کاربر واقعی تکمیل نشده‌اند. نسخه فعلی production-ready نیست.
+
+## وضعیت توسعه تکمیلی v0.10 — 2026-12-04
+- شش محور اصلی از حالت طرح به پیاده‌سازی رسیده‌اند: sync و conflict flow، lot/COA/analysis/price، source registry، source-aware resolver، engine persistence/report و رابط RTL/PWA.
+- سیاست انتخاب منبع: breeder recommendation تأییدشده برای strain/sex/age/target market weight/basis دقیق اولویت دارد؛ فقط nutrientهای فاقد مقدار شرکت می‌توانند از NASEM fallback بگیرند، آن هم فقط در scope مجاز Table 14-1 یا 14-3.
+- NASEM 14-1 عمومی نیست: محدود به Cobb500 early-developing و دامنه/جنسیت مندرج در منبع. NASEM 14-3 عمومی نیست: male pooled Ross/Cobb و بازه live BW مندرج در جدول.
+- market-weight bands شرکت در دیتابیس به‌صورت عددی و تست‌شده اعمال شدند؛ market weight از live weight جدا است.
+- HiGHS WASM Worker برای offline Candidate به UI متصل شد؛ source preview فقط در صورت approved و license-cleared بودن cache می‌شود و cache پس از 7 روز منقضی است. Offline output فقط local candidate است و قبل از تولید باید آنلاین بازاعتبارسنجی شود.
+- تعداد live DB: 26 جدول، 26 RLS، 35 policy و 6 trigger؛ 16 migration در فایل و remote هم‌ترازند.
+- بانک علمی: 6 سند، 6 نسخه، 7 سویه، 13 پروفایل، 1,362 مقدار و 432 added-supplement spec. همه پروفایل‌ها فعلاً draft/partial و مجوزها unknown هستند؛ از این رو Candidate تجاری مسدود است.
+- داده واقعی tenant هنوز وجود ندارد: صفر عضویت tenant، صفر lot/analysis/price، صفر engine run/candidate. آزمون واقعی دو tenant و فارم هنوز لازم است.
+- آخرین وضعیت جزئیات و گیت‌ها در TASK_TRACKER.md و DATABASE_STATUS.md ثبت شده است.
