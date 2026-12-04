@@ -26,6 +26,7 @@
 - [x] hash نسخه extract، locator، evidence class، license status و approval status نگهداری می‌شود.
 - [x] رابط نمایش منبع، نسخه، شواهد، محدوده، مجوز و وضعیت تأیید.
 - [x] Migration و API بازبینی owner-only برای پروفایل منبع و license review.
+- [x] صف بازبینی owner-only با metadata کامل؛ مقادیر خام عددی در این endpoint افشا نمی‌شوند.
 - [x] مسیر بازبینی منبع با یادداشت مستند و کنترل owner.
 - [ ] بازبینی محتوایی هر سند و تطبیق مقدار/واحد/صفحه با فایل اصلی.
 - [ ] تعیین license status بر اساس شرایط واقعی استفاده و ثبت تصمیم مستند.
@@ -36,6 +37,7 @@
 - [x] fallback فقط برای nutrient فاقد مقدار شرکت و فقط در scope مجاز NASEM.
 - [x] NASEM 14-1 محدود به Cobb500 early-developing و scope جدول.
 - [x] NASEM 14-3 محدود به male pooled Ross/Cobb و بازه live BW مندرج در منبع.
+- [x] اولویت صریح NASEM 14-1 (priority 10) نسبت به NASEM 14-3 (priority 20) فقط هنگام انطباق هم‌زمان؛ تساوی priority/هم‌پوشانی به BLOCKED_AMBIGUOUS_SOURCE می‌رسد.
 - [x] اعمال عددی باندهای market weight برای Ross 308 AP، Arbor Acres Plus و Hubbard.
 - [x] آزمون اولویت breeder، fallback per-nutrient، مرز وزن و digestibility preference.
 - [ ] بازبینی علمی مقادیر seed و approval توسط متخصص مسئول؛ هیچ پروفایل seed خودکار approved نیست.
@@ -63,9 +65,9 @@
 ## CI / build
 - [x] Backend compileall، 189 pytest، و OpenAPI export در آخرین baseline سبز.
 - [x] رفع ناسازگاری dependency FastAPI/OpenTelemetry که در CI جدید آشکار شد؛ OpenTelemetry API به بازه سازگار محدود شد.
-- [ ] CI آخرین commit پس از افزودن regression test امنیتی باید سبز شود.
+- [x] CI آخرین commit `6a508b9e5b944c80ef6bdea049c2eea74e33ccce` سبز است: backend 195 تست، frontend 9 تست، typecheck/build و OpenAPI export موفق.
 - [x] Frontend TypeScript، Vite PWA production build و 9 Vitest.
-- [x] CI نهایی موفق در run `47379280227` روی commit `c8b50bd9de4153a3cce72af0e73ecec39da4d509`.
+- [x] CI نهایی فعلی موفق در runهای `47391531857` و `47391521248` روی commit `6a508b9e5b944c80ef6bdea049c2eea74e33ccce`.
 - [x] گزارش CI و SHA-256 آن در `docs/validation/CI_2026-12-04.md` و engine_versions ثبت شد.
 - [ ] آزمون‌های واقعی دو tenant، lot/COA/analysis و اجرای زنده هنوز باز است.
 - [ ] integration واقعی 432 added_supplement_specs با مشخصات premix و قیدهای LP؛ تا ثبت ترکیب محصول premix و مجوز منبع، ادغام مستقیم ممنوع است.
@@ -77,3 +79,12 @@
 - [ ] داده واقعی lot/COA/analysis/price وجود ندارد.
 - [ ] cross-tenant واقعی با دو حساب انجام نشده است.
 - [ ] هیچ جیره‌ای نباید به‌عنوان توصیه تجاری/تولیدی یا نسخه نهایی عرضه شود.
+
+
+## ممیزی تکمیلی 2026-12-04
+- [x] رفع ناسازگاری FastAPI/OpenTelemetry که در CI آشکار شد.
+- [x] Regression test برای source review queue owner-only و عدم بازگشت مقادیر عددی.
+- [x] Regression test برای اولویت NASEM 14-1/14-3 و توقف در priority tie.
+- [x] CI سبز روی آخرین commit با 195 backend tests و 9 frontend tests.
+- [x] تست زنده default privileges برای جدول جدید تحت owner=postgres؛ client TRUNCATE/MAINTAIN اعطا نمی‌شود.
+- [ ] تغییر default ACL پلتفرمی supabase_admin از نقش پروژه ممکن نیست؛ فعلاً هیچ جدول public پروژه با آن owner ساخته نشده و migrations با postgres owner هستند.
