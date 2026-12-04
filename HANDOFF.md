@@ -185,3 +185,8 @@
 
 ### Release status
 - Software verification remains distinct from nutritional validation. No commercial feed recommendation or production release until source licenses/reviews, complete nutrient coverage, ingredient-use policies, real lot/COA/lab/price data, two-tenant RLS tests, offline conflict/retry acceptance, device tests and feed-mill/biological validation are complete.
+
+
+### Additional NASEM 14-1 data-fidelity finding
+- The checked-in `backend/reference/v0_7/data/NASEM_14-1_Lys_lookup.csv` contains 56 daily rows and five numeric series per sex: BW, ME intake, feed intake, SID Lys % diet and SID Lys mg/bird/day.
+- Live `requirement_values` stores four series per sex/day (feed intake, SID Lys %, SID Lys mg/day, ME intake) and does not store the BW reference series; BW scope columns are null for these 14-1 rows. This does not alter the current age-based Lys constraint, but it means the complete 14-1 table is not represented in the live normalized requirement table. Preserve BW as a separate non-constraint reference series (or equivalent provenance-backed reference data) before claiming full table-to-database transcription. Do not misuse BW as an LP nutrient or as a hard live-weight filter.
