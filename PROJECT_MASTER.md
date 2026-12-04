@@ -124,3 +124,6 @@
 - Commit `43ab000b52134a533ee3c26967165c06c5e9b0fe`، runهای `47394959551` و `47394948853`: Backend 196، Frontend 10، همه سبز.
 - npm audit صفر vulnerability؛ pip-audit بدون vulnerability.
 - 18/18 migration محلی و remote؛ engine versions 0.10.1 با test_passed ثبت شده‌اند.
+
+
+- گزارش CI پس از migration registry و تست 196تایی: `docs/validation/CI_2026-12-04_post_registry.md`; SHA-256: `ff7ad3657b4eb86b09fea891af86d8befabf90e6c72e2cd689c7a9015063663b`.
