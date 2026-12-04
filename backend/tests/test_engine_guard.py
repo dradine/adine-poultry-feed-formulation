@@ -138,3 +138,92 @@ def test_explicit_nasem_minimum_policy_resolves_scoped_nasem_profile(monkeypatch
     with pytest.raises(HTTPException) as out_of_scope:
         asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
     assert out_of_scope.value.status_code == 422
+
+
+def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypatch):
+    digest = "a" * 64
+    requirement = SimpleNamespace(
+        nutrient_id="SID_LYSINE", unit="%", basis="as_fed",
+        digestibility_system="SID", energy_system=None,
+        ratio_energy_nutrient_id=None, ratio_numerator_unit=None,
+        ratio_denominator_unit=None, lower=1.09, upper=None,
+        provenance=SimpleNamespace(
+            evidence_class="NASEM_minimum", source_id="NASEM14_3",
+            source_version="2026", source_hash=digest, locator="Table 14-3",
+        ),
+    )
+    ingredient = SimpleNamespace(nutrients={
+        "SID_LYSINE": SimpleNamespace(
+            value=1.2, unit="%", basis="as_fed",
+            digestibility_system="SID", energy_system=None,
+        )
+    })
+    request = SimpleNamespace(
+        requirement_policy="auto", ingredients=[ingredient],
+        strain_profile_id="COBB500", profile_version="2026-Table14-3-male-pooled",
+        profile_provenance=SimpleNamespace(
+            source_id="NASEM14_3", source_version="2026", source_hash=digest,
+            license_status="commercial_permitted", evidence_class="NASEM_minimum",
+            locator="Table 14-3",
+        ),
+        sex_basis="male", age_day=28, target_market_weight_g=None,
+        live_weight_g=1800, market_class=None, early_developing=False,
+        proxy_declaration=None, digestibility_preference=None, requirements=[requirement],
+    )
+    nasem_profile = {
+        "requirement_profile_id": "NASEM_14_3_MALE",
+        "evidence_class": "NASEM_minimum", "strain_profile_id": "ROSS_308",
+        "scope": {
+            "strain_profile_ids": ["ROSS_308", "COBB500"], "sex_basis": ["male"],
+            "requires_live_weight": True, "bw_g_min": 108, "bw_g_max": 4300,
+            "coverage_status": "complete",
+        },
+        "strain_profile_versions": {"strain_profile_id": "ROSS_308", "version_label": "2026-Table14-3-male-pooled", "approval_status": "approved"},
+        "values": [{
+            "nutrient_id": "SID_LYSINE", "lower_value": 1.09, "target_value": None,
+            "upper_value": None, "age_day_min": None, "age_day_max": None,
+            "bw_g_min": 1601, "bw_g_max": 2800, "unit": "%", "basis": "as_fed",
+            "digestibility_system": "SID", "energy_system": None,
+            "source_locator": "Table 14-3, SID lysine",
+        }],
+        "source_id": "NASEM14_3", "source_version": "2026", "source_hash": digest,
+        "approval_status": "approved", "source_version_approval_status": "approved",
+        "strain_profile_approval_status": "approved", "license_status": "commercial_permitted",
+        "priority": 20, "policy_label": "NASEM Table 14-3",
+    }
+    draft_breeder_profile = {
+        "requirement_profile_id": "COBB500_DRAFT_PROFILE",
+        "evidence_class": "breeder_recommendation", "strain_profile_id": "COBB500",
+        "scope": {
+            "strain_profile_ids": ["COBB500"], "sex_basis": ["male"],
+            "age_day_min": 1, "age_day_max": 56, "coverage_status": "complete",
+        },
+        "strain_profile_versions": {"strain_profile_id": "COBB500", "version_label": "2022-01", "approval_status": "draft"},
+        "values": [{
+            "nutrient_id": "SID_LYSINE", "lower_value": 1.12, "target_value": None,
+            "upper_value": None, "age_day_min": 1, "age_day_max": 56,
+            "bw_g_min": None, "bw_g_max": None, "unit": "%", "basis": "as_fed",
+            "digestibility_system": "SID", "energy_system": None,
+            "source_locator": "Cobb guide, nutrient table",
+        }],
+        "source_id": "COBB500_GUIDE", "source_version": "2022", "source_hash": "b" * 64,
+        "approval_status": "draft", "source_version_approval_status": "approved",
+        "strain_profile_approval_status": "draft", "license_status": "commercial_permitted",
+        "priority": 10, "policy_label": "Cobb500 breeder recommendation",
+    }
+
+    async def approved_lots(**kwargs):
+        return kwargs["supplied_ingredients"]
+
+    async def profiles(**_kwargs):
+        return [draft_breeder_profile, nasem_profile]
+
+    monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", approved_lots)
+    monkeypatch.setattr(engine_guard, "fetch_requirement_profiles", profiles)
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "SOURCE_PROFILE_NOT_APPROVED"
+    assert exc.value.detail["source_ids"] == ["COBB500_GUIDE"]
