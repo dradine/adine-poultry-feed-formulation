@@ -55,20 +55,35 @@ async def resolve_request_requirements(request: Any) -> dict[str, Any]:
 
     nutrient_compatibility = {}
     for requirement in request.requirements:
-        metadata = set()
-        complete = True
+        compatible = True
         for ingredient in request.ingredients:
             nutrient = ingredient.nutrients.get(requirement.nutrient_id)
-            if nutrient is None:
-                complete = False
+            if nutrient is None or nutrient.value is None:
+                compatible = False
                 break
-            metadata.add((
-                str(nutrient.unit),
-                str(nutrient.basis),
-                str(nutrient.digestibility_system),
-                str(nutrient.energy_system) if nutrient.energy_system is not None else None,
-            ))
-        nutrient_compatibility[requirement.nutrient_id] = metadata if complete and len(metadata) == 1 else set()
+            if requirement.ratio_energy_nutrient_id:
+                numerator_meta = (nutrient.unit, nutrient.basis, nutrient.digestibility_system, nutrient.energy_system)
+                expected_numerator = (requirement.ratio_numerator_unit, requirement.basis, requirement.digestibility_system, None)
+                energy = ingredient.nutrients.get(requirement.ratio_energy_nutrient_id)
+                if energy is None or energy.value is None:
+                    compatible = False
+                    break
+                energy_meta = (energy.unit, energy.basis, energy.digestibility_system, energy.energy_system)
+                expected_energy = (requirement.ratio_denominator_unit, requirement.basis, "not_applicable", requirement.energy_system)
+                if numerator_meta != expected_numerator or energy_meta != expected_energy:
+                    compatible = False
+                    break
+            else:
+                actual_meta = (nutrient.unit, nutrient.basis, nutrient.digestibility_system, nutrient.energy_system)
+                expected_meta = (requirement.unit, requirement.basis, requirement.digestibility_system, requirement.energy_system)
+                if actual_meta != expected_meta:
+                    compatible = False
+                    break
+        nutrient_compatibility[requirement.nutrient_id] = (
+            {(requirement.unit, requirement.basis, requirement.digestibility_system, requirement.energy_system,
+              requirement.ratio_energy_nutrient_id, requirement.ratio_numerator_unit, requirement.ratio_denominator_unit)}
+            if compatible else set()
+        )
 
     resolution = resolve_requirements(
         context=context,
