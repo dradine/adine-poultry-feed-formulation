@@ -74,7 +74,7 @@ async def fetch_requirement_profiles() -> list[dict[str, Any]]:
     url, key = _admin_config()
     params = {
         "select": (
-            "requirement_profile_id,evidence_class,policy_label,approval_status,scope,priority,"
+            "requirement_profile_id,evidence_class,policy_label,approval_status,scope,priority,market_weight_min_g,market_weight_max_g,market_class,"
             "strain_profile_versions!inner(strain_profile_id,sex_basis,start_day,end_day),"
             "source_versions!inner(version_label,sha256,locator,approval_status,"
             "source_documents!inner(source_id)),"
@@ -104,6 +104,10 @@ async def fetch_requirement_profiles() -> list[dict[str, Any]]:
         scope.setdefault("sex_basis", strain.get("sex_basis", "unknown"))
         scope.setdefault("age_day_min", strain.get("start_day"))
         scope.setdefault("age_day_max", strain.get("end_day"))
+        scope.setdefault("market_weight_min_g", row.get("market_weight_min_g"))
+        scope.setdefault("market_weight_max_g", row.get("market_weight_max_g"))
+        if row.get("market_class"):
+            scope.setdefault("market_class", row.get("market_class"))
         profiles.append({
             "requirement_profile_id": row["requirement_profile_id"],
             "evidence_class": row["evidence_class"],
@@ -157,3 +161,22 @@ async def persist_engine_run(
     if not isinstance(result, dict) or not result.get("engine_run_id"):
         raise HTTPException(status_code=503, detail="Engine result was not durably persisted")
     return result
+
+
+async def list_engine_runs(tenant_id: str) -> list[dict[str, Any]]:
+    url, key = _admin_config()
+    params = {
+        "select": "engine_run_id,engine_version_id,source_snapshot_hash,output_snapshot_hash,status,result_class,created_at,completed_at,output_snapshot,validation_snapshot,source_manifest",
+        "tenant_id": f"eq.{str(UUID(tenant_id))}",
+        "order": "created_at.desc",
+        "limit": "100",
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/engine_runs",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Saved reports could not be loaded")
+    return response.json()
