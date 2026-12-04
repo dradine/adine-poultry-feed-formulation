@@ -423,6 +423,7 @@ export default function App() {
       }
       const offlineRequest: OfflineLpRequest = {
         currency: selectedCurrencies[0],
+        decimals: 5,
         ingredients: selectedCandidateLots.map((lot) => {
           const nutrients: OfflineLpRequest["ingredients"][number]["nutrients"] = {};
           const rows = analysisRecords
@@ -456,8 +457,10 @@ export default function App() {
       setCandidateResult(null);
       try {
         type OfflineResult = {
-          status: "CANDIDATE_NOT_APPROVED"; objective: number; inclusions: Record<string, number>;
-          massBalance: number; validation: { valid: boolean; violations: string[] };
+          status: "CANDIDATE_NOT_APPROVED" | "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION";
+          objective: number; inclusions: Record<string, number>; roundedInclusions: Record<string, number>;
+          roundedObjective: number; massBalance: number; validation: { valid: boolean; violations: string[] };
+          roundedValidation: { valid: boolean; violations: string[]; massBalance: number };
         };
         const worker = new Worker(new URL("./lib/solver.worker.ts", import.meta.url), { type: "module" });
         const offlineResult = await new Promise<OfflineResult>((resolve, reject) => {
@@ -472,9 +475,11 @@ export default function App() {
         const offlineBody = {
           status: offlineResult.status,
           currency: selectedCurrencies[0],
-          cost_per_kg_as_fed: offlineResult.objective,
-          inclusions: offlineResult.inclusions,
+          cost_per_kg_as_fed: offlineResult.roundedObjective,
+          inclusions: offlineResult.roundedInclusions,
+          unrounded_inclusions: offlineResult.inclusions,
           independent_validation: { valid: offlineResult.validation.valid, violations: offlineResult.validation.violations, mass_balance: offlineResult.massBalance },
+          rounded_validation: { valid: offlineResult.roundedValidation.valid, violations: offlineResult.roundedValidation.violations, mass_balance: offlineResult.roundedValidation.massBalance },
           persistence: { persisted: false, reason: "offline_only" },
           offline: true,
           warnings: [
@@ -489,7 +494,7 @@ export default function App() {
           key: `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`,
           value: { contextKey: requirementContextKey, result: offlineBody, savedAt }
         });
-        setCandidateMessage("Candidate آفلاین در حافظه همین فضای کاری ذخیره شد؛ اعتبار منبع و تازگی قیمت باید پیش از هر استفاده عملی به‌صورت آنلاین بازاعتبارسنجی شود.");
+        setCandidateMessage(offlineResult.roundedValidation.valid ? "Candidate آفلاین پس از گرد کردن هم معتبر است و فقط در حافظه همین فضای کاری ذخیره شد؛ پیش از استفاده عملی آنلاین بازاعتبارسنجی شود." : "پس از گرد کردن، محدودیت‌ها نقض می‌شوند؛ دقت بیشتر یا بازتنظیم جیره لازم است. خروجی فقط محلی ذخیره شد.");
       } catch (error) {
         setCandidateMessage(error instanceof Error ? error.message : "محاسبه آفلاین ناموفق بود.");
       } finally {
@@ -880,7 +885,7 @@ export default function App() {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
-                        <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · ذخیره پایدار: {candidateResult.persistence?.persisted ? "ثبت شد" : candidateResult.offline ? "ذخیره محلی" : "ثبت نشد"}</small>
+                        <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>
                         {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
                       </div>
