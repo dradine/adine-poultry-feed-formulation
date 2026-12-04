@@ -168,3 +168,31 @@
 - After the engine registry migration, report-hash test and documentation commit, branch head `c2eb067a97f6c0f7920d0dd06170cb32c84b7556` passed GitHub Actions run `47426688781`.
 - This integration run includes the registry/report SHA-256 assertion: Backend **249 passed**, Frontend **19 passed**, Playwright **2 passed**; archive integrity 192 entries, pip-audit, npm audit, Docker build and hardened container health smoke all passed.
 - The engine registry evidence remains anchored to engine source commit `1402b2316772ae3bd4147d16ada014417dc96125` and report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`; the later commit adds registry/report integration and documentation, not engine logic.
+
+
+## Full audit follow-up — 2026-12-05
+
+### Implemented; CI pending
+- [x] Correct both stale UI version labels from 0.10.0 to 0.10.2.
+- [x] Enforce declared ingredient min/max bounds in analysis calculations.
+- [x] Add regression tests for below-minimum and above-maximum analysis inclusions.
+- [x] Add CI comparison between the checked-in v0.9 SHA manifest and the manifest extracted from the original archive.
+
+### Critical open work before any release
+- [ ] Design and implement source-backed, approval/license-gated ingredient-use policies (species, production class, strain, sex, age, inclusion bounds, evidence and source provenance); enforce server-side and block absent/ambiguous policy.
+- [ ] Add ingredient-use policy provenance to engine input snapshots and source manifests.
+- [ ] Complete scientific/technical review of all 13 requirement profiles and 432 added-supplement rows; resolve source licenses and coverage. Do not activate draft data.
+- [ ] Expand ingredient catalog beyond 27 entries and validate premix nutrient composition, inclusion rates, amino acid/mineral/vitamin matrices, anti-nutritional factors and local supplier variation.
+- [ ] Build and verify a source-to-archive crosswalk for every file in both historical ZIP/7z packages. Current CI verifies archive CRC/SHA manifests and the v0.9 manifest copy, but does not prove semantic equivalence to current code.
+- [ ] Benchmark LP behavior against WUFFDA/UffdAu on identical ingredient matrix, nutrient bounds, prices and known optimum cases; document model scope differences and nonlinear limitations.
+- [ ] Add real two-account/two-tenant RLS integration tests, offline retry/conflict/network interruption acceptance, iOS Safari/Android device testing, feed-mill feasibility and biological validation.
+- [ ] Wait for current GitHub Actions run to complete; only mark the code hardening and archive-manifest check verified after green CI.
+
+### External scientific references for the benchmark
+- NASEM 2026: https://doi.org/10.17226/25395
+- Ross 308 nutrition specifications 2022: https://eu.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf
+- Cobb500 2022 supplement: https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf
+- Hubbard Efficiency Plus guide: https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf
+- WUFFDA (University of Georgia): https://fieldreport.caes.uga.edu/publications/RB438-EN/wuffda-english/
+- UffdAu paper: https://doi.org/10.1016/j.psj.2024.103636
+- UffdAu workbook: https://www.poultryhub.org/research/resources-for-researchers/uffdau
