@@ -11,6 +11,32 @@ from .requirements import RequirementContext, resolve_requirements
 from .schemas import FormulationRequest
 
 
+def validate_source_license(decisions: list[Any]) -> None:
+    blocked = [item for item in decisions if item.license_status not in {"commercial_permitted", "public_domain"}]
+    if blocked:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "SOURCE_LICENSE_NOT_CLEARED",
+                "license_statuses": sorted({item.license_status for item in blocked}),
+                "source_ids": sorted({item.source_id for item in blocked}),
+            },
+        )
+
+
+def validate_formulation_coverage(decisions: list[Any]) -> None:
+    partial = [item.nutrient_id for item in decisions if item.coverage_status != "complete"]
+    if partial:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "BLOCKED_INCOMPLETE_PROFILE",
+                "nutrients": partial,
+                "message": "The selected source profile is partial; micronutrient, vitamin and other mandatory coverage must be completed before LP candidate generation.",
+            },
+        )
+
+
 async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str, Any]:
     """Validate all client-supplied requirements against approved, versioned database rows."""
     policy = request.requirement_policy
@@ -111,27 +137,10 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             },
         )
 
-    license_blocked = [item for item in resolution.decisions if item.license_status not in {"commercial_permitted", "public_domain"}]
-    if license_blocked:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "SOURCE_LICENSE_NOT_CLEARED",
-                "license_statuses": sorted({item.license_status for item in license_blocked}),
-                "source_ids": sorted({item.source_id for item in license_blocked}),
-            },
-        )
-
+    validate_source_license(resolution.decisions)
     partial = [item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"]
-    if isinstance(request, FormulationRequest) and partial:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "BLOCKED_INCOMPLETE_PROFILE",
-                "nutrients": partial,
-                "message": "The selected source profile is partial; micronutrient, vitamin and other mandatory coverage must be completed before LP candidate generation.",
-            },
-        )
+    if isinstance(request, FormulationRequest):
+        validate_formulation_coverage(resolution.decisions)
 
     by_nutrient = {item.nutrient_id: item for item in resolution.decisions}
     for supplied in request.requirements:
