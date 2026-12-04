@@ -137,3 +137,9 @@
 - Breeder seed files are now part of local Supabase reset configuration. The seed function must be idempotent; repeated execution must not duplicate supplement specs or alter their approved/draft state.
 - Preserve the NASEM 14-1 BW reference series separately; it is not an LP nutrient or hard live-weight filter.
 - Keep PR #2 Draft. Production remains NO-GO until ingredient-use policies are source-backed and enforced server-side, licenses/approvals are resolved, and operational/scientific acceptance gates close.
+
+
+## Offline sync conflict handling — 2026-12-05
+
+- A replayed price operation with an idempotency key already bound to different data is a conflict, not a transient failure. The outbox now records it as `conflict`; network/permission errors remain retryable.
+- A content-addressed COA object whose bytes do not match its path is also a conflict. End-to-end offline/retry acceptance remains a release gate.
