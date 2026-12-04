@@ -146,7 +146,7 @@ async def require_tenant_context(
         if not isinstance(rows, list) or not rows:
             raise HTTPException(status_code=403, detail="User is not an active member of this workspace")
         role = str(rows[0].get("role", ""))
-        if role not in {"owner", "admin", "nutritionist", "viewer"}:
+        if role not in {"owner", "nutritionist", "lab_technician", "farm_manager", "viewer"}:
             raise HTTPException(status_code=403, detail="Workspace role is invalid")
         return TenantPrincipal(user_id=user_id, tenant_id=tenant_id, role=role, auth_mode="supabase_jwt")
     except HTTPException:
