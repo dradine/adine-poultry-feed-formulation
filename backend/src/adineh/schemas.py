@@ -230,6 +230,7 @@ class RequirementResolutionRequest(StrictModel):
     early_developing: bool = False
     allow_nasem_fallback: bool = True
     proxy_acknowledged: bool = False
+    digestibility_preference: Literal["SID", "digestible", "total"] | None = None
     required_nutrients: list[str] = Field(min_length=1, max_length=100)
 
 
