@@ -79,7 +79,7 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         digestibility_preference=getattr(request, "digestibility_preference", None),
     )
 
-    profiles = await fetch_requirement_profiles()
+    profiles = await fetch_requirement_profiles(include_draft=True)
     profile_provenance = request.profile_provenance
     profile_matches = [
         profile for profile in profiles
@@ -165,6 +165,23 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
                 "missing_nutrients": list(resolution.missing_nutrients),
                 "ambiguous_nutrients": list(resolution.ambiguous_nutrients),
                 "warnings": list(resolution.warnings),
+            },
+        )
+
+    unapproved = [
+        item for item in resolution.decisions
+        if item.approval_status != "approved"
+        or item.source_version_approval_status != "approved"
+        or item.strain_profile_approval_status != "approved"
+    ]
+    if unapproved:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "SOURCE_PROFILE_NOT_APPROVED",
+                "nutrients": [item.nutrient_id for item in unapproved],
+                "source_ids": sorted({item.source_id for item in unapproved}),
+                "message": "A higher-priority source profile exists for this scope but has not passed approval; NASEM fallback is not used to bypass pending breeder-source review.",
             },
         )
 
