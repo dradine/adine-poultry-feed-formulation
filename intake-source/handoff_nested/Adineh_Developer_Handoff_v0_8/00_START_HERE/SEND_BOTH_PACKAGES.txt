@@ -1,0 +1,1 @@
+بهترین حالت: هر دو ZIP را به اکانت برنامه‌نویسی بدهید. این Developer ZIP خودش یک نسخه کامل از Continuity ZIP را در پوشه 07_FULL_CONTINUITY_ARCHIVE دارد. بسته Continuity را جداگانه نیز برای بکاپ نگه دارید.

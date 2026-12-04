@@ -1,0 +1,293 @@
+openapi: 3.1.0
+info:
+  title: Adineh Broiler Ration API
+  version: 0.6.0-draft
+  description: >-
+    Draft API contract for a tenant-scoped broiler ration analysis and formulation
+    service. Outputs are candidates until independently validated and approved.
+    No endpoint in this draft constitutes a production-ready scientific engine.
+paths:
+  /v1/analysis-jobs:
+    post:
+      operationId: createRationAnalysisJob
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisJobRequest'
+      responses:
+        '202':
+          description: Analysis job accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /v1/formulation-jobs:
+    post:
+      operationId: createLeastCostCandidateJob
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormulationJobRequest'
+      responses:
+        '202':
+          description: Candidate formulation job accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Scientific/data scope conflict or stale snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /v1/jobs/{job_id}:
+    get:
+      operationId: getJobStatus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Job status and immutable result snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Malformed request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Tenant or role permission denied
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Invalid unit, basis, profile scope, missing data or model gate
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServerError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    EnergySystem:
+      type: string
+      enum: [ME, AME, AMEn, NE]
+      description: Exact energy-system identifier; no implicit conversion.
+    NutrientBasis:
+      type: string
+      enum: [as_fed, dry_matter]
+    SexBasis:
+      type: string
+      enum: [male, female, as_hatched, mixed, unknown]
+    ProfileReference:
+      type: object
+      additionalProperties: false
+      required: [profile_id, profile_version_id]
+      properties:
+        profile_id:
+          type: string
+        profile_version_id:
+          type: string
+        is_proxy:
+          type: boolean
+          default: false
+        proxy_source_profile_id:
+          type: [string, 'null']
+        proxy_acknowledged:
+          type: boolean
+          default: false
+      allOf:
+        - if:
+            properties:
+              is_proxy:
+                const: true
+            required: [is_proxy]
+          then:
+            required: [proxy_source_profile_id, proxy_acknowledged]
+            properties:
+              proxy_acknowledged:
+                const: true
+    AnalysisJobRequest:
+      type: object
+      additionalProperties: false
+      required: [flock_id, profile, ingredient_snapshot_id, formula_lines, requirement_policy_id]
+      properties:
+        flock_id:
+          type: string
+          format: uuid
+        profile:
+          $ref: '#/components/schemas/ProfileReference'
+        ingredient_snapshot_id:
+          type: string
+          format: uuid
+        requirement_policy_id:
+          type: string
+        formula_lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FormulaLine'
+        energy_system:
+          $ref: '#/components/schemas/EnergySystem'
+        feed_basis:
+          $ref: '#/components/schemas/NutrientBasis'
+    FormulationJobRequest:
+      type: object
+      additionalProperties: false
+      required: [flock_id, profile, ingredient_snapshot_id, requirement_policy_id, currency, objective]
+      properties:
+        flock_id:
+          type: string
+          format: uuid
+        profile:
+          $ref: '#/components/schemas/ProfileReference'
+        ingredient_snapshot_id:
+          type: string
+          format: uuid
+        requirement_policy_id:
+          type: string
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        objective:
+          type: string
+          enum: [least_cost]
+        energy_system:
+          $ref: '#/components/schemas/EnergySystem'
+        feed_basis:
+          $ref: '#/components/schemas/NutrientBasis'
+        solver_id:
+          type: string
+          enum: [highs]
+          default: highs
+        rounding_decimals:
+          type: integer
+          minimum: 0
+          maximum: 6
+          default: 3
+        release_policy:
+          type: string
+          enum: [candidate_only]
+          default: candidate_only
+    FormulaLine:
+      type: object
+      additionalProperties: false
+      required: [ingredient_id, inclusion_fraction]
+      properties:
+        ingredient_id:
+          type: string
+        inclusion_fraction:
+          type: number
+          minimum: 0
+          maximum: 1
+    JobAccepted:
+      type: object
+      additionalProperties: false
+      required: [job_id, status]
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [queued]
+    JobResult:
+      type: object
+      additionalProperties: false
+      required: [job_id, status, result_class]
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [queued, running, completed, failed, blocked]
+        result_class:
+          type: string
+          enum: [analysis, candidate_only]
+        model_version_id:
+          type: [string, 'null']
+        source_snapshot_hash:
+          type: [string, 'null']
+        result_payload:
+          type: [object, 'null']
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: [object, 'null']
