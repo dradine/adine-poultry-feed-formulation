@@ -127,7 +127,7 @@ def test_sync_ledger_accepts_ingredient_analysis_rpc_entity_type():
 
 
 def test_lot_and_analysis_writes_are_backend_only():
-    migration = (ROOT.parent / "supabase/migrations/20261204191500_backend_only_lot_analysis_writes.sql").read_text(encoding="utf-8").lower()
+    migration = (ROOT.parent / "supabase/migrations/20261204191023_backend_only_lot_analysis_writes.sql").read_text(encoding="utf-8").lower()
     assert "revoke insert, update on table public.ingredient_lots from anon, authenticated" in migration
     assert "revoke insert on table public.ingredient_analyses from anon, authenticated" in migration
     assert "drop policy if exists ingredient_lots_update" in migration
