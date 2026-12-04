@@ -4,6 +4,8 @@ import logging
 import os
 from dataclasses import asdict, replace
 from typing import Any
+from pathlib import PurePosixPath
+from uuid import UUID
 
 import scipy
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -13,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import __version__
 from .database import (
     apply_sync_batch,
+    attach_coa_metadata,
     create_tenant_for_user,
     fetch_requirement_profiles,
     list_engine_runs,
@@ -29,6 +32,7 @@ from .schemas import (
     RequirementResolutionRequest,
     SyncBatchRequest,
     WorkspaceCreateRequest,
+    CoaMetadataRequest,
 )
 from .security import (
     TenantPrincipal,
@@ -166,6 +170,34 @@ _ALLOWED_SYNC_FIELDS = {
         "sex_basis", "phase_code", "target_market_weight_g", "payload",
     },
 }
+
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/coa", tags=["ingredients"])
+async def register_lot_coa(
+    lot_id: UUID,
+    payload: CoaMetadataRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=401, detail="A verified workspace is required")
+    if principal.role not in {"owner", "nutritionist", "lab_technician"}:
+        raise HTTPException(status_code=403, detail="Role cannot register a COA")
+    file_name = PurePosixPath(payload.file_name).name
+    expected_path = f"{principal.tenant_id}/{lot_id}/{file_name}"
+    if file_name != payload.file_name or payload.object_path != expected_path:
+        raise HTTPException(status_code=422, detail="COA object path must match tenant/lot/file scope")
+    row = await attach_coa_metadata(
+        principal.tenant_id, str(lot_id), payload.object_path,
+        payload.sha256, payload.file_name, payload.mime_type,
+    )
+    return {
+        "lot_id": str(lot_id),
+        "coa_document_ref": row["coa_document_ref"],
+        "sha256": row["coa_sha256"],
+        "review_status": row["coa_review_status"],
+        "status": "uploaded_pending_review",
+    }
 
 
 @app.post("/v1/sync/batch", tags=["sync"])
