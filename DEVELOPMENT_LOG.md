@@ -195,3 +195,10 @@
 - Approval requires source version approved, normalized-extract hash pinned, and source license commercial_permitted/public_domain. Review notes are mandatory.
 - Superseding a policy requires identical scope fingerprint; approval transaction marks the old policy superseded and the new policy approved, with audit events.
 - Registry and reviewer allowlist remain empty. No policy values or reviewer identities were fabricated. Latest code changes require a fresh CI run.
+
+
+## Final policy workflow privilege audit — 2026-12-05
+- Live remote migrations: 46. Public base tables: 28/28 RLS enabled.
+- Policy registry and review log have SELECT-only service_role grants; anon/authenticated have no table privileges. Create/review RPCs are executable by service_role only; anon/authenticated cannot execute them.
+- Policy rows, review rows and platform reviewer allowlist are all zero. Security Advisor and Health Advisor clear; 38 unused-index INFO notices remain because this project has no meaningful production workload yet.
+- Latest reviewer API and schema/test changes are newer than CI 1052; fresh full CI remains required.
