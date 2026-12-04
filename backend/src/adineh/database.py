@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
@@ -201,7 +202,7 @@ async def attach_coa_metadata(
         "coa_sha256": sha256.lower(),
         "coa_file_name": file_name,
         "coa_mime_type": mime_type,
-        "coa_uploaded_at": "now()",
+        "coa_uploaded_at": datetime.now(timezone.utc).isoformat(),
         "coa_review_status": "pending",
     }
     headers = _admin_headers(key)
