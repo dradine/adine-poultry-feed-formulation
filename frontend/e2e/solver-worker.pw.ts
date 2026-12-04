@@ -19,16 +19,21 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   const page = await context.newPage();
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") pageErrors.push(message.text());
+  });
 
   await page.goto("http://127.0.0.1:4173/");
   await page.waitForFunction(async () => {
     const registration = await navigator.serviceWorker.getRegistration("/");
-    return Boolean(registration?.active && navigator.serviceWorker.controller);
+    const keys = await caches.keys();
+    return Boolean(registration?.active && navigator.serviceWorker.controller
+      && keys.some((key) => key.startsWith("adineh-static-")));
   }, { timeout: 30_000 });
 
   const cachedPaths = await page.evaluate(async () => {
     const keys = await caches.keys();
-    const cacheName = keys.find((key) => key === "adineh-static-v0.10.2");
+    const cacheName = keys.find((key) => key.startsWith("adineh-static-"));
     if (!cacheName) return [];
     const cache = await caches.open(cacheName);
     const requests = await cache.keys();
