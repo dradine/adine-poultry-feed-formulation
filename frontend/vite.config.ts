@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (/^\/(?:v1|rest\/v1|auth\/v1|storage\/v1)(?:\/|$)/.test(url.pathname)) return;
+  if (["/v1", "/rest/v1", "/auth/v1", "/storage/v1"].some((prefix) => url.pathname === prefix || url.pathname.startsWith(prefix + "/"))) return;
 
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(async () => {
