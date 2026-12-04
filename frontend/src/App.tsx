@@ -81,6 +81,8 @@ export default function App() {
   const [ingredientCatalog, setIngredientCatalog] = useState<Array<{ ingredient_id: string; canonical_name: string; ingredient_group: string }>>([]);
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
   const [supplementSpecCount, setSupplementSpecCount] = useState(0);
+  const [sourceLicenseStatus, setSourceLicenseStatus] = useState("unknown");
+  const [profileReviewMessage, setProfileReviewMessage] = useState("");
   const [reports, setReports] = useState<Array<Record<string, any>>>([]);
   const [reportMessage, setReportMessage] = useState("");
   const [syncMessage, setSyncMessage] = useState("");
@@ -153,7 +155,7 @@ export default function App() {
     if (!supabase) return;
     let alive = true;
     void supabase.from("requirement_profiles")
-      .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,source_versions(version_label,approval_status,source_documents(source_id,title,publication_year,canonical_url))")
+      .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,source_versions(version_label,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
       .order("policy_label")
       .then(({ data }) => { if (alive) setProfileSources((data ?? []) as Array<Record<string, any>>); });
     void supabase.from("added_supplement_specs").select("supplement_spec_id", { count: "exact", head: true })
@@ -262,6 +264,23 @@ export default function App() {
   }
   const canReviewData = ["owner", "nutritionist", "lab_technician"].includes(workspace?.role ?? "");
 
+  async function handleReviewSourceProfile(row: Record<string, any>, decision: "approved" | "blocked") {
+    if (!apiBaseUrl || !session?.access_token || workspace?.role !== "owner") return;
+    const response = await fetch(apiBaseUrl + "/v1/requirements/profiles/" + row.requirement_profile_id + "/review", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ decision, license_status: decision === "approved" ? sourceLicenseStatus : null, review_note: "Reviewed by workspace owner" })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) { setProfileReviewMessage(typeof body.detail === "string" ? body.detail : "تأیید منبع انجام نشد؛ طبقه مجوز و دسترسی مالک را بررسی کنید."); return; }
+    setProfileSources((rows) => rows.map((item) => {
+      if (item.requirement_profile_id !== row.requirement_profile_id) return item;
+      const version = Array.isArray(item.source_versions) ? item.source_versions[0] : item.source_versions;
+      const nextVersion = { ...version, approval_status: body.source_version?.approval_status ?? (decision === "approved" ? "approved" : version?.approval_status) };
+      const nextDoc = { ...(version?.source_documents ?? {}), license_status: body.source_document?.license_status ?? version?.source_documents?.license_status };
+      return { ...item, approval_status: body.requirement_profile?.approval_status ?? (decision === "approved" ? "approved" : "blocked"), source_versions: Array.isArray(item.source_versions) ? [{ ...nextVersion, source_documents: nextDoc }] : { ...nextVersion, source_documents: nextDoc } };
+    }));
+    setProfileReviewMessage(decision === "approved" ? "پروفایل تأیید شد؛ فقط همین جدول در موتور فعال می‌شود." : "پروفایل مسدود شد.");
+  }
   async function handleSaveAnalysis(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = Number(analysisValue);
