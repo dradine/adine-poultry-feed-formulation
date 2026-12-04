@@ -257,3 +257,41 @@ class CoaMetadataRequest(StrictModel):
     sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
     file_name: str = Field(min_length=1, max_length=180)
     mime_type: Literal["application/pdf", "image/jpeg", "image/png"]
+
+
+class IngredientAnalysisPayload(StrictModel):
+    lot_id: UUID
+    nutrient_id: str = Field(min_length=1, max_length=100)
+    value: float = Field(ge=0, allow_inf_nan=False)
+    unit: str = Field(min_length=1, max_length=40)
+    basis: Literal["as_fed", "dry_matter"]
+    digestibility_system: DigestibilitySystem
+    energy_system: EnergySystem | None = None
+    method: str = Field(min_length=1, max_length=100)
+    lab_name: str | None = Field(default=None, max_length=160)
+    uncertainty: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    sample_date: date
+    source_version_id: UUID | None = None
+
+
+class IngredientAnalysisSyncRequest(StrictModel):
+    operation_id: UUID
+    analysis_id: UUID
+    base_version: Literal[0] = 0
+    payload: IngredientAnalysisPayload
+
+
+class ReviewDecisionRequest(StrictModel):
+    decision: Literal["approved", "rejected"]
+    replace_existing: bool = False
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+class LotReviewRequest(StrictModel):
+    decision: Literal["verified", "rejected", "provisional"]
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+class CoaReviewRequest(StrictModel):
+    decision: Literal["approved", "rejected"]
+    review_note: str | None = Field(default=None, max_length=500)
