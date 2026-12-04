@@ -90,6 +90,13 @@ def analyze(request: RationAnalysisRequest) -> dict:
     }
     if any(v < 0 or v > 1 for v in fractions.values()):
         raise InputValidationError("Inclusion fractions must be within [0,1]")
+    for ingredient in request.ingredients:
+        fraction = fractions[ingredient.ingredient_id]
+        if fraction < ingredient.min_inclusion - 1e-8 or fraction > ingredient.max_inclusion + 1e-8:
+            raise InputValidationError(
+                f"Inclusion for {ingredient.ingredient_id} is outside its declared ingredient bounds "
+                f"[{ingredient.min_inclusion}, {ingredient.max_inclusion}]."
+            )
     mass_balance = sum(fractions.values())
     if not math.isclose(mass_balance, 1.0, rel_tol=0, abs_tol=1e-8):
         raise InputValidationError(
