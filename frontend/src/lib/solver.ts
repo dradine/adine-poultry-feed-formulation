@@ -27,7 +27,7 @@ export interface OfflineLpResult {
 }
 
 export function buildLpText(request: OfflineLpRequest): string {
-  if (request.ingredients.length < 2) throw new Error("حداقل دو ماده اولیه لازم است.");
+  if (request.ingredients.length < 1) throw new Error("حداقل یک ماده اولیه لازم است.");
   if (!request.requirements.length) throw new Error("حداقل یک محدودیت تغذیه‌ای لازم است.");
   const vars = request.ingredients.map((_, i) => `x${i}`);
   const terms = (values: number[]) => values.map((value, i) => `${value.toPrecision(12)} ${vars[i]}`).join(" + ");
