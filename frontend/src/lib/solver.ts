@@ -285,10 +285,10 @@ export function roundInclusionsForRequest(
   const ticks: Record<string, number> = {};
   for (const id of ids) {
     const value = inclusions[id];
-    if (!Number.isFinite(value) || value < 0) {
+    if (!Number.isFinite(value) || value < -1e-8) {
       throw new Error("کسر مصرف ماده اولیه برای گرد کردن معتبر نیست.");
     }
-    ticks[id] = Math.round(value * scale + Number.EPSILON * scale * 2);
+    ticks[id] = Math.round(Math.max(0, value) * scale + Number.EPSILON * scale * 2);
   }
 
   const residual = scale - ids.reduce((sum, id) => sum + ticks[id], 0);
