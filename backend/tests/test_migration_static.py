@@ -69,3 +69,12 @@ def test_initial_migration_parses_as_postgresql():
     from pglast import parse_sql
 
     parse_sql(SQL)
+
+
+def test_least_privilege_migration_revokes_rls_bypassing_table_privileges():
+    migration = (ROOT.parent / "supabase/migrations/20261204170000_least_privilege_table_grants.sql").read_text(encoding="utf-8").lower()
+    assert "revoke all privileges on all tables in schema public from anon, authenticated" in migration
+    assert "grant select on public.added_supplement_specs" in migration
+    assert "grant insert on public.ingredient_lot_prices to authenticated" in migration
+    assert "grant all privileges on all tables in schema public to service_role" in migration
+    assert "alter default privileges for role postgres in schema public" in migration
