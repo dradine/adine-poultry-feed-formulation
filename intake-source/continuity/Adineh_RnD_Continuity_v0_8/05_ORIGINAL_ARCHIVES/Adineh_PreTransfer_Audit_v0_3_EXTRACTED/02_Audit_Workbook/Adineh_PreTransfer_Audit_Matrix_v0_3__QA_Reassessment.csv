@@ -1,0 +1,23 @@
+﻿بازبینی اعتبار آزمون‌های نسخه ۰٫۲,,,
+عدد ۶۴ PASS در نسخه قبلی نباید به‌عنوان تأیید صحت موتورهای نرم‌افزار استفاده شود.,,,
+ID,مورد,نتیجه ممیزی,توضیح
+Q01,ZIP CRC integrity,PASS,17 entries; zip test returned no corruption.
+Q02,Manifest SHA-256,PASS,16 manifest entries matched all file hashes in the extracted v0.2 package.
+Q03,Source code presence,FAIL,"No .py/.sql/.yml/.yaml test runner, schema migration or application source in v0.2 ZIP."
+Q04,Reproducibility of 64 tests,FAIL,The code that produced the tests is not included; workbook/TXT only stores names/results.
+Q05,R052 NASEM sex guard,INVALID TEST,Both try and except branches set blocked=True; test passes even if the guard does not raise.
+Q06,R053 day-57 guard,INVALID TEST,Both try and except branches set blocked=True; test passes even if the guard does not raise.
+Q07,R064 DOI test,INVALID TEST,Compares a hard-coded DOI string with the same hard-coded string; does not verify external provenance.
+Q08,R061 allometry scope,WEAK TEST,Only tests complete metadata acceptance; no missing/invalid metadata rejection case.
+Q09,R062 safety guard,WEAK TEST,"Tests one toxicological label only; does not cover legal, withdrawal, contaminant and additive constraints."
+Q10,R063 release guard,WEAK TEST,Tests only rejection of an unvalidated candidate; no valid release path and role-approval test.
+Q11,Gompertz tests R001-R007,LIMITED,"Synthetic parameters only; no test against published strain data, initial-condition residual or fit."
+Q12,Allometry tests R008-R012,LIMITED,Arbitrary coefficients and positivity only; no published source parameter or unit verification.
+Q13,LP tests R033-R041,LIMITED,"One synthetic 3-ingredient/3-constraint fixture; does not test full formulation, premix, batch, safety or production constraints."
+Q14,Ratio tests R023-R032,MATH IDENTITY ONLY,Tests linearization equivalence for random arrays; no integration with real SID-AA profiles or denominator-positive rule.
+Q15,NASEM domain tests R042-R051,LIMITED,Checks numeric domain guard; does not compare the equation outputs with the original table cells or validate population scope.
+Q16,RLS/API/migrations/async jobs,NOT TESTED,No Supabase schema or app code exists in the package.
+Q17,Independent validator,NOT TESTED,No second calculation implementation exists.
+Q18,Real ingredient matrix,NOT TESTED,No lot-level COA/lab/NIR dataset or real formula fixture used.
+Q19,Production feed-mill feasibility,NOT TESTED,"No batch, scale, mixer CV, pellet, process or inventory tests."
+Q20,Overall interpretation,WITHDRAW 64-PASS CLAIM AS ENGINE VALIDATION,The tests show a few formula/synthetic checks only; they do not prove engines work or are complete.

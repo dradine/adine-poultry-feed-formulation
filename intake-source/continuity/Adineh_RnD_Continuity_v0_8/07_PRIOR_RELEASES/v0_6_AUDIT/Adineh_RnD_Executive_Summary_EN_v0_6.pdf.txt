@@ -1,0 +1,62 @@
+                     ADINEH — INTEGRATED R&D; AUDIT
+Version 0.6.0 | 4 December 2026 | Research & Design / Pre-Implementation
+
+Decision: Limited foundation implementation is permitted. Full production formulation and growth engines remain NO-GO
+pending scientific source resolution, independent validation, and production data.
+
+1. Source archive verified
+The user-uploaded v0.3 ZIP was directly extracted: 10,883,451 bytes; CRC passed; all 7 outer manifest entries matched
+their SHA-256 values. Its nested v0.2 archive was 10,738,235 bytes; CRC passed; all 16 internal manifest hashes matched.
+The package contains the Persian report, English summary, 13-sheet audit workbook, developer contract, transfer checklist,
+README, and the historical v0.2 archive.
+
+The nested archive includes the 701-page user-provided NASEM working PDF, v0.5.5 research workbook (71 sheets),
+v0.5.4 workbook (63 sheets), audit reports, engine review workbook, mathematical specification and QA records.
+
+2. NASEM source provenance
+The supplied working PDF is 13,749,413 bytes and 701 PDF pages. Its metadata identifies Booksvets.com and ConvertAPI.
+The official National Academies catalogue lists the 2026 Tenth Revised Edition as 424 printed pages (DOI
+10.17226/25395). The working PDF is therefore not treated as the official publisher file; its SHA-256 has now been
+computed and recorded. Page references must be cross-checked against the official NAP online text.
+
+The official NASEM summary explains that recommendations are minimum reference levels, while breeder/company
+recommendations may include safety margins. Keep NASEM minimums, breeder targets, farm targets and scientific safety
+ceilings in separate versioned evidence classes.
+
+3. Scientific gates
+• Gompertz derivative: if body protein is in kg and B is day■¹, the derivative is kg/day; multiply by 1,000 for g/day. Parameter
+and initial-condition validation remain open.
+• Allometry: the printed ln(a) form conflicts with negative tabulated a coefficients; keep blocked pending primary-source
+clarification.
+• Sakomura factorial AA Model 1: the 2026 review’s prose defines AAD/BWG in g/day, while the Table 7 footnote reports
+BW/BWG in kg. Block pending the 2015 primary source/supplement.
+• Model 2: BP and feather-loss dimensional definitions are inconsistent; block.
+• MsChick 2026: a daily average-bird NE/SID-AA model calibrated for Ross 308 and Cobb 500 male/female profiles; not an
+AMEn engine. Supplementary Notes S1–S4 and Tables S1–S6 must be obtained and independently reconstructed.
+
+4. Code and architecture review
+The original v0.3 archive contains no executable application source. The later v0.5 reference harness was re-run: 35 legacy
+tests passed, but several are illustrative or weak and do not validate production nutrition. A fail-closed v0.6 reference
+harness was prepared and 33 tests passed. Model 1/2 and ambiguous allometry now raise a blocked status. These tests
+cover math utilities and a synthetic LP only.
+
+The SQL blueprint has 14 tables but no implemented RLS policies, complete tenant/membership model, full formulation
+persistence, or sufficient domain constraints. The OpenAPI YAML parses but has a placeholder server URL, incomplete
+security, response/error schemas, idempotency and job lifecycle. Neither file is a production migration/API.
+
+5. User decisions applied
+Iran-specific legal rules are not a v1 blocker per the user. Scientific toxicity/safety and product-label restrictions remain.
+Ross 308 is an explicitly permitted proxy for Arian where no current official Arian guide exists; Arian must remain a separate
+profile with is_proxy=true and a permanent warning. Feed-mill constraints can be entered manually later and do not block
+foundation work.
+
+6. Handoff status
+GO: authentication, tenant/RLS foundation, source registry, nutrient/unit ontology, versioned strain/ingredient registries,
+lot/COA data model, farm data capture, immutable run snapshots, worker shell and CI.
+NO-GO: production nutrient recommendations, activation of blocked scientific models, production formulation without
+independent validation, or farm prediction without hold-out data.
+
+Primary external sources: NASEM 2026, https://doi.org/10.17226/25395; Sakomura et al. 2026,
+https://doi.org/10.1016/j.aninu.2025.12.016; Sakomura et al. 2015, https://doi.org/10.3382/japr/pfv024; MsChick 2026,
+https://doi.org/10.1016/j.psj.2026.107842; Aviagen Ross 308, https://aviagen.com/eu/brands/ross/products/ross-308.
+

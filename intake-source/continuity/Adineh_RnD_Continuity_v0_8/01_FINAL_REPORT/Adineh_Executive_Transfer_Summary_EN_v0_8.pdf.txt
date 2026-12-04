@@ -1,0 +1,42 @@
+                   Adineh — Final Transfer Readiness v0.8
+Decision: LIMITED GO for infrastructure and candidate/reference engines;
+NO-GO for commercial release and unresolved biological models.
+Reference engine v0.7 was rerun from a clean environment: 114 tests passed, 0 failed. These are unit, boundary
+and synthetic tests, not biological, farm, live database or production validation.
+
+Evidence                 Result                                Limit
+
+NASEM Table 14-1         616 numeric values matched            Lookup only; factorial equation blocked
+
+NASEM Table 14-3         110 numeric values matched            Pooled male Ross/Cobb scope; midpoint BW 108–4306 g
+
+Open gates               33 remaining (12 P0, 17 P1, 4 P2)     Two owner decisions closed: Arian proxy policy and no Iran-law module in MV
+
+API YAML                 Parse/reference checks pass           Draft only; no deployed API tests
+
+Supabase SQL             Structural review only                No live migration or RLS integration tests
+
+Farm/COA data            Not run                               No verified flock or supplier-lot dataset
+
+
+
+
+Owner decisions
+• No dedicated Iran regulatory module is required for MVP; do not claim legal compliance.
+• Arian may use an explicit Ross 308 proxy, with visible warning, source version/hash and acknowledgement. Do
+not silently alias Ross 308 and Ross 308 AP.
+• Feed-mill constraints are not an MVP blocker; allow manual entry later and show NOT_ASSESSED until verified.
+• Literature ingredient values are priors, not verified lot COAs.
+
+Allowed implementation
+GitHub/CI, Supabase staging and RLS tests, provenance, nutrient ontology, strain/profile registry, ingredient and
+COA capture, ration analysis without auto-editing user formulas, continuous LP candidate, post-rounding checks,
+independent recomputation and candidate-only API.
+
+Production blockers
+NASEM 14-1 factorial reconstruction, Sakomura Model 1/2 production use, biological allometry, realized growth,
+compensatory growth, economics, robust optimization, MILP and plant-feasibility claims remain disabled until their
+scientific/data gates are closed.
+Transfer instruction: provide both the Developer Handoff ZIP and the full R&D; Continuity ZIP. The Developer ZIP
+also embeds the Continuity archive. Preserve the SHA-256 sidecars and keep local/cloud backups.
+

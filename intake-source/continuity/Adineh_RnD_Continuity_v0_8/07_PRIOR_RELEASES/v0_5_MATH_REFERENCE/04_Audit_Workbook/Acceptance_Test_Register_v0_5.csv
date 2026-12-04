@@ -1,0 +1,36 @@
+﻿test_id,test_name,expected,status,scope
+T01,Gompertz inflection value,BP(t*) = BPm/e,PASS,Mathematical invariant
+T02,Gompertz derivative finite-difference,Analytical PD matches central finite difference,PASS,Unit test; includes ×1000
+T03,Gompertz PD positivity,PD > 0 while BP < BPm,PASS,Mathematical invariant
+T04,Gompertz asymptote,BP(t) remains below BPm,PASS,Mathematical invariant
+T05,Gompertz t* inversion,Derived t* reproduces Wi at t=0,PASS,Only for derived t* mode
+T06,Gompertz invalid parameters,Reject B≤0 or invalid Wi/Wm,PASS,Input validation
+T07,Allometry negative intercept,exp(a) form supports negative a,PASS,Corrected equation form
+T08,Allometry BP gram scale,BP_g produces expected order; BP_kg does not,PASS,Dimensional sanity test
+T09,Allometry BP=0,Reject non-positive BP,PASS,Input validation
+T10,Model 1 example,BWG in g/day gives positive AAD and expected units,PASS,Illustrative coefficients only
+T11,Model 1 wrong BWG unit,kg/day mis-entry produces OUT_OF_DOMAIN,PASS,Unit guard
+T12,Model 1 negative AAD,Reject negative fitted deposition outside domain,PASS,No silent clipping
+T13,Model 2 dimensions,"BP_kg, FP_g, PD_g/day produce mg/day",PASS,Dimensional test only
+T14,Model 2 gram/kg misuse,Reject impossible BP=500 kg,PASS,Broiler domain guard
+T15,Model 2 FL is explicit,Changing FL from .001 to .01/day changes term tenfold,PASS,Conflict exposed; neither value selected
+T16,mg/day to percent diet,1000 mg/day at 0.1 kg feed/day = 1%,PASS,Dimensional conversion
+T17,mg/day to g/kg,1000 mg/day at 0.1 kg feed/day = 10 g/kg,PASS,Dimensional conversion
+T18,DM/as-fed round trip,Conversion returns original value,PASS,Basis conversion
+T19,Invalid DM fraction,Reject DM fraction ≤0 or >1,PASS,Input validation
+T20,DEB conversion,Na/K/Cl percent to mEq/kg,PASS,Formula check
+T21,NASEM 14-3 lower bound,Equation positive at 108 g,PASS,Extracted domain only
+T22,NASEM 14-3 upper bound,Equation positive at 4306 g,PASS,Extracted domain only
+T23,NASEM 14-3 no extrapolation,Reject BW outside 108–4306 g,PASS,Domain guard
+T24,NASEM 14-1 energy basis,3.00 Mcal/kg yields plausible FI in g/day,PASS,Dimensional diagnostic only
+T25,NASEM 14-1 kcal label diagnostic,Treating 3.00 as kcal/kg inflates FI 1000×,PASS,Source-unit warning
+T26,Energy-system mismatch,Reject AMEn/NE direct mixing,PASS,Type-safety rule
+T27,AA ratio linearization,A-rB constraint matches ratio condition,PASS,Linear algebra check
+T28,AA ratio denominator zero,Reject undefined ratio without positive denominator,PASS,Input validation
+T29,Covariance PSD,Accept valid covariance matrix,PASS,Robust-input validation
+T30,Covariance not PSD,Reject invalid covariance matrix,PASS,Robust-input validation
+T31,Synthetic LP optimality,SciPy HiGHS finds feasible least-cost synthetic mix,PASS,Synthetic ingredients only
+T32,Independent LP validator,Independent recomputation verifies mass/nutrients/bounds,PASS,Separate validation path
+T33,Synthetic infeasibility,Solver reports infeasible when CP minimum exceeds all ingredients,PASS,Synthetic case
+T34,Post-rounding failure,Rounding solution to 0.1% causes CP shortfall and is caught,PASS,Post-rounding validation
+T35,Non-optimal solver status,Non-optimal status cannot be released as valid ration,PASS,Release-state rule

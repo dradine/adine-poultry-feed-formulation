@@ -1,0 +1,16 @@
+﻿Field,Value,Meaning
+Package version,v0.6.0,Integrated audit and user-scope overlay; not a production software release
+Project stage,R&D / Research Design,No production formulation engines implemented
+Full production handoff,NO-GO,Scientific and engineering gates remain open
+Limited foundation implementation,GO WITH SCOPE,"Auth, RLS, source registry, nutrient ontology, strain/ingredient registry, audit trail, job shell, CI"
+Original v0.3 ZIP,"10,883,451 bytes",User-uploaded archive; CRC and outer manifest verified
+Nested v0.2 ZIP,"10,738,235 bytes",CRC and all 16 manifest file hashes verified
+NASEM workbook v0.5.5,71 sheets,Static research/architecture reference; two long tab names corrected in v0.6 overlay
+NASEM working PDF,"701 PDF pages / 13,749,413 bytes",Booksvets.com/ConvertAPI metadata; not official NAP publisher copy; SHA-256 now computed
+Legacy reference code tests,35/35 PASS,Reference harness only; several tests were weak/tautological and Model 1/2 assumptions are not production-approved
+Reviewed reference code v0.6,33/33 PASS,Fail-closed harness; Model 1/2 and ambiguous allometry blocked
+Production biological validation,NOT DONE,"Requires expert review, primary-source resolution, lot COA and farm holdout"
+Iran-specific legal rules,NOT A V1 BLOCKER,Explicit user decision; scientific toxicity/safety and product-label restrictions remain
+Arian fallback,Ross 308 proxy allowed,Permanent proxy flag and warning; no genetic equivalence claim
+Feed-mill data,Manual / later,Not a foundation blocker; plant-specific feasibility cannot be claimed before data entry
+Proposed v1 profiles,Ross 308; Cobb 500; Hubbard Efficiency Plus; Arbor Acres Plus; Arian proxy,Candidate scope only; exact variants and sex basis still need confirmation

@@ -1,0 +1,10 @@
+﻿NASEM Chapter 21 — research gaps directly affecting Adineh,,
+Source-derived summary from PDF pp.678–681. These are limitations stated by NASEM and should shape the software validation strategy.,,
+,,
+Research theme,NASEM statement / finding,Adineh architecture implication
+Dynamic modeling,NASEM states empirical recommendations cannot keep pace with genetics and management; dynamic computer models are needed.,Supports user-defined BW/age/strain/sex/production objectives rather than fixed phase tables.
+Model parameters,"Need growth curves, nutrient content of accreted tissues/body composition and feathers, and interrelationships.",A BW-only requirement curve is insufficient; model needs body composition and tissue accretion parameters.
+Environment and marketing,"Longer-term model development needs environment, production systems and marketing goals.",Add temperature/RH/ventilation/health and market-weight endpoints; calibrate by farm.
+Energy assays,"AME/AMEn literature has design, ingredient analysis and procedural limitations; nitrogen correction may be inappropriate for fast-growing broilers.",Keep AME/AMEn separate and carry study design/uncertainty; do not use AMEn as universal energy truth.
+Digestibility gaps,"NASEM identifies need for digestible amino acids, calcium, phosphorus, salts and trace minerals in ingredients.",Build local/validated digestibility matrix; total composition alone is insufficient.
+Late production periods,Most nutrition research focuses on 0–4 weeks; finisher and later production periods are less studied.,Do not extrapolate to 70–75 d; flag weaker evidence and collect farm data.

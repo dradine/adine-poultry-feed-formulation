@@ -1,0 +1,16 @@
+﻿Adineh architecture approval — v0.5.5,,,
+Decision: APPROVED TO START MATHEMATICAL SPECIFICATION. NOT approved for production feeding or code release. Two top-level workflows remain independent and use shared versioned data contracts.,,,
+Area,Final decision,Reason / control,Approval status
+Top-level workflow A,Ration analysis,"Accepts a supplied formula; calculates nutrient supply; compares against the selected applicable profile; detects errors, deficiencies, excesses, ratios and feasibility risks.",APPROVED
+Top-level workflow B,Automatic formulation,"Uses flock context, selected requirement profile, ingredient lots, constraints and prices to solve a new formula; must pass independent validation.",APPROVED
+Shared reference layer,Versioned source registry + nutrient ontology + units + flock context + ingredient lots,"Shared data definitions only; no shared mutable calculation logic. Every value retains source, version, page/table, basis and applicability.",APPROVED
+Engine independence,Separate modules with stable contracts,"Each engine has own inputs/outputs, version, configuration, tests and release cycle. Changes remain local unless a versioned contract changes.",APPROVED
+Inter-engine connection,Versioned API/data contracts,No direct access to another engine's internal functions or mutable tables. Exchange immutable input/output snapshots.,APPROVED
+Final decision engine,Decision Orchestrator / Policy Engine,"Consumes validated outputs, applies fail-closed rules, resolves workflow state and generates final status. It does not recompute growth, nutrient composition or LP solutions.",APPROVED
+Dependency graph,Acyclic by default,Growth potential → target trajectory → requirements → formulation; ingredient matrix → analysis/formulation; formulation → independent validator → response forecast/economics → orchestrator.,APPROVED
+Controlled iteration,Orchestrator-managed only,"If response forecast misses target, orchestrator may request a new scenario with bounded iterations and convergence rules; engines do not call each other recursively.",APPROVED
+Growth architecture,"Separate potential-growth, realized-response and compensatory-recovery models",Avoids confusing genetic potential with actual performance or recovery after restriction.,APPROVED
+Source comparison,"Side-by-side, not averaged","Compare only when nutrient, unit, basis, age/BW, sex, target market, response criterion and digestibility/energy systems are compatible.",APPROVED
+Ross fallback,Explicit proxy with provenance and warning,Allowed only for compatible data gaps and specialist approval; never silent and never for safety/legal limits.,APPROVED WITH RESTRICTIONS
+UI,Simple Persian user interface,Two primary actions; advanced scientific controls hidden behind expert settings; reports show reasons and confidence.,APPROVED
+Production release,Blocked pending evidence and human sign-off,"Requires local ingredient assays, current Iranian legal sources, independent tests, farm backtesting and qualified expert sign-off.",NOT APPROVED

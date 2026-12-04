@@ -1,0 +1,17 @@
+﻿صف کار استخراج داده‌های علمی,,,,,,
+این شیت مسیر کار نسخه بعدی را کنترل می‌کند و اجازه نمی‌دهد داده‌های استخراج‌نشده به‌عنوان داده تأییدشده وارد موتور شوند.,,,,,,
+,,,,,,
+منبع,دامنه,شناسه,داده موردنیاز,مدرک لازم,اولویت,وضعیت
+NASEM,فصل ۱۴,14-1,مقدار لیزین، وزن/شرایط، واحد و footnote,PDF p381–382؛ Cobb500 early-developing؛ unit anomaly,اولویت ۱,انجام شد؛ بازبینی واحد ME و scope مدل ادامه دارد
+NASEM,فصل ۱۴,14-2,تمام نسبت‌های AA به Lys، نام AA، مبنا و footnote,PDF p383–384؛ ratios to SID Lys,اولویت ۱,انجام شد
+NASEM,فصل ۱۴,14-3,تمام نقاط وزن و مقدار هر AA، واحد و footnote,PDF p385–386؛ male Ross/Cobb; SID; 0–4300 g,اولویت ۱,انجام شد؛ تناقض‌های منبع ثبت شد
+NASEM,فصل ۱۴,14-4,مستندات ماکرو مینرال؛ نوع مطالعه و عوامل confounder,PDF p387–412؛ محتوای واقعی ویتامین است، نه macro minerals,اولویت ۲,در حال استخراج شواهد
+NASEM,فصل ۱۴,14-5,نام strainها، BW و مقادیر روزانه ویتامین/مینرال,PDF p413–414؛ غلظت خوراک؛ not per bird/day؛ >3600 g,اولویت ۱,اعداد رونویسی شد؛ cell-style review باز
+NASEM,فصل ۱۴,14-6,شواهد مطالعات لیزین قابل هضم,PDF p417–422؛ digestible Lys evidence,اولویت ۲,در صف استخراج شواهد
+NASEM,فصل ۱۴,14-7,شواهد مطالعات ویتامین,PDF p423+؛ بدنه macro mineral است، TOC آن را vitamin نامیده,اولویت ۲,مغایرت ثبت شد؛ استخراج محتوا باز
+NASEM,فصل‌های ۱ تا ۱۱,متن/معادلات,تعاریف انرژی، AA، لیپید، ویتامین، مینرال، digestibility، feed processing و stress,"Energy, AA, minerals, digestibility, feed processing, stressors, water",اولویت ۱,مرور اولیه فصل‌های کلیدی انجام شد؛ استخراج فرمول‌ها/جدول‌ها ادامه دارد
+NASEM,فصل ۲۰ و پیوست C,20-1،20-2،C-1:C-4,بانک مواد اولیه، دامنه تغییرپذیری، عوامل ضدتغذیه‌ای و انرژی,NANP license and local batch data are blocking for commercial embedding,اولویت ۱,ساختار مرور شد؛ استخراج عددی/مجوز باز
+Aviagen,Ross/AA/IR,nutrition specs,تمام اعداد به تفکیک سویه، وزن بازار، sex، feed program و نوع خوراک,Cobb500 2022; Cobb700 2020; Cobb800 2026; Aviagen docs,اولویت ۱,منابع شناسایی شدند؛ عددی‌سازی کامل باز
+Cobb,500/700/800,nutrition supplements,تمام مراحل و nutrient specifications، واحدها، footnote و نسخه,اسناد رسمی شرکت,اولویت ۱,باز
+Hubbard,Efficiency Plus/EDGE/REDBRO/MINI,nutrition guides,ماتریس تغذیه، مبنای g/1000 kcal ME و سناریوهای وزن/بازار,g/1000 kcal ME; document type and broiler/parent-stock scope must be checked,اولویت ۱,Hubbard Efficiency Plus verified; other products pending
+Arian,آرین گوشتی,official broiler guide,کاتالوگ رسمی و جاری جوجه گوشتی آرین؛ جداول نیاز و عملکرد,Arian local studies only; request current breeder guide,اولویت ۱,سند رسمی جاری در این بررسی تأیید نشد

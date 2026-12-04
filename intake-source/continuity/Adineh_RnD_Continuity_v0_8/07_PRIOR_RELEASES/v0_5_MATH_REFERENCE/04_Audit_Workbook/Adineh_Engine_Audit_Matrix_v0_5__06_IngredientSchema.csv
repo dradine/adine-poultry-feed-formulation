@@ -1,0 +1,9 @@
+﻿داده,فیلدهای لازم,قاعده
+Identity,"ingredient_code, supplier, lot_id, batch",هر lot شناسه مستقل.
+Sampling,"sample_date, lab, method, sample_type",COA و روش آزمایش ذخیره شود.
+Basis,"moisture_pct, DM_fraction, as_fed/DM",مبنای اولیه هر عدد حفظ شود.
+Protein/AA,"CP, total_AA, AID_AA, SID_AA",این سه digestibility basis یکی نیستند.
+Energy,"GE, AME, AMEn, NE",انرژی‌ها جدا و type-tagged.
+Minerals/P,"Ca_total, P_total, nPP, available_P, digestible_P, retainable_P",بدون تبدیل ثابت بین سیستم‌ها.
+Quality,"NDF, ADF, starch, NSP, ash, mycotoxin",حدود و روش‌های آزمون ثبت شود.
+Uncertainty,"mean, SD, CV, covariance_group",در نبود داده، robust mode خاموش.

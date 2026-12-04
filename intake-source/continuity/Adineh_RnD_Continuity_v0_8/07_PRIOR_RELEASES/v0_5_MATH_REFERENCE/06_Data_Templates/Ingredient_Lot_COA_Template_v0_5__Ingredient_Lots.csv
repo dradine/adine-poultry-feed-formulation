@@ -1,0 +1,2 @@
+﻿ingredient_code,ingredient_name,supplier,lot_id,sample_date,lab,method,sample_type,moisture_pct,DM_fraction,COA_reference,status
+CORN,Corn grain,Supplier name,LOT-YYYY-001,,Lab name,AOAC/other,composite,,,,candidate

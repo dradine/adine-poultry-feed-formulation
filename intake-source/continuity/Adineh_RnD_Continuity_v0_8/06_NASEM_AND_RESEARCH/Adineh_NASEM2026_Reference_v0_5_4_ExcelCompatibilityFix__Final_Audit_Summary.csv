@@ -1,0 +1,27 @@
+﻿Adineh — NASEM 2026 final audit summary,,
+"This is a research reference package. It does not certify the NASEM source as error-free, nor does it provide complete nutrient recommendations for every commercial strain, sex, BW, environment or 70–75 day cycle.",,
+,,
+Item,Result,Meaning / limitation
+Source PDF,Nutrient Requirements of Poultry: Tenth Revised Edition (2026),701 pages in supplied PDF; Booksvets watermark present; source distribution authorization not established by watermark.
+Workbook version,v0.5.0 FinalAudit,Research/reference stage only; no software source code or Solver implementation.
+Table 3-1,266/266 visual-audited transcription records,"AID/SID mean,n,SD; manual correction log; reference-only."
+Table 6-1,22/22 source rows,As-fed; row21 name/formula contradiction blocked.
+Table 14-1,56/56 rows matched,Cobb 500 early-developing factorial model only; 1–56 d; FI/ME assumptions.
+Table 14-2,10 ratios + Lys denominator,Ratios are to digestible Lys.
+Table 14-3,55/55 pairs matched,"11 AA rows ×5 BW bands; 108–4,306 g regression midpoint domain."
+Table 14-4,27 source pages preserved,"Evidence table, not a target matrix; title/content discrepancy."
+Table 14-5,125/125 numeric cells and styles,Per kg feed; empirical/guidance/NRC1994 style classes.
+Table 14-6,40 evidence records,"Study/response records, not universal targets."
+Table 14-7,39 evidence records,Multi-endpoint values remain partly unresolved; Jiang Zn row blocked.
+Appendix C C-3,68 summary records,AME/AMEn × regression/substitution kept separate.
+Appendix C C-4,5 raw source pages,Raw page text; not normalized experiment-level data.
+Production readiness,NOT APPROVED,Open gates must be resolved or explicitly excluded before Solver use.
+Expanded tables,"Table 5-1 conversions (19), Table 6-6 chronic MTL (16), Table 20-1 journals (20), Table 20-2 ingredient identifiers (94), C-3 cell font classes, Table14-7 endpoint map, all relevant raw table pages and Chapter21 research pages.",
+Critical source anomalies,Table 6-1 name/formula conflict; Table14-1 ME unit discrepancy and day47 residual; Table14-4/14-7 title/body swap; Table14-6 53.8 g/day anomaly; Table14-7 unmapped sequences.,
+Production readiness,"NOT APPROVED — research reference only. Solver must enforce open gates and require current strain specs, Iranian local ingredient assays, current regulatory data and farm validation.",
+Broiler table catalog,All identified broiler-relevant tables from the book table index are mapped in Broiler_Table_Catalog; 89 source-page/table entries retained in NASEM_RawBroilerTablePages.,
+Table 14-7 endpoint map,110 endpoint/mapping records; 4 multi-stage/count-mismatch sequences remain blocked.,
+Table 14-6 53.8 g/day,"Preserved as printed; it is in the BW-gain column for a Feed conversion response row; primary-study check required, not a confirmed error.",
+Audit-stage completion,Core broiler tables and all identified broiler-relevant table page ranges are catalogued/extracted; non-target diagnostic/evidence tables remain raw by design. The source itself has unresolved conflicts.,
+Production readiness,NOT APPROVED — research reference only. No zero-error guarantee; open gates are fail-closed and must be respected.,
+Table 14-3 model parameters,"Equations, five research diet ME densities, 0.89 total-basis note and male Ross/Cobb population/domain extracted from PDF p.386.",

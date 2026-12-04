@@ -1,0 +1,20 @@
+﻿CR-01,Python reference engine,35 legacy tests pass but do not validate production nutrition engine,RECLASSIFIED,Tests cover a limited harness and synthetic LP only.
+CR-02,Model 1 unit test,"Test name says wrong BWG units rejected, but failure is caused by negative AAD, not unit validation",FIXED IN v0.6,Model 1 now fails closed pending source confirmation.
+CR-03,Model 1 golden test,Illustrative calculation test does not compare to primary-source golden value,OPEN,Need primary source/Supplement and reviewed golden fixture.
+CR-04,Model 2 domain,Hard-coded BPm <= 5 kg limit has no cited scientific source,REMOVED BY BLOCKING MODEL,No arbitrary biological ceiling; model disabled pending source resolution.
+CR-05,Model 2 dimensional analysis,BP and FL units inconsistent in source footnote/table/text,BLOCKED,Do not activate.
+CR-06,Allometry,ln(a) equation conflicts with negative tabulated a coefficients,BLOCKED,Candidate log-intercept interpretation requires primary-source confirmation.
+CR-07,NaN/Inf input handling,Legacy energy/conversion/DEB functions accepted NaN or negative values in some cases,FIXED IN v0.6,Finite and physical-domain checks added.
+CR-08,Covariance validator,"Need finite, symmetric, square and PSD checks",FIXED IN v0.6,All checks explicit.
+CR-09,Synthetic LP,Only a toy three-variable LP; not broiler ingredient database or commercial formulation,REFERENCE ONLY,Use as software plumbing fixture only.
+CR-10,Independent validator,"Legacy validator is independent arithmetic for the toy LP only, not a generic independent formulation validator",LIMITED,Production validator requires separate module and full constraint coverage.
+CR-11,Post-rounding,One test demonstrates a rounded synthetic formula can fail CP constraint,PASS IN FIXTURE,Production must revalidate every rounded formula.
+CR-12,Dependency management,No pinned requirements/lockfile/CI workflow in reference code,OPEN,"Pin Python, NumPy, SciPy, Pyomo, HiGHS versions; CI required."
+CR-13,SQL RLS,No RLS policies or ENABLE ROW LEVEL SECURITY; only a comment to add later,BLOCKER FOR PUBLIC MULTI-TENANT,Create policies and negative tests.
+CR-14,SQL tenancy,tenant_id nullable and no tenant/membership/role tables or FKs,OPEN,Define tenancy model and enforce non-null/foreign keys.
+CR-15,SQL data constraints,"Missing CHECK constraints for ranges, units, requirement ordering and physical values",OPEN,Add domain constraints and data validation.
+CR-16,SQL formulation persistence,"No complete formula, formula-line, price snapshot, constraints or validation-result tables",OPEN,Expand schema before optimizer implementation.
+CR-17,OpenAPI server,Placeholder URL contains angle brackets and is not deployable,OPEN,Replace with valid environment-specific server URL.
+CR-18,OpenAPI security,No JWT/Bearer security scheme or tenant context contract,BLOCKER FOR DEPLOYMENT,Derive tenant from authenticated server context.
+CR-19,OpenAPI responses,"202/200 responses lack schemas; error, job lifecycle, idempotency and validation request incomplete",OPEN,Complete request/response and error schemas.
+CR-20,Client proxy flag,is_proxy is client-supplied in request schema; should be derived from profile version,FIX REQUIRED,Never trust client flag.

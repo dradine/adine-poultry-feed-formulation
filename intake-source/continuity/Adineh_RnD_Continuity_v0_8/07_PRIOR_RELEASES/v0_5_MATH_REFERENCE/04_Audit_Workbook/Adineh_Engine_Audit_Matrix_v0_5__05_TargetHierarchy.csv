@@ -1,0 +1,6 @@
+﻿لایه,منبع,کاربرد,محدودیت
+NASEM minimum,NASEM 2026,حداقل نیاز علمی و مبنای مقایسه,Confidence class و carry-forward حفظ شود.
+Breeder target,Aviagen/Cobb/Hubbard,هدف سویه/محصول/مرحله,نسخه و خط تجاری دقیق لازم است.
+Custom policy,متخصص تغذیه/کاربر,هدف اقتصادی/فارم,هر تغییر با نام و نسخه ثبت شود.
+Margin policy,سیاست تغذیه‌ای,حاشیه اطمینان به تفکیک ماده مغذی,بدون مقدار پیش‌فرض سراسری.
+Proxy,Ross 308 for Arian,فقط در نبود Arian guide,is_proxy=true؛ عدم ادعای اعتبارسنجی Arian.

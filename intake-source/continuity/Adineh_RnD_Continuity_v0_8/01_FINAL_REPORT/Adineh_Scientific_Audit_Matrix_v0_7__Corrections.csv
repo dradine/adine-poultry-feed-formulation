@@ -1,0 +1,13 @@
+﻿موضوع,وضعیت قبلی,اصلاح v0.7,وضعیت مجاز
+Gompertz parameters,Growth_Parameters v0.2 mixed/old values,Replace with Sakomura 2026 Table1 values; 8/12 body/whole-body rows differ,Potential only; exact line scope
+Gompertz t*,Could be inferred from Wi,Use t* fitted/published in Table1; Wi is not a deterministic curve constraint,Use published parameter
+NASEM14-1,Factorial equation candidate,Use published lookup; FP equation unit issue blocks recalculation,Lookup only
+NASEM14-3,Equation lacked sex/population guard,Require male pooled Ross/Cobb and 108-4306g midpoint domain,Scope-restricted
+Sakomura M1,BWG unit ambiguous,Candidate uses g/day per equation text; footnote conflict retained,Research candidate only
+Sakomura M2,Legacy code used BPW^0.73,Blocked due BPm vs BP and FP unit conflicts,Do not use
+Allometry,Possible gram/kg mix,Generic log-intercept kernel only; no unit conversion or profile activation,Research only
+Energy systems,ME generic,Separate ME/AME/AMEn/NE identifiers,Strict matching
+LP,Synthetic LP only,Generic analysis and continuous LP candidate kernels with independent recomputation,Candidate only
+API,Missing ME and auth details,ME added; bearer auth; local refs validated,Draft only
+Supabase,No tested RLS,Tenant/RLS blueprint created,Not tested on live Supabase
+Sakomura Table9,No golden reproduction,Golden fixture and comparison report added,Open: phase ages and Table7 coefficient interpretation

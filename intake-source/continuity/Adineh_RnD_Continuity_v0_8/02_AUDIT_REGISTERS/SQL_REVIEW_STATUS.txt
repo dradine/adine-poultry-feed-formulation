@@ -1,0 +1,7 @@
+Supabase schema blueprint v0.6 draft reviewed structurally.
+Tenant and membership tables: present.
+Tenant-scoped tables: tenant_id and RLS policies included.
+Global reference tables: read-only policy intent documented.
+Client write access to engine_runs, formula_lines and audit_events: intentionally absent; backend service role only.
+No live Supabase project was available for migration execution or RLS integration tests.
+Therefore SQL is a DRAFT BLUEPRINT, NOT A DEPLOYABLE OR VERIFIED MIGRATION.

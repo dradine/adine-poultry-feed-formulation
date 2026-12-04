@@ -1,0 +1,53 @@
+﻿فرهنگ داده استاندارد نیازهای تغذیه‌ای,,,,
+این فرهنگ داده از ابتدا برای نگهداری هم‌زمان NASEM، اسناد ژنتیکی و اهداف متخصص طراحی شده است.,,,,
+,,,,
+نام فنی فیلد,تعریف فارسی,نوع داده,الزام,قاعده/نکته
+requirement_id,شناسه یکتا,متن,الزامی,برای هر رکورد نیاز غذایی
+source_id,شناسه منبع,متن/کلید خارجی,الزامی,ارجاع به منبع و نسخه
+source_table_id,شناسه جدول,متن,الزامی برای جدول,مثلاً 14-3
+printed_page,صفحه چاپی,عدد/متن,الزامی برای داده منتشرشده,شماره صفحه PDF/کتاب؛ نه شماره صفحه مرورگر
+species,گونه,کد,الزامی,Broiler chicken
+strain_id,شناسه سویه,کلید خارجی,در صورت اختصاص سویه,اتصال به رجیستری سویه
+sex,جنسیت,کد,در صورت وجود در منبع,Male/Female/As-hatched/Unknown
+phase_id,مرحله تغذیه,کلید خارجی,اختیاری برای داده‌های وزن‌محور,مرحله نام‌گذاری شده در برنامه گله
+bw_min_g,حداقل وزن بدن,g,در صورت وجود,وزن مبنای نیاز
+bw_max_g,حداکثر وزن بدن,g,در صورت وجود,وزن مبنای نیاز
+age_min_day,حداقل سن,day,در صورت وجود,سن فقط اگر منبع داده سنی ارائه کند
+age_max_day,حداکثر سن,day,در صورت وجود,سن فقط اگر منبع داده سنی ارائه کند
+nutrient_id,شناسه ماده مغذی,کلید خارجی,الزامی,تعریف در فرهنگ مواد مغذی
+value,مقدار,عدد اعشاری,الزامی برای رکورد نهایی,مقدار بدون گرد کردن زودهنگام
+unit,واحد,کد واحد,الزامی,مثلاً mg/bird/day، g/kg، %، kcal/kg
+basis,مبنای گزارش,کد,الزامی,As-fed، DM، per bird/day، per 1000 kcal ME
+digestibility_system,سامانه قابلیت هضم,کد,برای AA/P,Total، AID، SID، ileal digestible، available P و غیره
+confidence_level,درجه اطمینان,کد,الزامی اگر منبع اعلام کرده,High/Moderate/Guidance/Not stated
+evidence_class,نوع شواهد,کد,الزامی,Recommendation، Evidence documentation، Review، Manufacturer target
+footnote,پاورقی,متن,در صورت وجود,تمام استثناها/محدودیت‌ها
+valid_from,اعتبار از,تاریخ,الزامی برای توصیه جاری,نسخه/تاریخ انتشار
+valid_to,اعتبار تا,تاریخ,اختیاری,در صورت منسوخ شدن
+extraction_status,وضعیت استخراج,کد,الزامی,Not started/Transcribed/Double-checked/Approved
+verified_by,بازبین,متن,برای تأیید نهایی,نام/نقش متخصص
+pdf_page_index,شماره صفحه فیزیکی در PDF آپلودشده,integer,برای هر داده استخراج‌شده,از printed_page جدا باشد؛ در این PDF ۷۰۱ صفحه وجود دارد.
+printed_page_label,شماره چاپی کتاب/نسخه ناشر,text,در صورت قابل مشاهده بودن,هرگز از PDF page index استنتاج نشود.
+source_version,نسخه/کد سند,text,الزامی,مثلاً NASEM 2026 یا L-084-05-2026 EN.
+source_table_id_as_printed,شناسه چاپ‌شده جدول,text,در صورت وجود,شماره جدول به‌تنهایی کافی نیست؛ source_locator هم لازم است.
+content_topic,موضوع واقعی محتوای جدول,text,الزامی برای جدول‌های دارای مغایرت,با عنوان فهرست و caption جداگانه نگهداری شود.
+source_locator,مکان دقیق داده,text,الزامی,PDF page + table + row/column/cell + footnote.
+energy_system,سامانه انرژی,enum,برای انرژی,ME/AME/AMEn/NE؛ مخلوط کردن ممنوع.
+amino_acid_basis,مبنای اسیدآمینه,enum,برای AA,Total/AID/SID/Manufacturer-digestible؛ تبدیل مجدد ممنوع.
+phosphorus_basis,مبنای فسفر,enum,برای P,Total P/nPP/Available P/Digestible P؛ قابل جایگزینی مستقیم نیست.
+dietary_basis,مبنای غلظت,enum,الزامی,As-fed/DM/% diet/g/kg/IU/kg/mg/kg/mg per bird per day/g per 1000 kcal ME.
+font_style,سبک قلم منبع,text,برای جداولی که legend دارند,normal/bold-italic؛ جدا از confidence.
+shaded_legacy_flag,علامت سایه‌دار بودن,boolean,برای Table 14-5 و جداول مشابه,مقادیر منتقل‌شده از NRC 1994 را مشخص می‌کند.
+evidence_class,طبقه شواهد,enum,الزامی,Empirical minimum/Factorial model/Guidance/Legacy NRC/Manufacturer specification/Local trial.
+mean,میانگین,number,برای داده تجمیعی,همراه n و SD نگهداری شود.
+sd,انحراف معیار,number,در صورت گزارش,به‌جای نگهداری فقط یک میانگین.
+sample_n,تعداد نمونه/مطالعه,integer,در صورت گزارش,برای ارزیابی اطمینان.
+cv_pct,ضریب تغییرات,number,در صورت گزارش,برای robust formulation.
+p10,صدک ۱۰,number,در صورت گزارش,برای سناریوی محافظه‌کارانه.
+p90,صدک ۹۰,number,در صورت گزارش,برای سناریوی ریسک/سمیت.
+ingredient_lot_id,شناسه محموله ماده اولیه,text,برای خوراک واقعی,ترکیب هر lot از نوع ماده اولیه جدا باشد.
+moisture_pct,رطوبت محموله,number,برای تبدیل As-fed/DM,تبدیل با رطوبت واقعی lot.
+analysis_method,روش آزمایش/اندازه‌گیری,text,برای آنالیز مواد اولیه,Wet chemistry/NIRS/روش آزمایشگاهی و تاریخ.
+vitamer_form,فرم شیمیایی ویتامین,text,برای ویتامین‌ها,D3 و 25-OH-D3 یا فرم‌های دیگر یکسان فرض نشوند.
+enzyme_matrix_id,شناسه ماتریس آنزیمی,text,در صورت استفاده از آنزیم,محصول، دوز، FTU/kg، substrate، فرایند و اعتبارسنجی.
+regulatory_limit_source,منبع حد قانونی,text,برای دارو/افزودنی/trace,قانون بازار مقصد بر مقادیر تاریخی کتاب مقدم است.

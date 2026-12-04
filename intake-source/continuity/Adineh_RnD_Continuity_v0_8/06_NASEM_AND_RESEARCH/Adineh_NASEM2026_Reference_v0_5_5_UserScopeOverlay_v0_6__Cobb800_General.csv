@@ -1,0 +1,14 @@
+﻿Cobb800 2026 — General ranges and phytase,,,,
+مقادیر عمومی/قاعده فیتاز از سند اختصاصی Cobb800؛ به هیچ سویه دیگری تعمیم داده نشود. تفسیر ماتریس فیتاز پیش از اتوماسیون باید با پشتیبانی فنی Cobb تأیید شود.,,,,
+,,,,
+Parameter,Unit,Value_1,Value_2,Source_note
+Sodium,% diet,0.18,0.23,PDF p20; range applies across phases as printed.
+Chloride,% diet,0.18,0.3,PDF p20; range applies across phases as printed.
+Potassium,% diet,0.6,0.95,PDF p20; range applies across phases as printed.
+Phytase matrix baseline — standard dose,FTU/kg,500,0.13,"Cobb800-specific: supplement says if actual matrix exceeds 0.13%, add the difference to the recommendations. Confirm interpretation with Cobb before automation."
+Phytase matrix baseline — superdosing,FTU/kg,1100,0.16,Cobb800-specific: superdosing matrix value stated as 0.16% for 1100 FTU/kg or higher; confirm interpretation with Cobb.
+Feed amount per bird — Starter,g/bird/phase,455,,As shown in Cobb800 table; not daily FI. Confirm whether used as cumulative phase feed for inventory planning.
+Feed amount per bird — Grower,g/bird/phase,1600,,As shown in Cobb800 table; not daily FI.
+Feed amount per bird — Grower 2,g/bird/phase,1770,,As shown in Cobb800 table; not daily FI.
+Feed amount per bird — Finisher 1,g/bird/phase,2120,,As shown in Cobb800 table; not daily FI.
+Feed amount per bird — Finisher 2,g/bird/phase,Balance,,Remaining feed amount in the supplement; not a fixed numeric value.

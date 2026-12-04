@@ -1,0 +1,28 @@
+چک‌لیست پیش از تحویل کامل آدینه به اکانت کدنویس — v0.3
+
+[ ] 1. انتخاب دقیق variantهای نسخه اول برای Arian/Ross/Cobb/Hubbard/Arbor Acres
+[ ] 2. دریافت دفترچه رسمی جاری آرین (broiler, نه breeder parent stock)
+[ ] 3. دریافت PDF رسمی NAP برای NASEM 2026 و جایگزینی نسخه Booksvets/ConvertAPI
+[ ] 4. تطبیق page/table map و هش فایل NASEM با نسخه رسمی
+[ ] 5. دریافت MsChick supplementary Notes S1-S4 و Tables S1-S8
+[ ] 6. تطبیق واحدهای factorial AA Model 1 و Model 2 با منبع اصلی Sakomura 2015/نویسندگان
+[ ] 7. حل اختلاف Wi در برابر BP(0) برای Cobb500 male/female
+[ ] 8. pin کردن اسناد عددی جاری Ross/Cobb/Hubbard/Arbor Acres برای variant انتخابی
+[ ] 9. اضافه‌کردن Cobb MV×500 2026 به‌عنوان profile جدا، فقط در صورت تأیید خط تجاری
+[ ] 10. تکمیل استخراج عددی NASEM chapters 1-12, 14, 20-21 و حفظ confidence/font/shading
+[ ] 11. تعیین policy نیاز حداقل NASEM vs breeder targets vs farm targets vs safety margin
+[ ] 12. تکمیل ontology برای energy, amino acid digestibility, phosphorus, minerals, vitamins
+[ ] 13. دریافت COA/lab/NIR lot-specific مواد اولیه ایران و قیمت‌های زمان‌دار
+[ ] 14. دریافت داده فارم با individual weights, sample n, feed residual/waste, lot IDs, environment, health, slaughter
+[ ] 15. دریافت قوانین جاری ایران برای additives, contaminants, withdrawal, labeling
+[ ] 16. دریافت داده تجهیزات کارخانه: mixer CV, scale precision, batch, silo, pellet/process
+[ ] 17. تعیین الگوریتم/تولرانس solver و golden LP/MILP fixtures واقعی
+[ ] 18. پیاده‌سازی Independent Validator مستقل از solver
+[ ] 19. تکمیل DDL, FK, indexes, RLS matrix, API/OpenAPI, migrations, async jobs, CI
+[ ] 20. تست RLS دو سازمان، role authorization، idempotency، concurrency و audit immutability
+[ ] 21. بازبینی مستقل متخصص تغذیه طیور، دامپزشک و QA کارخانه
+[ ] 22. backtest بر اساس flock/cycle holdout و external hold-out farm
+[ ] 23. بستن تمام Critical gates در workbook
+[ ] 24. صدور نسخه جدید handoff فقط پس از تکمیل موارد بالا
+
+وضعیت فعلی: NO-GO برای full handoff؛ P1 foundation فقط با محدوده صریح قابل شروع است.

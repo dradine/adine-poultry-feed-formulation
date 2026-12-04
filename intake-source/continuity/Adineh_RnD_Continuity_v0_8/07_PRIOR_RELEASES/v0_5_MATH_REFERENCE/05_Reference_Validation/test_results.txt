@@ -1,0 +1,57 @@
+ADINEH REFERENCE ENGINE TEST RESULTS v0.5
+Scope: dimensional invariants, formula primitives and a synthetic LP only.
+Not: production app integration, real ingredient validation or biological validation.
+
+
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
+test_01_gompertz_inflection_value (test_reference_engine.TestReferenceEngine.test_01_gompertz_inflection_value) ... ok
+test_02_gompertz_derivative_finite_difference (test_reference_engine.TestReferenceEngine.test_02_gompertz_derivative_finite_difference) ... ok
+test_03_gompertz_deposition_positive (test_reference_engine.TestReferenceEngine.test_03_gompertz_deposition_positive) ... ok
+test_04_gompertz_asymptote (test_reference_engine.TestReferenceEngine.test_04_gompertz_asymptote) ... ok
+test_05_derive_tstar_roundtrip (test_reference_engine.TestReferenceEngine.test_05_derive_tstar_roundtrip) ... ok
+test_06_invalid_gompertz_parameters (test_reference_engine.TestReferenceEngine.test_06_invalid_gompertz_parameters) ... ok
+test_07_allometry_negative_log_intercept (test_reference_engine.TestReferenceEngine.test_07_allometry_negative_log_intercept) ... ok
+test_08_allometry_uses_grams (test_reference_engine.TestReferenceEngine.test_08_allometry_uses_grams) ... ok
+test_09_allometry_zero_rejected (test_reference_engine.TestReferenceEngine.test_09_allometry_zero_rejected) ... ok
+test_10_model1_illustrative_value (test_reference_engine.TestReferenceEngine.test_10_model1_illustrative_value) ... ok
+test_11_model1_wrong_BWG_units_rejected (test_reference_engine.TestReferenceEngine.test_11_model1_wrong_BWG_units_rejected) ... ok
+test_12_model1_negative_AAD_rejected (test_reference_engine.TestReferenceEngine.test_12_model1_negative_AAD_rejected) ... ok
+test_13_model2_dimensions (test_reference_engine.TestReferenceEngine.test_13_model2_dimensions) ... ok
+test_14_model2_g_kg_misuse_rejected (test_reference_engine.TestReferenceEngine.test_14_model2_g_kg_misuse_rejected) ... ok
+test_15_model2_FL_explicit (test_reference_engine.TestReferenceEngine.test_15_model2_FL_explicit) ... ok
+test_16_mg_to_percent (test_reference_engine.TestReferenceEngine.test_16_mg_to_percent) ... ok
+test_17_mg_to_gkg (test_reference_engine.TestReferenceEngine.test_17_mg_to_gkg) ... ok
+test_18_DM_roundtrip (test_reference_engine.TestReferenceEngine.test_18_DM_roundtrip) ... ok
+test_19_invalid_DM_fraction (test_reference_engine.TestReferenceEngine.test_19_invalid_DM_fraction) ... ok
+test_20_DEB (test_reference_engine.TestReferenceEngine.test_20_DEB) ... ok
+test_21_NASEM14_3_lower_domain (test_reference_engine.TestReferenceEngine.test_21_NASEM14_3_lower_domain) ... ok
+test_22_NASEM14_3_upper_domain (test_reference_engine.TestReferenceEngine.test_22_NASEM14_3_upper_domain) ... ok
+test_23_NASEM14_3_no_extrapolation (test_reference_engine.TestReferenceEngine.test_23_NASEM14_3_no_extrapolation) ... ok
+test_24_NASEM14_1_Mcal_basis (test_reference_engine.TestReferenceEngine.test_24_NASEM14_1_Mcal_basis) ... ok
+test_25_NASEM14_1_kcal_label_diagnostic (test_reference_engine.TestReferenceEngine.test_25_NASEM14_1_kcal_label_diagnostic) ... ok
+test_26_energy_system_mismatch (test_reference_engine.TestReferenceEngine.test_26_energy_system_mismatch) ... ok
+test_27_ratio_linearization (test_reference_engine.TestReferenceEngine.test_27_ratio_linearization) ... ok
+test_28_ratio_denominator_zero (test_reference_engine.TestReferenceEngine.test_28_ratio_denominator_zero) ... ok
+test_29_covariance_psd (test_reference_engine.TestReferenceEngine.test_29_covariance_psd) ... ok
+test_30_covariance_not_psd (test_reference_engine.TestReferenceEngine.test_30_covariance_not_psd) ... ok
+test_31_synthetic_LP_optimal (test_reference_engine.TestReferenceEngine.test_31_synthetic_LP_optimal) ... ok
+test_32_independent_validator (test_reference_engine.TestReferenceEngine.test_32_independent_validator) ... ok
+test_33_synthetic_infeasibility (test_reference_engine.TestReferenceEngine.test_33_synthetic_infeasibility) ... ok
+test_34_post_rounding_validation (test_reference_engine.TestReferenceEngine.test_34_post_rounding_validation) ... ok
+test_35_solver_status_not_optimal (test_reference_engine.TestReferenceEngine.test_35_solver_status_not_optimal) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.008s
+
+OK
+
+Exit code: 0

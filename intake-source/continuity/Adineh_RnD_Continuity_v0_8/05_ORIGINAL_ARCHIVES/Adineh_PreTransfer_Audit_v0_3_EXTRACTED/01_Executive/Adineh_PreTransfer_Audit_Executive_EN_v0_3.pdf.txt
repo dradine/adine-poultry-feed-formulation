@@ -1,0 +1,101 @@
+               ADINEH — PRE-TRANSFER SCIENTIFIC &
+                        TECHNICAL AUDIT
+Version 0.3 | 4 December 2026 | Verdict: NOT READY for full handoff to a code-only account
+
+Executive finding: The v0.2 ZIP is structurally intact, but it contains no runnable application code, SQL migrations, Supabase
+schema, API contract, CI workflow or reproducible test runner. The 64 PASS results are not engine validation; at least three
+assertions are tautological and the LP fixture is synthetic and very small.
+
+
+1. Transfer verdict
+Do not send v0.2 as the final build specification. The 20 rows labelled engines combine calculation engines, registries, data
+services and reporting modules. Correct taxonomy is 12 core engines/services plus 8 supporting modules. None was
+implemented in the package. Only Phase 1 infrastructure scaffolding may start, and the coding account must not invent
+nutrition targets, strain proxies, model coefficients or safety margins.
+
+
+2. Important mathematical/source anomalies
+• Gompertz derivative: BP is defined in kg, but PD is labelled g/day in the source. Use PD(g/day)=1000 × B(day⁻¹) × BP(kg)
+× ln(BPm/BP).
+
+• Allometry: Sakomura 2026 prints ln(Y)=ln(a)+b ln(X) while some a coefficients are negative. That expression is undefined
+for negative a. Gous 2024 explicitly uses ln(Y)=a+b ln(X). Preserve the source typo and the correct log-intercept
+interpretation as a documented source correction.
+
+• Gompertz initial condition: Cobb500 male/female published Wi values do not match BP(0) calculated from Wm/B/t*. Do
+not force both values; resolve the source method or store curve-derived BP0 and observed Wi separately.
+
+• Factorial amino acids: Model 1 has inconsistent AAD/BWG units; Model 2 has inconsistent BP/FL wording. Block production
+use until primary source or author clarification. A provisional dimensional interpretation is documented in the developer
+contract, not approved for production.
+
+• NASEM Table 14-3: the footnote reports 13 data sets from 10 experiments and also 7 Ross + 6 Cobb experiments.
+Preserve the wording and resolve population metadata against primary studies.
+
+• NASEM tables: Table 14-1 energy footnote prints kcal/kg although the arithmetic suggests Mcal/kg; Table 14-4/14-7
+headings and bodies appear swapped; Table 6-1 row 21 has a chemical name/formula conflict.
+
+
+3. Growth-model selection
+Gompertz/allometry is a transparent potential-growth reference, not actual farm growth. MsChick 2026 is a valuable daily
+NE/SID-AA model but is an average-bird, thermoneutral, 0–63 day model calibrated to older 2014/2015 breeder objectives,
+with no Ca/P submodel; its supplementary Notes S1–S4 and Tables S1–S8 are absent. BGM 2023 integrates growth, intake,
+body composition and economic optimization but reported prediction error reached 15% for FI, BW and body protein. A
+separate Ca/P model exists, but its paper says inversion to dietary requirement was ongoing. Keep these as separate
+adapters; do not merge coefficients.
+
+
+4. Strain-source status
+Arian: current official broiler catalogue missing; block profile. Ross: numeric specifications inspected are 2022; 2025
+nutrition supplement exists but must not be relabelled as a new numeric specification; 2022 performance objectives end at
+day 56. Arbor Acres: numeric specifications 2022 and 2025 handbook/supplement. Cobb: separate
+Cobb500/700/800/MV×500; Cobb800 2026 is not Cobb500; a new Cobb MV×500 2026 growth paper must be a separate
+genotype profile. Hubbard: Efficiency Plus 2023 guide does not represent EDGE/REDBRO/MINI; some vitamin/mineral levels
+may require breeder request.
+
+
+5. NASEM policy that must be implemented
+NASEM 2026 says its broiler recommendations are minimum levels for optimal production and avoiding deficiencies; other
+company recommendations often include safety margins. NASEM advises nutritionists to add an explicit margin of safety. It
+also distinguishes high-confidence normal-font values, moderate-confidence bold-italic guidance and shaded values carried
+from NRC 1994. Store these classes and margins separately; never add a universal silent margin or automatically
+average/max different sources. Broiler recommendations are weight-based.
+
+
+6. Ingredient, farm and legal data
+Literature composition values are priors, not batch assays. Production needs lot-specific Iranian COA/lab/NIR, moisture,
+nutrient basis, digestibility, energy system, SD/covariance and time-valid prices. Farm calibration requires raw individual
+weights and sample n, feed residual/waste, lot IDs, mortality/culls, water, environment, health, processing outcomes and
+flock/farm hold-out validation. NASEM toxicity and NRC maximum tolerable levels are not current Iranian legal maxima.
+
+
+
+Adineh Pre-Transfer Audit v0.3 | 2026-12-04                                                                              Page 1
+7. Developer boundary
+P1 only: Auth/RLS, source registry, nutrient ontology skeleton, strain/product registry structure, lot/lab schema, immutable
+raw flock data, audit events, storage, async job queue and CI/test harness. No nutrient recommendations or formulation
+release. P2 LP/MILP and ration analysis require an approved profile, lot matrix and independent validator. P3
+growth/requirements/economics require local data. P4 Ca/P, thermal, robust, nonlinear enzyme and multi-site planning
+require separate sources and validation.
+
+
+8. Core sources
+NASEM 2026: https://www.nationalacademies.org/read/25395 ; DOI 10.17226/25395
+WUFFDA UGA: https://fieldreport.caes.uga.edu/publications/RB438-EN/wuffda-english/
+UffdAu 2024: https://doi.org/10.1016/j.psj.2024.103636
+MsChick 2026: https://doi.org/10.1016/j.psj.2026.107842
+Sakomura 2026: https://doi.org/10.1016/j.aninu.2025.12.016
+Gous 2024: https://doi.org/10.1080/00071668.2024.2328680
+Cobb MV×500 2026: https://doi.org/10.1016/j.psj.2026.107911
+BGM 2023: https://doi.org/10.1016/j.animal.2023.101016
+Ca/P model 2023: https://doi.org/10.1016/j.animal.2023.100896
+Poultry modeling review 2025: https://doi.org/10.1093/jas/skaf140
+
+Final: v0.3 is a pre-transfer audit checkpoint, not a production-ready code handoff. Full transfer remains NO-GO until the
+critical gates in the workbook are closed.
+
+
+
+
+Adineh Pre-Transfer Audit v0.3 | 2026-12-04                                                                             Page 2
+

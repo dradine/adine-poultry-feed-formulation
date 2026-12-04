@@ -1,0 +1,13 @@
+﻿ممیزی اسناد ژنتیکی و نسخه‌ها,,,,,
+این شیت نوع پرنده، نسخه و دامنه سند را کنترل می‌کند. سند مرغ مادر، برویلر، نر parent stock و راهنمای مدیریت نباید به‌جای یکدیگر استفاده شوند.,,,,,
+,,,,,
+Strain_or_product,Bird_class,Document,Version,Audit_note,Status
+Cobb 500,Broiler,Cobb500 Broiler Performance and Nutrition Supplement,2022-01,"Official Cobb resource library lists 2022-01; 2026 docs listed there are breeder supplements, not broiler replacement.",Active with version lock
+Cobb 700,Broiler,Cobb700 Broiler Performance & Nutrition Supplement,L-007-01-20 EN (2020),Official PDF cover/last page verified; old document.,Legacy / user-select only
+Cobb 800,Broiler,Cobb800 Broiler Supplement,L-084-05-2026 EN,Five feed phases; AMEn; digestible AA; available P; unit anomaly in vitamin/trace table p21.,Active main specs; vitamin/trace blocked
+Hubbard Efficiency Plus,Broiler,Broiler Guide and Nutrient Specifications,Undated PDF; accessed 2026-12-03,Nutrient values in g/1000 kcal ME; digestible AA column not assumed SID; vitamin/mineral updates on request.,Active with native units
+Ross 308 / 308 FF / 308 AP,Broiler product variants,Ross 308/308 FF Broiler Performance Objectives 2022; Ross Broiler Nutrition Specifications numeric PDF 2022 inspected; 2025 Nutrition Supplement; 2025 official product-page listing,Performance Objectives 2022; numeric Nutrition Specs 2022 inspected; exact 2025 specs PDF revision pending,"Performance Objectives PDF provides objectives through day 56 only. Nutrition Specs are as-hatched and market-weight/phase dependent. 2025 supplement is explanatory, not a replacement numeric matrix.",Active with explicit 2022 numeric source; 2025 numeric revision verification open
+Arbor Acres Plus / Plus S,Broiler product variants,Official Aviagen product pages and broiler specs,Version must be pinned per PDF,Keep product variants distinct only where a separate official spec exists.,Needs exact spec extraction
+Indian River,Broiler,Indian River Nutrition Specifications + 2025 supplement,2022 spec + 2025 supplement listed in workbook,Store supplement and numeric spec as separate documents.,Needs exact spec extraction
+Hubbard EDGE / REDBRO / MINI,Product-specific,Hubbard library,Per-document check required,Do not use parent-stock nutrition guides as broiler nutrition specs.,Inactive until broiler doc verified
+Arian,Iranian commercial broiler line,Local studies and older guides,Current official broiler guide not verified in this review,Use local studies for validation; do not populate a default profile from an unverified old guide.,Needs official guide

@@ -1,0 +1,11 @@
+﻿Cobb800 2026 — Critical unit anomaly,,,,,
+در صفحه ۲۱ سند رسمی، واحد Folic acid و شش عنصر کم‌مقدار به صورت g درج شده است. این مقدارها در مقیاس g/kg غیرقابل‌قبول‌اند و احتمالاً mg/kg منظور بوده؛ اما تا پاسخ کتبی Cobb هیچ اصلاحی نباید به موتور وارد شود.,,,,,
+,,,,,
+Nutrient,Unit_as_printed,Values_Starter_Grower_Finisher,Probable_intended_unit,Status,Action
+Folic acid,g,2.0 / 2.0 / 1.5,mg/kg is plausible but unconfirmed,BLOCKED,PDF p21 labels g; do not silently change.
+Manganese,g,100 / 100 / 100,mg/kg is plausible but unconfirmed,BLOCKED,PDF p21 labels g; 100 g/kg is not a usable trace-mineral recommendation.
+Zinc,g,100 / 100 / 100,mg/kg is plausible but unconfirmed,BLOCKED,PDF p21 labels g; do not import as g.
+Iron,g,40 / 40 / 40,mg/kg is plausible but unconfirmed,BLOCKED,PDF p21 labels g; do not import as g.
+Copper,g,15 / 15 / 15,mg/kg is plausible but unconfirmed,BLOCKED,PDF p21 labels g; do not import as g.
+Iodine,g,1.0 / 1.0 / 1.0,mg/kg is plausible but unconfirmed,BLOCKED,PDF p21 labels g; do not import as g.
+Selenium,g,0.35 / 0.35 / 0.35,mg/kg is plausible but unconfirmed,BLOCKED,PDF p21 labels g; do not import as g.

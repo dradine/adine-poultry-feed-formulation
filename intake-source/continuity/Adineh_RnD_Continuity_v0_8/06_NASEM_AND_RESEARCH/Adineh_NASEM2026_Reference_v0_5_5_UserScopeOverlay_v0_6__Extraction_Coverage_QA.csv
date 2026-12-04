@@ -1,0 +1,23 @@
+﻿Extraction coverage and QA register,,,,
+This sheet distinguishes extraction completeness from numeric verification completeness. “Extracted” does not automatically mean solver-ready.,,,,
+,,,,
+Source table,Expected scope,Rows/records present,Extraction status,Remaining QA / restriction
+Table 3-1,14 ingredients × 19 analytes = 266 expected ingredient/analyte records,266,EXTRACTED / AUDITED,"266/266 transcribed into canonical table from rendered panels; OCR candidates retained; image-confirmed corrections logged. Literature aggregate only, not a local batch matrix."
+Table 6-1,22 mineral sources,22,EXTRACTED / AUDITED,22/22 rows transcribed from image and checked. Entry 21 printed name/formula conflict retained as source discrepancy; supplier COA overrides generic composition.
+Table 14-1,56 age rows × male/female,56,EXTRACTED / AUDITED,56/56 rows matched PDF text; 112 FI checks within 2.5 g using 3.00–3.21 Mcal/kg interpretation; day 47 max residual 2.16 g male / 1.80 g female.
+Table 14-2,10 amino acid ratios,11,EXTRACTED / AUDITED,10 ratios plus Lys reference denominator; source notes preserved.
+Table 14-3,10 amino acids × 5 BW bands,55,EXTRACTED / AUDITED,11 amino-acid rows × 5 BW bands = 55 records; 55/55 pairs matched PDF text. Previous 50 count corrected.
+Table 14-4,Vitamin evidence table pp.387–413,27,EXTRACTED / AUDITED,PDF pp.387–413 preserved page-by-page; actual body documents vitamin studies despite printed macromineral heading; likely title swap with Table 14-7.
+Table 14-5,25 nutrients × 5 BW bands,125,EXTRACTED / AUDITED,25 nutrients × 5 BW bands = 125 numeric cells; values checked against PDF text; font and shading status extracted per cell from PDF spans/drawings.
+Table 14-6,40 study/response rows,40,EXTRACTED / AUDITED,40 study/response rows transcribed; response rows remain separate; not universal requirement targets.
+Table 14-7,nPP/Ca/Na + trace mineral evidence,39,EXTRACTED / AUDITED,39 study/evidence rows pp.423–429; endpoint sequences mapped only when value/criterion counts agree; other sequences blocked.
+Appendix C Table C-3,4 energy methods × 17 ingredients,68,EXTRACTED / AUDITED,"4 systems × 17 ingredients = 68 records; summary data preserved; missing values remain missing, not zero."
+Appendix C Table C-4,Primary study documentation pp.690–694,5,EXTRACTED / AUDITED,"PDF pp.690–694 raw page text preserved; table-level source documentation, not fully normalized experiment-level dataset. p695 begins references."
+Table 3-1 dual OCR,266 ingredient/analyte records with PSM6 and PSM4 candidate tokens,266,Dual OCR candidates indexed,Agreement is not a substitute for visual double-entry; all values remain blocked from solver until manual QA
+Table 5-1,Vitamin unit conversion entries,19,EXTRACTED / AUDITED,Form-specific conversions; do not apply generic activity factors across chemical forms.
+Table 6-5,Toxic dietary concentrations,6,RAW PAGES PRESERVED,"PDF pp.209–214; study-specific adverse-effect concentrations, not universal safe maxima."
+Table 6-6,Chronic maximum tolerable levels (NRC 2005),16,EXTRACTED / AUDITED,16 rows; separate from requirement targets and current legal maxima.
+Table 20-1,Peer-reviewed journals,20,EXTRACTED / AUDITED,"20 journals, abbreviations and ISSNs."
+Table 20-2,Ingredient names and AAFCO identifiers,94,EXTRACTED / AUDITED,"94 ingredient entries; numeric nutrient composition is in NANP, not this table."
+Appendix C C-3 styles,Per-cell font evidence class,334,EXTRACTED / AUDITED,Normal font = studies meeting Table C-1 rigor; bold italic = guidance.
+Broiler-relevant raw pages,All table pages in coverage map,89,RAW PAGES PRESERVED,"Source text pages for chapters 2,5,6,7,14,20,21 and Appendix C; not all are normalized numeric tables."

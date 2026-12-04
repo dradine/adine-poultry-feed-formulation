@@ -1,0 +1,18 @@
+{
+  "pdf_pages": 701,
+  "pdf_sha256": "96d2cfa1c4789fd5eea09780fa3e370628de983a2fc3c8d153539e6e845d9fb6",
+  "workbook_sha256": "8b530541439966e3c3dfc35b246a2cb655c15ae6934818af6b02182d2369c735",
+  "table_14_1": {
+    "daily_rows": 56,
+    "numeric_values_compared": 616,
+    "differences": [],
+    "status": "PASS"
+  },
+  "table_14_3": {
+    "amino_acid_rows": 11,
+    "band_records_compared": 55,
+    "numeric_values_compared": 110,
+    "differences": [],
+    "status": "PASS"
+  }
+}

@@ -1,0 +1,72 @@
+﻿NASEM Appendix C — Table C-3 ingredient energy estimates,,,,,,,,,,
+"PDF pp. 688–690. Four distinct study designs/systems are retained separately: AME regression, AME substitution, AMEn regression, AMEn substitution. Values copied from printed summary table. AME and AMEn are not interchangeable. Missing entries remain blank/NA as printed; do not treat as zero.",,,,,,,,,,
+,,,,,,,,,,
+Method / table,Ingredient,Number of studies,Average dry matter %,Energy mean kcal/kg,SD kcal/kg,Range kcal/kg,Unit,PDF pages,Source table,Interpretation
+C-3a AME regression,"Corn grain, as-fed",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,"Wheat grain, higher protein",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Sorghum,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Barley grain,3,,2740,140,2622–2894,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Rye grain,1,,3053,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,"Soybean meal, solvent extracted",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,"Canola meal (rapeseed meal), solvent extracted",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Sunflower meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Field peas,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Meat and bone meal,6,96,2903,245,2512–3125,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Meat meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Poultry by-product meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,"Fish meal, mechanical extracted",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Corn distillers dried grains with solubles,1,NA,2800,NA,NA,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Soy oil,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Palm oil,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3a AME regression,Poultry fat,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,"Corn grain, as-fed",7,89.26,3341,75,3213–3408,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,"Wheat grain, higher protein",9,89.5,3301,142,2958–3470,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Sorghum,3,89.9,3099,330,2815–3750,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Barley grain,17,,3051,264,2447–3461,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Rye grain,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,"Soybean meal, solvent extracted",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,"Canola meal (rapeseed meal), solvent extracted",8,,3279,129,3061–3411,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Sunflower meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Field peas,7,87.7,2675,327.8,2245–3296,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Meat and bone meal,3,96,2332,151,1353–4070,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Meat meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Poultry by-product meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,"Fish meal, mechanical extracted",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Corn distillers dried grains with solubles,0,NA,NA,NA,NA,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Soy oil,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Palm oil,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3b AME substitution,Poultry fat,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,"Corn grain, as-fed",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,"Wheat grain, higher protein",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Sorghum,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Barley grain,3,,2629,188,2481–2841,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Rye grain,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,"Soybean meal, solvent extracted",2,,2617,84,2557–2677,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,"Canola meal (rapeseed meal), solvent extracted",3,90,2067,115,2000–2200,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Sunflower meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Field peas,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Meat and bone meal,8,96,2263,718,1088–2887,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Meat meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Poultry by-product meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,"Fish meal, mechanical extracted",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Corn distillers dried grains with solubles,1,NA,2688,NA,NA,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Soy oil,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Palm oil,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3c AMEn regression,Poultry fat,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,"Corn grain, as-fed",12,88.57,3165,175,2911–3370,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,"Wheat grain, higher protein",15,89.6,3241,134.4,2882–3411,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Sorghum,3,89.9,2975,352,2653–3681,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Barley grain,17,,2965,270,2371–3377,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Rye grain,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,"Soybean meal, solvent extracted",21,90,2477,203,1928–2680,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,"Canola meal (rapeseed meal), solvent extracted",10,90,2821,550,1608–3151,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Sunflower meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Field peas,12,87.5,2337,264.9,2109–2938,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Meat and bone meal,1,96,4070,,4070,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Meat meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Poultry by-product meal,,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,"Fish meal, mechanical extracted",,,,,,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Corn distillers dried grains with solubles,5,NA,2554,351,1869–3634,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Soy oil,1,NA,8809,302,8470–9049,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Palm oil,2,NA,6651,1430,5320–8164,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.
+C-3d AMEn substitution,Poultry fat,1,NA,8179,304,7837–8418,kcal/kg,PDF pp. 688–690,Table C-3,Dash/blank means no value reported; do not impute zero.

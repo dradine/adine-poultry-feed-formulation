@@ -1,0 +1,89 @@
+﻿Test ID,Test / suite,Origin,Status,Scope / limitation
+AT01,Published-source golden values,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT02,Gompertz derivative/unit,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT03,Allometry source scope,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT04,Factorial AA Model 1/2,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT05,NASEM 14-1/14-3 domains,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT06,Evidence classes,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT07,Nutrient ontology,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT08,Basis conversion,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT09,Ration analysis,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT10,LP formulation,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT11,MILP and production,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT12,Infeasibility diagnosis,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT13,Robust lot scenario,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT14,Independent validator,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT15,Growth response validation,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT16,RLS/tenant isolation,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT17,Async job/idempotency,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT18,Audit and versioning,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT19,Regulatory/safety,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+AT20,Human approval/release,v0.3 acceptance specification,NOT RUN,Specification only; no product test runner in original archive.
+test_gompertz_inflection,test_gompertz_inflection,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_gompertz_derivative_finite_difference,test_gompertz_derivative_finite_difference,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_tstar_calibration_helper_roundtrip,test_tstar_calibration_helper_roundtrip,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_allometry_blocked_without_confirmation,test_allometry_blocked_without_confirmation,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_allometry_candidate_explicit,test_allometry_candidate_explicit,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_factorial_model1_blocked,test_factorial_model1_blocked,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_factorial_model2_blocked,test_factorial_model2_blocked,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_energy_feed_intake_g_day,test_energy_feed_intake_g_day,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_energy_feed_intake_kg_day,test_energy_feed_intake_kg_day,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_energy_conversion_consistency,test_energy_conversion_consistency,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_nan_energy_rejected,test_nan_energy_rejected,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_mg_to_percent,test_mg_to_percent,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_mg_to_gkg,test_mg_to_gkg,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_dm_roundtrip,test_dm_roundtrip,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_negative_asfed_rejected,test_negative_asfed_rejected,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_invalid_dm_fraction_rejected,test_invalid_dm_fraction_rejected,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_deb_value,test_deb_value,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_negative_deb_component_rejected,test_negative_deb_component_rejected,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_nasem14_3_lower_domain,test_nasem14_3_lower_domain,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_nasem14_3_upper_domain,test_nasem14_3_upper_domain,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_nasem14_3_no_extrapolation,test_nasem14_3_no_extrapolation,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_energy_system_mismatch,test_energy_system_mismatch,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_ratio_slack,test_ratio_slack,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_ratio_nan_rejected,test_ratio_nan_rejected,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_covariance_psd,test_covariance_psd,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_covariance_not_psd,test_covariance_not_psd,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_covariance_nan_rejected,test_covariance_nan_rejected,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_synthetic_lp_optimal,test_synthetic_lp_optimal,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_independent_validator,test_independent_validator,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_synthetic_lp_infeasible,test_synthetic_lp_infeasible,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_post_rounding_validation,test_post_rounding_validation,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_wrong_shape_rejected,test_wrong_shape_rejected,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_solver_failure_rejected,test_solver_failure_rejected,reference_engine_v0_6.py,PASS,Reference harness only; not production biological validation.
+test_01_gompertz_inflection_value,test_01_gompertz_inflection_value,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_02_gompertz_derivative_finite_difference,test_02_gompertz_derivative_finite_difference,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_03_gompertz_deposition_positive,test_03_gompertz_deposition_positive,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_04_gompertz_asymptote,test_04_gompertz_asymptote,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_05_derive_tstar_roundtrip,test_05_derive_tstar_roundtrip,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_06_invalid_gompertz_parameters,test_06_invalid_gompertz_parameters,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_07_allometry_negative_log_intercept,test_07_allometry_negative_log_intercept,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_08_allometry_uses_grams,test_08_allometry_uses_grams,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_09_allometry_zero_rejected,test_09_allometry_zero_rejected,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_10_model1_illustrative_value,test_10_model1_illustrative_value,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_11_model1_wrong_BWG_units_rejected,test_11_model1_wrong_BWG_units_rejected,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_12_model1_negative_AAD_rejected,test_12_model1_negative_AAD_rejected,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_13_model2_dimensions,test_13_model2_dimensions,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_14_model2_g_kg_misuse_rejected,test_14_model2_g_kg_misuse_rejected,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_15_model2_FL_explicit,test_15_model2_FL_explicit,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_16_mg_to_percent,test_16_mg_to_percent,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_17_mg_to_gkg,test_17_mg_to_gkg,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_18_DM_roundtrip,test_18_DM_roundtrip,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_19_invalid_DM_fraction,test_19_invalid_DM_fraction,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_20_DEB,test_20_DEB,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_21_NASEM14_3_lower_domain,test_21_NASEM14_3_lower_domain,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_22_NASEM14_3_upper_domain,test_22_NASEM14_3_upper_domain,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_23_NASEM14_3_no_extrapolation,test_23_NASEM14_3_no_extrapolation,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_24_NASEM14_1_Mcal_basis,test_24_NASEM14_1_Mcal_basis,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_25_NASEM14_1_kcal_label_diagnostic,test_25_NASEM14_1_kcal_label_diagnostic,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_26_energy_system_mismatch,test_26_energy_system_mismatch,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_27_ratio_linearization,test_27_ratio_linearization,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_28_ratio_denominator_zero,test_28_ratio_denominator_zero,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_29_covariance_psd,test_29_covariance_psd,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_30_covariance_not_psd,test_30_covariance_not_psd,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_31_synthetic_LP_optimal,test_31_synthetic_LP_optimal,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_32_independent_validator,test_32_independent_validator,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_33_synthetic_infeasibility,test_33_synthetic_infeasibility,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_34_post_rounding_validation,test_34_post_rounding_validation,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.
+test_35_solver_status_not_optimal,test_35_solver_status_not_optimal,legacy reference_engine.py,PASS - LEGACY,Re-run in this environment; several tests are illustrative/weak and must not be interpreted as production validation.

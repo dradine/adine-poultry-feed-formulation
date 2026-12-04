@@ -1,0 +1,22 @@
+﻿منابع مرجع و لینک‌های رسمی,,,
+لینک‌های عمومی برای بازبینی مستقل؛ لینک به معنی تست عملی نرم‌افزار نیست.,,,
+منبع,توضیح,URL,نکته
+National Academies Press,NASEM 2026 Tenth Revised Edition,https://www.nationalacademies.org/read/25395,Official book and free PDF link; replace third-party watermark copy.
+NASEM DOI,10.17226/25395,https://doi.org/10.17226/25395,Canonical bibliographic identifier.
+UGA WUFFDA,"RB 438-EN, reviewed 8 Jan 2024",https://fieldreport.caes.uga.edu/publications/RB438-EN/wuffda-english/,"Excel least-cost workbook, Solver, regular/student versions."
+UGA WUFFDA impact statement,25 ingredients / 34 nutrients,https://www.caes.uga.edu/research/impact/impact-statement/2691/feed-formulation-program-for-instructing-poultry-and-swine-nutrition-students.html,11 spreadsheets; Excel Solver; educational tool.
+UffdAu 2024,"Pesti et al., Poultry Science 103:103636",https://doi.org/10.1016/j.psj.2024.103636,"Australian teaching workbook, 12 example ingredients, Solver, step-function enzyme example."
+MsChick 2026,"Dukhta et al., Poultry Science, DOI 10.1016/j.psj.2026.107842",https://doi.org/10.1016/j.psj.2026.107842,Dynamic NE/SID-AA model; full supplementary notes needed.
+Sakomura 2026,Animal Nutrition 26 (2026) 235–247,https://doi.org/10.1016/j.aninu.2025.12.016,"Gompertz, allometry, energy and factorial AA models; unit anomalies flagged."
+Gous 2024,Cobb700 body composition and allometry,https://doi.org/10.1080/00071668.2024.2328680,Explicit log-intercept allometry form; Cobb700-specific coefficients.
+Cobb MV×500 2026,"Atapattu et al., Poultry Science 105 (2026) 107911",https://doi.org/10.1016/j.psj.2026.107911,105-day growth/body composition; separate genotype profile.
+Aviagen 2025 release,2025 handbooks and Nutrition Supplements,https://aviagen.com/en/news-room/press-releases/latest-arbor-acres-indian-river-and-ross-broiler-management-advice-now-available,2025 supplement/handbooks; numeric nutrition specifications must be separately pinned.
+Arbor Acres Nutrition Specifications 2022,Official Aviagen PDF,https://www.lir.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf,Numeric values are 2022 version; target live-weight class matters.
+Aviagen Info Center,Official technical library,https://aviagen.com/eu/tech-center/search?Language=20&ResourceGeneration=&Subject=3&Type=2&start=20,Current listings show 2022 numeric specs and 2025 nutrition supplements.
+BGM 2023,"Reis et al., Animal 2023, DOI 10.1016/j.animal.2023.101016",https://doi.org/10.1016/j.animal.2023.101016,"Growth, FI, body composition, requirements and economic response reference."
+HiGHS,Open-source LP/MIP solver,https://ergo-code.github.io/HiGHS/stable/,Candidate LP/MILP backend; benchmark with real formulation fixtures.
+Pyomo,Python optimization modeling framework,https://pyomo.readthedocs.io/en/stable/,"Modeling layer, not a solver; version and solver adapter must be pinned."
+Ca/P fate model 2023,"Reis et al., Animal 17:100896",https://doi.org/10.1016/j.animal.2023.100896,Three modules: Ca/P digestion; soft tissue/feather dynamics; body ash; phytase effect; model inversion was still ongoing in the paper.
+Broiler Growth Model 2023,"Reis et al., Animal 17:101016",https://doi.org/10.1016/j.animal.2023.101016,"Growth, FI, body composition, requirements and economic optimization; prediction error up to 15% for FI, BW and body protein in reported evaluation."
+Poultry modeling review 2025,"ASAS-NANP review, Journal of Animal Science 103, skaf140",https://doi.org/10.1093/jas/skaf140,"Compares mechanistic models including EFG and AVINESP; notes distinct parameterization, deterministic average-bird models and accuracy gaps."
+Hubbard technical library,Hubbard official broiler technical library,https://www.hubbardbreeders.com/,Efficiency Plus guide and product-specific materials; check current revision and vitamin/mineral data availability.

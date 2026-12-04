@@ -1,0 +1,28 @@
+﻿ممیزی علمی و فنی — نسخه ۰٫۳,,,,
+یافته‌های ممیزی PDF، بازخوانی تصویری جداول، تطبیق اسناد ژنتیکی و اصلاحات لازم برای موتور جیره‌نویسی. وضعیت Open/Blocked یعنی هنوز نباید به‌صورت خودکار وارد production شود.,,,,
+,,,,
+Severity,موضوع,یافته,اقدام اجرایی,Status
+CRITICAL,NASEM PDF provenance,فایل کاری دارای watermark/metadata Booksvets و ConvertAPI است؛ کتاب رسمی NASEM با DOI 10.17226/25395 تطبیق دارد.,از PDF برای استخراج استفاده شود؛ در استناد علمی DOI/NAP رسمی درج شود؛ اصالت بایت‌به‌بایت فایل third-party تضمین نشده است.,Open
+CRITICAL,Table 14-1 model scope,مدل فاکتوریل جدول 14-1 بر داده Cobb 500 و early-developing بنا شده؛ خود کتاب تعمیم را به همین strain محدود می‌کند.,به عنوان requirement profile مستقل Cobb500 ذخیره شود؛ برای Ross/Hubbard/Arian استفاده مستقیم نشود.,Open
+CRITICAL,Table 14-1 ME unit typo,پاورقی یک‌بار ME diet را Mcal/kg و بار دیگر 3.00–3.21 kcal/kg نوشته؛ مقادیر 3.00–3.21 به احتمال زیاد Mcal/kg هستند.,مقدار چاپ‌شده و واحد احتمالی جدا نگهداری شود؛ تا تأیید ناشر/نویسنده اصلاح خاموش ممنوع.,Open
+CRITICAL,Table 14-3 population,داده‌های تجربی عمدتاً از جوجه‌های نر Ross/Cobb هستند؛ برای سایر جنس‌ها و سویه‌ها تعمیم مستقیم ندارد.,source_population=male Ross/Cobb؛ هر استفاده دیگر هشدار دامنه داشته باشد.,Open
+HIGH,Table 14-3 date inconsistency,متن بدنه یک‌جا 2007–2021 می‌گوید؛ پاورقی جدول 2007–2017؛ متن همچنین 13 data sets from 10 experiments می‌گوید و سپس 7+6 experiments را ذکر می‌کند.,تناقض منبع ثبت شود؛ footnote و متن هر دو حفظ شوند؛ برای بازه زمانی تا errata از 2007–2017 فقط به عنوان footnote value استفاده شود.,Open
+CRITICAL,Table 14-3 derived AA,بخش بزرگی از AAها از نسبت به Lys مشتق شده‌اند؛ مستقل از یکدیگر اندازه‌گیری نشده‌اند.,derived_from_Lys_ratio=true برای همه AA غیر-Lys ثبت شود.,Open
+CRITICAL,Table 14-5 basis,عنوان Daily دارد، ولی پاورقی b مقادیر را % diet یا IU/mg per kg feed تعریف می‌کند.,در موتور به عنوان concentration per kg feed ثبت شود، نه mg/bird/day.,Corrected
+HIGH,Table 14-5 strain specificity,عنوان به strains اشاره می‌کند اما جدول هیچ ستون/شناسه سویه نام‌گذاری‌شده ندارد؛ فقط BW bands دارد.,strain_id=null/generalized؛ هیچ مقدار per-strain ساخته نشود.,Corrected
+HIGH,Table 14-5 BW band,آخرین گروه Table 14-5 برابر >3600 g است؛ Table 14-3 آخرین گروه 3601–4300 g.,دامنه‌ها per-table مستقل باشند.,Corrected
+HIGH,Table 14-4/14-7 cross-reference,فهرست رسمی و caption جدول 14-4/14-7 با محتوای واقعی بدنه ناسازگار است؛ Table 14-6 نیز در یک ارجاع متن به‌اشتباه برای minerals نام برده شده.,source_table_id_as_printed، content_topic و PDF page جدا نگهداری شوند؛ شماره جدول به تنهایی کلید داده نباشد.,Open
+HIGH,Table 3-1 visual table,جدول 3-1 در صفحات PDF 77–80 تصویرمحور است؛ AID/SID، mean، n و SD برای 14 ماده اولیه دارد.,استخراج تصویری/دوباره‌خوانی لازم؛ جدول را missing فرض نکنید.,Open
+HIGH,Table 6-1 visual table,جدول 6-1 در PDF p179 تصویرمحور است؛ 22 منبع معدنی بر مبنای As-fed.,استخراج تصویری و ثبت ترکیب واقعی/آنالیز تأمین‌کننده.,Open
+CRITICAL,NASEM phosphorus basis,NASEM nPP، Cobb800 available P و سیستم digestible P قابل جایگزینی مستقیم نیستند.,هر profile یک phosphorus_basis جدا داشته باشد؛ phytase matrix جدا و محصول‌محور.,Open
+CRITICAL,Cobb800 vitamin/trace units,در PDF رسمی Cobb800 5-2026، صفحه 21، واحد folic acid و trace elements به صورت g درج شده؛ مقادیر در g/kg غیرقابل استفاده‌اند و احتمالاً mg/kg منظور بوده.,جدول ویتامین/trace تا تأیید کتبی Cobb مسدود؛ واحد احتمالی فقط در یادداشت بماند.,Blocked
+HIGH,Cobb800 digestibility and P,Cobb800 می‌گوید Digestible AA و Available P؛ این‌ها را بدون تعریف رسمی SID و nPP فرض نکنید.,native_basis حفظ شود؛ تبدیل فقط با مستندات سازنده.,Open
+HIGH,Cobb800 phytase matrix,قاعده 500 FTU/kg و superdosing 1100 FTU/kg مخصوص Cobb800 است و متن نیاز به تفسیر دقیق دارد.,"rule_id، product, dose, activity, matrix, substrate و تأیید فنی ثبت شود؛ تعمیم ممنوع.",Open
+HIGH,Cobb700 version,نسخه PDF رسمی کد L-007-01-20 EN دارد؛ 2020.,به عنوان سند قدیمی ثبت شود؛ default جاری نباشد.,Corrected
+HIGH,Cobb500 version,کتابخانه رسمی Cobb در حال حاضر Cobb500 Broiler Performance and Nutrition Supplement را 2022-01 فهرست می‌کند؛ اسناد 2026 مشاهده‌شده breeder هستند.,Cobb500 broiler profile بر اساس 2022 تا زمان انتشار نسخه broiler جدیدتر.,Corrected
+HIGH,Hubbard unit basis,Hubbard Efficiency Plus specs به g/1000 kcal ME هستند؛ نه % diet ثابت.,تبدیل با ME همان فرمول؛ native unit حفظ شود.,Corrected
+HIGH,Arian documentation,مطالعه داخلی وجود دارد ولی راهنمای رسمی و جاری broiler در این بررسی تأیید نشد.,مطالعات محلی برای validation؛ نه breeder default.,Open
+CRITICAL,NANP licensing,پایگاه NANP برای non-commercial use در دسترس است؛ استفاده تجاری نیازمند license agreement.,قبل از embed/copy داده در نرم‌افزار تجاری مجوز بگیرید؛ یا بانک محلی/دارای مجوز بسازید.,Blocked
+HIGH,Withdrawal stage,Withdrawal در اصل وضعیت دارویی/قانونی است، نه مرحله نیاز تغذیه‌ای مستقل.,دارو و دوره پرهیز از phase schedule جدا شود؛ فقط در صورت نیاز سند سویه، feed spec جدا تعریف شود.,Corrected
+HIGH,Performance prediction,NASEM requirement tables به‌تنهایی مدل FCR/وزن واقعی فارم نیستند.,Breeder performance objectives + farm observations + environment/water/health/feed QC برای calibration لازم است.,Open
+HIGH,Ingredient matrix,میانگین ادبیات جایگزین آنالیز محموله نیست؛ ماده اولیه از نظر رطوبت/منبع/فرایند متغیر است.,lot-level analysis و supplier CoA؛ mean/SD/n/CV/P10/P90 و method ذخیره شود.,Open

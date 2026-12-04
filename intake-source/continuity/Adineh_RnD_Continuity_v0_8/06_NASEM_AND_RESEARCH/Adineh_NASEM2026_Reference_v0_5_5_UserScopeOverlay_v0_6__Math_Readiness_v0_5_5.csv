@@ -1,0 +1,16 @@
+﻿Mathematical specification readiness — v0.5.5,,,
+The architecture is ready for formal equation and model specifications. This is not permission to deploy production formulas or start uncontrolled code implementation.,,,
+Order,Specification workstream,Required output,Gate
+1,Nutrient ontology and unit system,"Canonical nutrient IDs, unit conversions, as-fed/DM basis, ME/AME/AMEn/NE and Total/AID/SID/nPP/AvP/Digestible-P distinctions.",MUST COMPLETE FIRST
+2,Source profile and provenance schema,"Versioned records for NASEM, each breeder strain, study evidence, local lab, local regulations and expert overrides.",MUST COMPLETE FIRST
+3,Growth potential model,"Gompertz/body-protein and/or validated live-weight model; parameters, sex/strain scope, age/BW domain and uncertainty.",MODEL SPECIFICATION
+4,Realized growth response model,Response of actual diet supply and feed intake under farm environment/health; separate from genetic potential.,MODEL SPECIFICATION
+5,Compensatory recovery model,"Restriction history, severity, duration, refeeding, health and age; recovery trajectory with uncertainty; no universal compensation coefficient.",MODEL SPECIFICATION
+6,Requirement model,"Daily energy, SID AA, minerals and vitamins; source-specific target profile and daily intake-to-feed concentration conversion.",MODEL SPECIFICATION
+7,Ingredient matrix,"Lot assays, literature priors, digestibility coefficients, uncertainty, source and processing effects.",MODEL SPECIFICATION
+8,Ration analysis,Independent nutrient-supply calculation and source-comparable warning logic.,MODEL SPECIFICATION
+9,Formulation optimizer,"LP baseline, explicit hard/soft constraints, objective function, infeasibility diagnosis and solver tolerance.",MODEL SPECIFICATION
+10,Independent validator,"Separate recomputation, mass balance, rounding, legal/safety and source-domain checks.",MODEL SPECIFICATION
+11,Growth/economic evaluation,"Forecast scenarios, prediction intervals, feed cost, time-to-market and margin sensitivity.",MODEL SPECIFICATION
+12,Golden tests and farm backtesting,"Hand-calculated test cases, regression tests, independent farm holdout, external validation and expert sign-off.",BEFORE CODE/PRODUCTION
+Decision,GO to mathematical specifications,Proceed with source-specific models and explicit blocked gates. Do not write production code until the equations and test cases are reviewed.,GO / CONDITIONAL

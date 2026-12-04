@@ -1,0 +1,32 @@
+ADINEH R&D ENGINE AUDIT v0.5 — QA REPORT
+Date: 2026-12-04
+Workbook sheets: 14
+Modules: 20
+Audit gates: 64
+Acceptance/reference tests specified: 35
+Executed reference tests: 35 PASS
+
+Scope of executed tests:
+- Gompertz value/derivative/unit invariants
+- Allometry log-intercept and BP gram-scale checks
+- Factorial AA Model 1/2 dimensional guards
+- mg/day to feed concentration conversions
+- DM/as-fed conversions
+- DEB calculation
+- extracted NASEM equation domain checks and energy-unit diagnostic
+- AME/AMEn/NE type separation
+- ratio constraint and covariance validation
+- synthetic LP using SciPy HiGHS backend
+- independent recomputation of synthetic solution
+- infeasibility and post-rounding failure detection
+
+Not tested:
+- Actual Adineh application code (not implemented here)
+- Pyomo integration with HiGHS
+- Supabase database/API/RLS integration
+- Real ingredient lots or COA
+- Biological performance on farm data
+- Commercial production or field validation
+
+Release decision:
+RESTRICTED IMPLEMENTATION ONLY. No production nutritional recommendation until P0 scientific/data gates close.

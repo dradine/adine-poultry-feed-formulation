@@ -1,0 +1,29 @@
+﻿NASEM Table 14-5 — Broiler vitamin and mineral recommendations by BW band,,,,,,,,,,,
+"PDF pp. 413–414. 25 nutrient rows transcribed from the rendered table. Footnote b: nutrient requirements are expressed per kg of diet (IU/kg or mg/kg feed, or % diet). The word “Daily” in the title must not be interpreted as per-bird daily intake. Footnote a distinguishes normal font (minimum empirical requirement), bold italics (guidance), and shaded cells (NRC 1994 retained); style classification is not inferred in this sheet.",,,,,,,,,,,
+,,,,,,,,,,,
+Group,Nutrient,Printed unit,0–600 g,"601–1,600 g","1,601–2,800 g","2,801–3,600 g",">3,600 g",Notes,PDF page,Table,Interpretation
+Vitamin,Vitamin A,IU,1500,1500,1500,1500,1500,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Vitamin D,IU,285,200,200,200,200,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Vitamin E,IU,10,10,10,10,10,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Vitamin K,mg,0.5,0.5,0.5,0.5,0.5,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Thiamin,mg,1.8,1.8,1.8,1.8,1.8,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Riboflavin,mg,3.6,3.6,3.6,3,3,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Niacin,mg,35,30,30,25,25,Corrected against image; previous workbook had erroneous entries.,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Pantothenic acid,mg,10,10,10,10,10,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Pyridoxine,mg,3.5,3.5,3,3,3,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Folate,mg,0.55,0.55,0.5,0.5,0.5,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Biotin,mg,0.15,0.15,0.15,0.12,0.12,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Vitamin B12,mg,0.01,0.01,0.01,0.01,0.01,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Vitamin,Choline,mg,1300,1000,750,750,750,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Macromineral,Nonphytate phosphorus (nPP),%,0.45,0.35,0.3,0.25,0.25,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Macromineral,Calcium (Ca),%,0.9,0.8,0.7,0.7,0.7,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Macromineral,Potassium (K),%,0.3,0.3,0.3,0.3,0.3,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Macromineral,Sodium (Na),%,0.2,0.15,0.15,0.12,0.12,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Macromineral,Chloride (Cl),%,0.2,0.15,0.15,0.12,0.12,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Macromineral,Magnesium (Mg),mg,600,600,600,600,600,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Trace mineral,Copper (Cu),mg,6,6,6,6,6,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Trace mineral,Iodine (I),mg,0.5,0.5,0.5,0.5,0.5,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Trace mineral,Iron (Fe),mg,80,45,45,45,45,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Trace mineral,Manganese (Mn),mg,45,45,45,45,45,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Trace mineral,Selenium (Se),mg,0.15,0.15,0.15,0.15,0.15,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day
+Trace mineral,Zinc (Zn),mg,35,22,22,22,22,,PDF pp. 413–414,14-5,Values per kg feed per footnote b; not per bird/day

@@ -1,0 +1,14 @@
+﻿قواعد محاسباتی و تبدیل واحد,,,
+این قواعد باید هم در موتور formulation و هم در validator مستقل پیاده شوند. تبدیل‌ها فقط با basis و منبع صریح مجازند.,,,
+,,,
+Rule,Formula_or_policy,Preconditions_and_guardrails,Source_or_scope
+g/1000 kcal ME → % diet,"% diet = (g/1000 kcal ME × ME kcal/kg) ÷ 10,000",Only if native guide uses g/1000 kcal ME and the selected diet ME is known.,Hubbard Efficiency Plus
+mg/bird/day → mg/kg feed,mg/kg feed = mg/bird/day ÷ (FI g/bird/day ÷ 1000),Use actual/target feed intake on same basis; account for wastage separately.,Daily requirement tables
+Total AA → SID AA,SID AA = total AA × SID coefficient,"Only when total AA and coefficient refer to same ingredient, basis, assay and lot/profile; if data are already SID, do not multiply again.",NASEM Ch. 3/8
+As-fed ↔ DM,DM value = As-fed value ÷ DM fraction; As-fed value = DM value × DM fraction,Moisture must be measured for the actual lot; store both native and normalized values.,NASEM Ch. 20
+Phosphorus systems,"nPP, available P, digestible P and total P remain separate variables",No direct conversion without a validated model and matching phytase/product conditions.,NASEM Ch. 6/14; breeder guides
+Energy systems,"AME, AMEn and NE remain separate variables",No silent conversion; require N retention or validated equation if converting.,NASEM Ch. 1; Cobb800; Hubbard
+Requirement target selection,"NASEM baseline, breeder target and farm override are separate profiles",Do not average conflicting standards; select profile explicitly and show deltas.,Software architecture
+Nutrient safety,"Minimum requirement, guidance level, maximum tolerable and legal maximum are separate bounds",A toxicity threshold is not a formulation target; local law may be stricter.,NASEM Ch. 6; local regulations
+Enzyme matrix,Matrix credit applied once per product/dose/activity/substrate/process,"Track FTU/kg, enzyme brand, substrate, temperature stability, expected nutrient matrix and source.",NASEM Ch. 7/8; Cobb800
+Solver mass balance,Sum of inclusion rates = 100% (or batch mass),Solve without premature rounding; round to mill scale then re-run independent validation.,LP/HiGHS

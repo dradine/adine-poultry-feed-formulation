@@ -1,0 +1,22 @@
+﻿variable,canonical_unit,definition,convertible,notes
+BW,kg,live body weight,No,"Allometry uses body protein grams, not BW."
+BW_g,g,live body weight,Yes,Used in NASEM Table 14-3 equations.
+BP_growth,kg,body protein pool in Gompertz and Model 2 maintenance,No,Separate from BP_g for allometry.
+BP_allometry,g,body protein pool in allometry,No,Convert BP_growth_kg*1000.
+BPm,kg,mature body protein pool,No,Same unit as BP_growth.
+B,day^-1,Gompertz rate parameter,No,Positive.
+"t,t*",day,age/time and inflection age,No,Source versioned.
+PD,g/day,body protein deposition,No,Gompertz derivative includes ×1000.
+BWG,g/day,body-weight gain for Model 1,No,Do not pass kg/day.
+AAD,mg/day,amino acid deposition in Model 1,No,Do not label g/day.
+AAm_Model1,mg/(kg BW^0.75 day),maintenance coefficient,No,Model 1 only.
+AAm_Model2,mg/(kg BP^0.73 day),maintenance coefficient,No,BP in kg.
+FP,g,feather protein pool,No,Not feather mass unless source says so.
+FPD,g/day,feather protein deposition,No,Separate from PD.
+"AAb,AAf",mg/g,body/feather amino-acid concentration,No,Source-specific.
+FL,day^-1,fractional feather protein loss rate,No,Conflicting values 0.001 and 0.01.
+FI,kg as-fed/day,feed intake per bird per day,No,Basis explicit.
+AMEn,kcal/kg or MJ/kg,metabolizable energy corrected for N retention,No,Separate energy_system tag.
+AME,kcal/kg or MJ/kg,apparent metabolizable energy,No,Not interchangeable with AMEn.
+NE,kcal/kg or MJ/kg,net energy,No,Only with matching NE values/requirements.
+DM_fraction,fraction 0–1,dry matter fraction,No,Explicit for each lot.

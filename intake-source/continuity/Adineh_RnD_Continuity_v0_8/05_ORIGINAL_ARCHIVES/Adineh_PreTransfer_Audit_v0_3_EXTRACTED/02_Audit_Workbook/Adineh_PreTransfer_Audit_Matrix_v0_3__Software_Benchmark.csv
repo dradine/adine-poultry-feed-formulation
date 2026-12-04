@@ -1,0 +1,15 @@
+﻿بنچمارک نرم‌افزارهای فرمولاسیون و تولید,,,
+نرم‌افزار آموزشی، مدل زیستی و پلتفرم تجاری دسته‌های جدا هستند؛ ادعاهای فروشنده تست مستقل نیستند.,,,
+محصول,دسته,قابلیت/منبع,تصمیم آدینه
+UFFDA,Legacy academic program,Original User-Friendly Feed Formulation; first version FORTRAN; algorithm/history reference.,Not a production runtime; do not copy old requirement/ingredient values.
+WUFFDA,UGA educational Excel workbook,11 spreadsheets; Excel Solver; least-cost LP; 25 ingredients/34 nutrients; several poultry/swine specs; free educational workbook.,"Take matrix workflow, LP constraints, user education; do not inherit spreadsheet limits/data."
+UffdAu,Australian teaching workbook (2024),"Excel Solver, Australian ingredient database; 12 ingredients in teaching example; step-function illustration for enzyme response; active problem size up to 25 ingredients/34 nutrients.",Take transparent matrix and stepwise enzyme demonstration; no Australian nutrient values in Iranian matrix.
+WUPP'EM,UGA companion economic workbook,Poultry economic modeling teaching workbook.,Economic reference only; not a modern dynamic growth model.
+FACT,Commercial formulation platform,"Vendor-stated poultry-first formulation, shadow prices, parametrics, multiblend, infeasibility diagnosis, stock/purchase planning.",Vendor claims only; no live numerical benchmark.
+FeedForté,Commercial formulation platform,"Vendor-stated SID-AA ratios, DEB, daily intake, premix and pelletability features.",Vendor claims only; requirement profiles remain Adineh-owned and sourced.
+Feedsoft,Commercial formulation platform,"Vendor-stated shadow prices, sensitivity, infeasibility, multi-blend, premix, approvals and ERP workflow.",Vendor claims only; test with common golden fixtures.
+HYBRIMIN WinFumi,Commercial feed-mill platform,"Vendor-stated single/batch/multi optimization, feed database, labeling, multiuser and ERP integration.",Vendor claims only; local labeling/regulatory config must be separate.
+BESTMIX,Commercial feed-mill/QC platform,"Vendor-stated recipe management, lab/NIR QC, lot traceability, matrix updates and ERP.",Vendor claims only; lab/API workflow needs due diligence.
+OptiFormula,Commercial optimization platform,"Vendor-stated multi-blend, multi-plant/multi-period, silo/batch/tonnage and ERP/PLC.",Vendor claims only; procurement model needs local plant data.
+Allix3,Commercial formulation platform,"Vendor-stated nonlinear adjustments, multi-formulation, purchasing and multi-objective functions.",Vendor claims only; nonlinear functions must be independently specified.
+AccuMix,Watchlist,"Vendor-stated LP, database, Monte Carlo and premix functions.",Watchlist only; no capability adopted without independent demo and validation.

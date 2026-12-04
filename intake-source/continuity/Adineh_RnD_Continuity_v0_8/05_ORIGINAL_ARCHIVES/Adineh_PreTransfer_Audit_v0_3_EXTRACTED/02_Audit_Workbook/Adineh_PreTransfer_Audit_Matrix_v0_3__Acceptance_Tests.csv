@@ -1,0 +1,23 @@
+﻿آزمون‌های پذیرش لازم پیش از تحویل,,,
+این آزمون‌ها باید در test runner واقعی پیاده و قابل تکرار باشند؛ فهرست قبلی ۶۴ PASS جایگزین آن‌ها نیست.,,,
+ID,آزمون,روش/fixture,شرط قبولی
+AT01,Published-source golden values,"For each imported table, compare every solver-eligible cell against original page/image and record reviewer, page, cell, unit and hash.",No numeric target enters production DB without VERIFIED status.
+AT02,Gompertz derivative/unit,Compare analytic derivative with finite difference; test kg/day vs g/day; verify source parameter scope and BP0 residual.,Fail if unit or source scope mismatches.
+AT03,Allometry source scope,"Test negative log-intercept coefficients, BP unit, tissue output and source genotype; reject ln(a) when a<0.",Fail if source formula ambiguous or genotype mismatched.
+AT04,Factorial AA Model 1/2,Golden calculations with explicit units and independent primary-source verification.,Remain BLOCKED until all units/coefficients verified.
+AT05,NASEM 14-1/14-3 domains,"Boundary tests, sex/genotype rejection, 56-day/108–4306g limits and table cell comparisons.","Out-of-domain requests return BLOCKED, never extrapolate."
+AT06,Evidence classes,"Preserve normal, bold-italic and shaded classes and test target selection/safety margin separately.",No silent conversion to a single target.
+AT07,Nutrient ontology,"Reject AME/AMEn/NE, total/AID/SID and total/nPP/digestible P mixing.",Invalid combination returns typed error.
+AT08,Basis conversion,"Round-trip as-fed/DM, explicit moisture, mg/day-to-% and g/kg; test missing DM and invalid moisture.",No conversion without valid basis metadata.
+AT09,Ration analysis,Golden formula with at least 10 ingredients and 20 nutrients; compare independent hand-calculation.,Input formula remains unchanged.
+AT10,LP formulation,"Realistic ingredient matrix with cost, lower/upper, ratios, safety and batch constraints.",All constraints independently recomputed.
+AT11,MILP and production,"Binary ingredient, premix, scale increment, batch, silo and shared stock fixture.",Inventory and batch mass conservation pass.
+AT12,Infeasibility diagnosis,Deliberately infeasible hard and soft constraints; report minimal relaxation of allowed soft constraints only.,Hard legal/toxicological limits never relaxed.
+AT13,Robust lot scenario,Multiple lot quality scenarios; at least one failing worst-case scenario; uncertainty sourced from actual SD/covariance.,No invented distributions; worst-case status visible.
+AT14,Independent validator,"Separate implementation re-computes mass balance, nutrient supply, cost, ratio, rounding and hard limits.",Solver and validator must agree within pinned tolerances.
+AT15,Growth response validation,Split by flock/cycle and hold-out farm; no random bird split across train/test from same flock.,"Report bias, RMSE, MAPE/RMSE, calibration and interval coverage."
+AT16,RLS/tenant isolation,"Two organizations, multiple users/roles, positive and negative cross-tenant access tests.",No cross-tenant read/write.
+AT17,Async job/idempotency,"Duplicate run ID, retry, timeout, cancellation, concurrent formulation jobs.",Exactly one logical result per idempotency key.
+AT18,Audit and versioning,Immutable source/observation/formula versions; approval and correction events.,No silent overwrite; full lineage recoverable.
+AT19,Regulatory/safety,"Iranian legal maxima, contaminants, additives, withdrawal and label controls.",Unknown legal status returns BLOCKED.
+AT20,Human approval/release,"Nutritionist, veterinarian and QA role approval; reviewer reason and expiry.",No automatic production release.

@@ -1,0 +1,29 @@
+﻿NASEM 2026 — Table 14-5,,,,,,,,,,
+LEGACY / PROVISIONAL: retained from prior workbook. Do not use as production reference until independently audited against the PDF and matching audited sheet.,,,,,,,,,,
+,,,,,,,,,,
+Nutrient,Printed_unit,BW_0_600,BW_601_1600,BW_1601_2800,BW_2801_3600,BW_gt_3600,Normalized_basis,PDF_page,Extraction_status,Critical_note
+Vitamin A,IU,1500,1500,1500,1500,1500,IU/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,No named strain columns; cell font/shading classification pending
+Vitamin D,IU,285,200,200,200,200,IU/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Table label is Vitamin D; narrative discusses D3/cholecalciferol; do not infer equivalence for vitamers
+Vitamin E,IU,10,10,10,10,10,IU/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Vitamin K,mg,0.5,0.5,0.5,0.5,0.5,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Thiamin,mg,1.8,1.8,1.8,1.8,1.8,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Riboflavin,mg,3.6,3.6,3.6,3,3,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Niacin,mg,35,35,35,30,25,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Pantothenic acid,mg,10,10,10,10,10,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Pyridoxine,mg,3.5,3.5,3,3,3,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Folate,mg,0.55,0.55,0.5,0.5,0.5,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Biotin,mg,0.15,0.15,0.15,0.12,0.12,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Vitamin B12,mg,0.01,0.01,0.01,0.01,0.01,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Choline,mg,1300,1000,750,750,750,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Non-phytate phosphorus,%,0.45,0.35,0.3,0.25,0.25,% of diet,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Not available P or digestible P
+Calcium,%,0.9,0.8,0.7,0.7,0.7,% of diet,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Potassium,%,0.3,0.3,0.3,0.3,0.3,% of diet,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Sodium,%,0.2,0.15,0.15,0.12,0.12,% of diet,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Chloride,%,0.2,0.15,0.15,0.12,0.12,% of diet,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Magnesium,mg,600,600,600,600,600,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Copper,mg,6,6,6,6,6,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Iodine,mg,0.5,0.5,0.5,0.5,0.5,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Iron,mg,80,45,45,45,45,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Manganese,mg,45,45,45,45,45,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Selenium,mg,0.15,0.15,0.15,0.15,0.15,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending
+Zinc,mg,35,22,22,22,22,mg/kg feed,PDF 413–414,Transcribed; visual cell-level font/shading review pending,Cell font/shading classification pending

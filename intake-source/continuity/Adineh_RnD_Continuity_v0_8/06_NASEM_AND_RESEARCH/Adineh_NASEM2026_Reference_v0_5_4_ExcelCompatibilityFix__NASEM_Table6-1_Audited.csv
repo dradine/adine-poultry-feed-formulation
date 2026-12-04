@@ -1,0 +1,26 @@
+﻿NASEM Table 6-1 — Element concentrations in common mineral sources,,,,,,,,,,,,,,
+PDF page 179. Source states data are As-fed. Dashes mean no data available. Supplier analysis takes precedence because commercial mineral supplements vary. Values transcribed from the rendered page; formula of entry 21 retained as unresolved rather than guessed.,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,
+Entry,Feed name / description,International Feed No.,Ca %,P %,Na %,K %,Mg %,Cl %,F %,S %,Fe mg/kg,Cu mg/kg,Mn mg/kg,Source discrepancy / use restriction
+1,"Bone meal, steamed",6-00-400,29.8,12.5,0.04,0.2,0.3,—,—,2.4,—,16,30,100
+2,"Calcium carbonate, CaCO3",6-01-069,38,0,0.02,0.06,0.05,—,0,—,300,24,300,2
+3,Calcium phosphate dibasic from defluorinated phosphoric acid,6-01-080,22,18.7,0.06,0.1,0.6,0.013,0.18,1.11,10000,10,300,100
+4,"Calcium phosphate, mono-dibasic",6-26-137,16,21,0.06,0.07,0.6,—,0.15,1.2,9000,15,300,200
+5,"Calcium sulfate, dihydrate (CaSO4·2H2O)",6-01-090,22.6,—,—,—,—,—,—,18.1,—,—,—,—
+6,"Limestone, ground",6-02-632,38,—,0.05,0.1,2.1,0.03,<0.0025,—,2000,—,—,—
+7,"Magnesium oxide, MgO",6-02-756,3,0.03,0.015,0.02,55,0.02,0.02,0.04,6000,10,—,10
+8,"Meat with bone, meal rendered",5-00-388,10.3,5.1,0.7,1.3,1.1,0.7,—,0.5,490,2,14,93
+9,"Oyster shells, ground",6-03-481,38,0.1,0.2,0.1,0.3,0.01,—,—,500,—,400,—
+10,"Phosphate, defluorinated",6-01-780,32,18,4.9,0.1,0.4,—,0.18,—,8000,20,250,60
+11,"Phosphate, rock curacao, ground",6-05-586,34,14,0.2,—,0.8,—,0.53,—,3500,—,—,—
+12,"Phosphate, rock, soft",6-03-947,17,9,0.1,0.3,0.35,0.007,1.25,0.31,15000,64,39,90
+13,"Potassium chloride, KCl",6-03-755,0.05,—,1,50.5,0.34,47.3,—,0.45,600,7,7,90
+14,Potassium and magnesium sulfate,6-06-177,0.06,—,0.76,18.5,11.6,1.25,0.001,22.3,100,2,20,9
+15,"Potassium sulfate, K2SO4",6-08-098,0.15,—,0.09,41,0.6,1.5,—,17.9,700,—,10,—
+16,"Sodium carbonate, Na2CO3",6-12-316,—,—,43.39,—,—,—,—,—,—,—,—,—
+17,"Sodium bicarbonate, NaHCO3",6-04-272,—,—,27,—,—,—,—,—,—,—,—,—
+18,"Sodium chloride, NaCl (common salt)",6-04-152,0.3,—,39,—,0.005,60,—,0.2,50,—,—,—
+19,"Sodium phosphate, dibasic, from furnaced phosphoric acid (formula as printed: Na2HPO4)",6-04-286,—,20.8,31,—,—,—,—,—,—,—,—,—
+20,"Sodium phosphate, decahydrate (name as printed; chemical formula as printed: Na2SO4·10H2O)",6-04-288,—,21.8,16.2,—,—,—,—,—,—,—,—,SOURCE CONFLICT: printed name says phosphate but formula Na2SO4·10H2O denotes sodium sulfate decahydrate. Preserve both printed elements; do not normalize or use chemical identity until erratum/publisher confirmation.
+21,"Sodium phosphate, decahydrate (chemical formula in scan requires visual verification)",6-04-291,—,—,13.8,—,—,—,—,9.7,—,—,—,—
+22,"Phosphoric acid, H3PO4",6-03-707,0.08,23.7,0.05,0.02,0.45,—,0.19,1.1,12000,10,400,100

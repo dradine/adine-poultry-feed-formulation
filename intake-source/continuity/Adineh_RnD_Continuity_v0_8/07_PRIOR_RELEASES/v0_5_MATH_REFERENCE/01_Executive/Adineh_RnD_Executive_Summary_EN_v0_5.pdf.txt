@@ -1,0 +1,50 @@
+         ADINEH — SCIENTIFIC & ENGINEERING AUDIT
+Version 0.5 | 4 December 2026 | R&D; / Pre-Implementation
+
+Decision: Restricted foundation implementation may begin. Full production nutrition release is not authorized.
+
+Scope and user decisions
+Iran-specific legal rules are not a project gate. Scientific toxicological and nutritional safety limits remain. Arian may use
+Ross 308 as an explicitly labelled proxy. Feed-mill constraints may be entered manually later. Proposed v1 profiles: Ross
+308, Cobb500, Hubbard Efficiency Plus, Arbor Acres Plus, and Arian (Ross 308 proxy).
+
+Critical mathematical corrections
+1. Gompertz protein deposition requires ×1000 when BP is kg and PD is g/day.
+2. Allometry uses ln(Y_g)=a+b ln(BP_g), not ln(a)+..., and BP must be grams.
+3. Factorial AA Model 1 uses BWG in g/day and AAD in mg/day; a 2026 review footnote is inconsistent with the 2015
+primary model.
+4. Factorial Model 2 has a 10-fold unresolved feather-loss rate conflict (0.001 vs 0.01/day) and remains blocked.
+
+Nutrition standards and energy
+NASEM 2026 provides weight-based broiler requirements and explicit confidence classes. Its values are minimum
+recommendations; breeder targets and user margins must remain separate. AMEn is the v1 production energy basis,
+consistent with the 2025 Ross supplement. NE equations are retained as an experimental module and must not be mixed
+with AME/AMEn targets.
+
+Software benchmark
+UFFDA/WUFFDA/UffdAu are transparent educational LP references. Commercial benchmarks include FACT, FeedForté,
+Feedsoft, HYBRIMIN, BESTMIX, OptiFormula and Allix3. Selected ideas: SID-AA/DEB in-solver constraints, shadow
+prices and sensitivity, infeasibility diagnostics, lot-level laboratory/NIR traceability, multi-formula stock planning and
+product-specific enzyme matrices. Public vendor features were reviewed; products were not independently tested.
+
+Architecture and implementation
+Two independent user-facing engines are retained: ration analysis and formulation. Both share versioned
+nutrient/ingredient data and are checked by an independent validator. Use Pyomo as the modeling layer and HiGHS for
+LP/MILP. Run the solver in a separate Python worker; Supabase Edge Functions have a 2-second CPU limit and should
+only authenticate/enqueue jobs. Enable RLS and test operation-specific policies.
+
+QA result
+35 reference tests passed. These cover formula primitives, units, synthetic LP, independent recomputation, infeasibility
+and post-rounding detection. They do not constitute app integration tests, real-ingredient validation or biological
+validation.
+
+Open release conditions
+Resolve NASEM source anomalies; verify current breeder numeric profiles; obtain real ingredient COA and longitudinal
+farm data; resolve Model 2 feather-loss rate; validate NE only with matching ingredient/requirement systems; calibrate
+growth/compensatory-growth models on independent flocks. Feed-mill constraints are deferred manual inputs and are
+not a core blocker.
+
+The package includes Persian reports, math specification, audit workbook, developer handoff, API/schema blueprint,
+source and software registers, reference test harness, data templates and QA manifest. Copyrighted source PDFs are
+linked, not redistributed.
+

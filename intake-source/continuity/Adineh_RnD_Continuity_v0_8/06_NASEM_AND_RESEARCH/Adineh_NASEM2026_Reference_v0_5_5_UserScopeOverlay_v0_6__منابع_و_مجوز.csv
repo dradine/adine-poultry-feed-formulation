@@ -1,0 +1,10 @@
+﻿منابع، مجوزها و سلسله‌مراتب داده,,,,
+پیش از استفاده تجاری از بانک‌های بیرونی، شرایط مجوز باید بررسی شود. برای ترکیب مواد اولیه، داده lot واقعی بر میانگین عمومی اولویت دارد.,,,,
+,,,,
+Source,Purpose,Official_URL_or_location,Usage_rule,Status
+NASEM 2026,Consensus study report; scientific baseline,https://doi.org/10.17226/25395,Use for scientific citation; uploaded file is a third-party working copy.,Official publisher source
+Uploaded PDF copy,Booksvets watermark/metadata; 701 PDF pages,Current conversation attachment,Use for extraction only; do not cite Booksvets as publisher; verify discrepancies against official NAP.,Working copy; chain of custody not certified
+NANP feed composition database,Feed ingredient composition records and summary statistics,https://animalnutrition.org/feed-composition,Non-commercial use; commercial use requires licensing agreement. Do not bulk embed/repackage before permission.,License blocker for commercial app
+Local lab / supplier CoA,Lot-specific nutrient analysis,Local approved laboratory / supplier,Preferred for actual ingredient lot when method and sample date are documented.,Primary operational source
+Breeder specifications,Commercial strain-specific nutrient targets,Aviagen/Cobb/Hubbard official documents,"Store exact document/version, bird class, sex, target market, phase, energy/AA/P basis.",Separate profile per product
+Local Arian studies,Iranian experimental evidence,"Research paper(s), not current official breeder guide",Use for validation/calibration; do not treat as official current nutrient specification.,Secondary/local evidence

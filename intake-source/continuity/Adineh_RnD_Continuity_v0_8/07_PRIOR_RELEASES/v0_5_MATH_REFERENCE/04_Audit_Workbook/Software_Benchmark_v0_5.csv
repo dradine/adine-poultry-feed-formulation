@@ -1,0 +1,11 @@
+﻿product,publisher,class,selected_ideas,limitations,source_id
+UFFDA,Pesti/University of Georgia,Teaching/legacy LP,"Transparent least-cost LP, ingredient/nutrient limits, ratios; educational separation of LP and quadratic growth response.",Not a modern biological requirement engine.,S019
+WUFFDA,University of Georgia,Excel instructional LP,"Editable ingredient/nutrient matrix, simple LP, ratios and educational transparency.","Instructional tool, not full commercial plant/quality system.",S020
+UffdAu,Poultry Science,Excel Solver teaching LP,"Transparent worksheets, Australian ingredient database, enzyme response examples.",Instructional workbook; not validated commercial optimizer.,S021
+FACT,FACT,Commercial formulation,"Multi-blend formulation, inventory, shadow prices and economics.",Public feature claims only; not independently tested.,S026
+FeedForté,FeedForté,Poultry-focused formulation,SID-AA ratios and DEB constraints integrated into poultry formulation.,Vendor claims are not independent validation.,S025
+Feedsoft,Feedsoft,Commercial formulation,"Least-cost formulation, ration analysis, sensitivity and scenario workflows.",Public product documentation only.,S024
+HYBRIMIN WinFumi,HYBRIMIN,Commercial formulation/production,"Multi-formula and production integration, recipe database and plant workflows.",Need customer-specific validation.,S023
+BESTMIX,BESTMIX,Commercial quality/formulation,"Lot-level ingredient quality, laboratory/NIR and formulation data feedback.","Adopt data lineage/QA ideas, not coefficients.",S022
+OptiFormula,OptiFormula,Commercial optimization/logistics,"Multi-plant, multi-period and stock/logistics planning.",Advanced scope after single-formula core is validated.,S027
+Allix3,A-Systems,Commercial formulation/plant,Formulation and process-oriented adjustments including advanced ingredient/enzyme workflows.,No generic nonlinear credits without product-specific evidence.,S028

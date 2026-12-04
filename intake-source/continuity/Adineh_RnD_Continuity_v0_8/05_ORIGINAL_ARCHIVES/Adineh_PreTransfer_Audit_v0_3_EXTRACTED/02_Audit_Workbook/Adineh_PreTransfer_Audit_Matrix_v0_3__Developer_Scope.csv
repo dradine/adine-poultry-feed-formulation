@@ -1,0 +1,9 @@
+﻿دامنه مجاز شروع توسعه,,,
+اکانت دوم نباید تصمیم علمی یا انتخاب داده را حدس بزند؛ این جدول محدوده کدنویسی را مشخص می‌کند.,,,
+فاز,محدوده,محدودیت سخت,وضعیت
+P0 — قبل از کدنویسی علمی,"Freeze strain/product IDs, source versions, allometry/Gompertz and factorial unit decisions, nutrient ontology, target-selection policy, missing local data policy.",No scientific default or proxy may be invented by the coding account.,NOT COMPLETE
+P1 — Foundation only,"Supabase Auth/RLS, organization/roles, source registry, nutrient ontology skeleton, strain/product registry, lot/lab schemas, immutable raw observations, audit events, storage, async run queue, CI test harness.","No nutrient recommendations, no auto formulation, no growth predictions in production.",Can start only if clearly scoped
+P2 — Ration analysis + LP/MILP,Implement after a complete selected nutrient profile and ingredient matrix are approved; independent validator and solver diagnostics required.,"No result release if missing critical nutrients, hard constraints fail, or validator differs.",BLOCKED by G06/G07/G08/G09/G10/G15 etc.
+P3 — Growth/requirements/economics,"Integrate versioned Gompertz/MsChick/BGM adapters, current strain performance data, daily requirement models, prices and farm observations.",Potential growth ≠ realized growth; no universal compensation; no model extrapolation outside domain.,BLOCKED
+P4 — Advanced models,"Ca/P/phytase, thermal/INAVI, robust/chance constraints, nonlinear enzymes, multi-site/multi-period procurement, carcass/economic optimization.","Only after full source equations, data and independent validation.",BLOCKED
+Full production release,All critical gates closed; external nutritionist/veterinarian/QA and feed-mill review; local hold-out farm and prospective validation; all hard tests pass.,"Human signoff, model version, input hash and source lineage mandatory.",NO-GO

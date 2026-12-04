@@ -1,0 +1,11 @@
+﻿Version history and closure log — v0.5.5,,,
+This sheet records what changed in the current audit overlay while preserving the original v0.5.4 workbook as an immutable prior version.,,,
+Version,Change,Evidence / control,Impact
+v0.5.4,Prior final research extraction and QA package; 33 tests recorded PASS; 15 open scientific gates.,Original workbook and 2-page final audit report.,Research reference only; not production-ready.
+v0.5.5,Corrected version labels and stale legacy/provisional notes for verified Tables 14-1 to 14-3; archived duplicate Table 14-5 status clarified.,Source pages 381–386 and canonical table sheets.,Reduces risk of treating a verified transcription as still provisional or as universally applicable.
+v0.5.5,Joined Table 14-5 source font/shading provenance into the canonical numeric table.,NASEM_Table14-5_CellStyles → NASEM_Table14-5_Audited.,Preserves minimum/guidance/NRC1994 differences in the same data record.
+v0.5.5,Added Ross 308 performance/nutrition phase policy and explicit cross-strain proxy rules.,Aviagen official Ross documents and 2025 resource listing.,Prevents silent use of Ross data and day 57–70 extrapolation.
+v0.5.5,Added 2026 growth-model and compensatory-growth evidence scope.,Sakomura 2026; MsChick 2026; Talpaz 1991; Plavnik 1985; Washburn 1978; Wang 2026.,"Separates growth potential, realized response and compensatory recovery."
+v0.5.5,"Added engine contracts, acyclic dependency policy and final decision orchestrator role.",Architecture_Approval and Engine_Contracts sheets.,Approved to start mathematical specifications; not production code.
+v0.5.5,Added source-file manifest and corrected the absence of a SHA-256 manifest in v0.5.4.,Workbook SHA-256 computed; NASEM PDF hash explicitly unavailable.,Improves provenance without falsely claiming PDF hash verification.
+v0.6.0 overlay,"Added verified SHA-256 for the user-provided 701-page NASEM working PDF; recorded official NAP 424-page catalogue cross-check; shortened two worksheet names to Excel's 31-character limit; applied user decisions on Arian proxy, Iran-specific rules and manual mill data.",Source_File_Manifest_v0_5_5; Open_Scientific_Gates; strain registry; Excel compatibility QA,Preserves v0.5.5 data while making provenance and user-scope changes explicit; does not close scientific production gates.

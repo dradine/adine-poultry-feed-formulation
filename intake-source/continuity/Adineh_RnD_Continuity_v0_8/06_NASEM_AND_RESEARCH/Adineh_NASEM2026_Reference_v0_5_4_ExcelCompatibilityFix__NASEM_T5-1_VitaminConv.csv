@@ -1,0 +1,23 @@
+﻿NASEM Table 5-1 — vitamin unit conversions,,,,
+"PDF p.130. 19 printed conversion entries. These are form-specific activity references, not permission to convert every commercial premix ingredient using a single generic factor. Preserve chemical form, species note, and source reference.",,,,
+,,,,
+Vitamin,Unit,Printed conversion entry,Printed note / relationship,Reference
+Vitamin A,IU,0.3 µg retinol (crystalline vitamin A alcohol),"1 mg retinol = 3,333 IU of vitamin A for poultry","NRC, 1994"
+Vitamin A,IU,0.344 µg vitamin A acetate,"1 mg vitamin A acetate = 2,907 IU of vitamin A for poultry","NRC, 1994"
+Vitamin A,IU,0.55 µg vitamin A palmitate,"1 mg vitamin A palmitate = 1,818 IU of vitamin A for poultry","NRC, 1994"
+Vitamin A,IU,0.6 µg β-carotene,"1 mg β-carotene = 1,667 IU of vitamin A for poultry","NRC, 1994"
+Vitamin D3,IU,0.025 µg vitamin D3,1 µg = 40 IU vitamin D activity,"NRC, 1994"
+25-hydroxycholecalciferol,IU,0.025 µg 25-hydroxycholecalciferol,1 µg = 40 IU vitamin D activity,Not stated in same row
+Vitamin D2,IU,8- to 11-fold less active than vitamin D3 in chicks,Activity comparison; not a mass-to-IU conversion,"Chen and Bosmann, 1964"
+Vitamin E,IU,1 mg synthetic DL-α-tocopheryl acetate,Reference standard for vitamin E activity; no additional conversion note in row,"NRC, 1994"
+Vitamin E,IU,0.735 mg D-α-tocopheryl acetate,1 mg D-α-tocopheryl acetate = 1.361 IU vitamin E activity for poultry,"NRC, 1994"
+Vitamin E,IU,0.671 mg D-α-tocopherol,1 mg D-α-tocopherol = 1.490 IU vitamin E activity for poultry,"NRC, 1994"
+Vitamin E,IU,0.909 mg DL-α-tocopherol,1 mg DL-α-tocopherol = 1.100 IU vitamin E activity for poultry,"NRC, 1994"
+Vitamin K,mg,"Vitamin K3 (Menadione; 2-methyl-1,4-naphthoquinone)",Fat-soluble synthetic compound considered reference standard for vitamin K activity,"NRC, 1994"
+Vitamin K,mg,"1 mg vitamin K1 or phylloquinone (2-methyl-3-phytyl-1,4-naphthoquinone)",Found in plants,"NRC, 1994"
+Vitamin K,mg,1 mg vitamin K2 or menaquinone (K1 substituted with 2 to 7 isoprene units),Produced by bacteria,"NRC, 1994"
+Vitamin K,mg,2.0 mg menadione sodium bisulfite complex (MSBC),Water-soluble form,"NRC, 1994"
+Vitamin K,mg,2.2 mg menadione dimethylpyrimidol (MPB),Water-soluble form,"NRC, 1994"
+Vitamin K,mg,3.0 mg menadione sodium bisulfite (MSB),Water-soluble form,"NRC, 1994"
+Niacin,mg,45 mg tryptophan,Conversion for chickens; direction/mass equivalence not further expanded beyond printed text,"Baker et al., 1973"
+Niacin,mg,172 to 181 mg tryptophan,Conversion for ducks; direction/mass equivalence not further expanded beyond printed text,"Chen et al., 1996"

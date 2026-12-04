@@ -1,0 +1,15 @@
+﻿Adineh — local ingredient analysis data requirements,,,
+"This is the minimum data contract for the Iranian ingredient database. NASEM Table 20-2 supplies names/AAFCO identifiers, while the book directs numeric nutrient composition to NANP. Local supplier COAs and laboratory assays are essential for lot-level formulation.",,,
+,,,
+Data group,Required fields,Granularity,Scientific control
+Identity,"Ingredient canonical name, AAFCO number, NANP ID, alternate names, botanical/animal source",Each ingredient and supplier item,"Prevent corn gluten feed/meal, SBM 44/48, fish meal types being conflated"
+Lot traceability,"Supplier, origin, lot/batch, production date, arrival date, storage, sample ID",Every delivered batch,No global average should override batch identity
+Proximate analysis,"Moisture, CP, EE, ash, crude fiber",Every lot or risk-based schedule,As-fed and DM bases must be explicit
+Carbohydrates/fiber,"Starch, sugars, NDF, ADF, total dietary fiber, soluble/insoluble NSP where available",Ingredient-specific,Crude fiber is not a substitute for NSP fractions
+Minerals,"Ca, total P, phytate P, nPP estimate, Na, K, Cl, Mg, S, trace elements",Every lot where risk/variability warrants,"Total P, available P and digestible P are not interchangeable"
+Amino acids,Total AA profile; reactive/available lysine where relevant,Ingredient-specific and heat-risk batches,Total AA must be separate from AID/SID
+Digestibility,"AID/SID by amino acid, assay age, bird genotype, method and source",Reference/literature plus local validated data,"Table 3-1 means are literature priors, not batch assays"
+Energy,"GE, AME/AMEn, bird age/strain, assay method, regression/substitution, nitrogen correction",Ingredient-specific,Never mix AME and AMEn or infer NE without validated model
+Anti-nutritional / contaminants,"Trypsin inhibitor, phytate, tannins, glucosinolates, gossypol, mycotoxins, rancidity/peroxide indices as applicable",Risk-based per lot,Use analyte-specific methods and limits
+Physical/process,"Particle size distribution, bulk density, pellet durability, heat damage, urease/KOH solubility for soy where applicable",Supplier/mill process,Processing affects nutrient availability and enzyme/vitamin stability
+Source quality,"Method, lab accreditation, method version, uncertainty, sample count, date",Every result,"Store units, method and uncertainty; do not treat NIRS and wet chemistry as identical"

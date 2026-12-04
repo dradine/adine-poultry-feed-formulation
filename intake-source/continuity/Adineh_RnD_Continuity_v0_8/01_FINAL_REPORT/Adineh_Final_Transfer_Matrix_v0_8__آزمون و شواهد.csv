@@ -1,0 +1,11 @@
+﻿آزمون/شاهد,نتیجه,تفسیر
+Clean unittest run,114 PASS / 0 FAIL,Unit/boundary/synthetic only; not biological validation
+NASEM Table 14-1,616/616 match,Only numeric values compared in scoped table
+NASEM Table 14-3,110/110 match,Only numeric values compared in scoped table
+Original v0.3 ZIP,SHA/CRC verified,Original user-uploaded archive retained
+Nested v0.2 ZIP,CRC verified,Historical archive retained
+API YAML,Parse/reference checks pass,Draft only; no deployed API tests
+Supabase SQL,Structural review only,Draft only; no live migration/RLS tests
+Feed COA,NOT RUN,No supplier lot COA supplied
+Farm validation,NOT RUN,No longitudinal flock dataset supplied
+Feed mill,NOT ASSESSED,Manual constraints can be added later

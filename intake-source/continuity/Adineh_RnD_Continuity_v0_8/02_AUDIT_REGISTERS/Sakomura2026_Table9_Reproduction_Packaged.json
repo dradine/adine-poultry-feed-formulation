@@ -1,0 +1,27 @@
+{
+  "literal_midpoint_Model1": {
+    "n": 24,
+    "mean_abs_pct_error": 13.073025860260662,
+    "max_abs_pct_error": 54.93694510468267,
+    "errors_over_10pct": 9
+  },
+  "literal_midpoint_Model2": {
+    "n": 24,
+    "mean_abs_pct_error": 18.075130774831745,
+    "max_abs_pct_error": 38.97212088311757,
+    "errors_over_10pct": 15
+  },
+  "diagnostic_anchor_not_approved_Model1": {
+    "n": 24,
+    "mean_abs_pct_error": 19.14074890684513,
+    "max_abs_pct_error": 49.803906500656346,
+    "errors_over_10pct": 14
+  },
+  "diagnostic_anchor_not_approved_Model2": {
+    "n": 24,
+    "mean_abs_pct_error": 3.232046569215484,
+    "max_abs_pct_error": 8.047570985406928,
+    "errors_over_10pct": 0
+  },
+  "decision": "OPEN: literal phase midpoint results do not reproduce Table 9 exactly; diagnostic anchor ages improve Model 2 fit but are not accepted as a correction to the paper."
+}

@@ -1,0 +1,6135 @@
+﻿NASEM Chapter 14 — page-level source text 381–429,
+"Page-level searchable text including tables, footnotes, discussion and table continuations. PDF page numbering is used.",
+,
+PDF page,Extracted text
+381,"of waste through urine and feces. The water requirements of broiler chickens are not only met
+through feed and “metabolic water” but through supplemental sources, such as wells or cisterns,
+and delivered to the birds through water lines that stretch the length of the broiler house. Access
+to water in water lines is provided by devices such as nipple valves whose numbers and spacing
+are designed to provide ready access to all birds present in the broiler house. Local water
+sources vary in quality, and so a number of water quality variables such as turbidity, hardness,
+oxidation-reduction potential, iron, manganese, nitrate, pH, alkalinity, total dissolved solids,
+toxic compounds, dissolved oxygen, and bacteria are monitored to minimize potential water
+quality issues (Fairchild and Ritz, 2015; Maharjan et al., 2017). Microbial growth and biofilm
+generation occurs more readily in low-pressure water lines and can cause performance and
+health issues, requiring proper water line management and sanitation (Hancock et al., 2007).
+Water consumption generally increases with bird age and BW; typical daily consumption was
+estimated at 5.28 g per bird per day of age (i.e., a 5 d old bird would require 5.28 g/d × 5 d =
+26.4 g water for that day) in the 1980s, but current estimates are 10.26 g per bird per day of age,
+reflecting the need for additional water with increased growth rates (Pesti et al., 1985; Hiltz et
+al., 2021). Perhaps a more consistent method to represent water consumption would be as a ratio
+to BWG or to feed intake, although these measurements are also subject to variation due to
+broiler age. Environmental temperature plays a role in water consumption; birds in cold
+conditions will reduce water intake and birds in hot conditions will increase water intake (Pesti
+et al., 1985; Fairchild and Ritz, 2015). Daily water consumption on a house basis should
+increase with age, but daily water intake can vary; if variation lasts for more than a single day,
+further investigation should be completed to ensure proper waterline management (water line
+height, water availability, water quality) or a potential disease response (Watkins and Tabler,
+2009). Feed form has been associated with water intake and water to feed consumption ratio,
+and further details can be found in Chapter 9, “Feed Processing.”
+TABLE 14-1 Estimated Digestible Lys Requirements of Broilers Expressed on Intake (mg/d)
+and In-Feed (% of Diet) Basesa
+Male
+Female
+Age
+BWb
+MEc
+FIc
+SID Lysa
+BWb
+MEc
+FIc
+SID Lysa
+(d)
+(g)
+(kcal/bird/d)
+(g)
+(% of diet)
+(mg/d)
+(g)
+(kcal/bird/d)
+(g)
+(% of diet)
+(mg/d)
+1
+55
+40
+13
+1.27
+172
+56
+37
+12
+1.29
+160
+2
+67
+50
+17
+1.20
+204
+68
+45
+15
+1.23
+188
+3
+82
+60
+20
+1.20
+241
+82
+53
+17
+1.22
+218
+4
+99
+70
+23
+1.19
+281
+98
+62
+20
+1.21
+252
+5
+118
+82
+27
+1.19
+326
+116
+72
+24
+1.20
+289
+6
+141
+95
+31
+1.18
+375
+137
+82
+27
+1.19
+328
+7
+166
+110
+36
+1.17
+427
+161
+94
+31
+1.18
+370
+8
+195
+125
+41
+1.16
+484
+187
+107
+35
+1.17
+414
+9
+227
+141
+47
+1.15
+544
+217
+120
+40
+1.15
+461
+10
+263
+159
+53
+1.14
+608
+250
+134
+44
+1.14
+510
+11
+303
+178
+59
+1.14
+674
+286
+149
+49
+1.13
+560
+12
+347
+198
+66
+1.13
+744
+325
+165
+55
+1.11
+612
+13
+395
+219
+73
+1.12
+815
+368
+181
+60
+1.10
+666
+Booksvets.com"
+382,"Male
+Female
+14
+447
+241
+80
+1.15
+889
+414
+199
+66
+1.13
+720
+15
+504
+264
+84
+1.14
+964
+464
+216
+69
+1.11
+774
+16
+565
+287
+92
+1.13
+1,040
+517
+234
+75
+1.10
+829
+17
+630
+311
+100
+1.12
+1,116
+574
+253
+81
+1.08
+883
+18
+700
+335
+108
+1.11
+1,192
+635
+272
+87
+1.07
+936
+19
+774
+360
+116
+1.09
+1,268
+699
+291
+93
+1.06
+989
+20
+853
+385
+124
+1.08
+1,342
+766
+310
+99
+1.04
+1,040
+21
+936
+410
+132
+1.07
+1,415
+837
+329
+106
+1.03
+1,090
+22
+1,023
+435
+140
+1.06
+1,486
+911
+348
+112
+1.02
+1,138
+23
+1,114
+460
+148
+1.05
+1,555
+988
+367
+118
+1.00
+1,183
+24
+1,208
+484
+156
+1.04
+1,621
+1,068
+386
+124
+0.98
+1,227
+25
+1,307
+508
+163
+1.03
+1,684
+1,151
+404
+130
+0.97
+1,268
+26
+1,409
+531
+171
+1.02
+1,743
+1,236
+422
+136
+0.96
+1,306
+27
+1,514
+554
+178
+1.01
+1,799
+1,324
+439
+141
+0.94
+1,341
+28
+1,622
+576
+185
+1.02
+1,851
+1,414
+456
+147
+0.95
+1,373
+29
+1,733
+597
+189
+1.00
+1,898
+1,506
+472
+149
+0.93
+1,402
+30
+1,847
+617
+195
+0.99
+1,942
+1,600
+488
+154
+0.92
+1,428
+31
+1,963
+636
+201
+0.98
+1,981
+1,696
+502
+159
+0.91
+1,451
+32
+2,081
+655
+207
+0.97
+2,015
+1,793
+516
+163
+0.89
+1,470
+33
+2,200
+672
+213
+0.96
+2,046
+1,891
+530
+168
+0.88
+1,487
+34
+2,322
+688
+218
+0.95
+2,071
+1,991
+542
+172
+0.87
+1,500
+35
+2,444
+703
+223
+0.94
+2,093
+2,091
+554
+175
+0.87
+1,510
+36
+2,568
+717
+225
+0.93
+2,110
+2,192
+565
+177
+0.85
+1,518
+37
+2,692
+730
+229
+0.92
+2,123
+2,293
+575
+180
+0.84
+1,522
+38
+2,817
+742
+233
+0.91
+2,132
+2,394
+584
+183
+0.83
+1,524
+39
+2,942
+753
+236
+0.90
+2,136
+2,496
+592
+186
+0.82
+1,523
+40
+3,068
+762
+239
+0.89
+2,137
+2,597
+600
+188
+0.80
+1,519
+41
+3,193
+771
+242
+0.88
+2,134
+2,698
+607
+190
+0.79
+1,513
+42
+3,318
+778
+244
+0.87
+2,128
+2,798
+613
+192
+0.78
+1,505
+43
+3,442
+785
+246
+0.86
+2,119
+2,898
+618
+194
+0.77
+1,495
+44
+3,565
+790
+248
+0.85
+2,106
+2,997
+623
+196
+0.76
+1,483
+45
+3,688
+795
+250
+0.84
+2,091
+3,096
+627
+197
+0.75
+1,469
+46
+3,809
+799
+251
+0.83
+2,072
+3,193
+630
+198
+0.74
+1,453
+47
+3,930
+802
+252
+0.82
+2,052
+3,289
+633
+199
+0.72
+1,436
+48
+4,049
+804
+251
+0.81
+2,029
+3,384
+635
+198
+0.71
+1,417
+49
+4,166
+805
+251
+0.79
+2,004
+3,477
+636
+198
+0.70
+1,397
+50
+4,282
+806
+251
+0.78
+1,977
+3,569
+637
+199
+0.69
+1,376
+51
+4,396
+806
+251
+0.77
+1,948
+3,660
+638
+199
+0.68
+1,354
+52
+4,508
+806
+251
+0.76
+1,917
+3,749
+638
+199
+0.67
+1,331
+53
+4,618
+805
+251
+0.75
+1,886
+3,836
+638
+199
+0.65
+1,307
+54
+4,726
+803
+250
+0.74
+1,853
+3,922
+637
+198
+0.64
+1,283
+55
+4,832
+801
+250
+0.72
+1,819
+4,006
+636
+198
+0.63
+1,258
+56
+4,937
+798
+249
+0.71
+1,785
+4,088
+634
+198
+0.62
+1,232
+a Early-developing broilers are selected for rapid and efficient BW gain early in life.
+Booksvets.com"
+383,"Male
+Female
+b Standardized ileal digestible Lys values, determined according to the factorial equation Lys = [(151 × BPm0.73 × (BP/BPm)) +
+(0.01 × FP × 18)] + [(75 × BPD + 18 × FPD)/ELU], where Lys is Lys requirement (mg/bird/d); BPm, BP, and BPD are body
+protein at maturity (kg), current body protein (kg), and body protein deposition (g/d), respectively; FP and FPD are, respectively,
+feather protein (kg) and feather protein deposition (g/d); and ELU is efficiency of Lys utilization, estimated as 0.77 (Siqueira et al.,
+2013). The body weight (BW) and the contents of protein and lipid, including feather protein content, are calculated based on
+Gonçalves et al. (2020). This model was based on data from Cobb 500 genetic stock, and interpretation of these values should be
+limited to this strain.
+c Feed intake calculated from ratio between metabolizable energy (ME) requirement (kcal/bird/d) and ME of diet (Mcal/kg of
+feed). The ME requirement is determined as [BW0.75 × 113 + 13.5 × Ld + 12.3 × Pd], where BW is BW (kg), Ld is lipid deposition
+(g/d) and Pd is protein deposition (g/d). The ME in the diets were assumed to be 3.00, 3.11, 3.16, 3.19, and 3.21 kcal/kg of feed
+from 1 to 14, 15 to 28, 29 to 35, 36 to 46, and 47 to 56 days of age, respectively.
+Amino Acids
+Previous publications of the Nutrient Requirements of Poultry have summarized empirical
+amino acid studies based on bird age published in the scientific literature. This chapter presents
+requirements based on defined body weight ranges. Moreover, requirements are also expressed
+as digestible amino acid percentages, and on an intake (mg/d) basis to account for discrepancy in
+feed intake among published research. This should allow estimates of requirements for specific
+amino acids at defined body weight ranges to be more reflective of the modern poultry strains
+used for meat production. In addition to reliance on empirical data, a major change from
+previous Nutrient Requirements of Poultry is that a model will be provided to estimate the
+lysine requirements of broilers. Digestible amino acid requirements of broilers were estimated
+by utilizing factorial modeling and empirical methods. Chickens do not have a requirement for
+crude protein per se. However, there should be sufficient crude protein to ensure an adequate
+amino nitrogen supply for synthesis of nonessential amino acids. Estimated digestible Lys
+requirements of early-developing male and female broilers, selected for accelerated growth rate
+from to 5 to 6 weeks of age, were determined using a factorial model (Table 14-1). Broiler
+growth rates were estimated from 1 to 56 d of age using the Gompertz equation (Gompertz,
+1825; Wellock, 2004). Based on these estimated digestible Lys requirements, ideal ratios shown
+in Table 14-2 were used to determine the requirements of other essential amino acids (Baker et
+al., 2002). Accurate estimates of feed intake are central to formulation of diets with appropriate
+amino acid contents because feed intake may be influenced by environmental conditions (Ipek
+and Sahan, 2006; Steenfeldt et al., 2019; Liu et al., 2020) and bulk capacity of the intestinal tract
+(Nascimento et al., 2020; Taylor et al., 2021). The factorial model estimates the amino acid
+needs necessary to meet maintenance and body protein accumulation, but it is important to keep
+in mind that feed disappearance is not accounted for in this approach.
+TABLE 14-2 Minimum Digestible Amino Acid Values as Ratios to Lys for Determination of
+Broiler Amino Acid Requirementa
+Amino Acid
+Ratio
+Methionine + Cyst(e)ine
+0.76b
+Methionine
+0.41
+Threonine
+0.68c
+Valine
+0.77d
+Booksvets.com"
+384,"Amino Acid
+Ratio
+Isoleucine
+0.69e
+Arginine
+1.07
+Tryptophan
+0.17
+Leucine
+1.07
+Histidine
+0.37
+Phenylalanine
+0.63
+a When not noted, the basis of ideal amino acid ratios were obtained from Baker et al. (2002) and Rostagno et al. (2011).
+b From Dozier and Mercier (2013).
+c From Corzo et al. (2009) and Dozier et al. (2015, 2016).
+d From Corzo et al. (2007, 2008), Rostagno et al. (2011), Tavernari et al. (2013), and Maynard et al. (2021).
+e From Rostagno et al. (2011) and Tavernari et al. (2012).
+Data used to estimate empirical digestible amino acid requirements across various BW
+ranges of broilers were identified using the following selection criteria: (1) study designs in
+which the test diet was deficient in the amino acid of interest but adequate in other essential
+amino acids; (2) a minimum of six treatments to establish at least three points below the
+purported requirement, one point near the purported requirement, and at least two points beyond
+the purported requirement to allow application of breakpoint methodology; and (3) a minimum of
+six replicate pens per treatment. Due to variability in ingredient composition, nutrient contents,
+dietary analyses, and digestibility ratios within the published literature, the following
+procedures were implemented when using published data sets adhering to the selection criteria
+listed previously to estimate the amino acid composition of the test diet from each data set. Total
+amino acid content of ingredients reported in the swine NRC (2012) publication were used
+across all data sets unless the total amino acid analyses of the ingredients were provided in the
+manuscript. The total amino acid content of ingredients was multiplied by their dietary inclusion
+rate and by a common set of digestible amino acid coefficients of ingredients. The dose titrations
+were calculated by adding amino acid inclusion to the calculation of the test diet. The total
+amino acid content of ingredients was multiplied by their dietary inclusion rate and by a common
+set of digestible amino acid coefficients of ingredients. Amino acid digestibility coefficients
+used in formulation were averages from a summary of peer-review articles and AMINO DAT
+5.0 and were as follows: for Lys grain sorghum, 87.47 percent; corn, 83.58 percent; hard wheat,
+78.62 percent; triticale, 85.00 percent; maize gluten meal, 86.08 percent; peanut meal, 76.00
+percent; soybean meal, 90.90 percent; soybean meal—dehulled, 89.13; casein, 97.00 percent;
+fish meal, 83.54 percent; meat and bone meal, 72.99 percent; pet-food grade poultry by-product
+meal, 72.00 percent; Pro-Plus (animal protein blend), 71.95 percent; and L-Lys, 100.00 percent.
+Minimum digestible amino acid requirements of broilers post-hatching until 4,300 g are
+presented in Table 14-3. Due to the genetic increases in broiler growth rate and meat yield, the
+committee only considered data published from 2007 to 2021 to be relevant to modern broiler
+nutrition. This corresponds to a 10-year period before the time that the literature review was
+initiated for the current National Academies publication (i.e., in 2017). Due to significant
+knowledge gaps with various amino acids across the BW ranges reported in Table 14-3,
+digestible amino acid requirements were estimated by multiplying the digestible Lys
+requirements by digestible amino acid ratios presented in Table 14-2. The optimum digestible
+Lys requirement was estimated using linear and quadratic broken-line regression (Garcia-Neto
+Booksvets.com"
+385,"and Perri, 2015) on the dose–response diets among 13 data sets from 10 experiments using Ross
+and Cobb broilers based on the dietary calculations determined from previously described
+methods. For each data set, the midpoint of the BW range was used to regress digestible Lys
+requirements on a percentage of diet and intake (mg/d) basis to determine quadratic equations to
+predict digestible Lys requirements. The midpoint BW ranged from 108 to 4,306 g for the 13
+data sets used to estimate digestible Lys requirements. Each digestible Lys requirement was
+regressed with the midpoint BW to estimate the requirements for the BW range from 108 to
+4,306 g in one-g increments. Requirements determined for the separate studies were averaged
+among response criteria within each data set. Data from the regression equations for digestible
+Lys requirements expressed as a percentage of the diet and the Lys requirement on an intake
+basis were averaged from 0 to 600, 601 to 1,600, 1,601 to 2,800, 2,801 to 3,600, and 3,601 to
+4,300 g. The quadratic equation developed to estimate the Lys requirement as percent of the diet
+was 1.265 − 0.000167(BW) + 0.0000000178(BW × BW), and the quadratic equation developed
+to estimate the Lys requirement on an intake basis was 328.1 + 0.979(BW) − 0.000133(BW ×
+BW). Documentation of the references used to estimate the digestible Lys requirement is
+presented in Table 14-6.
+Vitamins
+The minimum requirements, estimated requirements, and guidance levels for vitamins (Table
+14-5) are expressed in terms of BW ranges instead of bird age used in the previous report (NRC,
+1994). Few studies conducted under conditions that would allow for a confident revision of
+vitamin requirements were published since completion of the literature review of the previous
+report (NRC, 1994) in September 1991. In almost all cases, minimum requirement and estimated
+requirement values have been carried forward from the previous report. For several of the
+vitamins, only a few studies were reported in the literature that confirm, or at least do not
+contradict, the previous estimates but were not designed to determine requirements.
+TABLE 14-3 Minimum Digestible Amino Acid Requirements of Broilers Weighing from 0 to
+4,300 ga,b
+0 to 600 g
+601 to 1,600 g
+1,601 to 2,800 g
+2,801 to 3,600 g
+3,601 to 4,300 g
+SIDc
+SIDc
+SIDc
+SIDc
+SIDc
+Amino Acid
+(%)d
+(mg/d)e
+(%)d
+(mg/d)e
+(%)d
+(mg/d)e
+(%)d
+(mg/d)e
+(%)d
+(mg/d)e
+Sulfur amino acids
+0.91
+495
+0.83
+955
+0.74
+1,411
+0.69
+1,621
+0.68
+1,626
+Methionine
+0.49
+267
+0.45
+515
+0.40
+761
+0.37
+875
+0.36
+877
+Lys
+1.20
+651
+1.09
+1,257
+0.97
+1,857
+0.91
+2,133
+0.89
+2,139
+Threonine
+0.82
+443
+0.74
+855
+0.66
+1,263
+0.62
+1,450
+0.61
+1,455
+Valine
+0.92
+501
+0.84
+968
+0.75
+1,430
+0.70
+1,642
+0.69
+1,647
+Isoleucine
+0.83
+449
+0.75
+867
+0.67
+1,281
+0.63
+1,472
+0.61
+1,476
+Arginine
+1.28
+697
+1.17
+1,345
+1.04
+1,987
+0.97
+2,282
+0.95
+2,289
+Tryptophan
+0.20
+111
+0.19
+214
+0.16
+316
+0.15
+363
+0.15
+364
+Leucine
+1.28
+697
+1.17
+1,345
+1.04
+1,987
+0.97
+2,282
+0.95
+2,289
+Histidine
+0.44
+241
+0.40
+465
+0.36
+687
+0.34
+789
+0.33
+791
+Booksvets.com"
+386,"0 to 600 g
+601 to 1,600 g
+1,601 to 2,800 g
+2,801 to 3,600 g
+3,601 to 4,300 g
+Phenylalanine
+0.76
+410
+0.69
+792
+0.61
+1,170
+0.57
+1,344
+0.56
+1,348
+a Lys requirements were based on regression equations developed from 13 data sets published from 2007 to 2017. The 13 data
+sets were from 10 experiments using male broilers. Seven experiments utilized Ross broilers whereas six originated from Cobb
+broilers. The other essential amino acid requirements were based on ratios to Lys. Ratios used were 0.76, 0.41, 0.68, 0.77, 0.69,
+1.07, 0.17, 1.07, 0.37, and 0.63, respectively, for sulfur amino acids, methionine, threonine, valine, isoleucine, arginine, tryptophan,
+leucine, histidine, and phenylalanine (Table 14-3). In order to convert these digestible amino acid requirements to a total basis,
+divide the digestible Lys requirement percentage by 0.89 based on corn and soybean meal as the primary ingredients and using
+feed-grade methionine, Lys, and threonine in the formulation. The other essential amino acids for a total basis could be estimated
+using the ratios.
+b The average metabolizable energy values used in diet formulation with the published research to estimate amino acid
+requirements within various weight categories were 3,032, 3,125, 3,164, 3,168, and 3,220 kcal/kg from 0 to 600, 601 to 1,600, 1,601
+to 2,800, 2,801 to 3,600, and 3,601 to 4,300 g, respectively. A change in metabolizable energy as well as other factors can influence
+amino acid consumption within the various weight categories.
+c Standardized ileal amino acid digestibility values were determined using total amino acid concentrations of ingredients from the
+reviewed papers and using the amino acid composition of each feedstuff as listed in the swine NRC (2012). The SID amino acid
+digestibility coefficients of each feed ingredient were summarized from peer-reviewed articles in poultry-based manuscripts
+(Chapter 3). Lys requirements were then determined using a broken-line analysis for each requirement data set reviewed. For
+each requirement data set reviewed, the midpoint of the BW range was used to regress digestible Lys requirements on a
+percentage and mg/d basis. Overall, the midpoint BW ranged from 108 to 4,306 grams for the 13 data sets used.
+d Quadratic equation developed to estimate the Lys requirement as percent of the diet: 1.265 – 0.000167(BW) +
+0.0000000178(BW × BW).
+e Quadratic equation developed to estimate the Lys requirement on an intake basis: 328.1 + 0.979(BW) – 0.000133(BW × BW).
+Fat-Soluble Vitamins
+Vitamin A
+No vitamin A requirement studies published after September 1991 were found that met the
+inclusion criteria for the current report, so the estimated vitamin A requirement values from the
+previous report (NRC, 1994) have been retained. Various studies involving pharmacologic
+levels of vitamin A supplementation (Sklan et al., 1994; Aburto and Britton, 1998) do not
+provide justification for changing the previous estimated requirements.
+Vitamin D3 (Cholecalciferol)
+The vitamin that has received the most attention since the previous report has been vitamin D3
+(cholecalciferol), focusing mainly on the effects of various vitamers of vitamin D3. Most of those
+studies conducted since September 1991 tested relatively few levels of supplementation, thus
+rendering them unsuitable for requirement determination. The vitamers include 25-
+hydroxycholecalciferol (Fritts and Waldroup, 2003; Ledwaba and Roberson, 2003; Chou et al.,
+2009; Leyva-Jimenez et al., 2019a; Prokoski et al., 2021), 1α-hydroxycholecalciferol (Han et
+al., 2017; Kheiri and Landy, 2019; Yang et al., 2020), and 1,25-dihydroxycholecalciferol (Souza
+et al., 2013; Vieites et al., 2018). Each of these vitamers (25-hydroxycholecalciferol, 1α-
+hydroxycholecalciferol) possesses vitamin D activity through conversion to the active form in
+the body of the bird or by the supplementation of the active form itself (1,25-
+dihydroxycholecalciferol). However, none of the published studies allowed for the
+determination of a vitamin D3 requirement from any of these vitamers. Most of the studies using
+cholecalciferol supplements did not report analyzed vitamin D3 values for experimental diets
+Booksvets.com"
+387,"and therefore cannot be used to confidently determine the vitamin D3 requirement of broilers. Of
+the few studies that have reported analyzed values for vitamin D3 content of all experimental
+diets, most have had inadequate numbers of dietary levels of vitamin D3 above and below the
+requirement to confidently determine a plateau in response and have resulted in a wide range in
+proposed vitamin D3 optima. For BWG up to 600 g, positive responses were observed up to 500
+IU/kg feed (Fritts and Waldroup, 2003) and increasing from 200 to 2,000 IU/kg feed (Leyva-
+Jimenez et al., 2019a). The most appropriately designed study available reported requirement
+for BWG to 21 d of age of 185 IU/kg of feed (Leyva-Jimenez et al., 2019b), which is close to the
+previous recommendation of 200 IU/kg feed (NRC, 1994). Although dietary vitamin D was not
+analyzed, 200 IU/kg feed resulted in equivalent performance to levels up to 3,600 IU/kg feed
+when the diets were adequate in Ca and available P (Rao et al., 2006). For BWG from 601 to
+2800 g, increasing responses were observed up to 1,000 (Fritts and Waldroup, 2003), 3,500
+(Khan et al., 2010) or 4,000 IU/kg feed (Fritts and Waldroup, 2005). Above 2,800 g BW,
+increasing responses were observed up to the tested maximum dietary level of 4,000 IU/kg feed
+(Fritts and Waldroup, 2005). Although the requirement for BWG from 0 to 600 g was 185 IU/kg
+feed, the requirement for bone mineralization during this same age was 285 IU/kg feed (Leyva-
+Jimenez et al., 2019b). In general, the dietary vitamin D3 requirement for maximal bone
+mineralization (Mitchell et al., 1997; Whitehead et al., 2004; Khan et al., 2010; Vazquez et al.,
+2018), was greater than that for BWG (Sattar Khan et al., 2000; Whitehead et al., 2004; Atencio
+et al., 2005; Vazquez et al., 2018; Cho et al., 2020), meat yield (Vignale et al., 2015) and immune
+function (Vazquez et al., 2018). Based on the requirement for bone mineralization (Leyva-
+Jimenez et al., 2019b), the requirement value for vitamin D3 from 0 to 600 g has been increased
+to 285 IU/kg feed. Due to a lack of appropriate studies, the requirement values for vitamin D
+have not changed for heavier BW, but it is likely that the actual requirements for vitamin D are
+higher than indicated for all stages of growth. Future studies are required to determine the
+vitamin D3 requirements of modern broiler genotypes fed diets adequate in all other nutrients.
+TABLE 14-4 Documentation of Macromineral Requirements of Growing Broilers
+Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+Vitamin A
+0–37 d
+BW
+Antibody production
+to
+Mycobacterium
+tuberculosis or
+β-casein; T
+lymphocyte
+proliferation
+Not reported
+BW: lowest for 0
+IU/kg; no
+difference
+among other
+treatments
+Antibody: maximum
+response in
+22,178 IU
+Proliferation:
+maximum
+response in
+22,178 IU
+0, 0.8325,1.50, 3.33,
+6.66, and 13.2
+µg/g retinol
+equivalents (0,
+2,772, 4,995,
+11,089, 22,178,
+and 43,956
+IU/kg)
+Sklan et al.,
+1994
+Booksvets.com"
+388,"Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+BW
+Not reported; no
+diet vitamin A
+measurement
+reported
+Regression: levels
+above 40,000
+reduced BW
+and G:F
+Vitamin A (5,000,
+10,000, 20,000,
+40,000, 80,000,
+and 160,000
+IU/kg—
+supplemented
+levels). Study
+focused on
+interaction
+(interference) of
+vitamin A with
+vitamin D
+(dietary and UV
+light exposure).
+Ross × Ross
+Aburto and
+Britton,
+1998
+Vitamin D
+0–16 d
+BWG, G:F, bone
+traits, rickets
+incidence
+Not analyzed
+Experiment 3: 275
+± 126 ICU/kg
+for 16 d BW,
+186 ± 49,153
+ICU/kg for
+gain:feed ratio,
+904 ± 91 ICU/kg
+for rickets, 503
+± 51 ICU/kg for
+bone ash, 552 ±
+144 ICU/kg for
+plasma Ca
+Experiment 2:
+Results
+consistent with
+Experiment 3,
+although highest
+level was 400
+ICU/kg
+Male broilers
+(strain not
+mentioned)
+Presence vs.
+absence of UV
+light
+Experiment 2: 0, 50,
+100, 200, and
+400 ICU/kg
+Experiment 3: 0,
+200, 400, 800,
+and 1,600
+ICU/kg
+UV light blocked
+Edwards et
+al., 1994
+0–21 d
+Mean BW, bone
+density, bone
+Ca, and bone
+phosphorus
+Diets not analyzed
+for vitamin D
+20 µg/kg diet (800
+IU/kg); note that
+15 µg/kg
+treatment
+excluded from
+analysis because
+of mixing error
+Cornish giant,
+Peterson Arbor
+Acre
+Corn–soy diet 5,
+10, 15, 20, 25,
+37.5, or 75 µg/kg
+diet (200, 400,
+600, 800, 1,000,
+1,500, or 3,000
+IU/kg); 600 IU
+group excluded
+from analysis
+because of
+mixing error.
+Goff et al.,
+1995
+Booksvets.com"
+389,"Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+1–16 d
+Growth, bone ash
+Cholecalciferol-
+free premix; no
+diet analysis
+BW increased @ 5
+µg/kg
+Linear increase in
+bone ash up to
+20 µg/k diet
+High TD line; low
+TD line
+cholecalciferol at 0,
+5, 10, 20, or 40
+µg/kg (0, 200,
+400, 800, 1,600
+IU/kg).
+Mitchell et
+al., 1997
+7–19 d
+Performance, bone
+traits
+Cholecalciferol-
+free premix; no
+diet analysis
+Linear BWG
+response up to
+1,250 in Ca- and
+P-deficient diet,
+inflection at
+12.5; linear
+increase in bone
+ash, no
+inflection. No
+toxic effect of
+highest dose.
+New Hampshire ×
+Columbian
+No diet vitamin D
+analyses
+Deficient in Ca, aP
+(Exp. 1)
+ANOVA
+Supplemental
+cholecalciferol:
+0, 3.3, 6.25,
+12.5, 25.0, 37.5,
+or 1,250 µg/kg
+(0, 132, 250,
+500, 1,000,
+1,500, or 50,000
+IU/kg).
+Baker et al.,
+1998
+7–19 d
+Performance, bone
+traits
+Cholecalciferol-
+free premix; no
+diet analysis
+Linear increase in
+BWG, bone ash
+to 5 µg/kg. No
+toxic effect of
+highest dose.
+200 IU/kg
+Ross × Hubbard
+No diet vitamin D
+analyses
+Adequate in P
+Slightly deficient in
+Ca (Exp. 2)
+ANOVA
+Supplemental
+cholecalciferol:
+0, 2.5, 5, 10, 20,
+40, 1,250 µg/kg
+(0, 100, 200,
+400, 800, 1,600,
+50,000 IU/kg)
+Baker et al.,
+1998
+8–19 d
+Performance, bone
+traits
+Cholecalciferol-
+free premix; no
+diet analysis
+Linear increase in
+BWG, bone ash
+to 5 µg/kg,
+further increase
+in bone ash w/
+1,250 µg/kg. No
+toxic effect of
+highest dose.
+200 IU/kg for
+growth; no
+plateau for bone
+ash
+Ross × Hubbard
+No diet vitamin D
+analyses
+Adequate in P
+Adequate in Ca
+(exp. 3)
+ANOVA
+Supplemental
+cholecalciferol:
+0, 2.5, 5, 10, 20,
+30, 1,250 µg/kg
+(0, 100, 400,
+800, 1,200,
+50,000 IU/kg)
+Baker et al.,
+1998
+Booksvets.com"
+390,"Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+1–16 d
+Bone ash
+For the three
+products: 843 ±
+85, 911 ± 106,
+and 986 ± 131
+IU/kg of diet as
+compared with
+915 ± 82 IU/kg
+(Sigma
+Reference
+Standard)
+Mixed sex
+Peterson ×
+Hubbard
+150, 300, 600, and
+1,200 ICU/kg;
+three different
+cholecalciferol
+products.
+Kasim and
+Edwards,
+2000
+BW, bone ash
+Diets not analyzed
+5 to 10 mg/kg (200
+to 400 IU) of the
+D source were
+sufficient to
+ensure maximal
+BW and bone
+ash
+Cobb
+Varying levels of
+CaCO3 and
+ground
+limestone (trials
+1–3) or Ca
+carbonate (trials
+4 and 5) and
+CaH2PO4.2H2O
+Vitamin D vs. 25-
+OHD3
+Bar et al.,
+2003
+0–21 d
+BW, FCR, bone
+ash, TD severity
+Diets analyzed;
+fairly close to
+calculated
+values
+> 500 IU/kg for
+BW regardless
+of source.
+2,000 IU/kg to
+maximize bone
+ash (with D3)
+125, 250, 500,
+1,000, 2,000, or
+4,000 IU/kg fed
+as D3 or 25-
+OHD3
+Fritts and
+Waldroup,
+2003
+21–42
+d
+BW, FCR, bone
+ash, TD severity
+Diets analyzed;
+fairly close to
+calculated
+values
+1,000–2,000 IU/kg
+when D3 fed; no
+level effect with
+25OHD
+2,000 IU/kg to
+maximize bone
+ash (with D3)
+125, 250, 500,
+1,000, 2,000, or
+4,000 IU/kg fed
+as D3 or 25-
+OHD3
+Fritts and
+Waldroup,
+2003
+1–17 d
+BW, G:F, rickets,
+tibial
+dyschondroplasia
+incidence
+Supplementation
+increased BW10
+µg/kg increased
+bone ash and
+reduced rickets,
+70 µg/kg
+reduced severe
+TD lesions.
+10 µg/kg
+supplemental 25-
+OHD3 for bone
+quality;
+performance
+data not shown
+Ross × Ross
+Deficient Ca diet;
+dietary 25-
+(OH)D3 was
+added at0, 10, or
+70 μg/kg, no
+supplemental
+cholecalciferol.
+UV light
+exposure vs
+filtered light.
+Experiment 1.
+No feed vitamin
+D analysis.
+ANOVA
+Ledwaba
+and
+Roberson,
+2003
+Booksvets.com"
+391,"Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+1–17 d
+BW, G:F, tibial
+dyschondroplasia
+incidence
+10 µg/kg
+supplemental 25-
+OHD3 for bone
+quality
+Ross × Arbor
+Acres
+25-(OH)D3 was
+added at 0, 10,
+40, or 70 μg/kg
+to a TD-
+inducing diet
+containing 27.5
+μg/kg (1,100 IU)
+added
+cholecalciferol.
+Experiment 2.
+No feed vitamin
+D analysis.
+ANOVA
+Ledwaba
+and
+Roberson,
+2003
+TABLE 14-4 Continued
+Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+Vitamin D
+1–20 d
+Tibial
+dyschondroplasia
+incidence
+Linear decrease in
+TD. Addition
+of 70 μg/kg of
+25-(OH)D3
+was needed to
+significantly
+reduce TD
+incidence to
+5%. However,
+the effect of
+feeding 40
+μg/kg of 25-
+(OH)D3 on
+TD incidence
+was not
+significantly
+different from
+70 μg/kg of 25-
+(OH)D3.
+70 μg/kg needed
+to reduce
+severe lesions.
+Ross × Ross
+Marginal Ca
+deficiency; 25-
+(OH)D3 was
+added at 0, 10, 40,
+or 70 μg/kg to a
+TD-inducing diet
+containing 55
+μg/kg (2,200)
+added
+cholecalciferol.
+Experiment 3. No
+feed vitamin D
+analysis. ANOVA,
+linear regression.
+Ledwaba and
+Roberson,
+2003
+1–20 d
+Tibial
+dyschondroplasia
+incidence
+No treatment
+effects in
+either
+experiment
+Ross × Ross
+In experiments 4 and
+5, 25-(OH)D3 was
+added at 0, 18, 36,
+54, 72, or 90 μg/kg
+Ledwaba and
+Roberson,
+2003
+Booksvets.com"
+392,"to a diet marginal
+in Ca. Not clear if
+cholecalciferol
+added. No feed
+vitamin D analysis.
+ANOVA, linear
+regression.
+0–21 d
+22–42
+d
+Various immune
+parameters
+Basal diet not
+supplemented;
+Diets
+analyzed for
+vitamin D
+No treatment
+effects on most
+parameters,
+inconsistent
+effects on
+WBC
+proportions
+Commercial broiler
+strain males.
+125, 250, 500, 1,000,
+2,000, or 4,000
+IU/kg as either
+vitamin D or
+25OHD.
+Fritts et al.,
+2004
+0–42 d
+BW, biomechanics,
+bone ash, blood
+ionized Ca
+Diets not
+analyzed
+BW (14 d): 250
+μg =greatest
+(no plateau)
+Bone: 250 μg
+=greatest (no
+plateau)
+BW (42 d) 20
+μg/kg
+(substantially
+lower)
+Experiment 1: 5, 20,
+125, and 250 μg
+cholecalciferol/kg)
+at P (10g Ca, 4.5 g
+avP/kg; 8 g Ca,
+3.5 g avP/kg) and
+vitamin A (2.4 and
+4.5 mg retinol/kg).
+Experiment 2: 5, 20,
+125, and 250 μg
+cholecalciferol/kg)
+at P (13g Ca, 5 g
+avP/kg; 8 g Ca,
+3.5 g avP/kg)
+Whitehead et
+al., 2004
+Diets not
+analyzed
+125–25 ug/kg
+(5,000 to
+10,000)
+Higher
+requirement
+with lower
+Ca/aP levels
+Conference paper, not
+a lot of details
+(may be the basis
+for the other
+Whitehead et al.,
+2004 paper).
+2 × 4 factorial 2
+concentrations of
+Ca and available P
+(10 g Ca, 4.5 g
+avP/kg; 8 g Ca,
+3.5 g avP/kg) and
+4 concentrations of
+vitamin D3 (5, 20,
+125, and 250 μg
+vitamin D3/kg)
+Whitehead et
+al., 2004
+0–16 d
+Broiler
+performance,
+bone
+characteristics
+Not measured;
+assumptions
+stated
+regarding the
+lack of D3 in
+ingredients
+BW maximized
+when 2,125
+IU/kg in chick
+diet when
+maternal diet
+contained 2,907
+IU/kg
+(predicted)
+Ross × Ross
+Breeder diets: 0, 125,
+250, 500 1,000,
+2,000 IU/kg diet
+(hens receiving 0
+IU/kg switched to
+4,000 IU/kg @ 36
+wk of age
+Broiler diets: 0, 200,
+400, 800, 1,600,
+3,200 IU/kg feed.
+No effect of
+maternal diet on
+Atencio et al.,
+2005
+Booksvets.com"
+393,"broiler response
+at 27 weeks of
+breeder age or
+younger.
+Linear increase
+without plateau
+with increasing
+vitamin D in broiler
+diets (up to 3,200
+IU/kg)
+Vitamin D activity in
+diet not measured.
+0–3
+wk
+3–6
+wk
+6–7
+wk
+BW, bone traits
+Analyzed vitamin
+D; good
+agreement
+with
+calculated
+values
+0–21: no effect of
+D level
+22–42: BW of
+4,000 IU
+chicks > 1,000
+and 2,000
+chicks
+43–49: BW of
+4,000 IU
+chicks > 1,000
+chicks
+No effect on tibia
+ash
+Low and high P diets
+1,000, 2,000, or 4,000
+IU/kg as vitamin D
+or 25OHD
+ANOVA
+Fritts and
+Waldroup,
+2005
+1–21 d
+2–42 d
+BW, bone traits
+Diets not
+analyzed
+BW: 200 IU >
+1,800 IU
+Two levels of vitamin
+D 200 IU/kg, 1,800
+IU/kg
+Lohakare et
+al., 2005
+Diets not
+analyzed for
+vitamin D
+In low Ca and P
+diets
+BWG: 2,400
+increased vs.
+lower levels
+FE, bone
+abnormalities,
+tibia ash: 3,600
+In reference diet
+(200 IU w/
+adequate Ca
+and aP), often
+best
+performance
+Cobb 100
+200 vs. 1,200, 2,400,
+and 3,600 ICU/kg
+supplemental
+control, two levels
+of reduced aP
+Increasing D3 in a Ca
+and aP reduced
+diet increased BW
+and bone ash
+Adequate Ca and P
+only fed in a diet
+containing 200
+IU/kg
+Rao et al.,
+2006
+2–42 d
+BWG, FCR, leg
+abnormality
+Diets not
+analyzed for
+D3
+Vencob broiler female
+chicks
+Two levels of Ca and
+P deficiency, no
+adequate control
+200, 1,200, 2,400, or
+3,600 ICU/kg
+Cages
+Not suitable for
+requirement study
+Rao et al.,
+2006
+Diets not
+analyzed for
+D3
+Vencobb female
+broiler chicks
+Two levels of Ca and
+P deficiency, no
+adequate control
+Rao et al.,
+2007
+Booksvets.com"
+394,"Not suitable for
+requirement study
+Not suitable for
+requirement study
+Rao et al.,
+2008
+D3 vs. 25OHD
+Not suitable for
+requirement study
+Chou et al.,
+2009
+0–21 d
+22–42
+d
+Analyzed values
+close to
+calculated
+1,500 IU
+increased BW
+at both ages
+relative to
+control, highest
+BW w/ 3,500
+Progressive
+increase in
+bone ash with
+increasing D3
+Hubbard straight-run
+200 (control),
+1,500, 2,500, or
+3,500 IU/kg No
+plateau
+Khan et al.,
+2010
+Substitution of
+25OHD for D3
+Not suitable for
+requirement study
+Michalczuk et
+al., 2010
+Varying Ca:total P
+levels
+0 vs. 600 IU D3/kg
+Not suitable for
+requirement study
+Singh, 2010
+Multiple non-vitamin
+D factors, 90, 125,
+or 250 µg/kg diet
+Not suitable for
+requirement study
+Kim et al.,
+2011
+Comparison of
+different vitamin D
+forms at a
+common level of
+inclusion
+Not suitable for
+requirement study
+Six levels of
+1,25(OH)2D3
+Garcia et al.,
+2013
+TABLE 14-4 Continued
+Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response
+Criteria
+Basal Diet
+Level
+Requirement % or
+Other
+Notes (Strain, Diet Type,
+Diet Form, Vitamin Form)
+Reference
+Vitamin D
+Positive effect on BW of
+two lowest levels (vs 0);
+reduction thereafter
+Not suitable for
+requirement study
+Souza et al.,
+2013
+1–21 d
+BWG, FI, FCR,
+Diets not
+Final BW, carcass
+Ross 308
+Sun et al.,
+Booksvets.com"
+395,"22–35
+d
+36–42
+d
+walking ability
+analyzed
+composition
+reduced by 100
+µg/kg; no effect on
+growth overall
+5, 50, and 100 μg/kg
+Two stocking densities
+ANOVA
+2017
+Various levels of D3
+with/without various
+levels of 25OHD3
+Not suitable for
+requirement study
+Gómez-
+Verduzco
+et al.,
+2013
+Basal vitamin D (3,500 IU)
+plus various levels of
+25OHD
+Not suitable for
+requirement study
+Colet et al.,
+2015
+Thesis, see published
+papers
+Leyva-
+Jimenez,
+2015
+1-alpha D3 vs. 25OHD3 at
+various levels
+Not suitable for
+requirement study
+Han et al.,
+2017
+Review article—vitamin D
+metabolites
+Summary of various studies
+that report a higher
+(than 200 IU)
+requirement.
+Świątkiewic
+z et al.,
+2017
+1–21 d
+Growth, bone
+traits,
+humoral, and
+cellular
+immune
+responses
+Diets not
+analyzed
+5,000 IU increased
+growth and tibia ash
+relative to 200 IU
+Two levels of vitamin D
+(200, 5,000 IU) × 2
+sources (vitamin D,
+25OHD)
+Vazquez et
+al., 2018
+10–17
+d
+Relative
+bioavailability
+of beadlet to
+powdered (as
+standard)
+Basal diet with 0 (NC),
+62.5, 125, 250, 500, or
+1,000 IU D3/kg of feed
+added
+Two sources of vitamin D
+(powdered, beadlet)
+Relative bioavailability of
+beadlet to powdered (as
+standard)
+Not suitable for
+requirement study
+Leyva-
+Jimenez
+et al.,
+2018
+1,25-
+dihydroxycholecalciferol
+from Solanum
+glaucophyllum
+Vieites et
+al., 2018
+1.25(OH)2D3 as a
+substitute of vitamin D3
+(cholecalciferol)
+Alves et al.,
+2019
+1a-hydroxycholecalciferol
+(1a-OH-D3) in Ca- and
+P-deficient diets
+Not suitable for
+requirements
+Ghasemi et
+al., 2019
+Booksvets.com"
+396,"Diets
+analyzed
+1 alpha-
+hydroxycholecalciferol
+(1-α(OH)D3)
+individually or in
+combination with
+different concentrations
+of cholecalciferol
+Not suitable for
+requirements
+Kheiri and
+Landy,
+2019
+1–21 d
+Performance,
+cocci lesion
+scores,
+intestinal
+morphology
+Diets
+analyzed
+Increasing from 5 to
+50 µg decreased
+FCR at 7, 14 and 21
+d; increased BWG
+7–14 and 14–21 d,
+BW at 21 d
+Partial replacement of D3
+with 25OHD3 in
+coccidiosis-vaccinated
+broilers
+5 = 200 IU, 50 = 2,000 IU,
+100 = 4,000 IU, 200 =
+8,000 IU/kg
+5, 50, 100, 200 μg D3/kg of
+feed
+Or 25 + 25, 50 + 50, 75 +
+75 or 100 + 100 μg D3
+in combination with 25-
+OH-D3 per kg of feed
+Not a requirement study.
+Leyva-
+Jimenez
+et al.,
+2019a
+10–21
+d
+Bone
+mineralization,
+performance
+Diets
+analyzed
+BWG:185 IU/kg
+FE: 116 IU/kg (both of
+the above had low
+R2; no requirement
+confidently
+estimated)
+Bone mineralization:
+285 IU/kg
+Cobb 700, males
+Ca and NPP of 0.90 and
+0.45%, respectively, 0,
+50, 100, 200, 400, 800,
+1,600, and 3,200 IU
+D3/kg
+9 d maternal depletion, 12 d
+feeding period
+One-slope straight broken-
+line regression model
+Two-slope broken line
+Quadratic broken line
+Results variable depending
+on model used, higher
+for bone traits than for
+growth
+Leyva-
+Jimenez
+et al.,
+2019b
+Performance,
+bone
+mineralization,
+cytokines
+200 ug/kg increased
+performance
+25 vs. 100 μg/kg as D3 or
+25OHD
+Eimeria challenge (+/−)
+Sakkas et
+al.,
+2019a
+0–10 d
+11–24
+d
+25–38
+d
+Performance,
+bone traits
+Diets not
+analyzed
+Performance not
+affected
+Gait score decreased
+(improved) with
+increasing
+supplementation,
+transient effects on
+bone traits
+(increased with
+increasing levels)
+Ross 308, Ross 708
+1,000, 4,000, or 7,000
+IU/kg of D3
+1,000 IU D3 + 3,000 IU as
+25OHD
+No strain × diet interaction
+Sakkas et
+al.,
+2019b
+1–14 d
+15–31
+d
+Performance,
+bone traits,
+phosphate
+transporters
+Diets not
+analyzed
+BWG 3,125 > 200 @
+14 d, no effect at
+other ages
+Ross 308
+80, 200, 500, 1,250, 3,125,
+or 7,813 IU/kg
+Cho et al.,
+2020
+Booksvets.com"
+397,"FI same pattern as
+BWG @ 15–31 and
+0–31 d
+14 d: toe ash increased
+@ 3,125 and above,
+tibia ash increased
+@ 7,813 IU
+31 d: highest w/ 7813
+IU
+1–42 d
+Performance
+tibia traits,
+VDR, Na-P
+cotransporter
+Growth, carcass
+traits, bone
+strength,
+mTOR
+Stock
+solution
+analyzed,
+but not
+diets
+Growth, bone ash
+maximized wth 2 to
+5 µg/kg
+Ross 308
+1α-OHD3
+0, 1.25, 2.5, 5, and 10 μg/kg
+in experiment 1
+0.625, 1.25, 2.5, 5, 7.5, and
+10 μg/kg in experiment
+2
+2, 2.5, 3, 3.5, 4, 4.5, and 5
+μg/kg in experiment 3
+D3 + 25OHD3
+Not suitable for
+requirement, 25OHD3
+increased breast meat
+yield, no effect on
+performance
+Yang et al.,
+2020
+Prokoski et
+al., 2021
+TABLE 14-4 Continued
+Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response
+Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+Vitamin E
+0–6 d
+Antibodies to
+naturally
+occurring E.
+coli, NDV
+vaccine,
+turkey pox
+vaccine
+“Determination of
+vitamin E in
+the
+experimental
+diets
+confirmed the
+calculated
+values (data
+not shown)”
+0, 50, and 150
+mg/kg added
+vitamin E (DL-
+a-tocopheryl
+acetate). Basal
+diet contained
+no added
+vitamin E.
+No effect on BW
+gain, FCR
+Significantly higher
+responses were
+measured in
+chicks that
+received 0 and
+10 mg/kg added
+vitamin E,
+whereas in
+chicks receiving
+30 and 150
+mg/kg, antibody
+production was
+Friedman et al.,
+1998
+Booksvets.com"
+398,"significantly
+lower
+Two levels of
+vitamin E: 10
+IU and 10,000
+IU/kg
+Not suitable for
+requirement
+study
+Aburto and
+Britton, 1998
+Humoral, cell-
+mediated
+immune
+response,
+innate
+immune
+response
+Basal diet 10.2
+IU/kg
+Diet levels
+confirmed by
+HPLC
+25–50 IU most
+immunomodulatory
+Difficult to set a
+requirement based
+on immune
+responses
+Male broiler chicks
+0, 10, 17.5, 25,
+37.5, 50, 100,
+and 200 IU/kg
+added
+Leshchinsky and
+Klasing, 2001
+BW, pathology
+following
+Eimeria
+infection
+Basal diets
+analyzed (13.2
+IU)/kg
+BW maximum at 39.8
+IU/kg
+High levels did not
+protect against
+pathology from
+coccidiosis
+13.2, and
+calculated
+levels 25, 50,
+100, and 200
+mg/kg
+Allen and
+Fetterer, 2002
+BWG, FCR,
+IgA antibody
+titres
+Basal diets not
+analyzed
+No effect on
+performance
+250 mg increased %
+TH cells and Ia+
+cells
+Male Cobb broiler
+chicks
+25, 250, 2,500, or
+5,000 mg dl-a-
+tocopherol
+acetate/kg
+Muir et al., 2002
+Carcass
+composition
+All-rac-α-
+tocopheryl
+acetate (70 and
+140 mg/kg);
+two levels of
+fish oil, two
+levels of Zn
+supplementation
+Not suitable for
+requirement
+study
+Bou et al., 2004
+Phagocytic
+activity
+16 (control), 110,
+or 220 mg of
+VE/kg of feed
+Not suitable for
+requirement
+study
+Konjufca et al.,
+2004
+Fat absorption,
+tocopherol
+incorporation
+No effect on
+performance
+0, 100, 200, and
+400 mg/kg
+Variable degree of
+dietary
+unsaturation
+Female broilers
+Villaverde et al.,
+2004
+BW, meat
+oxidation
+products
+No effect on
+performance
+20, 40, or 200
+mg/kg for 35 d
+All levels above
+NRC 1994
+requirements
+Eder et al., 2005
+Booksvets.com"
+399,"0–21 d
+BW,
+No effect on
+performance
+0, 50, 75 IU/kg
+Interaction with
+vitamin C
+Nameghi et al.,
+2007
+22–42
+d
+BW, antibody
+production
+Increase BWG
+with 75 IU/kg
+0, 50, 75 IU/kg
+Interaction with
+vitamin C
+Nameghi et al.,
+2007
+BW, antibody
+production,
+H:L ratio
+BW, antibody
+max with 65
+mg/kg
+Male Ross 308
+30, 65, or 100
+mg/kg of
+vitamin E
+Birds vaccinated
+or not against
+coccidiosis
+da Silva et al.,
+2009
+1–42 d
+Performance,
+cell mediated,
+humoral
+immunity
+0, 100, or 200
+mg/kg
+Thermoneutral or
+heat stress
+No effect on
+BWG, FI
+Higher FCR @
+100 IU
+Niu et al., 2009
+Antibody
+response
+40, 80, or 200
+mg/kg
+Various levels of
+arginine
+Ruiz-Feria and
+Abdukalykova,
+2009
+Performance,
+immunity
+No effect on
+performance
+30 mg/kg of all-
+rac-α-
+tocopherol
+acetate vs.
+RRR-α-
+tocopherol
+succinate at 10,
+30, and 50
+mg/kg
+Zhang et al., 2009
+21–42
+d
+Meat
+composition,
+consumer
+acceptance
+100, 150, or 200
+mg LD-α-
+tocopherol
+acetate kg
+Various levels of
+fish oil
+Rymer and
+Givens, 2010
+Cell-mediated
+immunity vs.
+coccidiosis
+vaccine
+30, 65, and 100
+mg/kg
+da Silva et al.,
+2011
+0–21 d
+Growth, leg
+meat
+enrichment,
+antioxidant
+BW—no effect at
+21 d; max BW
+at 35 d with 50
+IU/kg
+Ross 308
+Englmaierova et
+al., 2011
+22–35
+d
+Oxidative stress,
+oxidative
+stability
+0, 50, and 100
+mg/kg
+Two levels of
+lycopene
+0 vs. 85 or 200 IU
+of vitamin E as
+all-rac-α-
+tocopherol and
+Voljč et al., 2011
+Booksvets.com"
+400,"85 IU as RRR-
+α-tocopherol
+0–56 d
+Performance,
+antibody
+response
+250, 500 greatest
+BWG at 4 and
+8 weeks of
+age
+250 or 500 mg/kg
+VE with or
+without 250 or
+500 mg/kg
+vitamin C
+Beura et al., 2012
+0–49 d
+Performance,
+antibody
+responses,
+H:L ratios
+No effect on
+growth; FCR
+reduced with
+125 mg/kg
+0, 125 and 250
+mg/kg
+Three levels of Se
+TN or heat stress
+Habibian et al.,
+2014
+Fatty acids,
+antioxidants,
+immune
+function
+Performance not
+measured
+10 vs. 200 IU/kg,
+various
+antioxidants and
+pro-oxidant
+conditions
+Lu et al., 2014
+No effect on
+performance
+0, 150, and 300
+mg/kg
+Three levels of Zn
+Kakhki et al.,
+2016
+Performance,
+meat quality
+and
+enrichment,
+oxidation
+No effect on
+performance
+0, 150, and 300
+mg/kg
+Three levels of Zn
+Kakhki et al.,
+2017
+Meat quality,
+antioxidant,
+enrichment
+No performance
+data
+Niu et al., 2017
+TABLE 14-4 Continued
+Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response
+Criteria
+Basal Diet
+Level
+Requirement
+% or Other
+Notes (Strain, Diet Type, Diet
+Form, Vitamin Form)
+Reference
+Vitamin E
+Meta-analysis
+“Growth performance is not linked
+to the supplementation level of
+vitamin E”
+“Some studies used a basal level
+of vitamin E, which can be
+considered to be adequate or to
+marginally exceed the minimum
+requirements of broiler
+chickens as recommended by
+NRC (1994).”
+“There is no evidence of dietary
+vitamin E supplementation
+benefits for the growth
+performance of male broiler
+chickens, indicating that the
+basal vitamin levels contained in
+the principal dietetic ingredients
+such as corn and soybean meal
+Pompeu et
+al., 2018
+Booksvets.com"
+401,"may be sufficient to ensure
+performance”
+Growth
+performance,
+meat lipid
+oxidation, gut
+pro- and anti-
+inflammatory
+gut genes
+No effects on
+growth
+performance
+0, 33, 65, or 100 IU/kg as water-
+miscible vitamin E (WVE) or
+lipid-soluble vitamin E (LVE)
+Pitargue et
+al., 2019
+No effect on
+performance
+vs.
+comparable
+control
+0, 50, 100, or 150 mg/kg
+supplemental vitamin E
+Khatun et
+al., 2020
+Vitamin K
+0–40 d
+BW, BWG, feed
+intake FCR;
+bone quality
+1.6 mg/kg
+(calculated)
+<1.6 mg/kg
+Cobb-Vantress
+11.6, 21.6, 41.6, 61.6, and 81.6
+mg/kg diet
+Duarte et
+al., 2014
+0–21 d
+BW =
+1,008 g
+(control
+males),
+926 g
+control
+females
+Gain, feed intake,
+bone
+characteristics
+0.02 mg/kg diet
+(analyzed)
+Arbor Acres male and female—
+sex-separate
+Guo et al.,
+2020
+22–42
+d
+BW =
+2,818 g
+(control
+males),
+2,436 g
+control
+females
+0, 0.5, and 4.0 mg/kg menadione
+(experimental diets not
+analyzed).
+Increase in several traits going
+from 0 to 0.5 mg/kg
+supplemental, no further
+increase
+Thiamin
+TABLE 14-4 Continued
+Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response
+Criteria
+Basal Diet
+Level
+Requirement %
+or Other
+Notes (Strain, Diet Type,
+Diet Form, Vitamin Form)
+Reference
+1–21 d
+22–40
+d
+BWG, FI,
+mortality,
+tissue
+thiamin
+1.8 mg/kg diet,
+measured
+< 1.8 mg/kg
+Added thiamine to basal
+diet at 0, 2, 8, or 32
+mg/kg diet
+No response in BWG, FI,
+FCR, mortality
+Suggested a requirement of
+10 to 12 mg/kg thiamin
+to saturate thiamin in
+blood, liver, and brain
+Heart may have a
+preferential requirement
+for higher levels of
+thiamin.
+Strain: not specified.
+Olkowski and
+Classen,
+1996
+Booksvets.com"
+402,"0–21 d
+~750 g
+BW
+BWG, G:F
+Not reported
+< 8 mg/kg; 32
+mg/kg
+decreased
+BWG vs. 0, 2,
+8 mg/kg
+Hubbard breeders
+supplemented thaimine
+at 0, 2, 8, and 32 mg/kg
+Maternal diet had no effect
+on broiler growth.
+From each maternal
+treatment, broilers
+supplemented thaimine
+at 0, 2, 8, and 32 mg/kg
+Olkowski and
+Classen,
+1999
+0–21 d
+787 to 805
+g BWG
+FI, BWG,
+FCR
+Not reported
+Analyzed
+values 1.63
+to 2.0 mg
+thiamin/kg
+feed for
+experimental
+diets
+No effect on
+performance
+No deficient control group.
+Different forms of
+thiamin added to a
+deficient (not analyzed)
+purified basal diet.
+A thiamin-deficient diet
+was supplemented with
+either 1.8 or 1.5 mg/kg
+thiamin equivalent as
+water-soluble salts, or
+with 1.5 and 1.2 mg/kg
+thiamin equivalent as
+benfotiamin,
+respectively, and fed to
+three replicate
+groups/treatment for 21
+days
+No dose response design;
+can’t determine whether
+requirements met or not
+No effect on performance
+Strain: Sena-hybrid broilers
+Geyer et al.,
+2000
+Riboflavin
+0–5 d
+1,750 g
+BWG, FI,
+FCR
+0.65 mg/kg
+3 mg/kg
+(supplemental)
+Ross
+0, 1, 2, 3, 4, and 8 mg/kg
+feed (supplemental)
+In German, summary in
+English
+Not suitable for
+requirement
+determination; consistent
+with NRC 1994.
+Roth-Maier and
+Kirchgessner,
+1997
+0–21 d
+Acquired
+tomaculous
+neuropathy
+Not analyzed
+Deficient vs.
+sufficient
+Cobb 500
+Riboflavin-deficient diet
+(1.8 mg/kg riboflavin) or
+a conventional diet (5.0
+mg/kg riboflavin).
+Cai et al., 2006a
+0–31 d
+Fibroblastic
+onion bulb-
+like
+structures
+in
+peripheral
+nerves
+Not analyzed
+Deficient vs.
+sufficient
+Cobb 500
+Riboflavin-deficient diet
+(1.8 mg/kg riboflavin) or
+a conventional diet (5.0
+mg/kg riboflavin)
+Cai et al., 2006b
+TABLE 14-4 Continued
+Booksvets.com"
+403,"Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response Criteria
+Basal Diet
+Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+Riboflavin
+0–36 d
+Intestinal BW, tract
+BW, cocci
+infection
+Not analyzed
+No effect of
+supplementation
+on performance
+Ross 708.
+0.75, 6.6, and 20
+ppm/kg
+supplemented on
+basal diet
+ANOVA.
+Treatments were
+arranged in a 3
+(riboflavin) × 2
+(B. subtilis) × 2
+(coccidial
+challenge)
+factorial
+arrangement in a
+randomized
+complete block
+design
+Poudel et al.,
+2021
+Niacin
+8 to
+~22
+d
+> 12 mg/kg
+nicotinamide
+(supplemental)
+for maximum
+growth
+New Hampshire ×
+Columbian
+Efficacy of various
+sources of niacin
+for chicks
+Increasing levels of
+tryptophan (0,
+100, 200, 300, 400,
+and 500 mg/kg),
+nicotinic acid (0,
+5, and 10 mg/kg),
+nicotinamide (0, 6,
+12, and 120 mg/kg
+of added
+nicotinamide)
+(separate
+experiments)
+Oduho and
+Baker, 1993
+0–2
+wk
+BWG, FI
+24.5 mg/kg—
+not clear if
+this is
+analyzed or
+calculated
+> 9 kg/kg
+supplemental; >
+33.5 mg/kg total
+Arbor Acres
+Efficacy of
+tryptophan
+conversion to
+niacin in chicks
+and ducks
+0, 3, 6, 9 mg/kg
+supplemental
+niacin
+At 9 mg/kg, some
+chicks still
+showed niacin
+deficiency signs
+Chen, 1996
+1–42 d
+One
+Leg deformities,
+14.8 mg/kg
+44.8 mg/kg total
+Broiler chicks (strain
+Oloyo, 1997
+Booksvets.com"
+404,"dietary
+phase
+dermatitis,
+growth, FI,
+carcass yield
+(analyzed)
+for growth
+not identified)
+Guinea corn–palm
+kernelmeal based
+diet supplemented
+with 0.0, 7.5, 15.0,
+22.5, 30.0, 37.5,
+and 45.0 mg
+niacin/kg feed
+15.0 mg/kg
+supplemental to
+prevent dermatitis,
+22.5 mg/kg to
+prevent leg
+deformities
+30 mg/kg for growth,
+carcass BW, total
+edible meat, total
+bone BW, and
+abdominal fat
+expressed as
+percent of
+carcass BW.
+~2.7 kg @ 8 wk of
+age (Arbor
+Acres)—a bit
+small
+0–42 d
+Gain, FI, feed
+intake, apparent
+utilization of
+nitrogen, ME,
+Ca, and P and
+carcass
+characteristics,
+incidence of
+dermatitis and
+leg deformities
+15 mg/kg
+(analyzed);
+0.25%
+tryptophan
+(calculated);
+complete
+diets not
+analyzed
+37.5 mg/kg niacin
+(total) for
+growth; 30.0
+mg/kg niacin
+(total) to
+prevent
+dermatitis and
+support bone
+growth
+Commercial broiler
+chicks (strain not
+specified)
+Supplemented up to
+15.0, 22.5, 30.0,
+37.5, 45.0, 52.5,
+and 60.0 mg of
+niacin/kg of feed
+Broilers were pretty
+small at 42 d of
+age
+Oloyo and
+Ogunmodede,
+2000
+8–21 d
+4 mg/kg
+(calculated);
+tryptophan-
+adequate
+diet
+(0.16%);
+diet not
+analyzed
+19.5 mg
+bioavailable
+niacin/kg diet
+New Hampshire ×
+Columbian
+Plymouth Rock
+Supplemental niacin
+in a Trp-adequate
+diet (0, 4, 8, 12,
+16, 20 mg/kg)
+The requirement for
+supplemental
+niacin was
+estimated by
+fitting the data to
+a single-slope
+broken-line least-
+squares model
+Augspurger and
+Baker, 2007
+0–4 d
+5–8 d
+9–16 d
+BWG, FI, FE,
+carcass
+characteristics,
+meat quality
+26.17 mg/kg
+25.93
+24.02
+Analyzed
+values
+Arbor Acres (0–8
+wk)
+Beijing-You (0–16
+wk) low IM fat
+Jiang et al., 2011
+Booksvets.com"
+405,"Tryptophan
+appeared
+adequate
+(0.25, 0.22,
+0.19% of
+the diet)
+Beijing-You (0–16
+wk) high IM fat
+Supplemented with 0,
+30, 60, and 120
+mg NA/kg
+Ignore Bejing-You
+results; compared
+at 16 wk vs. 8 wk
+for Arbor Acres
+ADFI, BW, AFW,
+PAF, and SFS up
+to 60 mg NA/kg
+and then
+decreased for
+chickens fed the
+diet supplemented
+with 120 mg
+NA/kg
+Arbor Acres ~2.5 kg
+at 8 wk
+0–4 d
+5–8 d
+9–16 d
+BW, ADFI
+Fat metabolism
+26.17 mg/kg
+25.93
+24.02
+Analyzed
+values
+Tryptophan
+appeared
+adequate
+(0.25, 0.22,
+0.19% of
+the diet)
+81–84 mg NA/kg
+diet.
+Arbor Acres (0–8
+wk) female
+Beijing-You (0–16
+wk) female
+0, 30, 60, and 120 mg
+nicotinic acid /kg
+supplemental
+For both breeds,
+supplemental NA
+increased
+(quadratic, p <
+0.01) ADFI, BW,
+AFW, PAF, and
+SFS up to 60 mg
+NA/kg and then
+decreased for
+chickens fed the
+diet supplemented
+with 120 mg
+NA/kg
+Ignore Bejing-You
+results; compared
+at 16 wk vs. 8 wk
+for Arbor Acres
+Arbor Acres ~2.7 kg
+at 8 wk
+Jiang et al., 2014
+Pantothenic Acid
+0–28 d
+Starter
+BWG, FCR
+5.5 mg/kg in
+basal
+(analyzed);
+complete
+diets not
+analyzed
+10 mg/kg is
+adequate
+Vantress × Arbor
+Acres
+10, 20, 40 mg/kg no
+response to
+increasing levels,
+unclear whether
+levels were final
+levels or
+supplemental
+Deyhim et al.,
+1992
+Booksvets.com"
+406,"amounts added to
+basal diet
+29–56
+d
+Grower
+BWG, FCR
+5.0 mg/kg in
+basal
+(analyzed);
+complete
+diets not
+analyzed
+10 mg/kg is
+adequate
+Vantress × Arbor
+Acres
+10, 20, 40 mg/kg no
+response to
+increasing levels,
+unclear whether
+levels were final
+levels or
+supplemental
+amounts added to
+basal diet
+Deyhim et al.,
+1992
+0–21 d
+BWG, FI, FCR
+4.74 mg/kg
+(based on
+analyzed
+ingredient
+composition)
+4.74 mg/kg in
+basal diet, no
+response to
+supplementation
+Arbor Acres—mixed
+sex
+0, 0.3, 0.6, 2.4, 4.8, or
+14.4 mg of
+supplemental
+pantothenic
+acid/kg of diet
+Harms and
+Nelson, 1992
+TABLE 14-4 Continued
+Age
+(wk)
+BW Range or
+Stage of
+Production
+Response
+Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain, Diet
+Type, Diet Form,
+Vitamin Form)
+Reference
+Pyridoxine
+8–20
+d
+BW gain
+Cited a previous
+paper stating
+the basal diet
+was devoid of
+pyridoxine
+0.73 mg/kg (when diet
+was adequate in
+methionine 0.2 g/kg)
+1.05 mg/kg (when diet
+had excess
+methionine 12 g/kg)
+Chicks crosses of
+New Hampshire
+males and
+Columbian
+females
+Semi-purified diet,
+with 0.2, 0.4, 0.6,
+0.8, 1.0, 1.2, and
+1.4 mg/kg
+pyridoxine (note
+—all levels below
+NRC 1994
+recommendation)
+Linear and quadratic
+responses, one-
+slope broken line
+model
+Scherer and
+Baker,
+2000
+Folacin
+0 to
+18
+d
+Adequate diet
+BWG =
+537 g
+BW, FE
+0.465%
+N/A
+Experiment 1:
+0.465%
+(analyzed) vs.
+0.665% (not
+analyzed)
+Addition of 2 mg/kg
+feed folic acid
+increased BWG
+and FE to 18 d
+Pesti et al.,
+1991
+Booksvets.com"
+407,"Two levels only
+Folic acid levels not
+measured in test
+diets
+Basal diet lacked
+vitamin B12
+Strain: not stated
+Low levels of
+choline and
+methionine can
+make a corn–soy
+started diet
+deficient in folate
+0 to
+18
+d
+Methionine trt
+BWG =
+431 g
+BW, FE, bone
+traits, blood
+hemoglobin,
+liver BW,
+liver lipids,
+PCV
+0.465%
+N/A
+Experiment 2:
+0.465%
+(analyzed) vs.
+0.565% (not
+analyzed)
+Addition of 1 mg/kg
+feed folic acid
+increased growth
+but not FE to 18 d
+vs. basal
+Addition of 1,000
+mg/kg choline
+increased BWG
+and FE relative to
+basal, increased
+FE relative to 1
+mg/kg feed folic
+acid
+Addition of 0.25%
+additional DL-
+methionine
+(0.38% in basal)
+greater BWG
+response than
+folic acid, greater
+FE response than
+folic acid or
+choline
+Similar pattern of
+responses to
+supplementation
+for bone traits
+and blood
+hemoglobin
+Strain: not stated
+Pesti et al.,
+1991
+0 to
+18
+d
+BW, FE
+0.465%
+N/A
+Experiment 4:
+0.465%
+(analyzed) vs.
+0.665% (not
+analyzed)
+Addition of 2 mg/kg
+of feed folic acid
+increased BWG,
+Pesti et al.,
+1991
+Booksvets.com"
+408,"FE relative to
+basal.
+Addition of (200
+mg/kg DL-
+methionine +
+1000 mg/kg
+choline further
+increased BWG
+and FE
+No additional
+response in BWG
+or FE to (2 mg
+folic acid + 200
+mg DL-
+methionine +
+1000 mg
+choline)/kg feed
+Strain: not stated
+0–14
+d
+Choline +
+methionine
+trt BW =
+383 g
+BW, FE, blood
+hemoglobin,
+liver BW,
+PCV
+0.465%
+N/A
+Experiment 3:
+0.465%
+(analyzed) vs.
+0.665% (not
+analyzed)
+Addition of 2 mg/kg
+feed folic acid
+increased BWG
+relative to basal,
+but not FE
+Addition of (1,000
+mg choline +
+0.2% DL-
+methionine) to
+basal increased
+BWG and FE
+relative to folic
+acid diet
+Strain: not stated
+Pesti et al.,
+1991
+0–42
+d
+BW, FE, blood
+hemoglobin,
+liver BW,
+PCV
+0.465%
+N/A
+Experiment 3:
+0.465%
+(analyzed) vs.
+0.665% (not
+analyzed)
+No significant
+differences in
+either treatment
+diet relative to
+basal
+Both experimental
+diets reduced
+blood hemoglobin
+relative to basal
+at 42 d
+One dietary phase
+throughout the
+study
+Strain: not stated
+Pesti et al.,
+1991
+0–18
+Growth
+Basal and
+1.79 and 1.47 mg/kg
+Arbor Acres ×
+Ryu et al.,
+Booksvets.com"
+409,"d
+FCR
+experimental
+diets analyzed
+(0.09 mg/kg)
+for 18 d growth, and
+1.62 and 0.92 mg/kg
+for feed efficiency
+in Experiments 1
+and 2, respectively
+0.24 mg/kg (0.17
+mg/kg analyzed) if
+diets adequate in
+methionine
+Arbor Acres
+0.24, 0.54, 1.14, and
+2.34 mg/kg
+1995a
+0–18
+d
+Growth
+FCR
+Basal and
+experimental
+diets analyzed
+(0.7 mg/kg—
+Experiments 1
+and 2; 0.6
+mg/kg—
+Experiments
+3–5), but not
+experimental
+diets
+Diets low in
+methionine
+(8.74 g/kg vs.
+requirement
+of 9.3 g/kg)
+Maximum growth and
+feed efficiencies
+from 1.45 mg/kg
+diet
+Chicks fed practical
+ingredient-based
+diets require 1.3 mg
+folic acid/kg diet
+with low levels of
+choline, but only 1.2
+mg folic acid/kg
+when choline is
+offered near the
+NRC recommended
+level of 1,300 mg/kg
+of choline
+Arbor Acres ×
+Arbor Acres
+0.70 to 2.20 mg/kg in
+increments of
+0.25 mg/kg
+Ryu et al.,
+1995b
+0–3 d
+Starter
+Basal diet
+analyzed for
+folate (0.39
+mg total
+folate/kg),
+supplemented
+with 0, 0.5,
+1.0, or 2.0 mg
+folic acid/kg
+Met + cys
+appeared to
+be adequate
+1.7 to 2 mg/kg
+Cobb
+Three experiments;
+supplemented 0
+to 2 mg/kg
+Experiment 1: 0, 0.5,
+1.0, and 2.0
+Experiment 2: 0,
+0.75, 1.5, and 2.0
+Experiment 3: 0,
+0.75, 1.5, and 2.0
+Wheat-based and
+corn-based diets
+ANOVA.
+Whitehead et
+al., 1995
+TABLE 14-4 Continued
+Age
+(wk)
+BW Range
+or Stage of
+Production
+Response
+Criteria
+Basal Diet Level
+Requirement % or
+Other
+Notes (Strain,
+Diet Type, Diet
+Form, Vitamin
+Form)
+Reference
+Folacin
+3–6 d
+Finisher
+Basal diet
+analyzed for
+folate
+(estimated 0.2
+mg total
+folate/kg
+[wheat-based]
+or 0.5 mg total
+folate/kg [corn-
+1 to 1.5 mg/kg
+Cobb
+Three
+experiments;
+supplemented
+0 to 2 mg/kg
+Experiment 1: 0,
+0.5, 1.0, and
+2.0
+Whitehead et al.,
+1995
+Booksvets.com"
+410,"based]),
+supplemented
+with 0, 0.5, 1.0,
+or 2.0 mg folic
+acid/kg-met +
+cys appeared
+to be adequate
+Experiment 2: 0,
+0.75, 1.5, and
+2.0
+Experiment 3: 0,
+0.75, 1.5, and
+2.0
+Wheat-based
+(Experiment 1)
+and corn-based
+(Experiment 2)
+diets
+ANOVA
+Biotin
+20–48
+d
+BW, FI,
+deficiency
+signs
+Not reported; not
+analyzed
+120 µg/kg diet with
+2% palm kernel
+oil; 160 µg/kg
+diet with 2%
+palm kernel oil
+to prevent
+deficiency
+symptoms.
+FI, BW 120 µg/kg
+diet regardless
+of palm kernel
+oil level
+40, 80, 120, 160,
+200, and 240
+µg/kg diet
+Two replicates of
+20 chicks per
+treatment
+Oloyo and
+Ogunmodede,
+2000
+0–21 d
+22–43
+d
+44–61
+d
+BW, bone size,
+and
+mineralization
+Not analyzed
+< 100 µg (0–21)
+biotin
+supplementation
+decreased
+growth
+Between 100–200
+(22–61 d) µg
+200, 300, and 400
+μg/kg of feed
+increased
+growth rate
+during the
+second and third
+period of
+growth, FCR
+was improved
+throughout the
+productive cycle
+with the higher
+dose of biotin at
+400 μg/kg of
+feed
+Ross 508
+0, 100, 200, 300,
+400, and 500
+μg/kg feed
+(supplemental);
+diets not
+analyzed
+200 mg and
+beyond
+increased
+BMD relative
+to 0 and 100
+only at 61 d
+Birds only 3.2 kg
+@ 61 days
+Quarantelli et
+al., 2007
+Expt 1:
+1–21
+d
+22–42
+d
+43–56
+d
+Expt 2:
+1–15 d
+BW, FCR,
+footpad
+dermatitis
+Calculated biotin
+for basal diets:
+0.00016 mg/kg
+(starter),
+0.00014 mg/kg
+(grower),
+0.00013 mg/kg
+(finisher), and
+No effect of biotin
+on any
+parameter
+Ross 708
+0.05, 0.1, 0.2, 0.4
+mg/kg
+supplemental
+biotin
+Diets not analyzed
+ANOVA
+Cengiz et al.,
+2012
+Booksvets.com"
+411,"16–29
+d
+30–43
+d
+44–57
+d
+0.00012 mg/kg
+(withdrawal)
+Performance,
+FPD
+Basal,
+experimental
+diets not
+analyzed
+Biotin-free vitamin
+premix
+No effect on
+performance
+High biotin reduced
+footpad
+dermatitis at 21
+d and beyond
+(Experiment. 1)
+and 14, 35, and
+40 d
+(Experiment. 2)
+Ross 708
+2 × 2 factorial
+(two biotin
+levels—300 or
+2,000 µg/kg;
+two zinc
+levels)
+FPD challenge
+model
+Abd El-Wahab
+et al., 2013
+22–42
+d
+Performance,
+footpad
+dermatitis
+Basal: 140 µg/kg
+Experimental
+diets 155 and
+1,521 µg/kg
+High biotin
+increased BW
+gain in wet litter
+challenge
+model, at both
+high and low
+density
+High biotin reduced
+FPD and hock
+burn scores
+Ross 308
+Experimental diets
+155 and 1,521
+µg/kg
+Sun et al., 2017
+Vitamin B12
+1–14 d
+15–21
+d
+22–35
+d
+BW of 10
+µg/kg trt
+330 g
+661 g
+1893 g
+BWG, FI, FCR,
+carcass
+composition
+Analyzed—4 μg
+vitamin B12
+No response
+observed
+beyond 24 µg
+B12/kg diet
+(0.024 mg)
+Ross 308 male
+Supplemental: 0,
+10, 20, 40 μg
+vitamin B12, fed
+with or without
+0.65 mg/kg
+cobalt
+Insufficient levels
+to determine
+requirement;
+ANOVA,
+interaction with
+Co level
+Halle et al., 2011
+Choline
+0–42
+d
+BWG,
+FI,
+FCR
+1,300 mg/kg (not
+analyzed)
+< 1,300 mg/kg
+SML (synthetic male
+line) × ONBP
+(open nucleus
+broiler population)
+cross 0.0, 1,000, and
+2,000 mg/kg
+supplemental
+No effect on
+performance
+parameters
+Swain
+and
+Johri,
+2000
+Booksvets.com"
+412,"Choline
+1–7 d
+1–14
+d
+1–21
+d
+BWG
+Semi-purified diet;
+analyzed
+choline values
+(choline +
+betaine), used
+to determine
+choline intake
+Ingredients, not
+complete diets,
+analyzed.
+1–7 = 1,228
+1–14 = 1,111
+1–21 = 1,042 mg/kg
+dietary choline for
+the requirement
+level of digestible
+methionine and 1–7
+= 1,276
+1–14 = 1,046
+1–21 = 1,010 mg/kg
+dietary choline for
+the broilers
+receiving the diet
+with the 25%
+reduction in
+digestible
+methionine
+1–7 = 27,013
+1–14 = 44,458
+1–21 = 62,535
+mg/bird/day for
+the requirement
+level of digestible
+methionine and 1–
+7 = 26,796
+1–14 = 41,820
+1–21 = 56,578
+mg/bird/day for
+the broilers
+receiving the diet
+with the 25%
+reduction in
+digestible
+methionine
+Cobb 715, 1,040, 1,365,
+1,690, and 2,015
+mg/kg
+supplemented as
+choline chloride
+(62.5%).
+The BW gain
+responses were
+fitted using
+quadratic
+polynomial (QP)
+and broken-line
+(BL) models.
+Tested in adequate and
+methionine-reduced
+diets.
+Study 1: adequate
+digestible
+methionine
+Study 2: 25% reduced
+digestible
+methionine
+de Lima
+et al.,
+2018
+TABLE 14-4 Continued
+Age
+(wk)
+BW
+Range or
+Stage of
+Production
+Response
+Criteria
+Basal Diet
+Level
+Requirement %
+or Other
+Requirement
+(Units/Day)
+Notes (Strain, Diet Type,
+Diet Form, Vitamin
+Form)
+Reference
+Choline
+1–21 d
+24 (analyzed)
+1,335 to 1,372
+mg/kg for
+BWG,
+carcass BW,
+breast BW
+Ross 308
+Encapsulated choline
+chloride
+24, 323, 634, 930, 1,233,
+1,290 (commercial
+choline chloride);
+1,520, 1,810 mg/kg
+(analyzed)
+Linear broken-line
+analysis
+Azghadi et
+al., 2020
+Expt. 1
+4–21 d
+22–
+28
+d
+Expt. 2
+1–21 d
+22–
+35
+d
+36–
+42
+d
+BWG
+Diets
+analyzed
+Expt. 2:
+778 mg/kg 1–7
+d
+632 mg/kg 1–35
+d
+645 mg/kg 1–42
+d
+Cobb 500 males both
+experiments
+Experiment 1—
+bioequivalence of two
+choline sources
+Biocholine™ levels (0,
+100, 200, or 300
+mg/kg) and choline
+(200, 400, or 600
+mg/kg)
+Experiment 2—choline
+requirement 0, 200,
+400, 600, or 800 mg/kg
+Farina et
+al., 2017
+Booksvets.com"
+413,"choline as choline
+chloride
+Not suitable for
+requirement studies—
+requirement is only
+slightly below the
+highest level of
+inclusion
+1–7 d
+8–21 d
+170 g
+(1,427
+mg/kg
+trt
+group)
+775 g
+(1,427
+mg/kg
+trt
+group)
+727 (basal)
+Analyzed diet
+levels in
+agreement
+with
+formulated
+Average
+requirements:
+2,516 ppm for
+BWG
+2,533 ppm for
+FCR
+2,202 ppm to
+minimize
+locomotor
+disorders
+Cobb × Cobb 500, males
+Dietary choline
+supplemented at 0,
+700, 1,400, 2,100, and
+2,800 ppm from
+choline Cl, totaling
+727, 1,427, 2,127,
+2,827, and 3,527 ppm,
+respectively
+Santiago et
+al., 2020
+TABLE 14-5 Daily Vitamin and Mineral Requirements of Broiler Chicken Strains Based on
+BWa,b
+BW (g)
+Vitamin
+Units
+0 to 600
+601 to 1,600
+1,601 to 2,800
+2,801 to 3,600
+> 3,600
+Vitamin A
+IU
+1,500
+1,500
+1,500
+1,500
+1,500
+Vitamin D
+IU
+285
+200
+200
+200
+200
+Vitamin E
+IU
+10
+10
+10
+10
+10
+Vitamin K
+mg
+0.5
+0.5
+0.5
+0.5
+0.5
+Thiamin
+mg
+1.8
+1.8
+1.8
+1.8
+1.8
+Riboflavin
+mg
+3.6
+3.6
+3.6
+3.0
+3.0
+Niacin
+mg
+35
+30
+30
+25
+25
+Pantothenic acid
+mg
+10
+10
+10
+10
+10
+Pyridoxine
+mg
+3.5
+3.5
+3.0
+3.0
+3.0
+Folate
+mg
+0.55
+0.55
+0.50
+0.50
+0.50
+Biotin
+mg
+0.15
+0.15
+0.15
+0.12
+0.12
+Vitamin B12
+mg
+0.01
+0.01
+0.01
+0.01
+0.01
+Choline
+mg
+1,300
+1,000
+750
+750
+750
+Macromineral
+Nonphytate P
+%
+0.45
+0.35
+0.30
+0.25
+0.25
+Ca
+%
+0.90
+0.80
+0.70
+0.70
+0.70
+Potassium
+%
+0.30
+0.30
+0.30
+0.30
+0.30
+Sodium
+%
+0.20
+0.15
+0.15
+0.12
+0.12
+Chloride
+%
+0.20
+0.15
+0.15
+0.12
+0.12
+Magnesium
+mg
+600
+600
+600
+600
+600
+Trace mineral
+Copper
+mg
+6
+6
+6
+6
+6
+Iodine
+mg
+0.5
+0.5
+0.5
+0.5
+0.5
+Iron
+mg
+80
+45
+45
+45
+45
+Manganese
+mg
+45
+45
+45
+45
+45
+Se
+mg
+0.15
+0.15
+0.15
+0.15
+0.15
+Booksvets.com"
+414,"BW (g)
+Zinc
+mg
+35
+22
+22
+22
+22
+a Values in normal font are minimum nutrient requirement recommendations based on empirical studies summarized in Tables
+14-6 and 14-7. Values in bold italics are guidance levels based on estimates due to insufficient experimental data (see front matter
+for details). Values in shaded areas are the NRC (1994) recommendations, which remained unchanged.
+b Nutrient requirements are presented on a percentage of the diet or an IU or mg per kg of feed provided.
+Vitamin E
+No suitable vitamin E requirement studies have been conducted since the publication of the
+previous NRC (1994) report. Based on a meta-analysis conducted by Pompeu et al. (2018), it
+appears that intrinsic levels of vitamin E in practical diets based mostly on corn and soybean
+meal are sufficient to meet the requirements of broiler chickens, as there was a lack of a growth
+response to vitamin E supplementation of basal diets (Corrales et al., 2023). Supplementation of
+vitamin E above the current estimated requirement for growth can increase various aspects of
+immune function (da Silva et al., 2011), although at higher levels, immune function can be
+negatively affected (Leshchinsky and Klasing, 2001). Increasing vitamin E supplementation can
+also increase muscle vitamin E enrichment and antioxidant protection (Pitargue et al., 2019).
+Estimated requirements for vitamin E have not been changed from the previous report, although
+broilers fed a diet high in highly unsaturated fatty acids may have an increased vitamin E
+requirement to maintain tissue vitamin E levels (Barraoeta, 2007; Voljč et al., 2011).
+Vitamin K
+Vitamin K in broiler diets has received very little recent attention. Only two studies (Duarte
+et al., 2014; Guo et al., 2020) investigating this vitamin in broiler diets have been published
+since September 1991, and although neither is a requirement study, the data presented do not
+contradict the current minimum requirement value of 0.5 mg/kg.
+Water-Soluble Vitamins
+Due to a lack of studies conducted since September 1991 that met the committee’s criteria for
+inclusion, the NRC (1994) dietary requirement recommendations for thiamin, riboflavin, niacin,
+pantothenic acid, or pyridoxine remain unchanged. However, several well-designed experiments
+that did not meet the committee’s requirements, due mostly to a limited number of treatments for
+regression, are described in the following sections for these vitamins. Neither riboflavin nor
+niacin are detailed as no new relevant experiments were identified to expand current knowledge.
+Thiamin
+In a study by Olkowski and Classen (1999), no positive growth responses were observed
+when a basal diet containing 1.8 mg thiamin/kg was supplemented with up to 32 mg thiamin/kg
+diet; however, supplementation of 32 mg thiamin/kg diet significantly reduced broiler growth
+rate. In an earlier study from this laboratory (Olkowski and Classen, 1996), adding 2 or 8 mg of
+Booksvets.com"
+415,"supplemental thiamin/kg diet to a basal diet containing 5.6 to 6.5 mg thiamine/kg was without
+effect on broiler growth performance.
+Pantothenic Acid
+Two studies investigating pantothenic acid supplementation in broiler diets have been
+published since the last NRC (1994) report. Supplementing 20 or 40 mg/kg pantothenic acid/kg
+diet in broilers to 4 weeks of age (930 g BW) or 8 weeks of age (2,760 g BW), respectively,
+resulted in similar growth performance to broilers fed 10 mg pantothenic acid/kg diet (Deyhim et
+al., 1992; Harms and Nelson, 1992). Similarly, feeding broilers a basal diet containing 4.74 mg
+pantothenic acid/kg (analyzed) from 1 to 21 d of age resulted in equivalent growth, feed intakes,
+and feed conversion ratios to those of birds fed various levels of pantothenic acid up to 19.14
+mg/kg diet (Harms and Nelson, 1992).
+Pyridoxine
+Scherer and Baker (2000) estimated that the pyridoxine requirement of New Hampshire
+crossbred chicks was 0.73 mg/kg diet when the diet was adequate in methionine, but 1.05 mg/kg
+when the diet contained excess methionine.
+Folic Acid
+A small number of studies with limited folacin concentrations (Whitehead et al., 1995) or
+confounding factors, such as low dietary methionine or choline content (Ryu et al., 1995a,b),
+indicated that the requirement for folate may be higher than was indicated in the NRC (1994)
+report, particularly when other methyl donor nutrients are limiting. However, the lack of studies
+meeting the inclusion criteria for requirement determination prevented any change in the
+recommended folacin requirement.
+Biotin
+Supplementation of a biotin-deficient basal starter (0 to 21 d), grower (22 to 42 d) and
+finisher (43 to 56 d) diets containing calculated biotin levels of 0.00016, 0.00014, and 0.00013
+mg/kg, respectively, with 0.05, 0.1, 0.2, or 0.4 mg of biotin/kg diet had no significant effect on
+broiler growth, feed conversion ratio, nor incidence and severity of footpad dermatitis (Cengiz
+et al., 2012). Surprisingly, from 0 to 21 d of age, birds fed an unsupplemented basal diet (biotin
+concentration not analyzed) had a significantly heavier BW (663 g) than broilers fed the basal
+diet supplemented with 0.1 to 0.5 mg of biotin/kg of diet (BW range 618 to 642 g) (Quarantelli
+et al., 2007). However, in the same report, at 41 d and 61 d, the basal diet supplemented with
+0.2, 0.3, or 0.4 mg biotin/kg feed resulted in significantly greater BW than those of birds fed the
+unsupplemented diet or the diets supplemented with 0.1 or 0.5 mg biotin/kg diet. In a third study,
+there was a positive response (indicated by increased BW, reduced footpad dermatitis, and hock
+burn scores) from 22 to 42 d of age to increasing dietary biotin from 0.155 mg to 1.521 mg/kg
+diet in a wet litter challenge model (Sun et al., 2017), suggesting a higher requirement than
+previous studies. However, further research is needed to confirm their observations.
+Booksvets.com"
+416,"Vitamin B12
+Halle et al. (2011) reported that adding 0.04 mg vitamin B12/kg to a basal diet containing
+0.004 mg vitamin B12/kg diet increased 35 d BW relative to broilers fed the same basal diet that
+was either unsupplemented or supplemented with 0.01 mg vitamin B12/kg diet. When 0.02 mg
+supplemental vitamin B12/kg was fed, it resulted in an intermediate 35 d BW response (Halle et
+al., 2011). Although the previous requirement of 0.01 mg/kg diet was not changed, this study
+suggests that it may be higher, although confirmation is needed.
+Choline
+de Lima et al. (2018) reported choline requirements of 1,128, 1,111, and 1,042 mg/kg diet for
+broiler BW gains from 1 to 7, 1 to 14, and 1 to 21 d of age, respectively, indicating a decrease
+with age even during this early period. Slightly higher values of 1,335 to 1,372 mg choline/kg
+diet were reported to maximize BW gain, carcass weight, and breast muscle weight in broilers
+from 1 to 21 d of age (Azghadi et al., 2020). These values agree with the recommendation in the
+previous report (NRC, 1994) of 1,300 mg choline/kg feed. Choline requirements for BW gain to
+21 d of age were estimated to be 2,936 mg/kg using a quadratic polynomial regression, and
+2,077 mg/kg using a quadratic broken line regression model (Santiago et al., 2020). However,
+Farina et al. (2017) reported lower requirements for BW gain from 1 to 7, 1 to 35, and 1 to 42 d
+of age (778, 632, and 645 mg choline/kg diet, respectively), although the determined requirement
+fell between the two highest levels of supplementation. The studies used to estimate the choline
+requirement in the previous NRC (1994) report either used noncommercial strains of birds, were
+published in the 1980s or prior, or both. Because three of the four studies published since the
+previous report (NRC, 1994) suggested that the choline requirement of broilers was lower, the
+value has been changed to an estimate (bold, italics) until these discrepancies can be resolved.
+Minerals
+Research published since September 1991 led to the refinement or confirmation of many of
+the NRC (1994) recommended dietary mineral requirements of broilers. In reviewing available
+literature, it was clear that the amount of research conducted on various minerals was often in
+direct proportion to either economic value or to likelihood of dietary deficiency in practical
+diets. Additionally, substantial research was conducted using new commercial products that
+provide minerals in various forms or that alter the digestibly or availability of the mineral. One
+general issue with this research, in the context of requirement generation, is that the commercial
+products containing novel mineral formulations require additional controls, thus increasing the
+total number of treatments needed to correctly determine the ability of different mineral forms to
+meet requirement and distinguish requirements from bioavailability. A lack of suitably
+controlled studies eliminated much of this literature from consideration by the committee.
+Moreover, there is a great deal of literature concerning Ca and P and some of the trace minerals,
+but this research was not designed to establish requirements. When possible, these experiments
+were examined for their agreement with the NRC (1994) recommendations or with other recently
+published data that resulted in a requirement update. However, such experiments were not used
+as a sole source to update any requirements. Experiments using minerals in an uncharacterized
+Booksvets.com"
+417,"organic matrix, complexed with proteinates, or in microbes such as yeast were not considered
+because manufacturing techniques are not standardized across the various sources. Both
+macromineral and micromineral requirements are presented in Table 14-6.
+Macrominerals
+Phosphorus
+Requirements for P are expressed in terms of nonphytate P (nPP). For further discussion on
+the opportunities and limitations of the use of a digestible or available P concept in poultry the
+reader is referred to Chapter 6, “Minerals,” and Chapter 8, “Bioavailability and Digestibility”).
+Although phytases are now ubiquitous in commercial broiler diets and increase the availability
+of phosphorus from phytate provided by plant components of the diet, Ca and P or nPP
+requirements are expressed in this report in the absence of phytase supplementation. This is
+because increases in phosphorus availability due to phytase-mediated phosphorous release does
+not change the bird’s nutritional requirement for phosphorus; it increases the ability of a phytate-
+containing diet to meet that requirement.
+The nPP requirement of 0.45 percent for the 0 to 600 g broiler chick remains unchanged from
+the starter phase requirement reported (NRC, 1994). Following are brief summaries of recent
+experiments that were evaluated but did not result in a change to the overall requirement.
+Waldroup et al. (2000) conducted a large experiment that investigated nPP requirement of
+broilers. They employed diets consisting of yellow dent corn or a high-available P cultivar with
+or without phytase supplementation and reported that 1 to 21 d old broilers required 0.39
+percent nPP (0.35 to 0.44% nPP—95% confidence interval) based on tibia ash when fed the
+yellow dent corn diet without phytase supplementation. The committee only considered the
+yellow dent corn diet without phytase for the purpose of requirement evaluation. Dietary
+treatments included 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, and 0.50 percent nPP. Li et al. (2017) fed
+diets that contained 0.18, 0.23, 0.28, 0.33, 0.38, 0.43, 0.48, 0.53, and 0.58 percent nPP to 1 to 21
+d old broiler chicks and reported a 0.39 percent nPP requirement (0.37 to 0.40% nPP—95%
+confidence interval) based on tibia breaking strength. Two strains of broiler chickens were fed
+0.15, 0.23, 0.31, 0.39, 047, and 0.55 percent nPP diets from 5 to 23 d of age with and without
+phytase treatment to the diet (Persia and Saylor, 2006). Broilers had a higher nPP requirement
+for maximal skeletal structure, including tibia ash percent, tibia ash weight, and tibia breaking
+strength, rather than BWG. Therefore, the committee used the estimated requirements, based on
+tibia ash percentage, from birds fed diets without phytase resulting in an estimate requirement of
+0.44 and 0.48 percent nPP for the two strains.
+TABLE 14-6 Documentation of Digestible Lys Requirements of Broilersa
+Estimated
+Requirements
+Age
+Period
+Gender
+BW
+Gain
+Response
+Criteria
+Strain
+References
+Comments
+%
+mg/d
+Days
+g/d
+1.30
+312
+1 to 7
+Females
+21.7
+BWG
+Ross × Ross
+708
+(Dozier and
+Payne, 2012)
+Exp 1
+Booksvets.com"
+418,"Estimated
+Requirements
+Age
+Period
+Gender
+BW
+Gain
+Response
+Criteria
+Strain
+References
+Comments
+1.33
+319
+1 to 7
+Females
+21.7
+Feed
+conversion
+Ross × Ross
+708
+(Dozier and
+Payne, 2012)
+Exp 1
+1.22
+488
+1 to 14
+Females
+32.7
+BWG
+Ross × Ross
+708
+(Dozier and
+Payne, 2012)
+Exp 1
+1.21
+472
+1 to 14
+Females
+32.7
+Feed
+conversion
+Ross × Ross
+708
+(Dozier and
+Payne, 2012)
+Exp 1
+1.23
+280
+1 to 7
+Females
+21.8
+BWG
+Hubbard ×
+Cobb 500
+(Dozier and
+Payne, 2012)
+Exp 2
+1.08
+244
+1 to 7
+Females
+21.8
+Feed
+conversion
+Hubbard ×
+Cobb 500
+(Dozier and
+Payne, 2012)
+Exp 2
+1.14
+445
+1 to 14
+Females
+32.7
+BWG
+Hubbard ×
+Cobb 500
+(Dozier and
+Payne, 2012)
+Exp 2
+1.22
+476
+1 to 14
+Females
+32.7
+Feed
+conversion
+Hubbard ×
+Cobb 500
+(Dozier and
+Payne, 2012)
+Exp 2
+1.17
+783
+8 to 22
+Males
+36.1
+BWG
+Cobb × Cobb
+500
+(Siqueira et al.,
+2013)
+1.06
+709
+8 to 22
+Males
+36.1
+Feed
+conversion
+Cobb × Cobb
+500
+(Siqueira et al.,
+2013)
+1.23
+309
+1 to 11
+Males
+29.5
+BWG
+Ross
+(Todelo et al.,
+2011)
+Exp 1
+1.24
+310
+1 to 11
+Males
+29.5
+Feed
+conversion
+Ross
+(Todelo et al.,
+2011)
+Exp 1
+1.18
+892
+12 to 22
+Males
+29.4
+BWG
+Ross
+(Todelo et al.,
+2011)
+Exp 2
+1.16
+449
+1 to 12
+Males
+29.4
+BWG
+Cobb 500
+(Cemin et al.,
+2017)
+Exp 1
+1.07
+449
+1 to 12
+Males
+53.8
+Feed
+conversion
+Cobb 500
+(Cemin et al.,
+2017)
+Exp 1
+1.26
+1,030
+8 to 21
+Males
+53.8
+BWG
+Cobb
+(de Oliveria et al.,
+2013)
+1.43
+1,173
+8 to 21
+Males
+53.8
+Feed
+conversion
+Cobb
+(de Oliveria et al.,
+2013)
+1.13
+1,375
+14 to 28
+Males
+84.3
+BWG
+Ross × TP16
+(Dozier et al.,
+2009a)
+Exp 1
+1.20
+1,469
+14 to 28
+Males
+84.3
+Feed
+conversion
+Ross × TP16
+(Dozier et al.,
+2009a)
+Exp 1
+0.99
+1,083
+14 to 28
+Females
+68.4
+BWG
+Ross × TP16
+(Dozier et al.,
+2009a)
+Exp 2
+1.02
+1,122
+14 to 28
+Females
+68.4
+Feed
+conversion
+Ross × TP16
+(Dozier et al.,
+2009a)
+Exp 2
+1.14
+1,283
+14 to 28
+Males
+75.9
+BWG
+Ross × TP16
+(Dozier et al.,
+2009b)
+Exp 2
+1.19
+1,336
+14 to 28
+Males
+75.9
+Feed
+conversion
+Ross × TP16
+(Dozier et al.,
+2009b)
+Exp 2
+1.08
+1,208
+15 to 28
+Mixed
+68.0
+BWG
+Ross 308
+(Mehri et al.,
+2010)
+1.13
+1,182
+15 to 28
+Mixed
+68.0
+Feed
+conversion
+Ross 308
+(Mehri et al.,
+2010)
+0.95
+1.155
+12 to 28
+Males
+80.1
+BWG
+Cobb 500
+(Cemin et al.,
+2017)
+Exp 2
+Booksvets.com"
+419,"Estimated
+Requirements
+Age
+Period
+Gender
+BW
+Gain
+Response
+Criteria
+Strain
+References
+Comments
+1.04
+1,240
+12 to 28
+Males
+80.1
+Feed
+conversion
+Cobb 500
+(Cemin et al.,
+2017)
+Exp 2
+0.97
+1,712
+28 to 42
+Males
+94.3
+BWG
+Ross × TP16
+(Dozier et al.,
+2010)
+Exp 1
+1.04
+1,908
+28 to 42
+Males
+94.3
+Feed
+conversion
+Ross × TP16
+(Dozier et al.,
+2010)
+Exp 1
+0.88
+1,662
+28 to 42
+Males
+94.3
+Breast meat
+yield
+Ross × TP16
+(Dozier et al.,
+2010)
+Exp 1
+1.01
+1,883
+28 to 42
+Males
+105.6
+BWG
+Cobb × Cobb
+700
+(Dozier et al.,
+2010)
+Exp 2
+1.03
+1,915
+28 to 42
+Males
+105.6
+Feed
+conversion
+Cobb × Cobb
+700
+(Dozier et al.,
+2010)
+Exp 2
+1.03
+1,911
+28 to 42
+Males
+105.6
+Breast meat
+yield
+Cobb × Cobb
+700
+(Dozier et al.,
+2010)
+Exp 2
+0.96
+2,087
+28 to 42
+Males
+91.6
+BWG
+Cobb × Cobb
+500
+(Cemin et al.,
+2017)
+Exp 2
+0.99
+2,157
+28 to 42
+Males
+91.6
+Feed
+conversion
+Cobb × Cobb
+500
+(Cemin et al.,
+2017)
+Exp 2
+0.95
+2,012
+28 to 42
+Males
+91.6
+Breast meat
+yield
+Cobb × Cobb
+500
+(Cemin et al.,
+2017)
+Exp 2
+1.07
+2,226
+35 to 49
+Males
+107.8
+BWG
+Ross 708
+(Mejia et al.,
+2012)
+Exp 1
+1.10
+2,289
+35 to 49
+Males
+107.8
+Feed
+conversion
+Ross 708
+(Mejia et al.,
+2012)
+Exp 1
+0.87
+2,112
+49 to 63
+Males
+86.7
+BWG
+Ross 708
+(Dozier et al.,
+2008)
+Exp 2
+0.88
+2,137
+49 to 63
+Males
+86.7
+Feed
+conversion
+Ross 708
+(Dozier et al.,
+2008)
+Exp 2
+0.86
+2,088
+49 to 63
+Males
+86.7
+Breast meat
+yield
+Ross 708
+(Dozier et al.,
+2008)
+Exp 2
+a Only references published from 2007 to 2021 were considered by the committee as being relevant to modern broiler strains.
+The nPP recommendations for broilers with BW of 601 to 1,600 g and 1,601 to 2,800 g
+remain unchanged from the NRC (1994) grower and finisher phase recommendations at 0.35 and
+0.30 percent nPP, respectively. Two experiments support the 0.35 percent nPP requirement for
+broilers weighing between 601 to 1,600 g. Yan and coworkers (2001) determined the nPP
+requirement of 21 to 42 d old broilers to be 0.33 percent. In their study, starting BWs were not
+reported, but BWG over the experimental period was 1,400 g. In that experiment, nPP treatments
+included diets with 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, and 0.45 percent nPP fed with and
+without phytase supplementation. Again, for the purpose of NRC requirement generation, only
+treatments that were free from phytase treatment were considered for requirement generation. A
+second study by Li and coworkers (2016) did not include enough treatments to determine nPP
+requirements and failed to report a 21 d starting BW for broilers reared from 21 to 42 d.
+However, their reported 1,170 g BWG was considered appropriate and supportive of the finding
+that 0.30 percent nPP maximized tibia ash response in broilers in this BW range. No experiments
+could be found to directly examine the nPP requirements of broilers from 1,601 to 2,800 g BW,
+but Dhandu and Angel (2003) fed broilers diets that contained 0.15, 0.19, 0.26, and 0.31 percent
+Booksvets.com"
+420,"nPP, with the 0.19 percent nPP diet resulting in maximized bone ash responses without
+differences in performance over 32 to 42 d of age in which BW increased from 540 and 2,200 g,
+respectively. This single experiment with an inadequate number of treatments to generate a nPP
+requirement is not sufficient to change the requirement but should encourage research to
+determine whether a reduction in dietary nPP concentration is appropriate.
+The BW category 2,801 to 3,600 g corresponds to what the previous report (NRC, 1994)
+referred to as the finisher phase. A single publication by Dhandu and Angel (2003) that
+evaluated two dietary concentrations of nPP supported a reduction in broiler nPP estimate to
+0.25 percent nPP for broilers weighing 2,801 to 3,600 g. In a follow-up experiment that crossed
+BW categories, they estimated a nPP requirement for broilers based on tibia ash responses of
+0.16 to 0.18 percent nPP for 42 d old broilers weighing 2,400 g to 49 d old broilers weighing
+3,008 g. In that report, the birds were fed diets containing 0.10, 0.13, 0.22, 0.27, and 0.31
+percent nPP, a design that only provides two data points below the plateau region. while the
+requirements of broilers weighing more than 3,601 g was not directly addressed in the previous
+report (NRC, 1994). No reports relevant to nPP needs of broilers over 3,601 g were found;
+therefore, the requirement value was set to 0.25 percent nPP, consistent with that of birds in the
+2,801 to 3,600 g range.
+Calcium
+The committee chose to report broiler Ca requirements on a total Ca basis despite recent
+publications citing advantages in expressing requirements on a digestible Ca basis (David et al.,
+2021; Walk et al., 2021, 2022). The committee agrees that the movement to a digestible Ca basis
+for expressing requirements could prove beneficial but that the underlying literature is currently
+insufficient to implement such a change in requirement assessment. The Ca estimate of 0 to 600 g
+broilers has been reduced to 0.90 percent. Driver et al. (2005) fed diets that contained 0.325,
+0.400, 0.475, 0.550, 0.625, and 0.900 percent Ca using both male (550 g) and female (520 g)
+broiler chicks from 1 to 16 d of age. A Ca requirement of 0.72 percent Ca was generated by
+regression analysis based on tibia ash, but only the 0.90 percent diet was above the requirement
+level, suggesting caution in interpretation of these data. Although limited in the number of dietary
+Ca treatments and not suitable for actual Ca requirement determination, a study by Mitchell and
+Edwards (1996) reported the results of two experiments support a reduced Ca requirement when
+four diets with 0.77, 0.87, 0.97, and 1.07 percent Ca diets were fed to broilers, and each
+experiment showed no additional tibia ash responses of 1 to 21 d old broiler chicks beyond 0.77
+and 0.87 percent Ca, respectively.
+One requirement experiment was reported in 19 to 42 d old broiler chickens that suggests that
+tibia ash was maximized by the feeding of 0.625 percent dietary Ca, but only two values fell
+within the plateau region of the response (Driver et al., 2005). Although an initial BW was not
+reported for these birds, 19 d old broilers would be expected to fall within 601–1,600 g BW.
+Based on this assumption, these data were used as support to lower the Ca estimate of 601–
+1,600 g broiler chicks, but reduction to 0.625 percent Ca was not possible based on one report
+with a limited number of treatments in the plateau region. The Ca estimate for 601–1,600 g
+broiler chicks was set at 0.80 percent Ca to be consistent with the reduced Ca requirement noted
+Booksvets.com"
+421,"in NRC (1994) between the starter and grower dietary phases. No new requirement data were
+found for broiler chickens with BW over 1,600 g. Therefore, the reduction in Ca estimate
+between 601–1,600 and 1,601–2,800 g was based on the reduction between the grower and
+finisher dietary phases reported in NRC (1994). This reduction resulted in a dietary Ca estimate
+of 0.70 percent for 1,601–2,800 g broilers. The lack of data for broilers above 2,800 g
+precludes the ability to further reduce the Ca requirement at heavier BW ranges. One experiment
+by Skinner et al. (1992) supported the general reduction in dietary Ca for 42 to 56 d old broilers
+that were fed 0.48 and 0.60 percent Ca diets and performed similarly in all skeletal
+measurements compared to control broilers fed 0.80 percent Ca.
+Potassium, Sodium, Chlorine, and Magnesium
+No changes are proposed for potassium, sodium, chlorine, or magnesium requirements.
+Tabular requirement values for these minerals were translated from an age basis to a BW basis.
+No experiments meeting the committee’s criteria were reported for potassium, chlorine, or
+magnesium. Several experiments were conducted with limited ranges of dietary sodium
+concentrations, and those experiments were consistent with historic sodium requirements for
+broiler chickens (Murakami et al., 1997, 2001; Ravindran et al., 2008; Akter et al., 2019). As
+the sodium requirements reported agreed with or were lower than the previous NRC (1994)
+requirements, no changes were recommended outside of the translation from day of age basis to
+a BW range basis. Feeding broilers dietary sodium concentrations above accepted requirement
+levels compromised their environment due to increased water consumption and excretion,
+resulting in increased litter moisture content or litter scores (Murakami et al., 1997; Ravindran et
+al., 2008; Akter et al., 2019).
+Trace Minerals
+Similar to vitamins, deficiencies of trace minerals are sometimes recognized by the
+expression of pathologies that impact health or product quality at levels lower than those that
+impact growth (Klasing and Korver, 2020). In those cases where pathology is the most sensitive
+endpoint it is the preferred response criteria for establishing a requirement. However, pathology
+is a subjective endpoint, and in some cases, an important functional endpoint that requires the
+mineral and whose mineral dependent change also highly correlates with an important pathology
+is a useful quantitative proxy. Depending on the mineral, the response criteria used to set
+requirement recommendations were based on these considerations. This lack of reliance on BW
+data makes translation of certain micro-minerals from a diet phase basis to a broiler BW basis
+difficult; in these cases, the committee estimated the changes as best as possible with limited
+data.
+Requirement studies for trace minerals have used a variety of diet types ranging from those
+based on purified sources of protein and energy to those based on common feed ingredients,
+mostly of plant origin. In the former, a control diet based on purified ingredients, such as isolated
+soybean protein and starch, which typically has low levels of the mineral under study, is
+supplemented with a mineral source of high availability that is added in relatively large amounts
+to provide a dose response. In studies using practical ingredients, such as corn and soybean
+Booksvets.com"
+422,"meal, the unsupplemented control diet typically contains higher levels of the mineral under
+investigation while lower amounts of the high bioavailability standard are added to establish a
+dose response. In studies using purified ingredients, the determined requirement approximates
+the true requirement for the standard reference mineral source, which is usually highly available.
+When studies use common feed ingredients, estimates reflect amounts of a standard reference
+source needed in addition to that provided by the practical ingredients, which is typically of
+lower bioavailability. The requirement values in Table 14-6 assumed that broilers were fed
+diets containing corn and soybean meal as the primary ingredients. Mineral sulfates or chlorides
+were used as the standard reference materials in most trace mineral requirement studies, with the
+exception of studies on selenium (Se) requirements. See Table 14-7 for the specific form used in
+each study. When other mineral sources are used, the amount added should be adjusted for the
+weight percentage of the mineral of interest in the source and its bioavailability relative to those
+used in studies for establishing requirements (Table 14-6). The recommended trace mineral
+requirements are for diets without phytase. Because phytase releases divalent cations bound to
+phytate, lower levels of supplementation are appropriate when exogenous phytase is
+supplemented to the diet; however, specific studies would be required to determine by exactly
+how much the level of supplementation can be reduced.
+Copper
+The recommendations in the previous report (NRC, 1994) for hatchlings through slaughter
+was based on a single report (McNaughton and Day, 1979) that examined the requirement in
+broilers from hatch to d 21. More recently, five studies examined the copper requirement of
+broilers fed diets based on corn and either soybean meal or isolated soybean protein. Three
+studies examined the copper requirement during the early production period, and each estimated
+the requirement for growth and feed efficiency to be lower than the requirement of 8 mg Cu/kg
+diet recommended previously. Du et al. (1996) did not observe a significant response by adding
+incremental amounts of CuSO4 to a basal diet with 4.6 mg Cu/kg when BWG and feed efficiency
+were the response criteria. Unfortunately, they did not measure copper concentration in water
+nor specify the source of the water; thus, their results might be confounded by consumption of
+copper from the water supply. Schmidt et al. (2005b) reported an even lower requirement of
+<1.5 mg/kg diet using the same response criteria as well as tibia copper concentration, and this
+could not be attributed to copper in the water, which was quantified. Li et al. (2017) examined
+the requirement in a slow-growing yellow-feathered broiler breed and found that the requirement
+was <2.8 mg/kg diet for BWG and feed efficiency and for minimizing malondialdehyde, a by-
+product of lipid oxidation. Based on maximal liver CuZn-superoxide dismutase (SOD) activity,
+the copper requirement was reported to be between 6.8 and 10.8 mg/kg diet. For this reason, a
+tentative recommendation for the starter phase of broilers based on the average of the higher end
+of the estimates in these three studies is 6 mg Cu/kg in a corn-soybean meal–based diet.
+Schmidt et al. (2005a) examined the copper requirement of broilers from 22 to 42 d of age
+and found that additions of CuSO4 to the basal corn–soybean diet containing 1.4 mg Cu/kg
+(average for grower and finisher diets) did not increase BWG, feed efficiency, or tibia Cu.
+However, Li et al. (2014) found that the requirement during the late finishing phase (1.28–2.08
+Booksvets.com"
+423,"kg BW) was 19.9 mg copper/kg diet for BW gain and 38.3 to maximize Cu-Zn SOD, but <2.7
+mg/kg diet for maximal feed efficiency using a slow-growing broiler strain (Lingnan yellow-
+feathered). The previous report (NRC, 1994) listed a tentative recommendation of 8 mg Cu/kg
+based on the study using hatchling broilers because there were no studies using broilers during
+the grower or finisher phases. Because of the disparity of these two more recent studies, the
+recommendation for the grower and finisher diets of fast-growing broiler strains fed corn-
+soybean meal-based diets is 6 mg/kg diet based on the previous estimate for the early phase and
+is tentative until further studies are done.
+Iodine
+The concentration of iodine (I) in feedstuffs is greatly variable with high levels typically
+found in crops grown near oceans and other saline waters and low levels in crops grown in
+intracontinental regions. The previous report (NRC, 1994) tentatively recommended that 0.35
+mg/kg diet of iodine was required, and this was based on a single study (Creek et al., 1957)
+examining the histology of the thyroid in response to potassium iodide supplementation in
+historical dual-purpose breeds and a laying breed. More recently, Roettger et al. (2011)
+examined the iodine requirement in broilers and found that a corn–wheat–soybean meal diet
+containing 0.5 mg/kg diet was adequate for BWG but between 0.5 and 5 mg I/kg were needed to
+optimize feed efficiency from hatch to d 35. Based on this study the tentative recommended
+requirement for iodine is increased to 0.5 mg I/kg in a cereal grain and soybean meal diet.
+TABLE 14-7 Documentation of Macromineral Requirements of Growing Broilers
+BW and
+Bird Age
+Estimated
+Requirement
+Response
+Criteria
+Strain, Sex
+Dietary
+Treatments
+and Mineral
+Form
+Comments
+Reference
+(g, d)
+(%)
+(range, %)
+Non-phytate Phosphorus (nPP)
+Hatch–
+740
+(1–21)
+0.34
+0.39
+0.37
+0.36
+0.39
+BWG
+Tibia
+breaking
+Tibia ash
+Toe ash
+Serum P
+Arbor Acres,
+males
+0.18, 0.23, 0.28,
+0.33, 0.38,
+0.43, 0.48,
+0.53, 0.58
+nPP
+All diets contained 1% Ca
+Liu et al.,
+2017
+72–734
+(5–23)
+0.41
+0.41
+BWG
+Tibia ash
+Aviagen 308,
+males
+0.15, 0.23, 0.31,
+0.39, 0.47,
+0.55 nPP
+Experiment 2
+All diets contained 1% Ca
+Persia and
+Saylor,
+2006
+71–697
+(5–23)
+0.44
+0.48
+BWG
+Tibia ash
+Aviagen 708
+males
+0.15, 0.23, 0.31,
+0.39, 0.47,
+0.55 nPP
+Experiment 2
+All diets contained 1% Ca
+Persia and
+Saylor,
+2006
+Hatch–
+687
+(1–21)
+0.32
+0.39
+BW
+Tibia ash
+Commercial
+strain,
+males
+0.20, 0.25, 0.30,
+0.35, 0.40,
+0.45, 0.50
+nPP
+The yellow dent corn without
+phytase diet was considered
+All diets contained 1% Ca
+Waldroup et
+al., 2000
+Booksvets.com"
+424,"BW and
+Bird Age
+Estimated
+Requirement
+Response
+Criteria
+Strain, Sex
+Dietary
+Treatments
+and Mineral
+Form
+Comments
+Reference
+1,170
+gain
+(21–
+42)
+ND
+0.30 to 0.35
+BWG
+Tibia ash
+Arbor Acres
+Plus, males
+0.25, 0.30, 0.35,
+0.40 nPP
+Response was a main effect
+across a high and low nutrient
+plane without interactions
+Basal diets contained 0.56% Ca
+Li et al.,
+2016
+1,400
+gain
+(21–
+42)
+0.19
+0.33
+0.16
+BWG
+Tibia ash
+FCR
+Cobb 500,
+males
+0.10, 0.15, 0.20,
+0.25, 0.30,
+0.35, 0.40,
+0.45 nPP
+The without phytase diet was
+considered
+All diets contained 0.9% Ca
+Yan et al.,
+2001
+1,541–
+2,195
+(32–
+42)
+0.20
+0.21
+Tibia ash
+BW
+Tibia ash
+percent
+Ross 308,
+males
+0.15, 0.19, 0.26,
+0.31 nPP
+Experiment 1
+All diets contained 0.7% Ca
+Dhandu and
+Angel,
+2003
+2,396–
+3,800
+(42–
+49)
+0.16
+0.18
+Tibia ash
+BW
+Tibia ash
+percent
+Ross 308,
+males
+0.10, 0.13, 0.22,
+0.27, 0.31
+nPP
+Experiment 2
+Diets contained Ca dependent on
+nPP ranging from 0.7 to 0.8%
+Ca
+Dhandu and
+Angel,
+2003
+Ca
+Hatch–
+650
+(1–16)
+0.625 to 0.90
+Tibia ash
+percent
+Cobb × Cobb
+male and
+female
+0.325, 0.400,
+0.475, 0.550,
+0.625, 0.90
+Ca
+Experiment 2
+Response was a main effect
+across male and female
+chicks without interactions
+All diets contained 0.64% P
+Driver et al.,
+2005
+Hatch–
+679
+(1–21)
+≤ 0.77
+≤ 0.77
+BW
+Tibia ash
+Commercial
+broiler, male
+0.77, 0.87, 0.97,
+1.07 Ca
+Experiment 1
+P concentrations of the diet were
+varied, but only treatments
+that contained at least 0.55%
+P were considered
+Mitchell and
+Edwards,
+1996
+Hatch-
+624
+(1–21)
+0.75 to 0.87
+0.75 to 0.87
+BW
+Tibia ash
+Commercial
+broiler, male
+0.63, 0.75, 0.87,
+0.99 Ca
+Experiment 2
+P concentrations of the diet were
+varied, but only treatments
+that contained at least 0.55%
+P were considered
+Mitchell and
+Edwards,
+1996
+BW and
+Bird Age
+Estimated
+Requirement
+Response
+Criteria
+Strain, Sex
+Dietary
+Treatments and
+Mineral Form
+Comments
+Reference
+1,798
+gain
+(19–42)
+0.55 to
+0.625
+Tibia ash
+percent
+Cobb ×
+Cobb
+male and
+female
+0.325, 0.400,
+0.475, 0.550,
+0.625, 0.90
+Ca
+Experiment 1
+Response was a main effect
+across high and low CP
+diets and male and
+female chicks without
+interactions
+Driver et al.,
+2005
+Sodium
+Hatch–
+249
+(1–10)
+0.15 to 0.24
+FCR
+Ross 308,
+male
+0.15, 0.24, 0.35
+Na
+bicarbonate
+Response was a main effect
+across phytase treatment
+without interactions
+Akter et al.,
+2019
+1,543
+gain
+(21–42)
+≤ 0.10
+≤ 0.10
+BWG
+FCR
+Cobb, male
+0.10, 0.15, 0.20,
+0.25, 0.30,
+Experiment 1
+Murakami et
+al., 2001
+Booksvets.com"
+425,"0.35 Na
+bicarbonate
+Hatch–
+920
+(1–21)
+≤ 0.15
+≤ 0.15
+BWG
+FCR
+Ross 308,
+male
+0.15, 0.18, 0.35,
+0.52 Na
+bicarbonate
+Response was a main effect
+across phytase treatment
+without interactions.
+Ravindran et
+al., 2008
+Documentation of Trace Mineral Requirements of Growing Broilers
+BW,
+Start/End
+of Study, kg
+(Age d)
+Estimated
+Requirement
+(mg/kg)
+Response
+Criteria
+Strain, Sex
+Number of
+Levels, (Range,
+mg/kg) and
+Mineral Form
+Comments
+Reference
+Copper
+Hatch–
+0.440
+(1–14)
+<4.6
+<4.6
+<4.6
+BW gain
+Feed efficiency
+Leg pathology
+Arbor
+Acres,
+male and
+female
+5 (4.6–12.6)
+CuSO4
+The corn–soybean meal
+basal diet contained 4.6
+mg/kg copper
+Data were analyzed by a
+one-factor ANOVA and
+means comparisons
+Du et al.,
+1996
+0.041–
+0.329
+<2.8
+<2.8
+<2.8
+<2.8
+6.8–18.8
+6.8–10.8
+<2.8
+<2.8
+BW gain
+Feed efficiency
+Serum Cu
+Serum MDAa
+Serum CuZn-
+SODa
+Liver CuZn-
+SODa
+Liver MDA
+Serum
+ceruloplasmin
+Lingnan
+yellow-
+feathered,
+male
+6 (2.8–66.8)
+The corn starch, glucose,
+soybean protein basal
+diet contained 2.8 mg/kg
+copper
+Data were analyzed by a
+one-factor ANOVA,
+broken line regression,
+and quadratic models
+Li et al.,
+2016
+(8–21)
+<1.5
+<1.5
+<1.5
+<1.5
+BW gain
+Feed efficiency
+Tibia Cu
+Leg pathology
+Avian
+Farms,
+male and
+female
+6 (1.5–19.0)
+CuSO4.5H2O
+Level of Cu in the corn-
+isolated soybean meal
+diet was 1.5 mg/kg
+Birds were fed a diet with
+adequate Cu prior to d 8
+Data were analyzed by
+SAEG program and by
+linear response plateau
+and quadratic models
+There were no sex by
+copper level interactions
+Schmidt et
+al., 2005b
+BW and
+Bird Age
+Estimated
+Requirement
+Response
+Criteria
+Strain, Sex
+Dietary
+Treatments
+and Mineral
+Form
+Comments
+Reference
+(22–
+42)
+<1.4
+<1.4
+<1.4
+BW gain
+Feed
+efficiency
+Tibia Cu
+Avian Farms,
+males and
+females
+6 (1.4–18.9)
+CuSO4.5H2O
+Levels of Cu in the grower and
+finisher corn-isolated soybean
+meal diets were 1.4 and 1.33
+mg/kg
+Diets fed prior to the experiment are
+not reported
+Data were analyzed by SAEG
+program and by linear response
+plateau and quadratic models
+Schmidt et
+al.,
+2005a
+Booksvets.com"
+426,"There were no sex by copper level
+interactions
+1.28–
+2.08
+(43–
+63)
+19.9
+<2.7
+38.3
+BW gain
+Feed
+efficiency
+Liver CuZn-
+SODa
+Lingnan
+yellow-
+feathered,
+male
+6 (2.7–66.7)
+CuSO4
+The corn starch, glucose, soybean
+protein basal diet contained 2.7
+mg/kg copper
+Prior to the start of the experiment,
+chicks were fed a diet with 2.8
+mg/kg Cu
+These diets did not support normal
+growth, likely due to the semi-
+purified diet with low copper fed
+from hatch
+Data were analyzed by a one-factor
+ANOVA, broken line regression,
+and quadratic models
+Li et al.,
+2014
+Iodine
+(1–35)
+<0.5
+0.5–5
+BW gain
+Feed
+efficiency
+Ross 308,
+male
+4 (0.5–5.5)
+KI
+The corn–wheat–soybean meal
+basal diet contained 0.5 mg/kg
+iodine
+Data were analyzed by ANOVA
+and means comparison
+Roettger et
+al., 2011
+Iron
+Hatch–
+0.644
+(1–21)
+67–107
+<67
+<67
+97
+125
+129
+104
+121
+BW gain
+Hemoglobin
+Hematocrit
+Tibia bone
+Fe
+Liver SDHa
+Liver COXa
+Liver CATa
+Heart SDH
+Arbor Acres,
+male
+7 (67–177)
+FeSO4.7H2O
+The corn–soybean meal basal diet
+contained 67 mg/kg iron
+Data were analyzed by a one-factor
+ANOVA and by broken-line,
+quadratic, and asymptotic models;
+the model with the best fit was
+used to estimate the requirement
+Ma et al.,
+2016
+8–21 d
+85
+86.5
+Hemoglobin
+Serum iron
+Columbian–
+New
+Hampshire
+cross,
+female
+7 (47–97)
+FeSO4.7H2O
+The semi-purified basal diet
+contained 46.5 mg/kg iron, most
+of which was from phytate in soy
+protein concentrate
+The iron in the basal diet was judged
+to be mostly not available
+Hatchlings were fed an iron-
+deficient diet prior to the
+experimental period
+Data were analyzed by broken line
+regression
+Aoyagi and
+Baker,
+1995
+BW and
+Bird Age
+Estimated
+Requirement
+Response
+Criteria
+Strain, Sex
+Dietary
+Treatments
+and Mineral
+Form
+Comments
+Reference
+Hatch–
+0.374
+(1–21)
+0.374–
+1.21
+(22–
+42)
+<48
+<48
+<48
+<49
+<49
+<49
+<49
+BW gain
+Feed
+efficiency
+Hematocrit
+Carcass drip
+loss
+Lingnan
+yellow-
+feather,
+male
+6 (48–148)
+6 (49–149)
+6 (49–149)
+The corn–soy protein basal diets for
+the starter, grower, and finisher
+had 48, 49, and 49 mg/kg Fe
+The birds used to examine the
+requirements from d 22–42 and
+from d 43–63 were fed a diet from
+hatch to the start of these separate
+Lin et al.,
+2020
+Booksvets.com"
+427,"1.21–
+2.26 kg
+(43–
+63)
+<49
+<49
+89
+experiments containing 80 mg/kg
+Fe
+Data were analyzed by a one-factor
+ANOVA and means comparisons
+22–42
+d
+<47
+<47
+<47
+<47
+104
+BW gain
+Hemoglobin
+Hematocrit
+Tibia bone Fe
+Heart COX
+Arbor
+Acres,
+male
+6 (47–142)
+FeSO4.7H2O
+The corn–soybean meal basal diet
+contained 47 mg/kg iron
+Data were analyzed by a one-factor
+ANOVA and by broken-line,
+quadratic, and asymptotic models;
+the model with the best fit was
+used to estimate the requirement.
+However, the authors accepted P
+values < 0.10 as significant. Those
+> 0.05 are not considered in this
+report.
+Liao et al.,
+2017
+Manganese
+0.221–
+0.731
+(10–
+21)
+<45
+<45
+<45
+BW gain
+Food intake
+Mn-SOD
+Cobb 500,
+male
+4 (45–184)
+MnSO4
+The corn–soybean meal basal diet
+contained 45 mg/kg Mn
+Data were analyzed by ANOVA and
+means comparisons
+Conly et
+al., 2012
+Hatch–
+0.75
+(1–21)
+<19
+<19
+38–98
+144
+BW gain
+Feed
+efficiency
+Leg
+abnormality
+Heart
+MnSODa
+activity
+Arbor
+Acres,
+male
+8 (19–158)
+MnSO4.H2O
+The corn–soybean meal basal diet
+contained 10 mg/kg Mn
+Data were analyzed by a one-factor
+ANOVA and by quadratic and
+asymptotic models
+Li et al.,
+2011
+Hatch–
+0.894
+(1–21)
+0.894–
+2.393
+(22–
+42)
+< 33
+< 33
+< 32
+< 32
+BW gain
+Feed
+efficiency
+Cobb 500,
+male
+5 (33–182)
+Mn—
+methionine
+5 (32–153)
+The corn–soybean meal basal diet
+contained 33 mg/kg Zn in the
+starter diet (d 1–21) and 32 mg/kg
+in the finisher diet (d 22–42)
+Data were analyzed by ANOVA
+Pacheco et
+al., 2017
+Hatch–
+0.461
+(d 1–
+14)
+<45
+<45
+BW gain
+Feed
+efficiency
+Ross 708
+5 (41–201)
+MnHCl—
+tribasic
+The corn–soybean meal basal diet
+contained 45, 40, 39, 34, and 38
+mg/kg Mn in the five diets fed
+(starter, grower, and three finisher
+diets)
+The values for d 1–55 are an average
+across the five diets fed
+Jasek et al.,
+2019
+Hatch–
+4.30
+(d 1–
+55)
+<39
+39–119
+39–119
+Tibia Mn
+5 (37–197)
+Data were analyzed by one-factor
+ANOVA
+BW and
+Bird Age
+Estimated
+Requirement
+Response
+Criteria
+Strain, Sex
+Dietary
+Treatments
+and Mineral
+Form
+Comments
+Reference
+Se
+Hatch–
+0.490
+<0.05
+<0.05
+BW gain
+Lingnan
+yellow
+5 (0.04–0.34)
+Na2SeO3
+The corn–soybean meal basal diet
+contained 0.04 mg/kg Se
+Li et al.,
+2017
+Booksvets.com"
+428,"(1–21)
+0.08–0.23
+0.13
+Feed
+efficiency
+Plasma
+MDAa
+Liver MDA
+feather,
+sex
+unknown
+Data were analyzed by a one-
+factor ANOVA and by a
+quadratic model
+Rate of gain and feed efficiency
+were reduced at Se 0.23–0.34
+Hatch–
+1.21
+(1–29)
+0.03
+0.32
+0.35
+BW gain
+Pancreas
+GPX1a
+activity
+Pancreas
+GPX4
+activity
+Cornish cross,
+male
+10 (0.005–
+1.005)
+Na2SeO3
+The torula yeast–sucrose basal diet
+contained 0.005 mg/kg Se and
+was supplemented with sodium
+selenite
+Data analyzed by ANOVA and by
+hyperbolic regression analysis
+Li and
+Sunde,
+2016
+Zinc
+Hatch–
+0.712
+(1–21)
+28–48
+<28
+<28
+59
+62
+BW gain
+Feed
+efficiency
+Liver
+CuZnSODa
+Pancreas Zn
+Bone Zn
+Arbor Acres,
+male
+8 (28–168)
+ZnSO4.7H2O
+The corn–soybean meal basal diet
+contained 28 mg/kg Zn
+Data were analyzed by a one-
+factor ANOVA and by
+quadratic and asymptotic
+models
+Huang et
+al., 2007
+Hatch–
+0.894
+(1–21)
+0.894–
+2.393
+(22–
+42)
+<33
+<33
+<33
+<32
+<32
+<32
+BW gain
+Feed
+efficiency
+Mortality
+BW gain
+Feed
+efficiency
+Mortality
+Cobb 500,
+male
+5 (33–182)
+Zn—
+methionine
+5 (32–153)
+The corn–soybean meal basal diet
+contained 33 mg/kg Zn in the
+starter diet (d 1–21) and 32
+mg/kg in the finisher diet (d 22–
+42)
+Data were analyzed by ANOVA
+Pacheco et
+al., 2017
+0.039–
+0.425
+(1–21)
+85
+45–105
+93
+BW gain
+Feed
+efficiency
+Tibia Zn
+Lingnan
+yellow
+feather,
+male
+6 (25–145)
+ZnSO4.7H2O
+The corn starch–soybean meal
+basal diet contained 25 mg/kg
+Zn
+Data were analyzed by a one-
+factor ANOVA and by
+nonlinear regression and broken
+line regression
+Jiang et al.,
+2010a
+8–22 d
+27
+BW gain
+New
+Hampshire
+×
+Columbian,
+female
+5 (14–32)
+ZnSO4.7H2O
+The soy concentrate–dextrose diet
+contained 14 mg/kg Zn and was
+fed for 7 d post-hatch to deplete
+zinc stores
+The amount of bioavailable zinc in
+the basal diet was 9 mg/kg
+Data were analyzed by broken line
+regression
+Batal et al.,
+2001
+Hatch–
+0.710
+(1–21)
+0.710–
+2.450
+(22–
+42)
+<35
+<35
+51–84
+<28
+<28
+<28
+BW gain
+Feed
+efficiency
+Tibia Zn
+BW gain
+Feed
+efficiency
+Tibia Zn
+Ross 308
+7 (35–145)
+ZnSO4.7H2O
+9 (28–131)
+The corn–soybean meal basal diet
+contained 35 and 28 mg/kg in
+the basal starter and grower
+diets, respectively
+Data were analyzed by ANOVA
+and means comparisons
+Zhang et
+al., 2018
+BW and
+Bird Age
+Estimated
+Requirement
+Response
+Criteria
+Strain, Sex
+Dietary
+Treatments
+Comments
+Reference
+Booksvets.com"
+429,"and Mineral
+Form
+d 8–
+0.600
+g (d 8–
+21)
+<12
+<12
+37–62
+12–37
+BW gain
+Feed
+efficiency
+Tibia Zn
+(males)
+Tibia Zn
+(females)
+Avian
+Farms,
+.ales and
+females
+6 (12–137)
+ZnO
+The corn–soybean meal basal diet
+contained 12 mg/kg Zn
+Supplemental Zn was added as ZnO
+from a commercial sourced and
+purity unknown
+Data were analyzed by ANOVA
+Gomes et
+al.,
+2008
+(22–
+42)
+<28
+<28
+62
+BW gain
+Feed
+efficiency
+Tibia Zn
+Arbor
+Acres,
+male
+8 (28–166)
+ZnSO4.7H2O
+The corn starch–soybean meal basal
+diet contained 28 mg/kg Zn
+From hatch to the beginning of the
+experiment, all chicks were fed
+diets with 86 mg/kg Zn
+Data were analyzed by a one-factor
+ANOVA and by broken-line,
+quadratic, and asymptotic models
+Liao et al.,
+2013
+1.070–
+2.060
+(43–
+63)
+<18
+<1860
+BW gain
+Feed
+efficiency
+Tibia Zn
+Lingnan
+yellow
+feather,
+male
+6 (18–138)
+ZnSO4.7H2O
+The corn starch–soybean meal basal
+diet contained 18 mg/kg Zn
+From hatch to the beginning of the
+experiment, all chicks were fed diets
+with 40 mg/kg Zn
+Data were analyzed by a one-factor
+ANOVA and by nonlinear regression
+and broken-line regression
+Jiang et
+al.,
+2010b
+a Activity of succinate dehydrogenase (SDH); cytochrome C oxidase (COX); catalase (CAT); Mn superoxide dismutase
+(MnSOD), (MDA), glutathione peroxidase (GPX); and Cu-Zn superoxide dismutase (CuZnSOD).
+Iron
+In the previous report (NRC, 1994), the recommended iron (Fe) requirement for broilers from
+hatch to slaughter was 80 mg Fe/kg diet based on two studies. Since that report, there have been
+two new Fe requirement studies (Table 14-6) in the early phase of production and two studies in
+later stages using broilers fed corn-soybean meal–based diets. Ma et al. (2016) estimated the
+requirement of Arbor Acres broilers from hatch to d 21 to be between 67 and 107 mg Fe/kg diet
+based on BWG (0.63 kg BW) and 97 mg Fe/kg based on tibia ash, but <67 mg Fe/kg for maximal
+plasma hemoglobin and hematocrit values. Lin et al. (2020) found that adding FeSO4.H2O to a
+basal corn–soybean meal diet with 48 mg Fe/kg did not increase BWG, feed efficiency, or
+hematocrit levels of Lingnan yellow-feather broilers from hatch to 374 g BW. The differing
+results between these two breeds might be related to the much slower growth rate of the Lingnan
+strain relative to most other broiler strains. Aoyagi and Baker (1995) examined the Fe
+requirements of Columbian × New Hampshire chicks and estimated it to be 85 mg/kg diet based
+on maximizing plasma hemoglobin from 8 to 21 d. Based on these studies and the previous
+report by McNaughton and Day (1979), the recommended requirement for starting broiler chicks
+fed corn-soybean meal–based diets remains unchanged at 80 mg/kg diet.
+In the growing phase (22 to 42 d), Liao et al. (2017) reported that the iron requirement was
+<47 mg Fe/kg diet, and Lin et al. (2020) found that it was <49 mg Fe/kg to optimize BWG, feed
+efficiency, and hematocrit. Based on these two studies, the recommended requirements for Fe in
+the growing and finishing stages were 50 mg Fe/kg.
+Booksvets.com"

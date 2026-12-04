@@ -1,0 +1,21 @@
+﻿nutrient_code,name,unit,basis,rules
+CP,Crude protein,% or g/kg,as_fed/DM,Do not use as substitute for SID-AA constraints.
+AME,Apparent metabolizable energy,MJ/kg or kcal/kg,as_fed/DM,Distinct energy system.
+AMEn,Nitrogen-corrected apparent metabolizable energy,MJ/kg or kcal/kg,as_fed/DM,Primary v1 energy system.
+NE,Net energy,MJ/kg or kcal/kg,as_fed/DM,Experimental until matching requirement profile.
+Lys_total,Total lysine,g/kg,as_fed/DM,Not equal SID lysine.
+Lys_AID,Apparent ileal digestible lysine,g/kg,as_fed/DM,Separate digestibility basis.
+Lys_SID,Standardized ileal digestible lysine,g/kg,as_fed/DM,Primary AA basis when target is SID.
+MetCys_SID,SID methionine+cystine,g/kg,as_fed/DM,Do not infer from total AA using a universal factor.
+Ca_total,Total calcium,g/kg or %,as_fed/DM,Particle size and solubility may be separate fields.
+P_total,Total phosphorus,g/kg or %,as_fed/DM,Not interchangeable with nPP/available/digestible P.
+P_nPP,Non-phytate phosphorus,g/kg or %,as_fed/DM,Preserve NASEM/breeder definition.
+P_available,Available phosphorus,g/kg or %,as_fed/DM,Source-specific definition.
+P_digestible,Digestible phosphorus,g/kg or %,as_fed/DM,Do not convert to available P with fixed factor.
+Na,Sodium,g/kg or %,as_fed/DM,Used in DEB.
+K,Potassium,g/kg or %,as_fed/DM,Used in DEB.
+Cl,Chloride,g/kg or %,as_fed/DM,Include all chloride sources.
+DEB,Dietary electrolyte balance,mEq/kg,as_fed,Calculated from Na/K/Cl basis.
+NDF,Neutral detergent fibre,%,DM,Required by some NE predictor equations.
+EE,Ether extract,%,DM,Required by some NE predictor equations.
+Moisture,Moisture,%,as_fed,DM fraction = 1 - moisture fraction.

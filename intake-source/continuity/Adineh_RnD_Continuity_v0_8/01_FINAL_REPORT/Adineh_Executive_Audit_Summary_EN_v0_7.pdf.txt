@@ -1,0 +1,49 @@
+          Adineh Scientific & Technical Pre-Coding Audit
+Version 0.7 | 4 December 2026
+
+Decision: LIMITED GO for platform and reference kernels; NO-GO for production scientific engines or commercial
+ration recommendations.
+
+What was independently checked
+The original v0.3 archive and nested v0.2 archive were extracted. The 71-sheet NASEM v0.5.5 workbook was structurally
+inspected. Table 14-1 was checked against 56 daily rows and 616 numeric values; Table 14-3 was checked against 55
+records and 110 numeric values. Both comparisons had zero differences.
+
+The v0.7 reference code has 114 passing unit/edge tests. These are mathematical and structural tests, not biological or
+production validation.
+
+Critical scientific corrections
+1. Replaced superseded Gompertz growth/body-protein parameter rows with the 2026 Table 1 values. The generic
+Hubbard study genotype is not treated as Hubbard Efficiency Plus; Ross 308 research parameters are not silently mapped
+to Ross 308 AP. Arian is only an explicit Ross proxy.
+
+2. NASEM Table 14-1 is available as a published table lookup only. Its factorial footnote has an unresolved feather-protein
+unit inconsistency and an ME-density unit typo. The underlying equation is blocked.
+
+3. NASEM Table 14-3 is male pooled Ross/Cobb evidence only, from 13 datasets, with a regression midpoint BW domain
+of 108–4,306 g. Code enforces sex, population and domain.
+
+4. Sakomura Model 1 and Model 2 are research candidates only. Model 1 has a Table 7 BWG unit conflict and Table 9
+golden mismatch (notably Met+Cys). Model 2 uses the BP^0.73*u form displayed in the 2026 Table 7, but literal
+phase-midpoint Table 9 reproduction remains open; diagnostic age anchors improve fit but are not accepted without
+source clarification. Allometry remains research-only because the printed log equation conflicts with negative tabulated
+intercepts and source units are not pinned.
+
+Code and architecture
+The reference kernels now include stable Gompertz mass/deposition, strict NASEM scope guards, explicit
+energy-system/basis checks, DEB, ratio and covariance guards, a no-auto-change ration analysis kernel, and a
+continuous least-cost LP candidate with independent nutrient/cost recomputation and post-rounding checks. The LP uses
+SciPy/HiGHS with synthetic/caller-supplied data; Pyomo production integration, MILP, robust optimization, real ingredient
+data and farm calibration are not complete.
+
+The OpenAPI draft now includes ME/AME/AMEn/NE and bearer JWT security. The Supabase schema blueprint includes
+tenant and RLS concepts but has not been applied or tested against a live Supabase staging project.
+
+Permitted next coding scope
+Start GitHub/CI, Supabase staging and RLS tests, source/version registry, nutrient ontology, strain/profile registry,
+ingredient/COA data capture, ration analysis, and candidate-only continuous LP. Do not activate NASEM14-1 factorial
+recalculation, Sakomura Model 2, allometry, unvalidated Model 1, realized growth, catch-up growth, economics or robust
+optimization.
+Key sources: NASEM 2026, DOI 10.17226/25395; Sakomura et al. 2026, PMC13272540; Nogueira et al. 2021, Animals 11(10):2914;
+Gous et al. 2024, DOI 10.1080/00071668.2024.2328680.
+

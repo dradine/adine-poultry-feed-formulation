@@ -1,0 +1,65 @@
+﻿شناسه,گیت,اولویت,وضعیت,معیار پذیرش
+G01,Source IDs and immutable versioning,P0,READY_SPEC,Every nutrient value links to source/version/date/page/table.
+G02,Source rights and redistribution controls,P1,READY_SPEC,No copyrighted PDF redistributed without permission.
+G03,NASEM 2026 confidence classes,P0,OPEN_SOURCE,Capture high/moderate/speculative and NRC carry-forward shading.
+G04,NASEM PDF identity/page-count reconciliation,P1,OPEN_SOURCE,Match project PDF to official NAP edition; page count alone is not proof.
+G05,NASEM Table 14-1 energy footnote,P0,OPEN_SOURCE,Resolve printed kcal/kg vs numerically implied Mcal/kg against official page image.
+G06,NASEM Table 14-3 equation domain,P0,FIXED_SPEC,No extrapolation outside extracted 108–4306 g domain.
+G07,NASEM Table 14-3 cohort/sex metadata,P0,OPEN_SOURCE,Confirm male/strain/data-set footnote from official table image.
+G08,NASEM Table 14-5 basis/units,P0,OPEN_SOURCE,Confirm per-kg-feed footnote and preserve each nutrient's unit.
+G09,NASEM Table 14-4/14-7 title/body,P1,OPEN_SOURCE,Official TOC titles are macromineral and vitamin; verify working-PDF body.
+G10,NASEM Table 6-1 row 21 chemical identity,P1,OPEN_SOURCE,Resolve name/chemical formula from official page image.
+G11,NASEM minimum vs breeder targets hierarchy,P0,READY_SPEC,Store distinct policy layers; no silent max/blend.
+G12,Per-nutrient safety margin policy,P0,OPEN_POLICY,"Margin explicit by nutrient, phase, market and risk."
+G13,Ross 308 numeric profile version,P0,OPEN_SOURCE,Use official 2022 numeric specification; check newer release.
+G14,Ross 2025 supplement interpretation,P0,FIXED_SPEC,AMEn/SID guidance and WPSA equation version captured separately.
+G15,Cobb500 numeric profile version,P0,OPEN_SOURCE,Official public broiler supplement located is 2022.
+G16,Hubbard Efficiency Plus nutrient guide,P0,OPEN_SOURCE,Use 2022-03 guide only for Efficiency Plus.
+G17,Hubbard Efficiency Plus performance objectives,P1,OPEN_SOURCE,Use 2023 performance objectives separately.
+G18,Arbor Acres Plus numeric profile,P0,OPEN_SOURCE,Use 2022 numeric specification; keep 2025 supplement separate.
+G19,Arian Ross 308 proxy configuration,P0,FIXED_SPEC,User-approved proxy; is_proxy flag and persistent warning required.
+G20,Sex-specific profile availability,P0,OPEN_DATA,No sex extrapolation unless source supports it.
+G21,Hubbard generic vs Efficiency Plus identity,P0,OPEN_SOURCE,Do not map generic Hubbard 2026 parameters without confirmation.
+G22,Arbor Acres Plus vs Plus S identity,P1,OPEN_SOURCE,Separate line identifiers; no profile inheritance.
+G23,Phase boundaries Starter/Grower1-3/Finisher1-3,P1,OPEN_POLICY,Phase ranges configurable by age and BW.
+G24,Gompertz parameter source and strain×sex keys,P0,OPEN_SOURCE,"Each BPm/B/t* tuple needs source, sex, line and calibration domain."
+G25,Gompertz derivative ×1000,P0,FIXED_SPEC_TESTED,PD output in g/day when BP is kg.
+G26,Gompertz initial-condition residual,P0,OPEN_SOURCE,Published t* vs Wi/Wm/B residual needs explanation.
+G27,Allometry log-intercept equation,P0,FIXED_SPEC_TESTED,"Use ln(Y)=a+b ln(BP_g), not ln(a)+..."
+G28,Allometry BP unit in grams,P0,FIXED_SPEC_TESTED,Convert BP_kg to BP_g before allometry.
+G29,Allometry component age/domain,P1,OPEN_SOURCE,Only use coefficients in source's strain/sex/age range.
+G30,Factorial Model 1 maintenance units,P0,FIXED_SPEC,AAm mg/(kg BW^0.75 day); BW kg.
+G31,Factorial Model 1 BWG unit,P0,FIXED_SPEC_TESTED,BWG g/day; review footnote kg inconsistent with primary model.
+G32,Factorial Model 1 AAD unit and fit domain,P0,OPEN_SOURCE,AAD mg/day; reject negative/out-of-domain regression outputs.
+G33,Factorial Model 1 Ile/Trp primary coefficients,P1,OPEN_SOURCE,Review-only coefficients not enough; primary source and domain needed.
+G34,Factorial Model 2 BP unit,P0,FIXED_SPEC_TESTED,BP kg in BP^0.73 maintenance term.
+G35,Factorial Model 2 FP/PD/FPD units,P0,FIXED_SPEC,FP g; PD/FPD g/day; AAb/AAf mg/g.
+G36,Factorial Model 2 feather loss rate,P0,BLOCKED_SOURCE_CONFLICT,0.001 vs 0.01/day; not production-active.
+G37,Factorial Model 2 coefficient provenance,P0,OPEN_SOURCE,AAm/AAb/AAf/k require primary-source reconciliation.
+G38,Amino-acid efficiency k by AA,P0,OPEN_SOURCE,Do not use one generic k for all AAs/genotypes.
+G39,AMEn ingredient matrix,P0,OPEN_DATA,Age/ingredient-specific AMEn and assay basis required.
+G40,NE equation candidate version,P1,EXPERIMENTAL_ONLY,Version NE equations separately; retain model domain and DM basis.
+G41,AME vs AMEn vs NE separation,P0,FIXED_SPEC_TESTED,Energy system tags; no silent conversion or mixed matrix.
+G42,NE requirement profile matching,P0,BLOCKED_PRODUCTION,No production NE solve without matching NE requirements and ingredient values.
+G43,Temperature correction model,P1,OPEN_SOURCE,Environmental model experimental until farm validation.
+G44,SID amino-acid ingredient matrix,P0,OPEN_DATA,Total/AID/SID values stored separately by ingredient and method.
+G45,Ca/P nutrient basis,P0,OPEN_POLICY,"Total Ca, total P, nPP, available, digestible and retainable P distinct."
+G46,Calcium solubility/particle size,P1,OPEN_DATA,"Limestone lot assay, solubility and particle-size profile."
+G47,Ingredient lot COA schema,P0,READY_SPEC,"Store lot, supplier, sample, lab, method, date, moisture and uncertainty."
+G48,Iranian ingredient priors,P1,OPEN_DATA,Literature priors for corn/SBM/wheat bran/canola; not COA substitutes.
+G49,As-fed/DM conversions,P0,FIXED_SPEC_TESTED,All values retain original basis and converted basis.
+G50,Enzyme product-specific matrix,P0,OPEN_DATA,"Product, activity, substrate, dose, assay, age and heat stability."
+G51,Enzyme matrix additivity,P1,OPEN_SOURCE,Do not add phytase/xylanase/protease credits without evidence.
+G52,Anti-nutritional factor matrix,P1,OPEN_DATA,"Phytate, NSP, trypsin inhibitors, mycotoxin and other relevant factors."
+G53,Scientific toxicological maximums,P0,OPEN_SOURCE,Keep science-based safety limits; no Iran-specific legal gate required.
+G54,LP objective and mass balance,P0,FIXED_SPEC_TESTED,Least-cost LP with explicit as-fed mass balance.
+G55,Ratio constraint denominator,P0,FIXED_SPEC_TESTED,Linearize A-rB≥0 and enforce B≥epsilon.
+G56,Infeasibility diagnosis,P0,READY_SPEC,Phase-I elastic diagnostic; hard constraints never silently relax.
+G57,MILP batch/minimum lot constraints,P1,READY_SPEC,Integer/batch decisions only when required.
+G58,Multi-formula shared stock constraints,P1,READY_SPEC,Support later multi-blend optimization; not v1 blocker.
+G59,Economics: cost/kg gain and MOFC,P1,OPEN_DATA,"Need actual FCR, carcass/market values and prices."
+G60,Feed-mill constraints,P2,DEFERRED_MANUAL,Manual inputs later; non-blocking for core analyzer/LP.
+G61,Robust optimization covariance,P2,BLOCKED_DATA,Require variance/covariance; scenario LP first.
+G62,Independent validator,P0,READY_SPEC_NOT_CODED,Separate code path recalculates nutrient supply and constraints.
+G63,Post-rounding and batch validation,P0,READY_SPEC_NOT_CODED,Revalidate rounded recipe and manufacturing batch.
+G64,Farm calibration and external validation,P0,BLOCKED_DATA,Need longitudinal farm data and independent holdout flocks.

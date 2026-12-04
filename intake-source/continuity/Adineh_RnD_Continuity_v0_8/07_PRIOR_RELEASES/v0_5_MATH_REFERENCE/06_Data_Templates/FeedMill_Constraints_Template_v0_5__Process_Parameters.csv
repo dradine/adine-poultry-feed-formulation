@@ -1,0 +1,10 @@
+﻿mill_id,process_stage,parameter,value,unit,valid_from,source,notes
+,,grind_screen_mm,,,,,
+,,conditioning_temp_C,,,,,
+,,retention_time_s,,,,,
+,,pellet_durability_target,,,,,
+,,max_added_fat_pct,,,,,
+,,mixer_time_s,,,,,
+,,batch_size_kg,,,,,
+,,liquid_addition_limit_pct,,,,,
+,,premix_min_inclusion_pct,,,,,

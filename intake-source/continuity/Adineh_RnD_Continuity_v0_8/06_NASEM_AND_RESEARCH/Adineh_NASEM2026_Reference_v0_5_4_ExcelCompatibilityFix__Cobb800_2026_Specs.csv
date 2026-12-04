@@ -1,0 +1,9 @@
+﻿Cobb800 Broiler Supplement — 5-2026,,,,,,,,,,,,,,,,,,
+سند رسمی Cobb800؛ کد نسخه L-084-05-2026 EN. این داده‌ها فقط پروفایل Cobb800 هستند و نباید به NASEM یا سویه‌های دیگر تعمیم داده شوند. Digestible AA را تا تأیید تعریف سازنده SID فرض نکنید؛ Available P با nPP یکی نیست.,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+Phase,Age_days,Feed_form,Feed_amount_g_bird_phase,CP_pct,AMEn_kcal_kg,Digestible_Lys_pct,Digestible_Met_pct,Digestible_Met_Cys_pct,Digestible_Trp_pct,Digestible_Thr_pct,Digestible_Arg_pct,Digestible_Val_pct,Digestible_Ile_pct,Digestible_Leu_pct,Ca_pct,Available_P_pct,Linoleic_acid_pct,Choline_mg_kg
+Starter,0–14,Crumble,455,22,3010,1.32,0.55,1,0.21,0.88,1.43,1,0.88,1.45,0.96,0.58,1.2,1700
+Grower,15–29,Pellet,1600,19,3054,1.22,0.51,0.94,0.2,0.82,1.33,0.94,0.82,1.34,0.8,0.4,1.2,1600
+Grower 2,30–39,Pellet,1770,18,3098,1.11,0.47,0.87,0.18,0.74,1.22,0.87,0.75,1.22,0.74,0.37,1,1500
+Finisher 1,40–49,Pellet,2120,17,3119,0.98,0.42,0.77,0.16,0.66,1.09,0.77,0.68,1.08,0.68,0.34,1,1400
+Finisher 2,>50,Pellet,Balance,16,3130,0.84,0.37,0.66,0.13,0.56,0.94,0.67,0.58,0.92,0.64,0.32,1,1400

@@ -1,0 +1,17 @@
+﻿وضعیت آمادگی انتقال آدینه — v0.3,,
+این فایل ممیزی است، نه تأیید نهایی تحویل به تیم کدنویسی.,,
+بخش,وضعیت,توضیح
+وضعیت کل,NOT READY — عدم تأیید برای انتقال کامل به اکانت کدنویس,نسخه ۰٫۲ فقط بسته مشخصات اولیه است؛ موتورهای اجرایی وجود ندارند.
+سلامت ZIP v0.2,PASS,۱۷ فایل؛ آزمون CRC سالم؛ ۱۶ هش manifest با فایل‌ها تطبیق داشت.
+وجود کد اجرایی,FAIL / ABSENT,در ZIP هیچ Python source، SQL migration، API implementation، CI workflow یا test runner وجود ندارد.
+معماری موتور,PARTIAL,۱۲ قرارداد موتور قبلی موجود است؛ ۲۰ مورد v0.2 در واقع ترکیبی از موتور، سرویس و ماژول پشتیبان‌اند.
+فرمول‌های ریاضی,PARTIAL / WITH SOURCE ANOMALIES,چند رابطه پایه مشخص است؛ چند ناسازگاری واحد/منبع و دامنه اعتبار حل‌نشده وجود دارد.
+آزمون ۶۴تایی v0.2,WITHDRAW AS RELEASE EVIDENCE,نتایج به‌صورت کد/fixture قابل بازتولید در ZIP نیستند؛ چند آزمون tautological یا فقط smoke-test هستند.
+Requirement Engine,NOT READY,انرژی، AA، ویتامین، مواد معدنی، محیط، دریافت خوراک و safety margins به‌صورت کامل و هم‌واحد مشخص نشده‌اند.
+Ingredient Matrix ایران,NOT READY,داده lot-specific، COA/lab/NIR، قیمت زمان‌دار و uncertainty کافی در بسته نیست.
+Strain coverage,NOT READY,Arian source missing؛ variantهای دقیق و نسخه‌های breeder docs باید pin شوند.
+Growth/Recovery,NOT READY,مدل‌های بالقوه و dynamic reference داریم؛ مدل عملکرد واقعی و جبرانی با داده فارم اعتبارسنجی نشده.
+LP/MILP,PARTIAL DESIGN ONLY,یک LP مصنوعی ۳ ماده/۳ قید در QA قبلی، موتور عمومی با قیود کارخانه نیست.
+Supabase/GitHub,NOT READY,قرارداد جدول‌ها high-level است؛ DDL/FK/RLS/index/migration/API/job queue/CI کامل نیست.
+اجازه انتقال کامل,NO-GO,اکانت دوم نباید درباره علم تغذیه، ضرایب، proxy strain یا source conflict تصمیم بگیرد؛ این تصمیم‌ها هنوز بسته نشده‌اند.
+انتقال محدود مجاز,PHASE 1 ONLY — optional,فقط اسکلت داده/احراز هویت/منبع/واحد/lot registry و test harness، با ممنوعیت hardcode کردن نیازهای تغذیه‌ای.

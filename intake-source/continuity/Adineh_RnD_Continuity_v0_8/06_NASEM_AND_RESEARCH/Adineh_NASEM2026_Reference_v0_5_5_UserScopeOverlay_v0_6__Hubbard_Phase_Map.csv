@@ -1,0 +1,11 @@
+﻿Hubbard Efficiency Plus — phase and market-weight map,,,,
+برنامه مراحل به هدف وزن بازار وابسته است. این برنامه را به‌عنوان پروفایل اختصاصی Hubbard نگهداری کنید؛ نه برنامه عمومی تمام سویه‌ها.,,,,
+,,,,
+Market_target,Phase,Age_range,ME_range,Note
+Target 1.8–2.2 kg,Starter,0–10 days,2850–3000 kcal/kg,No Finisher 2
+Target 1.8–2.2 kg,Grower,10–22 days,2850–3050 kcal/kg,No Finisher 2
+Target 1.8–2.2 kg,Finisher,22 days–end,2850–3200 kcal/kg,No Finisher 2
+Target 2.2–3.0 kg,Starter,0–10 days,2850–3000 kcal/kg,
+Target 2.2–3.0 kg,Grower,10–22 days,2850–3050 kcal/kg,
+Target 2.2–3.0 kg,Finisher,22–38 days,2850–3200 kcal/kg,
+Target 2.2–3.0 kg,Finisher 2,38 days–end,2850–3200 kcal/kg,

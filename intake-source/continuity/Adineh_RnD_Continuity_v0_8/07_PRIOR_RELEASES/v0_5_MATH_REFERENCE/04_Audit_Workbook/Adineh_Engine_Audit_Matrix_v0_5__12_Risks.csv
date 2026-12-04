@@ -1,0 +1,13 @@
+﻿ریسک,شدت,اثر,کنترل
+تداخل انرژی AME/AMEn/NE,بحرانی,نیاز غلط و جیره نامعتبر,Energy system type-tag و منع تبدیل خودکار.
+استفاده از ضرایب رشد خارج از strain/sex,بحرانی,پیش‌بینی رشد غلط,کلید strain×sex×body-pool و domain gate.
+خطای BP kg/g در Allometry,بحرانی,خطای چند مرتبه بزرگی,قرارداد واحد و تست order-of-magnitude.
+FL 0.001 vs 0.01,بحرانی,اختلاف 10 برابری بخش پر,Model 2 مسدود تا حل منبع.
+COA نبودن,بالا,ماتریس مواد اولیه نماینده lot نیست,literature prior با confidence؛ COA قبل از production.
+تعمیم Hubbard generic به Efficiency Plus,بالا,profile mismatch,منع inheritance بدون تأیید.
+rounding بدون validator,بالا,shortfall پس از تولید,post-rounding independent validation.
+RLS ناقص,بحرانی,دسترسی ناخواسته به داده فارم,RLS per table/operation + CI tests.
+Solver در Edge Function,بالا,CPU limit/timeouts,Python worker مستقل.
+مدل جبران رشد بدون داده,بالا,پیش‌بینی غیرقابل اعتماد,research-only تا longitudinal validation.
+داده farm کم/biased,بالا,overfit,time/house/farm holdout.
+داده کارخانه ناموجود,متوسط,قیود تولید دقیق نیست,manual constraints template.

@@ -1,0 +1,129 @@
+﻿NASEM Table 14-5 — per-cell style and provenance,,,,,,,,,,
+"125 cells extracted from PDF vector text and shading objects. The source defines normal font = empirical minimum; bold italics = guidance; shaded areas = NRC 1994 recommendations retained. Unit basis per footnote b is per kg feed (IU/kg, mg/kg, or % diet), not per bird/day. Both font and shading are retained as independent attributes.",,,,,,,,,,
+,,,,,,,,,,
+Nutrient,Cell index,BW band (g),Printed value,PDF font,PDF flags,Font class,Shaded NRC1994?,Interpretation class,PDF page,PDF baseline
+Vitamin A,1,0–600,"1,500",TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,368.19
+Vitamin A,2,601–1600,"1,500",TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,368.19
+Vitamin A,3,1601–2800,"1,500",TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,368.19
+Vitamin A,4,2801–3600,"1,500",TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,368.19
+Vitamin A,5,>3600,"1,500",TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,368.19
+Vitamin D,1,0–600,285,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,382.55
+Vitamin D,2,601–1600,200,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,382.55
+Vitamin D,3,1601–2800,200,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,382.55
+Vitamin D,4,2801–3600,200,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,382.55
+Vitamin D,5,>3600,200,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,382.55
+Vitamin E,1,0–600,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,396.9
+Vitamin E,2,601–1600,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,396.9
+Vitamin E,3,1601–2800,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,396.9
+Vitamin E,4,2801–3600,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,396.9
+Vitamin E,5,>3600,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,396.9
+Vitamin K,1,0–600,0.5,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,411.27
+Vitamin K,2,601–1600,0.5,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,411.27
+Vitamin K,3,1601–2800,0.5,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,411.27
+Vitamin K,4,2801–3600,0.5,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,411.27
+Vitamin K,5,>3600,0.5,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,411.27
+Thiamin,1,0–600,1.8,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,425.63
+Thiamin,2,601–1600,1.8,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,425.63
+Thiamin,3,1601–2800,1.8,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,425.63
+Thiamin,4,2801–3600,1.8,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,425.63
+Thiamin,5,>3600,1.8,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,425.63
+Riboflavin,1,0–600,3.6,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,439.98
+Riboflavin,2,601–1600,3.6,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,439.98
+Riboflavin,3,1601–2800,3.6,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,439.98
+Riboflavin,4,2801–3600,3.0,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,439.98
+Riboflavin,5,>3600,3.0,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,439.98
+Niacin,1,0–600,35,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,454.35
+Niacin,2,601–1600,30,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,454.35
+Niacin,3,1601–2800,30,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,454.35
+Niacin,4,2801–3600,25,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,454.35
+Niacin,5,>3600,25,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,454.35
+Pantothenic acid,1,0–600,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,468.71
+Pantothenic acid,2,601–1600,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,468.71
+Pantothenic acid,3,1601–2800,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,468.71
+Pantothenic acid,4,2801–3600,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,468.71
+Pantothenic acid,5,>3600,10,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,468.71
+Pyridoxine,1,0–600,3.5,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,483.06
+Pyridoxine,2,601–1600,3.5,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,483.06
+Pyridoxine,3,1601–2800,3.0,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,483.06
+Pyridoxine,4,2801–3600,3.0,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,483.06
+Pyridoxine,5,>3600,3.0,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,483.06
+Folate,1,0–600,0.55,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,497.42
+Folate,2,601–1600,0.55,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,497.42
+Folate,3,1601–2800,0.50,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,497.42
+Folate,4,2801–3600,0.50,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,497.42
+Folate,5,>3600,0.50,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,497.42
+Biotin,1,0–600,0.15,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,511.79
+Biotin,2,601–1600,0.15,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,511.79
+Biotin,3,1601–2800,0.15,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,511.79
+Biotin,4,2801–3600,0.12,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,511.79
+Biotin,5,>3600,0.12,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,511.79
+Vitamin B12,1,0–600,0.01,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,526.14
+Vitamin B12,2,601–1600,0.01,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,526.14
+Vitamin B12,3,1601–2800,0.01,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,526.14
+Vitamin B12,4,2801–3600,0.01,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,526.14
+Vitamin B12,5,>3600,0.01,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,526.14
+Choline,1,0–600,"1,300",TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,540.5
+Choline,2,601–1600,"1,000",TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,540.5
+Choline,3,1601–2800,750,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,540.5
+Choline,4,2801–3600,750,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,540.5
+Choline,5,>3600,750,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,540.5
+Nonphytate phosphorus (nPP),1,0–600,0.45,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,576.06
+Nonphytate phosphorus (nPP),2,601–1600,0.35,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,576.06
+Nonphytate phosphorus (nPP),3,1601–2800,0.30,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,576.06
+Nonphytate phosphorus (nPP),4,2801–3600,0.25,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,576.06
+Nonphytate phosphorus (nPP),5,>3600,0.25,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,576.06
+Calcium (Ca),1,0–600,0.90,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,590.42
+Calcium (Ca),2,601–1600,0.80,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,590.42
+Calcium (Ca),3,1601–2800,0.70,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,590.42
+Calcium (Ca),4,2801–3600,0.70,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,590.42
+Calcium (Ca),5,>3600,0.70,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,590.42
+Potassium (K),1,0–600,0.30,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,604.78
+Potassium (K),2,601–1600,0.30,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,604.78
+Potassium (K),3,1601–2800,0.30,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,604.78
+Potassium (K),4,2801–3600,0.30,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,604.78
+Potassium (K),5,>3600,0.30,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,604.78
+Sodium (Na),1,0–600,0.20,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,618.46
+Sodium (Na),2,601–1600,0.15,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,618.46
+Sodium (Na),3,1601–2800,0.15,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,618.46
+Sodium (Na),4,2801–3600,0.12,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,618.46
+Sodium (Na),5,>3600,0.12,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,618.46
+Chloride (Cl),1,0–600,0.20,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,632.13
+Chloride (Cl),2,601–1600,0.15,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,632.13
+Chloride (Cl),3,1601–2800,0.15,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,632.13
+Chloride (Cl),4,2801–3600,0.12,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,632.13
+Chloride (Cl),5,>3600,0.12,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,632.13
+Magnesium (Mg),1,0–600,600,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,645.81
+Magnesium (Mg),2,601–1600,600,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,645.81
+Magnesium (Mg),3,1601–2800,600,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,645.81
+Magnesium (Mg),4,2801–3600,600,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,645.81
+Magnesium (Mg),5,>3600,600,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,645.81
+Copper (Cu),1,0–600,6,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,680.68
+Copper (Cu),2,601–1600,6,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,680.68
+Copper (Cu),3,1601–2800,6,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,680.68
+Copper (Cu),4,2801–3600,6,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,680.68
+Copper (Cu),5,>3600,6,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,680.68
+Iodine (I),1,0–600,0.5,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,695.05
+Iodine (I),2,601–1600,0.5,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,695.05
+Iodine (I),3,1601–2800,0.5,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,695.05
+Iodine (I),4,2801–3600,0.5,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,695.05
+Iodine (I),5,>3600,0.5,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,695.05
+Iron (Fe),1,0–600,80,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,709.4
+Iron (Fe),2,601–1600,45,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,709.4
+Iron (Fe),3,1601–2800,45,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,709.4
+Iron (Fe),4,2801–3600,45,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,709.4
+Iron (Fe),5,>3600,45,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,709.4
+Manganese (Mn),1,0–600,45,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,413,723.08
+Manganese (Mn),2,601–1600,45,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,723.08
+Manganese (Mn),3,1601–2800,45,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,723.08
+Manganese (Mn),4,2801–3600,45,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,723.08
+Manganese (Mn),5,>3600,45,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,723.08
+Selenium (Se),1,0–600,0.15,TimesNewRomanPSMT,4,Normal_Empirical,True,NRC1994_Shaded,413,737.44
+Selenium (Se),2,601–1600,0.15,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,737.44
+Selenium (Se),3,1601–2800,0.15,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,737.44
+Selenium (Se),4,2801–3600,0.15,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,True,NRC1994_Shaded,413,737.44
+Selenium (Se),5,>3600,0.15,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,413,737.44
+Zinc (Zn),1,0–600,35,TimesNewRomanPSMT,4,Normal_Empirical,False,Empirical_Minimum,414,71.41
+Zinc (Zn),2,601–1600,22,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,414,71.41
+Zinc (Zn),3,1601–2800,22,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,414,71.41
+Zinc (Zn),4,2801–3600,22,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,414,71.41
+Zinc (Zn),5,>3600,22,TimesNewRomanPS-BoldItalicMT,22,BoldItalic_Guidance,False,Guidance_BoldItalic,414,71.41

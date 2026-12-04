@@ -1,0 +1,9 @@
+﻿Model/source,Status,Core relation / finding,Required before activation
+Gompertz body protein,Reference math verified; profile validation open,BP(t)=BPm exp[-exp(-B(t-t*))]; derivative in g/d requires ×1000 if BP in kg,Validate BPm/B/t* by strain-sex and initial residual; source and domain
+Allometry body composition,BLOCKED,ln(Y)=ln(a)+b ln(BP) conflicts with negative table coefficients,Confirm log-intercept vs raw coefficient and BP/output units
+Sakomura AA Model 1,BLOCKED,"Text uses AAD(g/d), BWG(g/d); Table 7 footnote reports BW/BWG kg","Primary 2015 source/supplement, exact coefficients and golden values"
+Sakomura AA Model 2,BLOCKED,BP/FL dimensions conflict across article footnote and table context,"Primary source, units for BP/BPm/u/FL/FP/PD/FPD and coefficients"
+NASEM Table 14-1,LIMITED REFERENCE,"Cobb 500 early-developing, 1–56 d, SID Lys model and ME/FI assumptions",Profile-specific adapter; no all-strain generalization
+NASEM Table 14-3,LIMITED REFERENCE,108–4306 g midpoint domain; male Ross/Cobb evidence; ratios to SID Lys,Enforce domain/population; no extrapolation
+MsChick 2026,RESEARCH CANDIDATE,"Daily average-bird model, NE + SID-AA, four phenotype parameters; body composition uncertainty",Acquire S1-S4/S1-S6 supplements; reconstruct and independently validate; keep NE separate from AMEn
+Realized growth / compensation,BLOCKED,Requires local flock data and restriction/refeeding context,Hold-out flock/farm validation and phenotype-specific inputs

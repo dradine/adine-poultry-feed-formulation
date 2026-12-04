@@ -1,0 +1,11 @@
+﻿بخش,قاعده
+Objective,min Σ cost_i*x_i
+Mass balance,Σx_i = 1؛ x_i as-fed fraction
+Nutrients,L_j ≤ Σa_ij*x_i ≤ U_j
+Ingredient bounds,l_i ≤ x_i ≤ u_i
+Ratios,A-rB≥0 و B≥epsilon
+Inventory,Σ_j batch_j*x_ij ≤ stock_i
+Infeasible,Phase-I/elastic diagnosis؛ hard constraints بی‌صدا relax نشوند.
+Rounding,بعد از rounding تمام قیود دوباره محاسبه شوند.
+Solver,Pyomo + HiGHS؛ MILP فقط در صورت نیاز batch/integer.
+Advanced,"NE, MINLP, robust scenarios در v1 production غیرفعال."

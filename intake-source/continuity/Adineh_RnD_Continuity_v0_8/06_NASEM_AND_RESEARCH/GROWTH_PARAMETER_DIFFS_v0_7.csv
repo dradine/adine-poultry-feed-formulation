@@ -1,0 +1,13 @@
+strain,sex,component,old_Wm,old_unit,old_B_per_day,old_tstar_day,new_Wm,new_unit,new_B_per_day,new_tstar_day,decision
+Cobb500,male,whole_body,8.111,kg,0.042,40,8.111,kg,0.042,40,UNCHANGED
+Cobb500,female,whole_body,6.565,kg,0.042,38,6.565,kg,0.042,38,UNCHANGED
+Cobb500,male,body_protein,1.296,kg,0.043,42,1.296,kg,0.043,42,UNCHANGED
+Cobb500,female,body_protein,1.058,kg,0.046,39,0.910,kg,0.043,40,REPLACE_OLD_PARAMETER_SET
+Hubbard,male,whole_body,8.102,kg,0.042,40,9.186,kg,0.037,45,REPLACE_OLD_PARAMETER_SET
+Hubbard,female,whole_body,6.520,kg,0.043,38,6.874,kg,0.039,42,REPLACE_OLD_PARAMETER_SET
+Hubbard,male,body_protein,1.267,kg,0.044,42,1.477,kg,0.036,48,REPLACE_OLD_PARAMETER_SET
+Hubbard,female,body_protein,1.015,kg,0.047,39,0.950,kg,0.040,42,REPLACE_OLD_PARAMETER_SET
+Ross308,male,whole_body,8.376,kg,0.040,41,8.376,kg,0.040,41,UNCHANGED
+Ross308,female,whole_body,6.565,kg,0.042,38,6.755,kg,0.040,41,REPLACE_OLD_PARAMETER_SET
+Ross308,male,body_protein,1.296,kg,0.043,42,1.266,kg,0.039,43,REPLACE_OLD_PARAMETER_SET
+Ross308,female,body_protein,1.058,kg,0.046,39,0.900,kg,0.041,40,REPLACE_OLD_PARAMETER_SET

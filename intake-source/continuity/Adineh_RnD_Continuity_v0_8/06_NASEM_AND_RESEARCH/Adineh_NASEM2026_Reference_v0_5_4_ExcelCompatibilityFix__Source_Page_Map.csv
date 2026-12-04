@@ -1,0 +1,12 @@
+﻿NASEM source page map and extraction method,,,,
+"PDF page numbers refer to the 701-page uploaded PDF file, not printed book page numbers. Always retain both if a printed page number is later identified.",,,,
+,,,,
+Table,Printed title / content,PDF pages,Extraction method,Completion / limitation
+Table 3-1,Apparent and standardized amino acid digestibility,77–80,Raster table images; OCR raw preserved,Raw OCR indexed by ingredient/analyte; full cell-level verification still required
+Table 6-1,Element concentrations in common mineral sources (As-fed),179,Visual transcription,22 rows; entry 21 formula unresolved
+Table 14-4,Vitamin requirement evidence documentation (printed title anomaly),387–413,PDF text layer page-by-page,Raw complete; normalized study records not complete
+Table 14-5,Vitamin and mineral recommendations by BW,413–414,Visual + text transcription,25 nutrient rows; unit footnote preserved
+Table 14-6,Digestible Lys requirement evidence,418–419,Visual + text transcription,40 response-criterion records
+Table 14-7,Macromineral and trace mineral evidence,423–429,Visual + text transcription,Study-level structured summary + raw page text; endpoint alignment flagged
+Appendix C Table C-3,Ingredient AME/AMEn summary,688–690,PDF text layer,4 methods × 17 ingredients
+Appendix C Table C-4,Primary literature documentation,690–694,PDF text layer page-by-page,Raw complete; full experiment-level normalization pending

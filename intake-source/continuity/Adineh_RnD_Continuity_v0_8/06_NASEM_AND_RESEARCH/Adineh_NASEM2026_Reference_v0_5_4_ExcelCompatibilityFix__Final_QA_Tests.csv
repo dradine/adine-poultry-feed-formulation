@@ -1,0 +1,37 @@
+﻿Final strict QA test register,,,,
+"Automated structural, numerical, source-matching and scope tests. PASS means the stated test passed; it does not mean every source ambiguity is resolved or the workbook is ready to act as a universal feeding recommendation.",,,,
+,,,,
+Test ID,Test,Result,Status,Method / interpretation
+T01,PDF exists and is 701 pages,True,PASS,PDF page count; file hash recorded in manifest
+T02,Table 3-1 record count,True,PASS,14 ingredients × 19 analytes
+T03,Table 3-1 mean values within 0–100%,True,PASS,AID/SID mean bounds
+T04,Table 3-1 n fields positive integers,True,PASS,Missing n allowed only when mean missing
+T05,Table 3-1 SD fields non-negative,True,PASS,Missing SD preserved
+T06,Table 3-1 missing fields not converted to zero,True,PASS,Dashes represented as null / missing
+T07,Table 6-1 source rows,True,PASS,22 mineral sources
+T08,Table 6-1 row 21 name/formula contradiction retained,True,PASS,Source conflict is not silently normalized
+T09,Table 14-1 56 source rows matched,True,PASS,0 mismatches
+T10,Table 14-1 FI energy density arithmetic,True,PASS,112/112 sex-day checks within 2.5 g; max residual recorded
+T11,Table 14-1 printed ME unit anomaly preserved,True,PASS,Source prints kcal/kg; derived interpretation Mcal/kg
+T12,Table 14-2 ratio set,True,PASS,10 AA ratios plus Lys denominator
+T13,Table 14-3 55 records matched PDF,True,PASS,0 amino acid group mismatches
+T14,Table 14-3 no extrapolation beyond empirical midpoint BW range,True,PASS,"108–4,306 g empirical midpoint domain; enforce at model runtime"
+T15,Table 14-5 125 cells and styles extracted,True,PASS,125 cells; 0 extraction errors
+T16,Table 14-5 all numeric cells match structured table,True,PASS,Compared each source text span to workbook numeric value
+T17,Table 14-4 page coverage,True,PASS,"PDF pp.387–413, raw page extraction"
+T18,Table 14-6 evidence records,True,PASS,40 study/response rows
+T19,Table 14-7 evidence records,True,PASS,39 study records; multi-endpoint sequence not solver targets
+T20,Appendix C C-3 68 summary records,True,PASS,4 energy systems × 17 ingredients
+T21,Appendix C C-4 raw pages pp.690–694,True,PASS,Raw text pages retained; not row-normalized
+T22,Production approval gate is explicitly NOT APPROVED,True,PASS,Final summary and open-gate register checked
+T23,Table 14-3 amino-acid ratios reconcile to Lys,True,PASS,50/50 ratio-band checks including sulfur amino acids; within 0.012
+T24,Table 5-1 conversion entries,True,PASS,19 form-specific vitamin conversion rows
+T25,Table 6-6 chronic MTL rows,True,PASS,16 rows; units and species kept separate
+T26,Table 20-2 ingredient list,True,PASS,94 ingredient/AAFCO identifier pairs; composition not inferred
+T27,Appendix C C-3 font style capture,True,PASS,334 cell spans with per-cell font class
+T28,Table 14-7 endpoint mapping,True,PASS,110 endpoint/mapping records; 4 count-mismatch source rows blocked
+T29,Raw page coverage includes chapter 21,True,PASS,PDF pp.678–681 included
+T30,Table 14-6 anomalous 53.8 g/day record blocked,True,PASS,53.8 g/day preserved; response criterion and primary-paper review requirement explicitly recorded
+T31,Table 14-3 quadratic equations match PDF footnotes,True,PASS,"Coefficients 1.265, 0.000167, 0.0000000178; 328.1, 0.979, 0.000133 verified on PDF p.386"
+T32,Table 14-3 ME assumptions and total-basis factor match PDF,True,PASS,"5 ME diet densities 3032,3125,3164,3168,3220 kcal/kg and 0.89 total-basis note verified on PDF p.386"
+T33,Table 14-3 model equations and population have source locators,True,PASS,"All equations, conversion note, ratios and population statements cite PDF p.386 footnotes a,c,d,e"

@@ -1,0 +1,2 @@
+﻿mill_id,product_phase,ingredient_code,min_inclusion_pct,max_inclusion_pct,batch_step_kg,min_batch_kg,max_batch_kg,availability_kg,mixing_group,notes
+,,,0,100,,,,,,

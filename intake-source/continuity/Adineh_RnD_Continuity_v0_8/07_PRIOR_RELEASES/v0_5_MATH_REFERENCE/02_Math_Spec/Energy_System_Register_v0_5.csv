@@ -1,0 +1,6 @@
+﻿system,role,source,equation_or_policy,restriction
+AMEn,Production baseline v1,Aviagen/Ross 2025 supplement,Use breeder's declared AMEn values and ingredient matrix.,No conversion from NE/AME without source-specific equation.
+AME,Input to selected NE predictor,Noblet 2024 candidate,Only for equation explicitly calibrated on AME.,Do not substitute AMEn.
+AMEn-to-NE,Experimental predictor,Wu 2019 / recent reviews,Candidate: NE=0.808*AMEn -0.017*CP +0.031*EE (MJ/kg DM; CP/EE % DM).,Check domain and local ingredient validation.
+AME-to-NE,Experimental predictor,Noblet 2024 candidate,Candidate: NE=0.815*AME -0.026*CP +0.020*EE -0.024*NDF (MJ/kg DM; CP/EE/NDF % DM).,Check domain; not an AMEn equation.
+Mechanistic NE,Research only,Sakomura 2026 / MsChick 2026,Daily maintenance and retained-energy model.,Parameter/supplement limitations; no production activation.

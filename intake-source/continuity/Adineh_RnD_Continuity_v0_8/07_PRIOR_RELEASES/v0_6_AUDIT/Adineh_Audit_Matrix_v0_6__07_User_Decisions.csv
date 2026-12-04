@@ -1,0 +1,6 @@
+﻿Decision ID,User decision,v0.6 implementation,Remaining caveat
+UD-01,No Iran-specific regulatory rules are required as a v1 blocker.,No Iran legal-source gate; safety/toxicology and product-label controls remain.,Do not claim legal compliance or ignore scientific safety limits.
+UD-02,Use Ross 308 if no official Arian broiler manual exists.,Arian remains separate profile with is_proxy=true and Ross source/version; warning in UI and reports.,No genetic equivalence claim; farm validation before production.
+UD-03,Feed mill technical information can be obtained later or entered manually.,Manual configuration fields supported; mill-specific feasibility not a foundation blocker.,No factory-specific production feasibility claim until configured.
+UD-04,Continue research and design before production coding.,Limited foundation work GO; production engines NO-GO.,Close scientific and engineering gates first.
+UD-05,Prepare two reusable ZIP packages for continuity and developer handoff.,"Both packages include source archives, review docs, code and hashes.",Keep external/cloud backups and version hashes.

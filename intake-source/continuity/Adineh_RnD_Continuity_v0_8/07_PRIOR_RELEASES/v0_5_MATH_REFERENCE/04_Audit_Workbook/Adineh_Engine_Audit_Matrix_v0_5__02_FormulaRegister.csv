@@ -1,0 +1,17 @@
+﻿شناسه,فرمول,معادله,واحد,منبع,وضعیت,یادداشت
+F01,Gompertz body protein,BP(t)=BPm*exp(-exp(-B*(t-t*))),"BP,BPm: kg; B: day^-1; t,t*: day",S010,FIXED_FORM; parameters gated,Use strain/sex-specific parameter sets; preserve published t* and report initial residual.
+F02,Gompertz protein deposition,PD_g_d=1000*B*BP_kg*ln(BPm_kg/BP_kg),g/day,S010,UNIT_CORRECTED,Factor 1000 required because derivative of kg is kg/day.
+F03,Initial-condition t* derivation,t*=ln(-ln(Wi/Wm))/B,"day; Wi,Wm same mass unit",S010/S011,DERIVED_ONLY,Use only if t* absent and fitted curve is intended to pass through Wi.
+F04,Allometry,ln(Y_g)=a+b*ln(BP_g); Y_g=exp(a)*BP_g^b,BP and Y: g,S010/S011,SOURCE_EQUATION_CORRECTED,Do not use ln(a) when a may be negative; BP must be grams.
+F05,Factorial AA Model 1,AAI=AAm*BW_kg^0.75 + AAD_mg_d/k; AAD=a+b*BWG_g_d,"AAI,AAD: mg/day; BW: kg; BWG: g/day",S012/S010,UNIT_CORRECTED; COEFFICIENT GATES OPEN,2015 primary model uses BWG g/day and AAD mg/day.
+F06,Factorial AA Model 2,AAI=AAm*BP_kg^0.73*u + FL_day^-1*FP_g*AAf_mg_g + (AAb_mg_g*PD_g_d + AAf_mg_g*FPD_g_d)/k,AAI: mg/day; BP: kg; FP: g; PD/FPD: g/day,S010/S014/S015,BLOCKED_SOURCE_CONFLICT,FL 0.001 vs 0.01/day; coefficients require primary-source reconciliation.
+F07,NASEM 14-3 SID Lys concentration,1.265 - 0.000167*BW_g + 1.78e-8*BW_g^2,% diet; BW g; extracted domain 108–4306 g,S001 + project extraction,CANDIDATE; OFFICIAL TABLE IMAGE CHECK,Do not extrapolate; population/sex basis must travel with equation.
+F08,NASEM 14-3 SID Lys intake,328.1 + 0.979*BW_g - 0.000133*BW_g^2,mg/bird/day; BW g; extracted domain 108–4306 g,S001 + project extraction,CANDIDATE; OFFICIAL TABLE IMAGE CHECK,Do not extrapolate; preserve cohort metadata.
+F09,Requirement concentration conversion,req_% = req_mg_day/(FI_kg_day*10000),% as-fed if FI is kg as-fed/day,Dimensional derivation,TESTED,Same bird basis and feed-intake basis required.
+F10,Requirement g/kg conversion,req_g_kg = req_mg_day/(FI_kg_day*1000),g/kg feed,Dimensional derivation,TESTED,1%=10 g/kg.
+F11,Dry matter conversion,nutrient_DM=nutrient_asfed/DM_fraction; nutrient_asfed=nutrient_DM*DM_fraction,same nutrient unit; DM_fraction 0–1,Dimensional derivation,TESTED,Never convert energy systems during DM conversion.
+F12,Dietary electrolyte balance,DEB=10000*(Na_pct/22.9898 + K_pct/39.0983 - Cl_pct/35.45),"mEq/kg; Na,K,Cl as % diet",S003,TESTED_DIMENSIONALLY,"Include chloride from lysine HCl, choline chloride and premixes."
+F13,Least-cost LP,min Σ cost_i*x_i; Σx_i=1; L_j≤Σa_ij*x_i≤U_j; l_i≤x_i≤u_i,x_i fraction as-fed; a_ij per kg as-fed,S020/S021/S029/S030,SYNTHETIC_LP_TESTED,Real matrices and requirements need source/data approval.
+F14,AA ratio constraint,SID_AA - r*SID_Lys ≥ 0; SID_Lys ≥ epsilon,same unit and basis,S003/S025,SPECIFIED,Never evaluate a ratio with zero denominator.
+F15,NE predictor candidates,NE_Wu=0.808*AMEn -0.017*CP +0.031*EE; NE_Noblet=0.815*AME -0.026*CP +0.020*EE -0.024*NDF,"MJ/kg DM; CP,EE,NDF % DM",S016/S017/S018,EXPERIMENTAL_ONLY,Do not mix AME and AMEn; verify domain.
+F16,NASEM 14-1 ME-to-feed intake,FI_g_day = ME_req_kcal_day / diet_ME_Mcal_kg,g/day,S001 + project PDF extraction,PROBABLE_UNIT_TYPO_IN_SOURCE,Project working PDF labels kcal/kg but numerical values imply Mcal/kg.

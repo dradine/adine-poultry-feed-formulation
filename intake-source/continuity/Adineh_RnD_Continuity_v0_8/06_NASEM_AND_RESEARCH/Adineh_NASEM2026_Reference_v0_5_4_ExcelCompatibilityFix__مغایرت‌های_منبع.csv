@@ -1,0 +1,12 @@
+﻿دفتر مغایرت‌ها و errata,,,,,,
+این شیت جلوی اصلاح بی‌صدای خطاهای چاپی/واحدی را می‌گیرد. مقدار اصلی، تفسیر احتمالی و وضعیت تأیید جدا نگهداری می‌شوند.,,,,,,
+,,,,,,
+Source,Table/section,PDF page,Printed statement,Issue,Likely interpretation,Required action
+NASEM,14-1 footnote c,PDF 383,"3.00, 3.11, 3.16, 3.19, 3.21 kcal/kg",متن قبل همان پاورقی Mcal/kg می‌گوید؛ این مقادیر به احتمال زیاد Mcal/kg هستند.,احتمالاً Mcal/kg,Do not silently correct; verify with publisher/authors.
+NASEM,14-3 body vs footnote,PDF 384–386,Body: 2007–2021; footnote: 2007–2017,متن بدنه با پاورقی ناسازگار است؛ 10-year period before 2017 با 2007–2017 سازگار است.,احتمالاً 2007–2017,Preserve both statements and mark as source inconsistency.
+NASEM,14-3 sample description,PDF 386,13 data sets from 10 experiments; 7 Ross + 6 Cobb experiments,جمع 7+6 برابر 13 است، نه 10؛ ممکن است data sets به جای experiments منظور شده باشد.,نامشخص,Do not reinterpret without errata.
+NASEM,14-4/14-7/14-6 cross refs,PDF 387–423; TOC xvii,TOC/captions/body cross references conflict with table content,Table 14-4 body content is vitamin evidence; Table 14-7 body content is macromineral evidence; a body cross-reference names 14-6 for minerals although 14-6 is digestible Lys.,احتمالاً editorial numbering/cross-reference error,Use content_topic + PDF page; request official errata.
+NASEM,14-5 title vs footnote,PDF 413–414,Title says Daily; footnote b says per % diet or IU/mg per kg feed,Not daily intake per bird.,Concentration per kg feed,"Correct data basis, retain original title."
+NASEM,14-5 strain wording,PDF 413–414,Title mentions broiler chicken strains but table columns are BW bands only,No named strain-specific rows/columns.,General BW-based values; no strain_id,Do not fabricate strain-level values.
+Cobb800,Vitamin and trace mineral unit labels,PDF page 21,Folic acid and Mn/Zn/Fe/Cu/I/Se units printed as g,Values per kg finished feed are biologically implausible as grams; likely mg but unconfirmed.,Likely mg/kg,Block these rows until written confirmation from Cobb.
+Cobb800,Phytase matrix adjustment,PDF page 20,Specific 500 FTU/kg and ≥1100 FTU/kg matrix rule,Product-specific and interpretation-sensitive.,As printed,Do not generalize; confirm with Cobb technical support.

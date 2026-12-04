@@ -1,0 +1,3 @@
+AST parse all Python modules: PASS
+No eval/exec/compile dynamic execution calls found: PASS
+Note: this is not a full SAST/security certification.

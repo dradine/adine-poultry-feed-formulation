@@ -1,0 +1,30 @@
+﻿Broiler-relevant NASEM 2026 table catalog and extraction status,,,,,
+"This catalog lists the tables and source sections relevant to the planned broiler formulation software. “Raw page text” means the source is preserved and searchable but not converted into solver-ready numeric rows; those tables are diagnostic/evidence/regulatory context, not direct requirements.",,,,,
+,,,,,
+Table / chapter,PDF pages,Printed content / body content,Extraction status,Adineh use,Critical limitation
+2-1,66,Carbohydrate classification,Raw page + conceptual mapping,Carbohydrate/fiber descriptors,Not a complete ingredient fiber matrix
+3-1,77–80,Ingredient AID/SID amino acid digestibility,266 structured records + correction log,Digestibility reference,Literature means; local batch not represented
+5-1,130,Vitamin unit conversions,19 structured records,Unit/form conversion,Chemical form and species note must match
+5-2 / 5-3,131–132,Vitamin diagnostics / embryo deficiency signs,Raw page text,Health/diagnostic knowledge base,Not requirement targets
+5-4,145,Vitamin deficiency signs in growing birds,Raw page text,Health/diagnostic knowledge base,Not requirement targets
+6-1,179,Mineral-source element composition,22 structured rows,Mineral ingredient reference,As-fed; row21 printed name/formula conflict
+6-2 / 6-3,205–207,Mineral diagnostic measures / embryo deficiency signs,Raw page text,Health/diagnostic knowledge base,Not requirement targets
+6-4,207–208,Mineral deficiency signs in growing birds,Raw page text,Health/diagnostic knowledge base,Not requirement targets
+6-5,209–214,Toxic dietary concentrations,Raw page text; study-specific,Safety evidence,Do not treat as universal tolerable or legal maxima
+6-6,216,Chronic maximum tolerable levels (NRC 2005),16 structured rows,Safety-warning reference,Not requirements; not current Iranian legal limits
+7-1 / 7-2,229–230,Carbohydrases and enzyme systems,Raw page text,Additive taxonomy,No generic enzyme matrix credits
+7-3,232,EU-authorized carotenoids/xanthophylls,Raw page text,Additive regulatory reference,EU list is not Iranian authorization
+14-1,381–382,Broiler lysine factorial model,"56 daily rows, source matched",Core BW/age/sex reference,Cobb500 early-developing; 1–56 d
+14-2,383–384,SID amino acid ratios to lysine,10 ratios + Lys denominator,Ideal protein constraints,Digestible basis; not total AA
+14-3,385–386,BW-banded SID amino acid needs,"55 records, source matched",BW-based requirement reference,"108–4,306 g lysine regression domain; male Ross/Cobb basis"
+14-4,387–413,Printed title: macromineral documentation; body: vitamin evidence,27 raw pages,Vitamin evidence,Likely title swap with Table14-7
+14-5,413–414,Vitamin/mineral concentration by BW,125 numeric cells + per-cell style,Nutrient concentration reference,Per kg feed; normal/guidance/NRC1994 status
+14-6,418–419,Digestible lysine study documentation,40 structured evidence rows + anomaly register,Evidence for lysine requirements,"Study-specific, not universal targets"
+14-7,423–429,Printed title: vitamin documentation; body: mineral evidence,39 source rows + endpoint map,Mineral evidence,4 count-mismatch sequences blocked
+20-1,669–671,Journals used for ingredient composition,20 structured journal records,Source traceability,Not nutrient values
+20-2,674–676,Ingredient names and AAFCO identifiers,94 structured records,Ingredient identity index,Numeric composition resides in NANP
+21,678–681,Research gaps and future modeling needs,Chapter summary + raw page text,Model validation roadmap,Late finisher data gaps
+C-1,687,Criteria for energy-study inclusion,Raw page text,Evidence quality filter,Apply to energy studies
+C-2,688,Search strategy for energy literature,Raw page text,Search traceability,Not nutrient values
+C-3,688–690,Ingredient AME/AMEn literature estimates,68 records + 334 cell-style spans,Energy ingredient matrix prior,4 energy systems; bold italic = guidance
+C-4,690–694,Documentation of studies behind C-3,5 raw pages,Evidence traceability,Not fully normalized per experiment

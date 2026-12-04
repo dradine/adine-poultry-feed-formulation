@@ -1,0 +1,19 @@
+{
+  "original_v0_3_archive_sha256": "87172dd22653986a16829c820a63d8c99b4f8b54dc0a566a55a90b15271a2336",
+  "original_v0_3_archive_bytes": 10883451,
+  "original_v0_3_crc": "PASS",
+  "original_v0_3_entries": 8,
+  "reference_engine_clean_tests": {
+    "run": 114,
+    "passed": 114,
+    "failed": 0
+  },
+  "nasem_pdf_pages": 701,
+  "nasem_table_14_1_values_matched": 616,
+  "nasem_table_14_3_values_matched": 110,
+  "api_yaml": "draft parse/reference check pass; not deployed",
+  "supabase_sql": "draft structural review only; not live-tested",
+  "feed_mill_constraints": "not assessed; optional/manual entry later",
+  "farm_validation": "not run; no longitudinal farm dataset",
+  "release": "v0.8"
+}

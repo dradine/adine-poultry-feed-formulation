@@ -1,0 +1,21 @@
+﻿شناسه,ماژول,نوع,شرح,وضعیت,مرز اجرایی
+M01,Scientific source & provenance,Shared foundation,"Immutable source IDs, versions, dates, evidence tier, rights and citations.",READY_SPEC,No calculation without source/version trace.
+M02,Strain/sex/profile registry,Shared foundation,Line × sex × age/weight × market target profiles; proxy flag and profile version.,OPEN_DATA,Arian may use Ross308 proxy only with explicit proxy flag.
+M03,Flock/production state,Shared foundation,"Age, mean weight, CV/SD, feed intake, mortality, environment, health and management.",READY_SPEC,Average flock model only in v1.
+M04,Nutrient ontology & units,Shared foundation,"Canonical units, chemical form, digestibility basis, as-fed/DM basis and energy system.",FIXED_SPEC_TESTED,No silent conversion between incompatible bases.
+M05,Growth potential,Biological model,"Gompertz weight/body-protein curves, derivatives, parameter domain and initial residual.",OPEN_SOURCE,Formula corrected; parameters and t* consistency need verification.
+M06,Body composition/allometry,Biological model,Log-intercept allometry for water/lipid/ash using BP in grams; component domain.,FIXED_SPEC_OPEN_DATA,Formula form corrected; coefficients need validation.
+M07,Observed growth & feed intake,Farm model,"ADG, ADFI, cumulative intake, FCR, mortality and flock uniformity.",OPEN_DATA,Requires longitudinal farm data.
+M08,AMEn energy requirements,Production requirement,"Breeder AMEn baseline, intake response, age-specific ingredient energy.",READY_SPEC_OPEN_DATA,Primary v1 energy basis.
+M09,NE energy model,Experimental model,Separate NE ingredient/diet prediction and mechanistic NE requirement models.,BLOCKED_PRODUCTION,Candidate equations only; matching requirements/validation incomplete.
+M10,Factorial AA Model 1,Experimental requirement,Maintenance BW^0.75 + deposition efficiency; BWG g/day and AAD mg/day.,FIXED_UNITS_OPEN_COEFFICIENTS,Use only coefficients with primary source and fitted domain.
+M11,Factorial AA Model 2,Experimental requirement,Body-protein/feather maintenance and deposition model.,BLOCKED_SOURCE_CONFLICT,FL rate and coefficient units not resolved.
+M12,NASEM/breeder target resolver,Requirement policy,"NASEM minimum, breeder recommendation, custom policy and explicit margin.",READY_SPEC_OPEN_DATA,No silent max/blend across incomparable bases.
+M13,Ingredient matrix & lots,Shared foundation,"Literature priors, supplier specs, COA, sample/lab/method, lot and uncertainty.",OPEN_DATA,Literature is prior; COA required for lot validation.
+M14,Digestibility/SID & P systems,Nutrient matrix,Total/AID/SID AA; total/nPP/available/digestible/retainable P separately.,OPEN_DATA,No fixed conversion factors across systems.
+M15,Enzyme matrix,Nutrient matrix,"Product, enzyme activity, substrate, dose, age, assay and non-additivity controls.",OPEN_DATA,No generic enzyme uplift.
+M16,Ration analysis engine,User-facing engine A,"Independent nutrient recomputation, requirement comparison, warnings and diagnostics.",READY_SPEC_NOT_CODED,Implement against golden fixtures.
+M17,Formulation optimizer,User-facing engine B,"LP/MILP least-cost, bounds, ratios, inventory and scenario constraints.",READY_SPEC_NOT_CODED,Pyomo + HiGHS; production targets remain gated.
+M18,Manufacturing & batching,Optional production module,"Batch sizes, min/max inclusions, process and pellet constraints.",DEFERRED_MANUAL,Feed-mill details may be entered manually later.
+M19,Uncertainty/economics,Decision support,"Scenario analysis, robust optimization, price sensitivity, MOFC and cost/kg gain.",PARTIAL_DATA_REQUIRED,Robust mode only when variance/covariance and farm response exist.
+M20,Independent validator & coordinator,Quality gate,"Independent re-computation, post-rounding validation, run provenance and release state.",READY_SPEC_NOT_CODED,Validator must not reuse solver constraints as sole proof.

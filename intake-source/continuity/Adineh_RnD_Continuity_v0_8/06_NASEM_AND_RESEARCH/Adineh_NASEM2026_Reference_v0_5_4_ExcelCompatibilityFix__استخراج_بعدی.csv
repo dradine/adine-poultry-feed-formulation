@@ -1,0 +1,16 @@
+﻿صف استخراج و تأیید مرحله بعد,,,,
+مواردی که برای production هنوز باز هستند. تا زمان تأیید، داده‌های BLOCKED نباید در محاسبه خودکار وارد شوند.,,,,
+,,,,
+Task,Locator,Required_data,Method_or_action,Priority
+NASEM Table 3-1,PDF 77–80,AID/SID for 14 ingredients; mean/n/SD,Visual transcription + double check,High
+NASEM Table 6-1,PDF 179,Element composition of 22 mineral sources; As-fed,Visual transcription + compare supplier CoA,High
+NASEM Table 14-5,PDF 413–414,Cell-by-cell normal/bold-italic/shaded classification,Visual audit of each nutrient × BW cell,Critical
+NASEM Table 14-4/14-6/14-7,PDF 387–423,Evidence studies and source-level cross-reference discrepancy,Extract study metadata; seek official errata,High
+NASEM Table 20-2,PDF 674,Ingredient names and classification,Map canonical names to Iranian market aliases,Medium
+NASEM Appendix C,PDF 687–690,"AME/AMEn energy values, sample n, SD/ranges, study limitations",Extract C-3a–d and link C-4 evidence,Critical
+NASEM Chapters 1–11,PDF 25–332,"Energy, AA, vitamins, minerals, additives, digestibility, processing, excretion, stressors",Complete chapter-level rule extraction and equation validation,High
+Aviagen Ross/AA/IR,Official current PDFs,Numeric nutrition specs and performance objectives,"Pin version, market weight, sex, energy/AA/P basis",Critical
+Cobb800,Official 2026 PDF p20–21,Confirm vitamin/trace units and phytase matrix interpretation,Request written confirmation from Cobb technical support,Critical
+Hubbard Efficiency Plus,Official 12-page PDF,"Full native-unit table, vitamin/mineral latest recommendation",Get current vitamin/mineral supplement from Hubbard,High
+Arian,Iranian breeder/company,Current official broiler guide and performance objectives,Request original guide from producer/company,Critical
+Application source code,Not attached,"Actual runtime, solver, database schema, API and tests",Upload repository ZIP or source files for code audit,Blocking for code audit

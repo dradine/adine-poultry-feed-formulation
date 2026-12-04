@@ -1,0 +1,62 @@
+openapi: 3.1.0
+info:
+  title: Adineh Nutrition Engines API
+  version: 0.5.0
+  description: Restricted R&D API contract; not a production nutrition recommendation service.
+servers:
+  - url: https://<python-compute-service>/api
+paths:
+  /v1/analysis/run:
+    post:
+      summary: Analyze a frozen ration against a selected requirement policy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EngineRunRequest'}
+      responses:
+        '202': {description: Job accepted}
+  /v1/formulation/solve:
+    post:
+      summary: Solve a frozen least-cost LP/MILP formulation request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EngineRunRequest'}
+      responses:
+        '202': {description: Job accepted}
+  /v1/jobs/{job_id}:
+    get:
+      summary: Retrieve job status and result
+      parameters:
+        - in: path
+          name: job_id
+          required: true
+          schema: {type: string}
+      responses:
+        '200': {description: Job state}
+  /v1/validation/run:
+    post:
+      summary: Run independent validation for an existing result
+      responses:
+        '202': {description: Validation job accepted}
+components:
+  schemas:
+    EngineRunRequest:
+      type: object
+      required: [strain_profile_id, strain_profile_version, sex_basis, age_day, body_weight_g, requirement_policy_id, ingredient_snapshot_id, energy_system, nutrient_basis, formula_version]
+      properties:
+        strain_profile_id: {type: string}
+        strain_profile_version: {type: string}
+        sex_basis: {type: string, enum: [male, female, as_hatched, mixed, unknown]}
+        age_day: {type: number, minimum: 0}
+        body_weight_g: {type: number, exclusiveMinimum: 0}
+        requirement_policy_id: {type: string}
+        ingredient_snapshot_id: {type: string}
+        energy_system: {type: string, enum: [AME, AMEn, NE]}
+        nutrient_basis: {type: string, enum: [as_fed, dry_matter]}
+        phase_id: {type: string}
+        formula_version: {type: string}
+        is_proxy: {type: boolean, default: false}
+        solver_options: {type: object}

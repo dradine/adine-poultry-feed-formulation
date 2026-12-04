@@ -1,0 +1,6 @@
+OpenAPI 3.1 YAML parse: PASS
+All local #/components references resolve: PASS
+EnergySystem enum includes ME, AME, AMEn, NE: PASS
+Bearer JWT security scheme present: PASS
+No placeholder server URL: PASS
+Status: draft contract only; no deployed API integration tests.

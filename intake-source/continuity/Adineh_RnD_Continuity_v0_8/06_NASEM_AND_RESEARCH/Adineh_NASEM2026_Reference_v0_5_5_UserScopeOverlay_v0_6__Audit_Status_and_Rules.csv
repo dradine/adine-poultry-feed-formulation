@@ -1,0 +1,27 @@
+﻿"Deep audit status, provenance and rules",
+Working audit register. This version improves extraction coverage but deliberately does not claim that every scanned table has already been normalized and independently double-entered. The distinction prevents OCR errors from contaminating the calculation engine.,
+,
+Topic,Finding / operational rule
+PDF identity,701 pages; file title indicates 10th edition; PDF has Booksvets.com watermark. This does not independently establish authorized distribution.
+Table 3-1,"14 feed ingredients; AID and SID columns each have mean (x-bar), n, SD. Table spans PDF pp. 77–80. OCR raw preserved; no automatic use in Solver until normalization QA complete."
+Table 6-1,22 common mineral sources; composition data As-fed. Source note: commercial supplements not chemically pure; supplier analysis should be used when available; dashes mean no data.
+Table 14-4,Documentation of vitamin requirement evidence; PDF pp. 387–413. The printed title appears to say “Documentation of Macromineral…” despite vitamin content. Preserve title and content separately; do not rename silently.
+Table 14-5,"25 values by BW band; footnote b says per kg feed (IU or mg/kg feed, or % diet), not per bird/day. Footnote a distinguishes empirical minimum, bold-italic guidance, and shaded NRC 1994 values."
+Table 14-6,"Digestible Lys evidence; 40 response-criterion rows transcribed from pp. 418–419. The first pair of numeric columns are requirement % and mg/day. These are study estimates, not universal targets."
+Table 14-7,"Mineral evidence; PDF pp. 423–428. Includes nPP, Ca, Na, and trace minerals. Many records contain multiple endpoints; aligned sequences are not to be converted to independent requirements without reviewing source images."
+Appendix C Table C-3,"AME regression, AME substitution, AMEn regression, AMEn substitution kept separate. Blank/NA values remain blank/NA, not zero."
+Appendix C Table C-4,Underlying study records begin around PDF p. 690; raw page extraction preserved pp. 690–700. Full row normalization still requires visual column-alignment checks.
+Critical solver rule,"Do not mix total AA, AID, SID; do not mix AME and AMEn; do not equate nPP with available/digestible P; do not infer missing data as zero."
+Critical source rule,"For commercial feed formulation, local ingredient laboratory results and supplier COA take precedence over generic book averages for the specific batch."
+Version rule,All earlier workbook extraction sheets are legacy/provisional unless a matching audited sheet in v0.4.0 supersedes them.
+No absolute zero-error claim,The workbook separates verified transcriptions from raw OCR and unresolved anomalies. Only rows with explicit status VERIFIED may be used in the formulation database.
+Table 14-7 page boundary,The trace mineral zinc section continues through PDF p429. v0.4.1 adds three additional study records and p429 source text.
+Table 3-1 extraction,v0.4.1 adds a row-indexed OCR candidate register for all 14 ingredients × amino acid/analyte rows. OCR candidates are not solver eligible pending independent visual double-entry.
+Appendix C Table C-4 page boundary,Table C-4 source records are extracted on PDF pp.690–694. PDF p695 begins the reference list; excluded from C-4 raw extraction.
+Table 3-1 canonical matrix,266/266 rows created from visual source panel transcription; manual correction log included; OCR candidates preserved. Literature-derived means are not batch-specific; do not apply without validation.
+Table 14-1 verification,56 daily rows and all 10 male/female numeric fields matched PDF text; 112 FI checks are within 2.5 g using 3.00–3.21 Mcal/kg interpretation. Day 47 max discrepancy 2.16 g male/1.80 g female. Source prints kcal/kg; retain anomaly.
+Table 14-3 coverage correction,Actual table contains 11 amino-acid rows × 5 BW bands = 55 records; prior 10×5=50 coverage statement was incorrect and has been corrected.
+Table 14-5 cell style,All 125 cells now have PDF font class and shading flag; empirical minimum / guidance / NRC1994 classification stored per cell. All values per kg feed by footnote b.
+Table 6-1 entry 21,"Printed name is “Sodium phosphate, decahydrate” while printed formula is Na2SO4·10H2O. This is a source contradiction; preserve verbatim and block chemical normalization."
+Table 14-4 raw scope,PDF pp.387–413 stored page-by-page; table heading says macromineral but rows document vitamins. Preserve title and content separately.
+Appendix C C-4,"PDF pp.690–694 stored page-by-page; not yet normalized to one row per experiment. Use as evidence only, not a direct ingredient-energy matrix."

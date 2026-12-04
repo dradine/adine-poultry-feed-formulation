@@ -1,0 +1,6 @@
+﻿profile,publisher,species,sex_basis,source_versions,energy_basis,status,notes
+Ross 308,Aviagen,Broiler,Male/Female where source supports,Ross numeric specification 2022; explanatory supplement 2025,AMEn + SID AA,Active candidate,Use exact Ross 308 only; version all tables.
+Cobb500,Cobb Genetics,Broiler,Male/Female where source supports,Official Cobb500 Performance & Nutrition Supplement 2022,AMEn + digestible AA,Active candidate,Do not substitute Cobb700/Cobb800/MV×500.
+Hubbard Efficiency Plus,Hubbard,Broiler,Male/Female/as-hatched where source supports,Nutrient guide 2022; performance objectives 2023,Use guide's declared bases,Active candidate,Generic Hubbard growth parameters are not automatically Efficiency Plus.
+Arbor Acres Plus,Aviagen,Broiler,Male/Female where source supports,Numeric specification 2022; explanatory supplement 2025,AMEn + SID AA,Active candidate,Do not merge with Arbor Acres Plus S.
+Arian (Ross 308 proxy),Arian; proxy source Aviagen,Broiler,Same sex basis as Ross proxy,No official Arian broiler manual supplied/found; user-approved Ross 308 proxy,AMEn + SID AA proxy,Proxy only,Always set is_proxy=true; never call values Arian-validated.

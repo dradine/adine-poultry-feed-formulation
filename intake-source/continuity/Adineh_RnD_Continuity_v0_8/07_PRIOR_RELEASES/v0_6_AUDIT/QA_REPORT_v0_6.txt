@@ -1,0 +1,39 @@
+ADINEH v0.6.0 — QA REPORT
+Date: 2026-12-04
+
+ORIGINAL ARCHIVES
+- User-uploaded v0.3 ZIP: 10883451 bytes; CRC PASS; SHA-256 87172dd22653986a16829c820a63d8c99b4f8b54dc0a566a55a90b15271a2336
+- v0.3 outer manifest: 7/7 hashes and file sizes match.
+- Nested v0.2 ZIP: 10738235 bytes; CRC PASS; SHA-256 3fe580bdfd3e6fb87c09d4c2d490a22ecd66ff8a454e4ed664718bb976f66ec4
+- v0.2 inner manifest: 16/16 hashes match.
+- Extracted v0.3/v0.2: no CRC failures.
+
+WORKBOOKS
+- v0.3 audit workbook: 13 sheets; 20 architecture entries; 64 release-gate rows; 20 acceptance-test rows.
+- v0.2 engine review workbook: 26 sheets.
+- NASEM v0.5.5 overlay: 71 sheets; formulas=0; long sheet names=0.
+- NASEM v0.5.4 compatibility copy: 63 sheets; long sheet names=0.
+- Original v0.5.4/v0.5.5 workbooks are preserved unchanged inside the original source archive.
+
+SOURCE PDF
+- User-provided NASEM PDF: 13749413 bytes; 701 PDF pages.
+- SHA-256: 96d2cfa1c4789fd5eea09780fa3e370628de983a2fc3c8d153539e6e845d9fb6
+- Metadata: Booksvets.com / ConvertAPI; not treated as official publisher PDF.
+- Official NAP catalogue: 424 printed pages; DOI 10.17226/25395.
+
+CODE
+- Legacy v0.5 reference harness: unittest return code=0; 35 tests expected; see captured run record.
+- v0.6 fail-closed reference harness: unittest return code=0; 33 tests expected; see captured run record.
+- compileall return code=0.
+- YAML OpenAPI parses successfully with PyYAML; server URL and API completeness still fail review.
+- SQL blueprint NOT executed against PostgreSQL; no psql/PostgreSQL parser/runtime in environment.
+- No production app source, Supabase migration, CI workflow or full solver implementation is included.
+
+DOCUMENTS
+- PDF files opened and page counts extracted: 5 PDFs.
+- DOCX files opened: 5 documents.
+- 33 v0.6 reference tests PASS; 35 legacy reference tests PASS. These do not validate biological accuracy or production software.
+
+RELEASE DECISION
+- Limited foundation development: GO WITH SCOPE.
+- Full production engine handoff / commercial ration recommendations: NO-GO.

@@ -1,0 +1,15 @@
+﻿ورودی‌های لازم برای بستن گیت‌ها,,,
+تا این موارد تکمیل نشوند، اکانت کدنویس نباید درباره علم یا داده تصمیم‌گیری کند.,,,
+ID,ورودی لازم,جزئیات,منبع مسئول
+01,انتخاب variantهای نسخه اول,تعیین دقیق محصول/لاین و جنس برای هر خانواده: Arian؛ Ross 308/308 AP/708؛ Cobb500/700/800/MV×500؛ Hubbard Efficiency Plus/EDGE/REDBRO/MINI؛ Arbor Acres Plus.,کاربر + دفترچه hatchery/breeder
+02,دفترچه رسمی آرین,نسخه جاری جوجه گوشتی آرین، performance objectives، nutrient specs، sex/as-hatched، phases و target weight.,شرکت/تأمین‌کننده رسمی آرین
+03,نسخه رسمی NASEM,دانلود PDF رسمی رایگان از NAP؛ جایگزین نسخه Booksvets/ConvertAPI؛ مقایسه تمام صفحات/جدول‌های استفاده‌شده.,National Academies Press
+04,MsChick supplementary,Notes S1-S4 و Tables S1-S8؛ فایل‌های supplement رسمی ناشر.,ScienceDirect / نویسندگان
+05,منبع اصلی factorial AA,Sakomura et al. 2015 و منبع اصلی ضرایب/واحدهای Model1/Model2؛ در صورت امکان پاسخ نویسندگان.,مقاله اصلی / نویسندگان
+06,اسناد عددی سویه‌ها,"Ross/Arbor Acres numeric specifications و Cobb/Hubbard documents با edition, release date, PDF hash.",Breeder official technical library
+07,ماتریس مواد اولیه ایران,"فهرست مواد فعال نسخه اول، supplier, lot, COA, lab, moisture, nutrient values, AID/SID, energy system, SD/n, price/date.",آزمایشگاه/تأمین‌کننده/بازار
+08,داده فارم,"raw individual BW samples, n, SD/CV, FI, feed delivered/residual/waste, mortality/culls, water, environment, health, lot IDs, slaughter outcomes.",فارم و کشتارگاه
+09,قوانین ایران,مقررات جاری خوراک دام/طیور، افزودنی‌ها، آلاینده‌ها، دارو/withdrawal، برچسب و حدود قانونی.,مراجع رسمی ایران
+10,اطلاعات کارخانه خوراک,"mixer CV, scale resolution, batch size, micro-dosing, silo capacity, pellet/conditioning, feed forms, process losses and QC tolerances.",مدیر فنی/تولید کارخانه
+11,قیمت و اقتصاد,"ingredient prices with date/currency/unit/site; live/carcass price, processing/transport, target market and contract terms.",خرید/فروش/مالی
+12,بازبینی مستقل,متخصص تغذیه طیور، دامپزشک، QA کارخانه و مسئول داده/امنیت نرم‌افزار.,تأیید کتبی و تاریخ‌دار

@@ -1,0 +1,270 @@
+﻿NASEM Table 3-1 — row-indexed OCR candidates,,,,,,
+"PDF pp. 77–80. This indexes the 14 ingredient blocks and 19 analytes (expected 266 ingredient-analyte records). Raw OCR strings and token candidates are preserved, but all rows remain NOT solver eligible until two independent visual readings agree. OCR token counts are not proof of correct cell alignment.",,,,,,
+,,,,,,
+PDF page,OCR panel,Ingredient,Analyte,Raw OCR numeric sequence (pair of ingredients),First/second 6-token candidate (depends on ingredient column),QA status
+77,p77_panel1_ocr.txt,"Corn grain, dry",Crude protein (N × 6.25),protein (N x 6.25) 79.0 1 - 91.3 1 - = - - 70.1 1 =,6.25 | 79.0 | 1 | - | 91.3 | 1,REVIEW_REQUIRED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Crude protein (N × 6.25),protein (N x 6.25) 79.0 1 - 91.3 1 - = - - 70.1 1 =,- | - | - | 70.1 | 1,REVIEW_REQUIRED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Arginine,85.8 5 1.30 90.3 16 5.04 719 3 1.81 771 12 8.19,85.8 | 5 | 1.30 | 90.3 | 16 | 5.04,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Arginine,85.8 5 1.30 90.3 16 5.04 719 3 1.81 771 12 8.19,719 | 3 | 1.81 | 771 | 12 | 8.19,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Histidine,84.5 4 2.38 88.0 15 6.44 70.6 3 1.93 71.4 12 8.50,84.5 | 4 | 2.38 | 88.0 | 15 | 6.44,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Histidine,84.5 4 2.38 88.0 15 6.44 70.6 3 1.93 71.4 12 8.50,70.6 | 3 | 1.93 | 71.4 | 12 | 8.50,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Isoleucine,82.4 5 2.07 87.2 16 8.64 71.1 3 1.92 73.6 12 7.96,82.4 | 5 | 2.07 | 87.2 | 16 | 8.64,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Isoleucine,82.4 5 2.07 87.2 16 8.64 71.1 3 1.92 73.6 12 7.96,71.1 | 3 | 1.92 | 73.6 | 12 | 7.96,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Leucine,90.0 5 1.22 92.2 16 4.12 81.3 3 1.91 82.3 12 6.25,90.0 | 5 | 1.22 | 92.2 | 16 | 4.12,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Leucine,90.0 5 1.22 92.2 16 4.12 81.3 3 1.91 82.3 12 6.25,81.3 | 3 | 1.91 | 82.3 | 12 | 6.25,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Lysine,75.8 5 4.44 82.6 16 9.35 52.2 3 2.62 60.8 11 6.99,75.8 | 5 | 4.44 | 82.6 | 16 | 9.35,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Lysine,75.8 5 4.44 82.6 16 9.35 52.2 3 2.62 60.8 11 6.99,52.2 | 3 | 2.62 | 60.8 | 11 | 6.99,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Methionine,88.6 5 1.82 90.7 16 6.36 76.4 3 3.67 78.3 12 9.87,88.6 | 5 | 1.82 | 90.7 | 16 | 6.36,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Methionine,88.6 5 1.82 90.7 16 6.36 76.4 3 3.67 78.3 12 9.87,76.4 | 3 | 3.67 | 78.3 | 12 | 9.87,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Phenylalanine,86.2 5 1.30 91.0 16 5.39 71.8 3 1.82 78.7 12 6.97,86.2 | 5 | 1.30 | 91.0 | 16 | 5.39,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Phenylalanine,86.2 5 1.30 91.0 16 5.39 71.8 3 1.82 78.7 12 6.97,71.8 | 3 | 1.82 | 78.7 | 12 | 6.97,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Threonine,65.4 5 3.65 79.6 16 6.83 58.0 3 2.75 63.8 12 8.70,65.4 | 5 | 3.65 | 79.6 | 16 | 6.83,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Threonine,65.4 5 3.65 79.6 16 6.83 58.0 3 2.75 63.8 12 8.70,58.0 | 3 | 2.75 | 63.8 | 12 | 8.70,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Tryptophan,- - - 86.0 5 5.20 73.6 3 2.96 76.4 8 7.20,- | - | - | 86.0 | 5 | 5.20,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Tryptophan,- - - 86.0 5 5.20 73.6 3 2.96 76.4 8 7.20,73.6 | 3 | 2.96 | 76.4 | 8 | 7.20,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Valine,81.0 5 2.35 86.9 16 6.44 71.1 3 1.91 72.8 12 8.76,81.0 | 5 | 2.35 | 86.9 | 16 | 6.44,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Valine,81.0 5 2.35 86.9 16 6.44 71.1 3 1.91 72.8 12 8.76,71.1 | 3 | 1.91 | 72.8 | 12 | 8.76,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Alanine,88.2 5 1.48 90.3 14 4.97 78.3 3 1.97 71.3 10 7.25,88.2 | 5 | 1.48 | 90.3 | 14 | 4.97,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Alanine,88.2 5 1.48 90.3 14 4.97 78.3 3 1.97 71.3 10 7.25,78.3 | 3 | 1.97 | 71.3 | 10 | 7.25,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Aspartic acid,acid 77.2 5 2.77 83.6 14 8.63 61.2 3 2.55 65.1 10 10.36,77.2 | 5 | 2.77 | 83.6 | 14 | 8.63,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Aspartic acid,acid 77.2 5 2.77 83.6 14 8.63 61.2 3 2.55 65.1 10 10.36,61.2 | 3 | 2.55 | 65.1 | 10 | 10.36,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Cysteine,71.0 1 - 83.1 11 5.88 64.4 3 3.46 70.7 12 9.00,71.0 | 1 | - | 83.1 | 11 | 5.88,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Cysteine,71.0 1 - 83.1 11 5.88 64.4 3 3.46 70.7 12 9.00,64.4 | 3 | 3.46 | 70.7 | 12 | 9.00,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Glutamic acid,acid 90.2 5 0.84 91.5 14 4.96 71.3 3 2.34 76.8 10 8.56,90.2 | 5 | 0.84 | 91.5 | 14 | 4.96,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Glutamic acid,acid 90.2 5 0.84 91.5 14 4.96 71.3 3 2.34 76.8 10 8.56,71.3 | 3 | 2.34 | 76.8 | 10 | 8.56,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Glycine,75.0 4 2.45 83.1 11 8.36 64.1 3 2.06 68.5 10 10.73,75.0 | 4 | 2.45 | 83.1 | 11 | 8.36,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Glycine,75.0 4 2.45 83.1 11 8.36 64.1 3 2.06 68.5 10 10.73,64.1 | 3 | 2.06 | 68.5 | 10 | 10.73,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Proline,- - - 85.9 7 6.50 75.1 3 2.48 74.0 10 9.05,- | - | - | 85.9 | 7 | 6.50,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Proline,- - - 85.9 7 6.50 75.1 3 2.48 74.0 10 9.05,75.1 | 3 | 2.48 | 74.0 | 10 | 9.05,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Serine,714 5 2.61 86.0 14 6.85 68.1 3 2.45 73.2 11 8.58,714 | 5 | 2.61 | 86.0 | 14 | 6.85,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Serine,714 5 2.61 86.0 14 6.85 68.1 3 2.45 73.2 11 8.58,68.1 | 3 | 2.45 | 73.2 | 11 | 8.58,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,"Corn grain, dry",Tyrosine,77.0 5 2.35 86.3 14 3.07 76.7 3 2.80 79.1 10 6.72,77.0 | 5 | 2.35 | 86.3 | 14 | 3.07,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel1_ocr.txt,Corn distillers dried grains with solubles,Tyrosine,77.0 5 2.35 86.3 14 3.07 76.7 3 2.80 79.1 10 6.72,76.7 | 3 | 2.80 | 79.1 | 10 | 6.72,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Crude protein (N × 6.25),protein (N x 6.25) - - - - - - 59.0 1 - - - -,6.25 | - | - | - | - | -,REVIEW_REQUIRED
+77,p77_panel2_ocr.txt,Feather meal,Crude protein (N × 6.25),protein (N x 6.25) - - - - - - 59.0 1 - - - -,- | 59.0 | 1 | - | - | -,REVIEW_REQUIRED
+77,p77_panel2_ocr.txt,Corn gluten meal,Arginine,94.0 2 1.41 73.3 6 17.53 67.8 3 2.36 66.2 6 5.74,94.0 | 2 | 1.41 | 73.3 | 6 | 17.53,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Arginine,94.0 2 1.41 73.3 6 17.53 67.8 3 2.36 66.2 6 5.74,67.8 | 3 | 2.36 | 66.2 | 6 | 5.74,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Histidine,- - - 91.9 6 3.69 60.9 3 7.07 58.9 6 6.74,- | - | - | 91.9 | 6 | 3.69,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Histidine,- - - 91.9 6 3.69 60.9 3 7.07 58.9 6 6.74,60.9 | 3 | 7.07 | 58.9 | 6 | 6.74,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Isoleucine,92.0 2 0.00 86.5 3 4.50 72.4 3 2.12 72.6 6 2.22,92.0 | 2 | 0.00 | 86.5 | 3 | 4.50,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Isoleucine,92.0 2 0.00 86.5 3 4.50 72.4 3 2.12 72.6 6 2.22,72.4 | 3 | 2.12 | 72.6 | 6 | 2.22,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Leucine,95.5 2 2.12 90.5 6 3.93 67.7 3 3.21 66.8 6 4.20,95.5 | 2 | 2.12 | 90.5 | 6 | 3.93,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Leucine,95.5 2 2.12 90.5 6 3.93 67.7 3 3.21 66.8 6 4.20,67.7 | 3 | 3.21 | 66.8 | 6 | 4.20,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Lysine,85.5 2 0.71 93.7 6 4.36 55.5 3 1.29 55.3 6 3.54,85.5 | 2 | 0.71 | 93.7 | 6 | 4.36,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Lysine,85.5 2 0.71 93.7 6 4.36 55.5 3 1.29 55.3 6 3.54,55.5 | 3 | 1.29 | 55.3 | 6 | 3.54,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Methionine,94.0 2 1.41 84.6 6 3.34 61.3 3 6.46 59.1 6 14.80,94.0 | 2 | 1.41 | 84.6 | 6 | 3.34,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Methionine,94.0 2 1.41 84.6 6 3.34 61.3 3 6.46 59.1 6 14.80,61.3 | 3 | 6.46 | 59.1 | 6 | 14.80,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Phenylalanine,95.0 2 1.41 93.0 6 3.39 72.7 3 0.58 71.4 6 5.53,95.0 | 2 | 1.41 | 93.0 | 6 | 3.39,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Phenylalanine,95.0 2 1.41 93.0 6 3.39 72.7 3 0.58 71.4 6 5.53,72.7 | 3 | 0.58 | 71.4 | 6 | 5.53,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Threonine,89.0 2 0.00 92.9 6 4.13 54.1 3 3.59 52.6 6 6.34,89.0 | 2 | 0.00 | 92.9 | 6 | 4.13,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Threonine,89.0 2 0.00 92.9 6 4.13 54.1 3 3.59 52.6 6 6.34,54.1 | 3 | 3.59 | 52.6 | 6 | 6.34,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Tryptophan,83.5 2 0.71 87.1 6 4.70 - - - 45.0 1 -,83.5 | 2 | 0.71 | 87.1 | 6 | 4.70,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Tryptophan,83.5 2 0.71 87.1 6 4.70 - - - 45.0 1 -,- | - | - | 45.0 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Valine,93.0 2 1.41 79.5 3 11.70 68.0 3 3.00 67.4 6 3.61,93.0 | 2 | 1.41 | 79.5 | 3 | 11.70,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Valine,93.0 2 1.41 79.5 3 11.70 68.0 3 3.00 67.4 6 3.61,68.0 | 3 | 3.00 | 67.4 | 6 | 3.61,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Alanine,94.5 2 0.71 64.7 3 3.11 63.2 5 4.74,94.5 | 2 | 0.71 | 64.7 | 3 | 3.11,REVIEW_REQUIRED
+77,p77_panel2_ocr.txt,Feather meal,Alanine,94.5 2 0.71 64.7 3 3.11 63.2 5 4.74,63.2 | 5 | 4.74,REVIEW_REQUIRED
+77,p77_panel2_ocr.txt,Corn gluten meal,Aspartic acid,acid 89.5 2 0.71 92.5 4 4.68 35.8 3 4.33 32.2 5 8.48,89.5 | 2 | 0.71 | 92.5 | 4 | 4.68,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Aspartic acid,acid 89.5 2 0.71 92.5 4 4.68 35.8 3 4.33 32.2 5 8.48,35.8 | 3 | 4.33 | 32.2 | 5 | 8.48,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Cysteine,83.5 2 4.95 89.2 5 5.51 42.7 2 10.89 42.0 5 7.57,83.5 | 2 | 4.95 | 89.2 | 5 | 5.51,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Cysteine,83.5 2 4.95 89.2 5 5.51 42.7 2 10.89 42.0 5 7.57,42.7 | 2 | 10.89 | 42.0 | 5 | 7.57,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Glutamic acid,acid 94.5 2 2.12 84.9 6 6.28 58.1 3 3.77 55.8 5 6.57,94.5 | 2 | 2.12 | 84.9 | 6 | 6.28,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Glutamic acid,acid 94.5 2 2.12 84.9 6 6.28 58.1 3 3.77 55.8 5 6.57,58.1 | 3 | 3.77 | 55.8 | 5 | 6.57,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Glycine,- - - 90.7 5 7.60 66.4 2 3.32 67.3 2 3.54,- | - | - | 90.7 | 5 | 7.60,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Glycine,- - - 90.7 5 7.60 66.4 2 3.32 67.3 2 3.54,66.4 | 2 | 3.32 | 67.3 | 2 | 3.54,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Proline,95.5 2 0.71 - - - 66.5 2 9.26 61.0 1 -,95.5 | 2 | 0.71 | - | - | -,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Proline,95.5 2 0.71 - - - 66.5 2 9.26 61.0 1 -,66.5 | 2 | 9.26 | 61.0 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Serine,92.5 2 0.71 90.8 4 5.95 63.4 3 2.16 62.5 5 6.47,92.5 | 2 | 0.71 | 90.8 | 4 | 5.95,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Serine,92.5 2 0.71 90.8 4 5.95 63.4 3 2.16 62.5 5 6.47,63.4 | 3 | 2.16 | 62.5 | 5 | 6.47,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Corn gluten meal,Tyrosine,- - - 91.2 5 3.67 67.0 2 1.41 65.4 4 3.78,- | - | - | 91.2 | 5 | 3.67,12 OCR tokens; NOT VISUALLY VERIFIED
+77,p77_panel2_ocr.txt,Feather meal,Tyrosine,- - - 91.2 5 3.67 67.0 2 1.41 65.4 4 3.78,67.0 | 2 | 1.41 | 65.4 | 4 | 3.78,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Crude protein (N × 6.25),protein (N x 6.25) 78.8 7 4.80 88.3 1 - 79.0 1 - - - -,6.25 | 78.8 | 7 | 4.80 | 88.3 | 1,REVIEW_REQUIRED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Crude protein (N × 6.25),protein (N x 6.25) 78.8 7 4.80 88.3 1 - 79.0 1 - - - -,- | 79.0 | 1 | - | - | -,REVIEW_REQUIRED
+78,p78_panel1_ocr.txt,Field peas,Arginine,89.1 19 2.75 91.2 12 3.21 82.0 2 2.83 83.7 8 7.86,89.1 | 19 | 2.75 | 91.2 | 12 | 3.21,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Arginine,89.1 19 2.75 91.2 12 3.21 82.0 2 2.83 83.7 8 7.86,82.0 | 2 | 2.83 | 83.7 | 8 | 7.86,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Histidine,83.9 16 5.57 84.6 8 4.38 76.0 2 0.00 80.0 8 6.58,83.9 | 16 | 5.57 | 84.6 | 8 | 4.38,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Histidine,83.9 16 5.57 84.6 8 4.38 76.0 2 0.00 80.0 8 6.58,76.0 | 2 | 0.00 | 80.0 | 8 | 6.58,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Isoleucine,80.2 19 4.54 83.8 12 4.84 83.5 2 3.54 81.7 8 9.52,80.2 | 19 | 4.54 | 83.8 | 12 | 4.84,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Isoleucine,80.2 19 4.54 83.8 12 4.84 83.5 2 3.54 81.7 8 9.52,83.5 | 2 | 3.54 | 81.7 | 8 | 9.52,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Leucine,81.5 20 4.47 83.9 12 4.91 84.0 2 1.41 82.8 8 8.45,81.5 | 20 | 4.47 | 83.9 | 12 | 4.91,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Leucine,81.5 20 4.47 83.9 12 4.91 84.0 2 1.41 82.8 8 8.45,84.0 | 2 | 1.41 | 82.8 | 8 | 8.45,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Lysine,87.3 20 2.84 89.5 12 2.59 85.0 2 1.41 83.5 8 7.66,87.3 | 20 | 2.84 | 89.5 | 12 | 2.59,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Lysine,87.3 20 2.84 89.5 12 2.59 85.0 2 1.41 83.5 8 7.66,85.0 | 2 | 1.41 | 83.5 | 8 | 7.66,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Methionine,79.9 19 5.27 85.3 12 5.41 85.0 2 2.83 82.9 8 8.37,79.9 | 19 | 5.27 | 85.3 | 12 | 5.41,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Methionine,79.9 19 5.27 85.3 12 5.41 85.0 2 2.83 82.9 8 8.37,85.0 | 2 | 2.83 | 82.9 | 8 | 8.37,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Phenylalanine,81.3 19 5.04 86.0 12 5.78 82.0 2 1.41 80.9 8 9.67,81.3 | 19 | 5.04 | 86.0 | 12 | 5.78,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Phenylalanine,81.3 19 5.04 86.0 12 5.78 82.0 2 1.41 80.9 8 9.67,82.0 | 2 | 1.41 | 80.9 | 8 | 9.67,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Threonine,76.5 20 4.60 81.9 12 4.73 75.0 2 1.41 78.3 8 8.59,76.5 | 20 | 4.60 | 81.9 | 12 | 4.73,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Threonine,76.5 20 4.60 81.9 12 4.73 75.0 2 1.41 78.3 8 8.59,75.0 | 2 | 1.41 | 78.3 | 8 | 8.59,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Tryptophan,76.5 8 3.97 76.3 2 1.84 - - - 84.0 2 8.41,76.5 | 8 | 3.97 | 76.3 | 2 | 1.84,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Tryptophan,76.5 8 3.97 76.3 2 1.84 - - - 84.0 2 8.41,- | - | - | 84.0 | 2 | 8.41,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Valine,79.4 19 4.77 83.2 12 5.40 82.5 2 0.71 80.4 8 8.67,79.4 | 19 | 4.77 | 83.2 | 12 | 5.40,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Valine,79.4 19 4.77 83.2 12 5.40 82.5 2 0.71 80.4 8 8.67,82.5 | 2 | 0.71 | 80.4 | 8 | 8.67,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Alanine,80.5 20 4.49 83.8 10 5.79 79.0 2 2.83 79.8 7 8.67,80.5 | 20 | 4.49 | 83.8 | 10 | 5.79,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Alanine,80.5 20 4.49 83.8 10 5.79 79.0 2 2.83 79.8 7 8.67,79.0 | 2 | 2.83 | 79.8 | 7 | 8.67,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Aspartic acid,acid 82.5 19 5.12 83.7 10 4.65 72.5 2 3.54 72.6 7 8.41,82.5 | 19 | 5.12 | 83.7 | 10 | 4.65,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Aspartic acid,acid 82.5 19 5.12 83.7 10 4.65 72.5 2 3.54 72.6 7 8.41,72.5 | 2 | 3.54 | 72.6 | 7 | 8.41,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Cysteine,66.7 20 4.53 74.3 12 6.08 57.0 1 - 64.6 7 8.92,66.7 | 20 | 4.53 | 74.3 | 12 | 6.08,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Cysteine,66.7 20 4.53 74.3 12 6.08 57.0 1 - 64.6 7 8.92,57.0 | 1 | - | 64.6 | 7 | 8.92,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Glutamic acid,acid 88.1 19 2.96 88.3 10 751 81.0 2 1.41 80.0 7 9.33,88.1 | 19 | 2.96 | 88.3 | 10 | 751,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Glutamic acid,acid 88.1 19 2.96 88.3 10 751 81.0 2 1.41 80.0 7 9.33,81.0 | 2 | 1.41 | 80.0 | 7 | 9.33,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Glycine,71.0 11 5.81 84.2 11 5.87 71.0 1 - 75.2 2 4.41,71.0 | 11 | 5.81 | 84.2 | 11 | 5.87,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Glycine,71.0 11 5.81 84.2 11 5.87 71.0 1 - 75.2 2 4.41,71.0 | 1 | - | 75.2 | 2 | 4.41,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Proline,716 14 7.21 82.8 5 10.60 - - - 81.5 2 5.09,716 | 14 | 7.21 | 82.8 | 5 | 10.60,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Proline,716 14 7.21 82.8 5 10.60 - - - 81.5 2 5.09,- | - | - | 81.5 | 2 | 5.09,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Serine,79.0 19 4.48 83.3 11 4.64 72.0 2 2.83 74.6 7 9.16,79.0 | 19 | 4.48 | 83.3 | 11 | 4.64,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Serine,79.0 19 4.48 83.3 11 4.64 72.0 2 2.83 74.6 7 9.16,72.0 | 2 | 2.83 | 74.6 | 7 | 9.16,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,Field peas,Tyrosine,77.1 6 6.34 83.9 6 4.26 79.5 2 3.54 78.6 7 9.84,77.1 | 6 | 6.34 | 83.9 | 6 | 4.26,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel1_ocr.txt,"Fish meal, mechanical extracted",Tyrosine,77.1 6 6.34 83.9 6 4.26 79.5 2 3.54 78.6 7 9.84,79.5 | 2 | 3.54 | 78.6 | 7 | 9.84,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Crude protein (N × 6.25),protein (N x 6.25) 76.0 8 5.53 - - - - - - - - -,6.25 | 76.0 | 8 | 5.53 | - | -,REVIEW_REQUIRED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Crude protein (N × 6.25),protein (N x 6.25) 76.0 8 5.53 - - - - - - - - -,- | - | - | - | - | -,REVIEW_REQUIRED
+78,p78_panel2_ocr.txt,Meat and bone meal,Arginine,73.2 11 7.63 77.3 30 5.54 81.2 1 - 80.8 2 2.47,73.2 | 11 | 7.63 | 77.3 | 30 | 5.54,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Arginine,73.2 11 7.63 77.3 30 5.54 81.2 1 - 80.8 2 2.47,81.2 | 1 | - | 80.8 | 2 | 2.47,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Histidine,68.0 11 10.33 72.3 30 8.49 75.5 1 - 75.6 2 2.19,68.0 | 11 | 10.33 | 72.3 | 30 | 8.49,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Histidine,68.0 11 10.33 72.3 30 8.49 75.5 1 - 75.6 2 2.19,75.5 | 1 | - | 75.6 | 2 | 2.19,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Isoleucine,66.7 11 11.74 71.9 30 9.32 75.2 1 - 76.4 2 1.91,66.7 | 11 | 11.74 | 71.9 | 30 | 9.32,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Isoleucine,66.7 11 11.74 71.9 30 9.32 75.2 1 - 76.4 2 1.91,75.2 | 1 | - | 76.4 | 2 | 1.91,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Leucine,69.8 11 9.45 74.2 30 8.03 71.8 1 - 78.4 2 1.91,69.8 | 11 | 9.45 | 74.2 | 30 | 8.03,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Leucine,69.8 11 9.45 74.2 30 8.03 71.8 1 - 78.4 2 1.91,71.8 | 1 | - | 78.4 | 2 | 1.91,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Lysine,70.2 11 9.83 73.0 30 8.85 76.7 1 - 74.5 2 4.95,70.2 | 11 | 9.83 | 73.0 | 30 | 8.85,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Lysine,70.2 11 9.83 73.0 30 8.85 76.7 1 - 74.5 2 4.95,76.7 | 1 | - | 74.5 | 2 | 4.95,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Methionine,70.5 11 11.39 73.5 30 9.59 80.3 1 - 79.4 2 3.32,70.5 | 11 | 11.39 | 73.5 | 30 | 9.59,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Methionine,70.5 11 11.39 73.5 30 9.59 80.3 1 - 79.4 2 3.32,80.3 | 1 | - | 79.4 | 2 | 3.32,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Phenylalanine,72.3 11 9.32 75.5 30 7.94 78.2 1 - 81.4 2 6.22,72.3 | 11 | 9.32 | 75.5 | 30 | 7.94,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Phenylalanine,72.3 11 9.32 75.5 30 7.94 78.2 1 - 81.4 2 6.22,78.2 | 1 | - | 81.4 | 2 | 6.22,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Threonine,59.5 11 11.53 68.7 30 9.64 70.2 1 - 73.2 2 3.04,59.5 | 11 | 11.53 | 68.7 | 30 | 9.64,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Threonine,59.5 11 11.53 68.7 30 9.64 70.2 1 - 73.2 2 3.04,70.2 | 1 | - | 73.2 | 2 | 3.04,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Tryptophan,79.6 9 5.90 60. 1 2 7.21 - - - 78.0 1 -,79.6 | 9 | 5.90 | 60 | 1 | 2,REVIEW_REQUIRED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Tryptophan,79.6 9 5.90 60. 1 2 7.21 - - - 78.0 1 -,7.21 | - | - | - | 78.0 | 1,REVIEW_REQUIRED
+78,p78_panel2_ocr.txt,Meat and bone meal,Valine,68.8 11 11.06 72.3 30 8.47 75.7 1 - 76.1 2 2.97,68.8 | 11 | 11.06 | 72.3 | 30 | 8.47,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Valine,68.8 11 11.06 72.3 30 8.47 75.7 1 - 76.1 2 2.97,75.7 | 1 | - | 76.1 | 2 | 2.97,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Alanine,71.4 11 8.38 75.3 29 6.36 78.9 1 - 80.2 1 -,71.4 | 11 | 8.38 | 75.3 | 29 | 6.36,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Alanine,71.4 11 8.38 75.3 29 6.36 78.9 1 - 80.2 1 -,78.9 | 1 | - | 80.2 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Aspartic acid,acid 55.0 11 11.81 59.7 29 10.37 59.0 1 - 61.3 1 -,55.0 | 11 | 11.81 | 59.7 | 29 | 10.37,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Aspartic acid,acid 55.0 11 11.81 59.7 29 10.37 59.0 1 - 61.3 1 -,59.0 | 1 | - | 61.3 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Cysteine,25.8 8 8.56 45.5 29 16.13 50.6 1 - 56.8 2 -,25.8 | 8 | 8.56 | 45.5 | 29 | 16.13,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Cysteine,25.8 8 8.56 45.5 29 16.13 50.6 1 - 56.8 2 -,50.6 | 1 | - | 56.8 | 2 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Glutamic acid,acid 70.5 11 10.80 72.6 29 6.65 75.8 1 - 71.4 1 -,70.5 | 11 | 10.80 | 72.6 | 29 | 6.65,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Glutamic acid,acid 70.5 11 10.80 72.6 29 6.65 75.8 1 - 71.4 1 -,75.8 | 1 | - | 71.4 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Glycine,67.5 11 8.86 71.1 26 6.14 75.7 1 - 76.7 1 -,67.5 | 11 | 8.86 | 71.1 | 26 | 6.14,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Glycine,67.5 11 8.86 71.1 26 6.14 75.7 1 - 76.7 1 -,75.7 | 1 | - | 76.7 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Proline,62.5 9 8.59 68.2 29 7.24 71.3 1 - 73.1 1 -,62.5 | 9 | 8.59 | 68.2 | 29 | 7.24,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Proline,62.5 9 8.59 68.2 29 7.24 71.3 1 - 73.1 1 -,71.3 | 1 | - | 73.1 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Serine,57.7 11 10.12 66.8 29 8.30 68.4 1 - 72.1 1 -,57.7 | 11 | 10.12 | 66.8 | 29 | 8.30,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Serine,57.7 11 10.12 66.8 29 8.30 68.4 1 - 72.1 1 -,68.4 | 1 | - | 72.1 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Meat and bone meal,Tyrosine,66.8 11 11.55 71.1 22 9.89 - - - - - -,66.8 | 11 | 11.55 | 71.1 | 22 | 9.89,12 OCR tokens; NOT VISUALLY VERIFIED
+78,p78_panel2_ocr.txt,Poultry by-product meal,Tyrosine,66.8 11 11.55 71.1 22 9.89 - - - - - -,- | - | - | - | - | -,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Crude protein (N × 6.25),protein (N x 6.25) 79.0 1 - - - - 78.2 3 7.83 89.0 2 1.70,6.25 | 79.0 | 1 | - | - | -,REVIEW_REQUIRED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Crude protein (N × 6.25),protein (N x 6.25) 79.0 1 - - - - 78.2 3 7.83 89.0 2 1.70,- | 78.2 | 3 | 7.83 | 89.0 | 2,REVIEW_REQUIRED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Arginine,80.6 5 0.89 87.8 7 2.24 87.8 7 3.03 93.5 4 1.77,80.6 | 5 | 0.89 | 87.8 | 7 | 2.24,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Arginine,80.6 5 0.89 87.8 7 2.24 87.8 7 3.03 93.5 4 1.77,87.8 | 7 | 3.03 | 93.5 | 4 | 1.77,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Histidine,75.0 5 2.45 79.8 7 4.33 86.0 4 3.13 90.9 4 1.69,75.0 | 5 | 2.45 | 79.8 | 7 | 4.33,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Histidine,75.0 5 2.45 79.8 7 4.33 86.0 4 3.13 90.9 4 1.69,86.0 | 4 | 3.13 | 90.9 | 4 | 1.69,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Isoleucine,"81.2 5 1.64 87.5, 7 2.19 82.9 7 5.34 90.1 4 4.25",81.2 | 5 | 1.64 | 87.5 | 7 | 2.19,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Isoleucine,"81.2 5 1.64 87.5, 7 2.19 82.9 7 5.34 90.1 4 4.25",82.9 | 7 | 5.34 | 90.1 | 4 | 4.25,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Leucine,84.6 5 1.67 87.6 7 1.42 82.7 7 5.14 89.1 4 1.56,84.6 | 5 | 1.67 | 87.6 | 7 | 1.42,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Leucine,84.6 5 1.67 87.6 7 1.42 82.7 7 5.14 89.1 4 1.56,82.7 | 7 | 5.14 | 89.1 | 4 | 1.56,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Lysine,73.0 5 4.18 85.4 7 5.55 86.1 7 4.14 90.9 4 3.39,73.0 | 5 | 4.18 | 85.4 | 7 | 5.55,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Lysine,73.0 5 4.18 85.4 7 5.55 86.1 7 4.14 90.9 4 3.39,86.1 | 7 | 4.14 | 90.9 | 4 | 3.39,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Methionine,84.0 5 2.24 88.8 7 2.96 87.4 7 8.56 91.9 4 4.66,84.0 | 5 | 2.24 | 88.8 | 7 | 2.96,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Methionine,84.0 5 2.24 88.8 7 2.96 87.4 7 8.56 91.9 4 4.66,87.4 | 7 | 8.56 | 91.9 | 4 | 4.66,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Phenylalanine,83.2 5 1.79 88.8 7 1.78 83.9 7 4.49 88.3 4 3.76,83.2 | 5 | 1.79 | 88.8 | 7 | 1.78,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Phenylalanine,83.2 5 1.79 88.8 7 1.78 83.9 7 4.49 88.3 4 3.76,83.9 | 7 | 4.49 | 88.3 | 4 | 3.76,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Threonine,68.4 ’ 2.51 82.3 7 4.46 715 7 4.92 90.4 4 5.14,68.4 | 2.51 | 82.3 | 7 | 4.46 | 715,REVIEW_REQUIRED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Threonine,68.4 ’ 2.51 82.3 7 4.46 715 7 4.92 90.4 4 5.14,7 | 4.92 | 90.4 | 4 | 5.14,REVIEW_REQUIRED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Tryptophan,"- - - 84.1 2 4.10 72.0 1 - 86.5, 3 3.27",- | - | - | 84.1 | 2 | 4.10,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Tryptophan,"- - - 84.1 2 4.10 72.0 1 - 86.5, 3 3.27",72.0 | 1 | - | 86.5 | 3 | 3.27,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Valine,79.8 5 2.28 85.8 7 2.89 81.7 7 5.74 89.0 4 2.89,79.8 | 5 | 2.28 | 85.8 | 7 | 2.89,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Valine,79.8 5 2.28 85.8 7 2.89 81.7 7 5.74 89.0 4 2.89,81.7 | 7 | 5.74 | 89.0 | 4 | 2.89,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Alanine,84.8 5 1.30 87.9 6 1.32 80.8 7 5.57 89.0 3 2.36,84.8 | 5 | 1.30 | 87.9 | 6 | 1.32,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Alanine,84.8 5 1.30 87.9 6 1.32 80.8 7 5.57 89.0 3 2.36,80.8 | 7 | 5.57 | 89.0 | 3 | 2.36,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Aspartic acid,acid 79.0 5 1.58 85.8 6 2.43 81.3 7 4.13 89.0 3 2.54,79.0 | 5 | 1.58 | 85.8 | 6 | 2.43,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Aspartic acid,acid 79.0 5 1.58 85.8 6 2.43 81.3 7 4.13 89.0 3 2.54,81.3 | 7 | 4.13 | 89.0 | 3 | 2.54,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Cysteine,80.0 1 - 81.6 3 9.72 66.0 3 13.06 81.6 3 4.82,80.0 | 1 | - | 81.6 | 3 | 9.72,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Cysteine,80.0 1 - 81.6 3 9.72 66.0 3 13.06 81.6 3 4.82,66.0 | 3 | 13.06 | 81.6 | 3 | 4.82,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Glutamic acid,"acid 84.4 5 2.51 87.5, 6 2.18 86.5 7 3.09 91.7 3 0.39",84.4 | 5 | 2.51 | 87.5 | 6 | 2.18,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Glutamic acid,"acid 84.4 5 2.51 87.5, 6 2.18 86.5 7 3.09 91.7 3 0.39",86.5 | 7 | 3.09 | 91.7 | 3 | 0.39,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Glycine,73.0 4 2.71 84.6 5 6.44 79.5 4 6.41 87.8 3 2.39,73.0 | 4 | 2.71 | 84.6 | 5 | 6.44,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Glycine,73.0 4 2.71 84.6 5 6.44 79.5 4 6.41 87.8 3 2.39,79.5 | 4 | 6.41 | 87.8 | 3 | 2.39,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Proline,- - - 79.1 1 - 83.7 4 4.41 89.9 3 2.06,- | - | - | 79.1 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Proline,- - - 79.1 1 - 83.7 4 4.41 89.9 3 2.06,83.7 | 4 | 4.41 | 89.9 | 3 | 2.06,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Serine,75.8 5 2.59 86.1 6 4.31 80.5 q 4.49 90.2 3 4.23,75.8 | 5 | 2.59 | 86.1 | 6 | 4.31,REVIEW_REQUIRED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Serine,75.8 5 2.59 86.1 6 4.31 80.5 q 4.49 90.2 3 4.23,80.5 | 4.49 | 90.2 | 3 | 4.23,REVIEW_REQUIRED
+79,p79_panel1_ocr.txt,"Ground grain sorghum, dry",Tyrosine,75.0 5 1.58 82.8 6 1.90 86.1 5 1.34 a7 1 -,75.0 | 5 | 1.58 | 82.8 | 6 | 1.90,REVIEW_REQUIRED
+79,p79_panel1_ocr.txt,"Soybean meal, solvent extracted, 48% CP",Tyrosine,75.0 5 1.58 82.8 6 1.90 86.1 5 1.34 a7 1 -,86.1 | 5 | 1.34 | 1 | -,REVIEW_REQUIRED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Crude protein (N × 6.25),protein (N x 6.25) 78.2 3 7.83 89.0 2 1.70 76.1 2 4.10 - - -,6.25 | 78.2 | 3 | 7.83 | 89.0 | 2,REVIEW_REQUIRED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Crude protein (N × 6.25),protein (N x 6.25) 78.2 3 7.83 89.0 2 1.70 76.1 2 4.10 - - -,1.70 | 76.1 | 2 | 4.10 | - | -,REVIEW_REQUIRED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Arginine,87.8 7 3.03 93.5 4 1.77 90.3 3 3.61 92.0 4 2.99,87.8 | 7 | 3.03 | 93.5 | 4 | 1.77,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Arginine,87.8 7 3.03 93.5 4 1.77 90.3 3 3.61 92.0 4 2.99,90.3 | 3 | 3.61 | 92.0 | 4 | 2.99,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Histidine,86.0 4 3.13 90.9 4 1.69 78.1 2 6.93 82.6 3 6.77,86.0 | 4 | 3.13 | 90.9 | 4 | 1.69,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Histidine,86.0 4 3.13 90.9 4 1.69 78.1 2 6.93 82.6 3 6.77,78.1 | 2 | 6.93 | 82.6 | 3 | 6.77,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Isoleucine,82.9 7 5.34 90.1 4 4.25 83.7 3 5.03 86.9 4 4.49,82.9 | 7 | 5.34 | 90.1 | 4 | 4.25,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Isoleucine,82.9 7 5.34 90.1 4 4.25 83.7 3 5.03 86.9 4 4.49,83.7 | 3 | 5.03 | 86.9 | 4 | 4.49,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Leucine,82.7 7 5.14 89.1 4 1.56 82.5 3 4.71 85.7 4 4.23,82.7 | 7 | 5.14 | 89.1 | 4 | 1.56,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Leucine,82.7 7 5.14 89.1 4 1.56 82.5 3 4.71 85.7 4 4.23,82.5 | 3 | 4.71 | 85.7 | 4 | 4.23,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Lysine,86.1 7 4.14 90.9 4 3.39 85.2 3 9.65 87.8 4 7.86,86.1 | 7 | 4.14 | 90.9 | 4 | 3.39,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Lysine,86.1 7 4.14 90.9 4 3.39 85.2 3 9.65 87.8 4 7.86,85.2 | 3 | 9.65 | 87.8 | 4 | 7.86,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Methionine,87.4 7 8.56 91.9 4 4.66 90.0 2 7.07 91.7 3 4.93,87.4 | 7 | 8.56 | 91.9 | 4 | 4.66,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Methionine,87.4 7 8.56 91.9 4 4.66 90.0 2 7.07 91.7 3 4.93,90.0 | 2 | 7.07 | 91.7 | 3 | 4.93,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Phenylalanine,83.9 7 4.49 88.3 4 3.76 82.1 3 8.00 86.0 4 7.11,83.9 | 7 | 4.49 | 88.3 | 4 | 3.76,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Phenylalanine,83.9 7 4.49 88.3 4 3.76 82.1 3 8.00 86.0 4 7.11,82.1 | 3 | 8.00 | 86.0 | 4 | 7.11,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Threonine,77.5 7 4.92 90.4 4 5.14 72.5 3 3.72 78.2 4 3.84,77.5 | 7 | 4.92 | 90.4 | 4 | 5.14,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Threonine,77.5 7 4.92 90.4 4 5.14 72.5 3 3.72 78.2 4 3.84,72.5 | 3 | 3.72 | 78.2 | 4 | 3.84,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Tryptophan,72.0 1 - 86.5 3 3.27 - - - 87.0 1 -,72.0 | 1 | - | 86.5 | 3 | 3.27,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Tryptophan,72.0 1 - 86.5 3 3.27 - - - 87.0 1 -,- | - | - | 87.0 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Valine,81.7 7 5.74 89.0 4 2.89 82.1 3 4.85 85.2 4 4.42,81.7 | 7 | 5.74 | 89.0 | 4 | 2.89,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Valine,81.7 7 5.74 89.0 4 2.89 82.1 3 4.85 85.2 4 4.42,82.1 | 3 | 4.85 | 85.2 | 4 | 4.42,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Alanine,80.8 7 5.57 89.0 3 2.36 82.6 3 4.13 85.3 3 4.11,80.8 | 7 | 5.57 | 89.0 | 3 | 2.36,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Alanine,80.8 7 5.57 89.0 3 2.36 82.6 3 4.13 85.3 3 4.11,82.6 | 3 | 4.13 | 85.3 | 3 | 4.11,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Aspartic acid,acid 81.3 7 4.13 89.0 3 2.54 79.1 3 5.80 81.3 3 5.73,81.3 | 7 | 4.13 | 89.0 | 3 | 2.54,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Aspartic acid,acid 81.3 7 4.13 89.0 3 2.54 79.1 3 5.80 81.3 3 5.73,79.1 | 3 | 5.80 | 81.3 | 3 | 5.73,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Cysteine,66.0 3 13.06 81.6 3 4.82 92.0 1 - 87.7 2 10.88,66.0 | 3 | 13.06 | 81.6 | 3 | 4.82,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Cysteine,66.0 3 13.06 81.6 3 4.82 92.0 1 - 87.7 2 10.88,92.0 | 1 | - | 87.7 | 2 | 10.88,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Glutamic acid,acid 86.5 7 3.09 91.7 k) 0.39 88.9 Ee) 3.78 90.1 3 3.76,86.5 | 7 | 3.09 | 91.7 | 0.39 | 88.9,REVIEW_REQUIRED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Glutamic acid,acid 86.5 7 3.09 91.7 k) 0.39 88.9 Ee) 3.78 90.1 3 3.76,3.78 | 90.1 | 3 | 3.76,REVIEW_REQUIRED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Glycine,"79.5, 4 6.41 87.8 3 2.39 68.3 2 8.06 71.1 2 7.92",79.5 | 4 | 6.41 | 87.8 | 3 | 2.39,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Glycine,"79.5, 4 6.41 87.8 3 2.39 68.3 2 8.06 71.1 2 7.92",68.3 | 2 | 8.06 | 71.1 | 2 | 7.92,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Proline,83.7 4 4.41 89.9 3 2.06 - - - - - -,83.7 | 4 | 4.41 | 89.9 | 3 | 2.06,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Proline,83.7 4 4.41 89.9 3 2.06 - - - - - -,- | - | - | - | - | -,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Serine,"80.5, 7 4.49 90.2 3 4.23 72.6 3 4.22 76.5 3 3.66",80.5 | 7 | 4.49 | 90.2 | 3 | 4.23,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Serine,"80.5, 7 4.49 90.2 3 4.23 72.6 3 4.22 76.5 3 3.66",72.6 | 3 | 4.22 | 76.5 | 3 | 3.66,12 OCR tokens; NOT VISUALLY VERIFIED
+79,p79_panel2_ocr.txt,"Soybean meal, solvent extracted, 44% CP",Tyrosine,86.1 5 1.34 91.7 I - 82.9 3 4.80 85.1 3 641,86.1 | 5 | 1.34 | 91.7 | - | 82.9,REVIEW_REQUIRED
+79,p79_panel2_ocr.txt,"Sunflower meal, solvent extracted",Tyrosine,86.1 5 1.34 91.7 I - 82.9 3 4.80 85.1 3 641,3 | 4.80 | 85.1 | 3 | 641,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Crude protein (N × 6.25),protein (N x 6.25) 82.0 1 - - - - 73.0 1 - 66.0 | -,6.25 | 82.0 | 1 | - | - | -,12 OCR tokens; NOT VISUALLY VERIFIED
+80,p80_ocr.txt,Wheat middlings,Crude protein (N × 6.25),protein (N x 6.25) 82.0 1 - - - - 73.0 1 - 66.0 | -,- | 73.0 | 1 | - | 66.0 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+80,p80_ocr.txt,Wheat grain,Arginine,77.6 3. 4.39 83.0 8 4.59 77.0 | - 75.2 3 9.06,77.6 | 3 | 4.39 | 83.0 | 8 | 4.59,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Arginine,77.6 3. 4.39 83.0 8 4.59 77.0 | - 75.2 3 9.06,77.0 | - | 75.2 | 3 | 9.06,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Histidine,77.8 B) 5.89 84.3 8 5.60 74.0 1 - 75.3 3 7.81,77.8 | 5.89 | 84.3 | 8 | 5.60 | 74.0,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Histidine,77.8 B) 5.89 84.3 8 5.60 74.0 1 - 75.3 3 7.81,1 | - | 75.3 | 3 | 7.81,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Isoleucine,81.2 5 3.03 84.6 8 11.12 75.0 | - 77.0 3 9.33,81.2 | 5 | 3.03 | 84.6 | 8 | 11.12,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Isoleucine,81.2 5 3.03 84.6 8 11.12 75.0 | - 77.0 3 9.33,75.0 | - | 77.0 | 3 | 9.33,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Leucine,83.8 5 2.59 89.2 8 4.23 77.0 | - 77.2 3 8.10,83.8 | 5 | 2.59 | 89.2 | 8 | 4.23,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Leucine,83.8 5 2.59 89.2 8 4.23 77.0 | - 77.2 3 8.10,77.0 | - | 77.2 | 3 | 8.10,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Lysine,69.2 5 8.81 81.2 5 3.03 74.0 | - 75.3 3 8.90,69.2 | 5 | 8.81 | 81.2 | 5 | 3.03,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Lysine,69.2 5 8.81 81.2 5 3.03 74.0 | - 75.3 3 8.90,74.0 | - | 75.3 | 3 | 8.90,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Methionine,81.6 5 6.62 84.4 8 9.86 79.0 1 - 79.1 3 9.19,81.6 | 5 | 6.62 | 84.4 | 8 | 9.86,12 OCR tokens; NOT VISUALLY VERIFIED
+80,p80_ocr.txt,Wheat middlings,Methionine,81.6 5 6.62 84.4 8 9.86 79.0 1 - 79.1 3 9.19,79.0 | 1 | - | 79.1 | 3 | 9.19,12 OCR tokens; NOT VISUALLY VERIFIED
+80,p80_ocr.txt,Wheat grain,Phenylalanine,84.4 5 2.70 90.3 8 4.32 77.0 | 78.7 3 5.48,84.4 | 5 | 2.70 | 90.3 | 8 | 4.32,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Phenylalanine,84.4 5 2.70 90.3 8 4.32 77.0 | 78.7 3 5.48,77.0 | 78.7 | 3 | 5.48,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Threonine,65.0 5 5.83 79.4 8 10.58 64.0 ! - 68.7 3 11.55,65.0 | 5 | 5.83 | 79.4 | 8 | 10.58,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Threonine,65.0 5 5.83 79.4 8 10.58 64.0 ! - 68.7 3 11.55,64.0 | - | 68.7 | 3 | 11.55,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Tryptophan,- - - 86.0 1 - - - - 79.0 1 -,- | - | - | 86.0 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+80,p80_ocr.txt,Wheat middlings,Tryptophan,- - - 86.0 1 - - - - 79.0 1 -,- | - | - | 79.0 | 1 | -,12 OCR tokens; NOT VISUALLY VERIFIED
+80,p80_ocr.txt,Wheat grain,Valine,78.0 5 3.81 84.8 8 6.94 73.0 1 - 73.5 3 9.49,78.0 | 5 | 3.81 | 84.8 | 8 | 6.94,12 OCR tokens; NOT VISUALLY VERIFIED
+80,p80_ocr.txt,Wheat middlings,Valine,78.0 5 3.81 84.8 8 6.94 73.0 1 - 73.5 3 9.49,73.0 | 1 | - | 73.5 | 3 | 9.49,12 OCR tokens; NOT VISUALLY VERIFIED
+80,p80_ocr.txt,Wheat grain,Alanine,76.2 my) 4.66 79.8 7 11.12 74.0 | - 69.0 2 13.28,76.2 | 4.66 | 79.8 | 7 | 11.12 | 74.0,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Alanine,76.2 my) 4.66 79.8 7 11.12 74.0 | - 69.0 2 13.28,- | 69.0 | 2 | 13.28,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Aspartic acid,acid 69.8 5 5.97 73.5 7 13.34 72.0 | - 69.5 2 10.47,69.8 | 5 | 5.97 | 73.5 | 7 | 13.34,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Aspartic acid,acid 69.8 5 5.97 73.5 7 13.34 72.0 | - 69.5 2 10.47,72.0 | - | 69.5 | 2 | 10.47,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Cysteine,87.0 1 - 87.3 4 7TA9 71.0 | - 74.3 3 5.88,87.0 | 1 | - | 87.3 | 4 | 71.0,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Cysteine,87.0 1 - 87.3 4 7TA9 71.0 | - 74.3 3 5.88,- | 74.3 | 3 | 5.88,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Glutamic acid,acid 93.4 2) 2.61 94.8 d 3.24 87.0 1 - 85.0 2 6.08,93.4 | 2 | 2.61 | 94.8 | 3.24 | 87.0,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Glutamic acid,acid 93.4 2) 2.61 94.8 d 3.24 87.0 1 - 85.0 2 6.08,1 | - | 85.0 | 2 | 6.08,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Glycine,74.0 = 5.35 84.7 4 4.93 69.0 | - 66.4 2 12.01,74.0 | 5.35 | 84.7 | 4 | 4.93 | 69.0,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Glycine,74.0 = 5.35 84.7 4 4.93 69.0 | - 66.4 2 12.01,- | 66.4 | 2 | 12.01,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Proline,- - - - - - - - - 715 I -,- | - | - | - | - | -,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Proline,- - - - - - - - - 715 I -,- | - | - | 715 | -,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Serine,76.6 5 5.32 84.3 7 718 72.0 | - 71.6 2 10.66,76.6 | 5 | 5.32 | 84.3 | 7 | 718,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Serine,76.6 5 5.32 84.3 7 718 72.0 | - 71.6 2 10.66,72.0 | - | 71.6 | 2 | 10.66,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat grain,Tyrosine,68.8 5 9.09 80.8 7 5.46 70.0 | - 76.6 1 -,68.8 | 5 | 9.09 | 80.8 | 7 | 5.46,REVIEW_REQUIRED
+80,p80_ocr.txt,Wheat middlings,Tyrosine,68.8 5 9.09 80.8 7 5.46 70.0 | - 76.6 1 -,70.0 | - | 76.6 | 1 | -,REVIEW_REQUIRED

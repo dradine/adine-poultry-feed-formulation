@@ -1,0 +1,6 @@
+﻿شناسه,وضعیت,تصمیم/اثر
+G07,OWNER_DECISION_CLOSED_IMPLEMENTATION_REQUIRED,مالک پروژه Proxy آرین بر پایه Ross 308 را مجاز دانسته است. هشدار، source version/hash و ثبت acknowledgement همچنان معیار پذیرش پیاده‌سازی‌اند.
+G34,OUT_OF_SCOPE_BY_OWNER,ماژول اختصاصی مقررات محلی ایران برای MVP لازم نیست؛ هیچ ادعای legal compliance مجاز نیست. مجوز منابع و کنترل‌های علمی ایمنی مستقل باقی می‌مانند.
+D01,CLOSED,"Arian may use Ross 308 proxy, always disclose; variant/version/hash required"
+D02,OUT_OF_SCOPE,No dedicated Iran regulatory module in MVP; no legal compliance claims
+D03,CLOSED_FOR_MVP,Feedmill constraints optional/manual later; NOT_ASSESSED until verified

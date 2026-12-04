@@ -1,0 +1,162 @@
+{
+  "outer_archive": {
+    "filename": "Adineh_PreTransfer_Audit_v0_3(1).zip",
+    "size_bytes": 10883451,
+    "sha256": "87172dd22653986a16829c820a63d8c99b4f8b54dc0a566a55a90b15271a2336",
+    "entries": 8,
+    "crc": "PASS",
+    "manifest_files": 7,
+    "manifest_checks": [
+      {
+        "file": "01_Executive/Adineh_PreTransfer_Audit_Executive_EN_v0_3.pdf",
+        "manifest_sha256": "75111a68b7290382089e6a234540e79e0cca005c411d476cdded8541612ef21d",
+        "actual_sha256": "75111a68b7290382089e6a234540e79e0cca005c411d476cdded8541612ef21d",
+        "status": "PASS"
+      },
+      {
+        "file": "01_Executive/Adineh_PreTransfer_Audit_Report_FA_v0_3.docx",
+        "manifest_sha256": "9d8929ca45b1c7b573c16161d2fff03b8ebfb06fb7e371c9973d8859e68ea43f",
+        "actual_sha256": "9d8929ca45b1c7b573c16161d2fff03b8ebfb06fb7e371c9973d8859e68ea43f",
+        "status": "PASS"
+      },
+      {
+        "file": "02_Audit_Workbook/Adineh_PreTransfer_Audit_Matrix_v0_3.xlsx",
+        "manifest_sha256": "65a2bce7c3584ed68c1ba799e65bd8934f81a5c0582d31d58b0e575a74a96571",
+        "actual_sha256": "65a2bce7c3584ed68c1ba799e65bd8934f81a5c0582d31d58b0e575a74a96571",
+        "status": "PASS"
+      },
+      {
+        "file": "03_Specification/Developer_Contract_PreTransfer_FA_v0_3.md",
+        "manifest_sha256": "bcd68832ffb5e955f1006bcd819655652f1d4495147de0dc7bf19b69862e779a",
+        "actual_sha256": "bcd68832ffb5e955f1006bcd819655652f1d4495147de0dc7bf19b69862e779a",
+        "status": "PASS"
+      },
+      {
+        "file": "04_Developer_Gates/TRANSFER_CHECKLIST_FA_v0_3.txt",
+        "manifest_sha256": "94f0113b57e03192ed1c90e1f5e5136e39f180eb2462601ef67f756bd3fda318",
+        "actual_sha256": "94f0113b57e03192ed1c90e1f5e5136e39f180eb2462601ef67f756bd3fda318",
+        "status": "PASS"
+      },
+      {
+        "file": "05_Archive/Adineh_ReAudit_Handoff_v0_2_SUPERSEDED.zip",
+        "manifest_sha256": "3fe580bdfd3e6fb87c09d4c2d490a22ecd66ff8a454e4ed664718bb976f66ec4",
+        "actual_sha256": "3fe580bdfd3e6fb87c09d4c2d490a22ecd66ff8a454e4ed664718bb976f66ec4",
+        "status": "PASS"
+      },
+      {
+        "file": "README_FA.md",
+        "manifest_sha256": "9d5e125bd2ab371d6c1c61e5aae27a1cea0dbe5a1a59c039d0e6a56128e51d61",
+        "actual_sha256": "9d5e125bd2ab371d6c1c61e5aae27a1cea0dbe5a1a59c039d0e6a56128e51d61",
+        "status": "PASS"
+      }
+    ],
+    "manifest_status": "PASS"
+  },
+  "nested_archive": {
+    "filename": "Adineh_ReAudit_Handoff_v0_2_SUPERSEDED.zip",
+    "size_bytes": 10738235,
+    "sha256": "3fe580bdfd3e6fb87c09d4c2d490a22ecd66ff8a454e4ed664718bb976f66ec4",
+    "entries": 17,
+    "crc": "PASS",
+    "manifest_files": 16,
+    "manifest_checks": [
+      {
+        "file": "01_Executive/Adineh_ReAudit_Report_EN_v0_2.pdf",
+        "manifest_sha256": "a2fc0388ce7b7d2d4fd836d47065c57f97838a9c47f1b86d47ad8585d36333f6",
+        "actual_sha256": "a2fc0388ce7b7d2d4fd836d47065c57f97838a9c47f1b86d47ad8585d36333f6",
+        "status": "PASS"
+      },
+      {
+        "file": "02_Specifications/Adineh_ReAudit_Specification_FA_v0_2.docx",
+        "manifest_sha256": "41c0d7d7d3e6d3d016b4058cd333374ce94e36ed076002a6ead926d41eb18eb4",
+        "actual_sha256": "41c0d7d7d3e6d3d016b4058cd333374ce94e36ed076002a6ead926d41eb18eb4",
+        "status": "PASS"
+      },
+      {
+        "file": "03_Validation/Adineh_Engine_ReAudit_v0_2.xlsx",
+        "manifest_sha256": "49088eab9b93cd6c24fe5afbdf4f9be62d9ed918a4bd7bfd001d2787da27dec5",
+        "actual_sha256": "49088eab9b93cd6c24fe5afbdf4f9be62d9ed918a4bd7bfd001d2787da27dec5",
+        "status": "PASS"
+      },
+      {
+        "file": "03_Validation/Adineh_QA_64_Tests_v0_2.txt",
+        "manifest_sha256": "220920465506696783b9b240f2ca91f593518f929faa30c5a7aa1b242aa59450",
+        "actual_sha256": "220920465506696783b9b240f2ca91f593518f929faa30c5a7aa1b242aa59450",
+        "status": "PASS"
+      },
+      {
+        "file": "04_Source_Data/Adineh_NASEM2026_Final_Audit_Report_v0_5_4.pdf",
+        "manifest_sha256": "638ffb364d403dcdff81f0131345df072581e2a29a2fc368d8b8e497bfb052c5",
+        "actual_sha256": "638ffb364d403dcdff81f0131345df072581e2a29a2fc368d8b8e497bfb052c5",
+        "status": "PASS"
+      },
+      {
+        "file": "04_Source_Data/Adineh_NASEM2026_Final_Audit_Report_v0_5_4_FA.docx",
+        "manifest_sha256": "274df50a64e417693c99c696f0dde2f9086d244761042150a934515da74598b1",
+        "actual_sha256": "274df50a64e417693c99c696f0dde2f9086d244761042150a934515da74598b1",
+        "status": "PASS"
+      },
+      {
+        "file": "04_Source_Data/Adineh_NASEM2026_Reference_v0_5_5_ArchitectureReady.xlsx",
+        "manifest_sha256": "a6c2e63f05a4849a6cfe7f5a31bb6f8605b9ea90a5ad6c9c23c651e0c81868db",
+        "actual_sha256": "a6c2e63f05a4849a6cfe7f5a31bb6f8605b9ea90a5ad6c9c23c651e0c81868db",
+        "status": "PASS"
+      },
+      {
+        "file": "04_Source_Data/User_Provided_Nutrient_Requirements_of_Poultry_2026.pdf",
+        "manifest_sha256": "96d2cfa1c4789fd5eea09780fa3e370628de983a2fc3c8d153539e6e845d9fb6",
+        "actual_sha256": "96d2cfa1c4789fd5eea09780fa3e370628de983a2fc3c8d153539e6e845d9fb6",
+        "status": "PASS"
+      },
+      {
+        "file": "05_Previous_Versions/Adineh_Math_Engine_QA_Summary_v0_1.txt",
+        "manifest_sha256": "dff9004eb13d76524109f88bdc06cd23e3abd19ecd4e2ca820f92b03cb6a0bf3",
+        "actual_sha256": "dff9004eb13d76524109f88bdc06cd23e3abd19ecd4e2ca820f92b03cb6a0bf3",
+        "status": "PASS"
+      },
+      {
+        "file": "05_Previous_Versions/Adineh_Math_Engine_Validation_v0_1.xlsx",
+        "manifest_sha256": "571de6de3ff9e134b923446db710ef46c7d2aecf0a7a74a16aae3210ea7af939",
+        "actual_sha256": "571de6de3ff9e134b923446db710ef46c7d2aecf0a7a74a16aae3210ea7af939",
+        "status": "PASS"
+      },
+      {
+        "file": "05_Previous_Versions/Adineh_Math_Spec_v0_1_FA.docx",
+        "manifest_sha256": "3f0a4992fbd964973559ee2852066bd15dec7e4a1956b9fbc79100d6fbdfd112",
+        "actual_sha256": "3f0a4992fbd964973559ee2852066bd15dec7e4a1956b9fbc79100d6fbdfd112",
+        "status": "PASS"
+      },
+      {
+        "file": "05_Previous_Versions/Adineh_NASEM2026_Reference_v0_5_4_FinalResearchAudit.xlsx",
+        "manifest_sha256": "4b7713a80d756f0676dd0bd1b636d29f8d20019928b5e218bb5785f007f2bc55",
+        "actual_sha256": "4b7713a80d756f0676dd0bd1b636d29f8d20019928b5e218bb5785f007f2bc55",
+        "status": "PASS"
+      },
+      {
+        "file": "06_Developer_Handoff/DEVELOPER_HANDOFF_v0_2.md",
+        "manifest_sha256": "6c678d3bce71b6c9d73a4a20729916c9baaa372128429b9daf0c150ab187da05",
+        "actual_sha256": "6c678d3bce71b6c9d73a4a20729916c9baaa372128429b9daf0c150ab187da05",
+        "status": "PASS"
+      },
+      {
+        "file": "07_References/Software_Benchmark_Summary_FA.txt",
+        "manifest_sha256": "f5bd99be6e11abf7f6d68913011c7bfaa05b82554010ebd9bdc2c72bf06c4ffc",
+        "actual_sha256": "f5bd99be6e11abf7f6d68913011c7bfaa05b82554010ebd9bdc2c72bf06c4ffc",
+        "status": "PASS"
+      },
+      {
+        "file": "README_EN.md",
+        "manifest_sha256": "cd56cfdbe76de8344c9b8132286ce88ce41ac66f5e54214a1520a3edbc61dd5e",
+        "actual_sha256": "cd56cfdbe76de8344c9b8132286ce88ce41ac66f5e54214a1520a3edbc61dd5e",
+        "status": "PASS"
+      },
+      {
+        "file": "README_FA.md",
+        "manifest_sha256": "a2d8690391609c0f1339068231bd0dba696716936657e157a53c265721119b2c",
+        "actual_sha256": "a2d8690391609c0f1339068231bd0dba696716936657e157a53c265721119b2c",
+        "status": "PASS"
+      }
+    ],
+    "manifest_status": "PASS"
+  }
+}
