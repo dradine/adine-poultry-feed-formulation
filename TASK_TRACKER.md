@@ -268,3 +268,11 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - Policy and review tables are read-only to service_role via SELECT grants; RPC execute is service_role-only. anon/authenticated have no table grants or RPC execute.
 - Reviewer allowlist, policy registry and review log all remain empty. Reviewer bootstrap and evidence-backed policy population remain external release gates.
 - Fresh CI is required after the latest authoring/reviewer endpoint and test changes; CI 1052 predates these changes.
+
+
+## Policy workflow final hardening — 2026-12-05
+- [x] Constrain policy table to chicken/broiler and validate nonempty scope arrays, integer age intervals and market-weight bounds in PostgreSQL.
+- [x] Add trigger enforcing same-ingredient, identical-scope supersession.
+- [x] Paginate approved-policy and review-queue reads to avoid PostgREST 1000-row truncation.
+- [x] Add regression coverage for invalid market-weight scope and reviewer-only API routes.
+- [ ] Fresh full CI for latest branch head after the scope-constraint migration and review API changes.
