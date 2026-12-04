@@ -55,14 +55,14 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(async () => {
-      const cached = await caches.match("/index.html");
+      const cached = await caches.match("/index.html", { ignoreVary: true });
       return cached || Response.error();
     }));
     return;
   }
 
   if (PRECACHE_URLS.includes(url.pathname)) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+    event.respondWith(caches.match(request, { ignoreVary: true }).then((cached) => cached || fetch(request)));
   }
 });
 `;
