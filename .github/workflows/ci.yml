@@ -69,7 +69,6 @@ jobs:
       - name: Audit frontend dependencies
         working-directory: frontend
         run: |
-          npm audit fix
           npm ls --depth=0
           npm audit --audit-level=moderate
       - name: Typecheck and build PWA
