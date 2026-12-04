@@ -1,15 +1,27 @@
+export interface NutrientObservation {
+  value: number;
+  unit: string;
+  basis: "as_fed" | "dry_matter";
+  digestibilitySystem: "total" | "AID" | "SID" | "available" | "digestible" | "not_applicable";
+  energySystem?: "ME" | "AME" | "AMEn" | "NE" | null;
+}
+
 export interface IngredientInput {
   id: string;
   costPerKg: number;
   minInclusion: number;
   maxInclusion: number;
-  nutrients: Record<string, number>;
+  nutrients: Record<string, NutrientObservation>;
 }
 
 export interface NutrientConstraint {
   nutrientId: string;
   lower?: number;
   upper?: number;
+  unit: string;
+  basis: "as_fed" | "dry_matter";
+  digestibilitySystem: NutrientObservation["digestibilitySystem"];
+  energySystem?: NutrientObservation["energySystem"];
 }
 
 export interface OfflineLpRequest {
@@ -26,6 +38,26 @@ export interface OfflineLpResult {
   validation: { valid: boolean; violations: string[] };
 }
 
+function metadataMatches(observation: NutrientObservation, requirement: NutrientConstraint) {
+  return observation.unit === requirement.unit
+    && observation.basis === requirement.basis
+    && observation.digestibilitySystem === requirement.digestibilitySystem
+    && (observation.energySystem ?? null) === (requirement.energySystem ?? null);
+}
+
+function nutrientValues(request: OfflineLpRequest, constraint: NutrientConstraint) {
+  return request.ingredients.map((item) => {
+    const observation = item.nutrients[constraint.nutrientId];
+    if (!observation || !Number.isFinite(observation.value)) {
+      throw new Error(`مقدار ${constraint.nutrientId} برای همه مواد اولیه موجود نیست؛ داده ناشناخته صفر فرض نمی‌شود.`);
+    }
+    if (!metadataMatches(observation, constraint)) {
+      throw new Error(`عدم تطابق واحد، basis، سیستم قابلیت هضم یا سیستم انرژی برای ${constraint.nutrientId}.`);
+    }
+    return observation.value;
+  });
+}
+
 export function buildLpText(request: OfflineLpRequest): string {
   if (request.ingredients.length < 1) throw new Error("حداقل یک ماده اولیه لازم است.");
   if (!request.requirements.length) throw new Error("حداقل یک محدودیت تغذیه‌ای لازم است.");
@@ -33,17 +65,12 @@ export function buildLpText(request: OfflineLpRequest): string {
   const terms = (values: number[]) => values.map((value, i) => `${value.toPrecision(12)} ${vars[i]}`).join(" + ");
   const lines = ["Minimize", ` obj: ${terms(request.ingredients.map((item) => item.costPerKg))}`, "Subject To"];
   lines.push(` mass_balance: ${vars.join(" + ")} = 1`);
-  for (const constraint of request.requirements) {
-    const coefficients = request.ingredients.map((item) => {
-      const value = item.nutrients[constraint.nutrientId];
-      if (!Number.isFinite(value)) throw new Error(`مقدار ${constraint.nutrientId} برای همه مواد اولیه موجود نیست.`);
-      return value;
-    });
-    const expression = terms(coefficients);
-    const safeName = constraint.nutrientId.replace(/[^a-zA-Z0-9_]/g, "_");
+  request.requirements.forEach((constraint, index) => {
+    const expression = terms(nutrientValues(request, constraint));
+    const safeName = `n${index}_${constraint.nutrientId.replace(/[^a-zA-Z0-9_]/g, "_")}`;
     if (constraint.lower !== undefined) lines.push(` ${safeName}_min: ${expression} >= ${constraint.lower}`);
     if (constraint.upper !== undefined) lines.push(` ${safeName}_max: ${expression} <= ${constraint.upper}`);
-  }
+  });
   lines.push("Bounds");
   request.ingredients.forEach((item, i) => {
     lines.push(` ${item.minInclusion} <= ${vars[i]} <= ${item.maxInclusion}`);
@@ -63,7 +90,16 @@ export function validateOfflineResult(request: OfflineLpRequest, inclusions: Rec
     if (value < item.minInclusion - tolerance || value > item.maxInclusion + tolerance) violations.push(`bounds:${item.id}`);
   });
   for (const constraint of request.requirements) {
-    const supply = request.ingredients.reduce((sum, item) => sum + inclusions[item.id] * item.nutrients[constraint.nutrientId], 0);
+    const observations = request.ingredients.map((item) => item.nutrients[constraint.nutrientId]);
+    if (observations.some((observation) => !observation || !Number.isFinite(observation.value))) {
+      violations.push(`missing_nutrient:${constraint.nutrientId}`);
+      continue;
+    }
+    if (observations.some((observation) => !metadataMatches(observation, constraint))) {
+      violations.push(`metadata_mismatch:${constraint.nutrientId}`);
+      continue;
+    }
+    const supply = request.ingredients.reduce((sum, item) => sum + inclusions[item.id] * item.nutrients[constraint.nutrientId].value, 0);
     if (constraint.lower !== undefined && supply < constraint.lower - tolerance) violations.push(`lower:${constraint.nutrientId}`);
     if (constraint.upper !== undefined && supply > constraint.upper + tolerance) violations.push(`upper:${constraint.nutrientId}`);
   }
