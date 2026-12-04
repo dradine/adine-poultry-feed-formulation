@@ -41,6 +41,11 @@ export interface LocalFormulaDraft {
   ageDay: number;
   sexBasis: "male" | "female" | "as_hatched" | "mixed" | "unknown";
   targetMarketWeightG: number | null;
+  marketClass: string | null;
+  liveWeightG: number | null;
+  earlyDeveloping: boolean;
+  digestibilityPreference: "SID" | "digestible" | "total" | null;
+  proxyAcknowledged: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -217,7 +222,14 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
       sex_basis: record.sexBasis,
       phase_code: record.phaseCode,
       target_market_weight_g: record.targetMarketWeightG,
-      payload: { created_at_local: now }
+      payload: {
+        created_at_local: now,
+        market_class: record.marketClass,
+        live_weight_g: record.liveWeightG,
+        early_developing: record.earlyDeveloping,
+        digestibility_preference: record.digestibilityPreference,
+        proxy_acknowledged: record.proxyAcknowledged
+      }
     },
     baseVersion: 0,
     createdAt: now,
