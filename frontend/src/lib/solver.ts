@@ -72,6 +72,7 @@ function nutrientValues(request: OfflineLpRequest, constraint: NutrientConstrain
     if (!observation || !Number.isFinite(observation.value)) {
       throw new Error(`مقدار ${constraint.nutrientId} برای همه مواد اولیه موجود نیست؛ داده ناشناخته صفر فرض نمی‌شود.`);
     }
+    if (observation.value < 0) throw new Error(`غلظت ${constraint.nutrientId} نمی‌تواند منفی باشد.`);
     const matches = constraint.ratioEnergyNutrientId
       ? ratioNumeratorMatches(observation, constraint)
       : metadataMatches(observation, constraint);
@@ -91,6 +92,7 @@ function ratioEnergyValues(request: OfflineLpRequest, constraint: NutrientConstr
     if (!observation || !Number.isFinite(observation.value)) {
       throw new Error(`مقدار ${constraint.ratioEnergyNutrientId} برای همه مواد اولیه موجود نیست؛ داده ناشناخته صفر فرض نمی‌شود.`);
     }
+    if (observation.value < 0) throw new Error(`غلظت انرژی ${constraint.ratioEnergyNutrientId} نمی‌تواند منفی باشد.`);
     if (!ratioEnergyMatches(observation, constraint)) {
       throw new Error(`عدم تطابق واحد، basis یا سیستم انرژی برای مخرج نسبت ${constraint.ratioEnergyNutrientId}.`);
     }
@@ -98,9 +100,69 @@ function ratioEnergyValues(request: OfflineLpRequest, constraint: NutrientConstr
   });
 }
 
+export function validateOfflineRequest(request: OfflineLpRequest): void {
+  if (!request || typeof request !== "object") throw new Error("درخواست حل‌گر معتبر نیست.");
+  if (!/^[A-Z]{3}$/.test(request.currency)) throw new Error("واحد پول باید کد سه‌حرفی بزرگ باشد.");
+  if (!Array.isArray(request.ingredients) || request.ingredients.length < 1) {
+    throw new Error("حداقل یک ماده اولیه لازم است.");
+  }
+  if (!Array.isArray(request.requirements) || request.requirements.length < 1) {
+    throw new Error("حداقل یک محدودیت تغذیه‌ای لازم است.");
+  }
+  if (request.decimals !== undefined && (!Number.isInteger(request.decimals) || request.decimals < 2 || request.decimals > 8)) {
+    throw new Error("دقت خروجی باید عدد صحیح بین ۲ تا ۸ رقم اعشار باشد.");
+  }
+
+  const ids = request.ingredients.map((item) => item.id);
+  if (ids.some((id) => typeof id !== "string" || !id.trim()) || new Set(ids).size !== ids.length) {
+    throw new Error("شناسه مواد اولیه باید غیرخالی و یکتا باشد.");
+  }
+  let minimumMass = 0;
+  let maximumMass = 0;
+  for (const item of request.ingredients) {
+    if (!Number.isFinite(item.costPerKg) || item.costPerKg < 0) {
+      throw new Error(`قیمت ماده اولیه ${item.id} باید عدد متناهی و غیرمنفی باشد.`);
+    }
+    if (!Number.isFinite(item.minInclusion) || !Number.isFinite(item.maxInclusion)
+      || item.minInclusion < 0 || item.maxInclusion > 1 || item.minInclusion > item.maxInclusion) {
+      throw new Error(`محدوده مصرف ماده اولیه ${item.id} معتبر نیست.`);
+    }
+    minimumMass += item.minInclusion;
+    maximumMass += item.maxInclusion;
+  }
+  if (minimumMass > 1 + 1e-10 || maximumMass < 1 - 1e-10) {
+    throw new Error("محدوده حداقل/حداکثر مواد اولیه امکان تراز جرمی ۱۰۰٪ را نمی‌دهد.");
+  }
+
+  const requirementIds = request.requirements.map((item) => item.nutrientId);
+  if (requirementIds.some((id) => typeof id !== "string" || !id.trim())
+    || new Set(requirementIds).size !== requirementIds.length) {
+    throw new Error("شناسه محدودیت‌های تغذیه‌ای باید غیرخالی و یکتا باشد.");
+  }
+  for (const constraint of request.requirements) {
+    if (constraint.lower === undefined && constraint.upper === undefined) {
+      throw new Error(`برای ${constraint.nutrientId} حداقل یا حداکثر تعریف نشده است.`);
+    }
+    if ((constraint.lower !== undefined && (!Number.isFinite(constraint.lower) || constraint.lower < 0))
+      || (constraint.upper !== undefined && (!Number.isFinite(constraint.upper) || constraint.upper < 0))
+      || (constraint.lower !== undefined && constraint.upper !== undefined && constraint.lower > constraint.upper)) {
+      throw new Error(`حدود تغذیه‌ای ${constraint.nutrientId} معتبر نیست.`);
+    }
+    const numerator = nutrientValues(request, constraint);
+    if (numerator.some((value) => value < 0)) {
+      throw new Error(`غلظت ${constraint.nutrientId} نمی‌تواند منفی باشد.`);
+    }
+    if (constraint.ratioEnergyNutrientId) {
+      const energy = ratioEnergyValues(request, constraint);
+      if (energy.some((value) => value < 0) || !energy.some((value) => value > 0)) {
+        throw new Error(`مقادیر انرژی برای نسبت ${constraint.nutrientId} معتبر نیستند.`);
+      }
+    }
+  }
+}
+
 export function buildLpText(request: OfflineLpRequest): string {
-  if (request.ingredients.length < 1) throw new Error("حداقل یک ماده اولیه لازم است.");
-  if (!request.requirements.length) throw new Error("حداقل یک محدودیت تغذیه‌ای لازم است.");
+  validateOfflineRequest(request);
   const vars = request.ingredients.map((_, i) => `x${i}`);
   const terms = (values: number[]) => values.map((value, i) => `${value < 0 ? "-" : "+"} ${Math.abs(value).toPrecision(12)} ${vars[i]}`).join(" ").replace(/^\+ /, "");
   const lines = ["Minimize", ` obj: ${terms(request.ingredients.map((item) => item.costPerKg))}`, "Subject To"];
@@ -134,6 +196,17 @@ export function buildLpText(request: OfflineLpRequest): string {
 
 export function validateOfflineResult(request: OfflineLpRequest, inclusions: Record<string, number>, tolerance = 1e-8) {
   const violations: string[] = [];
+  try {
+    validateOfflineRequest(request);
+  } catch {
+    violations.push("invalid_request");
+    return { valid: false, violations, massBalance: 0 };
+  }
+  if (!inclusions || typeof inclusions !== "object" || Array.isArray(inclusions)) {
+    return { valid: false, violations: ["invalid_inclusion_vector"], massBalance: 0 };
+  }
+  const allowedIds = new Set(request.ingredients.map((item) => item.id));
+  if (Object.keys(inclusions).some((id) => !allowedIds.has(id))) violations.push("unexpected_inclusion");
   const values = request.ingredients.map((item) => inclusions[item.id]);
   if (values.some((value) => !Number.isFinite(value))) violations.push("missing_or_non_finite_inclusion");
   const massBalance = values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
