@@ -372,7 +372,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_tenant_id uuid;
 begin
@@ -389,7 +389,7 @@ begin
   values (v_tenant_id, auth.uid(), 'owner');
   return v_tenant_id;
 end;
-$;
+$$;
 revoke all on function public.create_tenant_for_current_user(text) from public;
 grant execute on function public.create_tenant_for_current_user(text) to authenticated;
 
@@ -397,13 +397,13 @@ create or replace function private.touch_record_version()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   new.updated_at := pg_catalog.now();
   new.record_version := old.record_version + 1;
   return new;
 end;
-$;
+$$;
 revoke all on function private.touch_record_version() from public;
 
 create trigger ingredient_lots_touch_version
