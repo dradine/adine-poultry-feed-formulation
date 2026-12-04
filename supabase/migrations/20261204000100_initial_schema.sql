@@ -27,7 +27,7 @@ grant usage on schema private to authenticated;
 create or replace function private.adineh_is_tenant_member(p_tenant_id uuid)
 returns boolean
 language sql stable security definer
-set search_path = ''
+set search_path = pg_catalog
 as $$
   select auth.uid() is not null and exists (
     select 1 from public.tenant_memberships tm
@@ -40,7 +40,7 @@ $$;
 create or replace function private.adineh_has_tenant_role(p_tenant_id uuid, p_roles text[])
 returns boolean
 language sql stable security definer
-set search_path = ''
+set search_path = pg_catalog
 as $$
   select auth.uid() is not null and exists (
     select 1 from public.tenant_memberships tm
@@ -371,7 +371,7 @@ create or replace function public.create_tenant_for_current_user(p_tenant_name t
 returns uuid
 language plpgsql
 security definer
-set search_path = ''
+set search_path = pg_catalog
 as $$
 declare
   v_tenant_id uuid;
@@ -396,7 +396,7 @@ grant execute on function public.create_tenant_for_current_user(text) to authent
 create or replace function private.touch_record_version()
 returns trigger
 language plpgsql
-set search_path = ''
+set search_path = pg_catalog
 as $$
 begin
   new.updated_at := pg_catalog.now();
