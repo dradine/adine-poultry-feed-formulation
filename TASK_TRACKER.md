@@ -261,3 +261,10 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] Bootstrap a real, verified platform reviewer only after identity and owner membership are confirmed; current allowlist is empty.
 - [ ] Fresh full CI for authoring/reviewer workflow and final migrations.
 - [ ] Populate policy registry only after source license clearance and poultry-specialist evidence review.
+
+
+## Final verification correction — 2026-12-05
+- Live database now has 46 migrations, 28/28 public tables RLS-enabled, 38 unused-index INFO notices, and no Security/Health Advisor findings.
+- Policy and review tables are read-only to service_role via SELECT grants; RPC execute is service_role-only. anon/authenticated have no table grants or RPC execute.
+- Reviewer allowlist, policy registry and review log all remain empty. Reviewer bootstrap and evidence-backed policy population remain external release gates.
+- Fresh CI is required after the latest authoring/reviewer endpoint and test changes; CI 1052 predates these changes.
