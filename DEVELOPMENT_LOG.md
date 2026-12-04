@@ -187,3 +187,11 @@
 - Frontend candidate path is blocked without one valid policy per ingredient; offline result snapshots now retain the policy manifest.
 - No policy rows were seeded because all six current source licenses are unknown and no ingredient-use limit has completed scientific/legal review. Zero rows is intentional; no generic limits were fabricated.
 - CI run 47436668671 caught five requirement-preview test failures caused by the new preview dependency. The test fixture was patched to mock the policy preview; latest branch head still needs a fresh CI run.
+
+
+## Reviewer authoring workflow — 2026-12-05
+- Added migrations `20261204222336`, `20261204222352`, `20261204222509`, `20261204222630` for reviewer metadata, immutable review log, authoring/approval RPCs, FK indexes and same-scope supersession guard.
+- Added reviewer-only API endpoints: POST policy draft, GET review queue, POST approve/block. API and SECURITY DEFINER RPC both check tenant owner membership and platform reviewer allowlist.
+- Approval requires source version approved, normalized-extract hash pinned, and source license commercial_permitted/public_domain. Review notes are mandatory.
+- Superseding a policy requires identical scope fingerprint; approval transaction marks the old policy superseded and the new policy approved, with audit events.
+- Registry and reviewer allowlist remain empty. No policy values or reviewer identities were fabricated. Latest code changes require a fresh CI run.
