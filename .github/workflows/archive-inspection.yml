@@ -27,9 +27,11 @@ jobs:
           mkdir -p /tmp/adine-archives /tmp/adine-extracted
           7z x -y Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o/tmp/adine-archives/handoff
           7z x -y Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip -o/tmp/adine-archives/mvp
+          7z x -y /tmp/adine-archives/handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip -o/tmp/adine-archives/handoff_nested
+          7z l -slt /tmp/adine-archives/handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip > intake-source/HANDOFF_INNER_ZIP_LIST.txt
           7z l -slt Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z > intake-source/HANDOFF_ARCHIVE_LIST.txt
           7z l -slt Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip > intake-source/MVP_ARCHIVE_LIST.txt
-          for root in /tmp/adine-archives/handoff /tmp/adine-archives/mvp; do
+          for root in /tmp/adine-archives/handoff_nested /tmp/adine-archives/handoff /tmp/adine-archives/mvp; do
             name="$(basename "$root")"
             mkdir -p "/tmp/adine-extracted/$name"
             find "$root" -type f \
@@ -40,7 +42,7 @@ jobs:
                  -o -iname '*.md' -o -iname '*.sql' -o -iname '*.css' \
                  -o -iname '*.scss' -o -iname '*.html' -o -iname '*.yml' \
                  -o -iname '*.yaml' -o -iname '*.toml' -o -iname '*.py' \
-                 -o -iname '*.txt' -o -iname '*.sh' -o -iname '*.lock' \
+                 -o -iname '*.txt' -o -iname '*.sh' -o -iname '*.lock' -o -iname '*.csv' \
                  -o -iname '*.xml' -o -iname '*.svg' \) \
               -print0 | while IFS= read -r -d '' f; do
                 rel="${f#"$root"/}"
