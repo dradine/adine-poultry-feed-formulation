@@ -39,7 +39,12 @@ jobs:
           7z x archive-main/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o"$RUNNER_TEMP/adineh-handoff" -y
           unzip -tq "$RUNNER_TEMP/adineh-handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip"
           unzip -q "$RUNNER_TEMP/adineh-handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip" -d "$RUNNER_TEMP/adineh-continuity"
-          manifest="$(find "$RUNNER_TEMP/adineh-continuity" -path '*/Adineh_RnD_Continuity_v0_8/MANIFEST_SHA256.txt' -print -quit)"
+          continuity_zip="$(find "$RUNNER_TEMP/adineh-continuity" -name 'Adineh_RnD_Continuity_v0_8.zip' -print -quit)"
+          test -n "$continuity_zip"
+          unzip -tq "$continuity_zip"
+          mkdir -p "$RUNNER_TEMP/adineh-continuity-full"
+          unzip -q "$continuity_zip" -d "$RUNNER_TEMP/adineh-continuity-full"
+          manifest="$(find "$RUNNER_TEMP/adineh-continuity-full" -name MANIFEST_SHA256.txt -print -quit)"
           test -n "$manifest"
           cd "$(dirname "$manifest")"
           sha256sum -c MANIFEST_SHA256.txt
