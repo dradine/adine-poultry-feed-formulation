@@ -288,3 +288,8 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] Add database trigger to reject policy scopes containing strain_profile_ids absent from `public.strain_profiles`.
 - [x] Verify canonical strain IDs directly against Supabase.
 - [ ] Run fresh full CI including migration `20261204223551`.
+
+
+## CI acceptance — 2026-12-05
+- [x] Latest CI run 1102 passed all 3 jobs on the 49-migration code head; Backend 284 passed, frontend build passed, archive integrity passed, production Docker health smoke passed.
+- [ ] Scientific/legal source clearance, policy population, verified reviewer bootstrap, real lot/COA/price data, device/offline acceptance and production deployment remain open.
