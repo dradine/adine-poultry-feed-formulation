@@ -110,7 +110,7 @@ async function syncPrice(operation: OutboxOperation, tenantId: string) {
       .maybeSingle();
     const expectedValidFrom = new Date(String(operation.payload.valid_from)).getTime();
     const actualValidFrom = data?.valid_from ? new Date(String(data.valid_from)).getTime() : Number.NaN;
-    const matches = Boolean(data)
+    const matches = data !== null
       && data.tenant_id === tenantId
       && data.lot_id === operation.entityId
       && Number(data.price_per_kg_as_fed) === Number(operation.payload.price_per_kg_as_fed)
