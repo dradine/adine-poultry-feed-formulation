@@ -128,3 +128,12 @@
 - Declared bounds are not equivalent to scientifically approved ingredient-use limits. Production LP remains blocked until server-side, source-backed, approval/license-gated inclusion policies exist.
 - Preserve NASEM 14-1 BW reference values separately from nutrient constraints; no interpolation or hard live-weight filtering is authorized by this decision.
 - Historical archives remain immutable. CI verifies original archive integrity and v0.9 manifest-copy equality; no archive files are deleted or rewritten during this audit.
+
+
+## Data reproducibility decision — 2026-12-05
+
+- NASEM 14-3 printed BW table scope is 0–4,300 g; the first band is 0–600 g. The separate 108–4,306 g SID-lysine regression domain remains research-only and is not implemented. Keep both domains separate in seed data and metadata.
+- NASEM normalized-extract hash must match the corrected draft profile data; refreshed via migration after correcting the source JSON/seed.
+- Breeder seed files are now part of local Supabase reset configuration. The seed function must be idempotent; repeated execution must not duplicate supplement specs or alter their approved/draft state.
+- Preserve the NASEM 14-1 BW reference series separately; it is not an LP nutrient or hard live-weight filter.
+- Keep PR #2 Draft. Production remains NO-GO until ingredient-use policies are source-backed and enforced server-side, licenses/approvals are resolved, and operational/scientific acceptance gates close.
