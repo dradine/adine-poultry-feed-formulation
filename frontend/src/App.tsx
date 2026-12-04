@@ -155,8 +155,13 @@ export default function App() {
   });
   const requirementCacheKey = workspace?.tenantId && session?.user.id
     ? `approvedRequirementPreview:${workspace.tenantId}:${session.user.id}` : null;
+  const sourceSnapshotFresh = Boolean(
+    requirementPreview?.offline_cached_at
+    && Number.isFinite(Date.parse(requirementPreview.offline_cached_at))
+    && Date.now() - Date.parse(requirementPreview.offline_cached_at) <= 7 * 24 * 60 * 60 * 1000
+  );
   const candidateOfflineCanRun = Boolean(
-    requirementPreview?.can_run && workspace?.tenantId && session?.user.id
+    requirementPreview?.can_run && sourceSnapshotFresh && workspace?.tenantId && session?.user.id
     && draftStrain !== "ARIAN" && selectedCandidateLots.length >= 2
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
     && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
@@ -825,6 +830,7 @@ export default function App() {
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
                   {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.can_run ? "پروفایل‌ها، پوشش و مجوز منبع در آخرین بررسی سرور تأیید شده‌اند." : "اجرای موتور تا تکمیل پوشش و تأیید نسخه منبع مسدود است."}</p>}
                   {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت مجوز و نسخه از آن زمان قابل بازبینی زنده نیست.</p>}
+                  {requirementPreview.can_run && !sourceSnapshotFresh && <p className="field-error">Snapshot تأیید منبع بیش از ۷ روز عمر دارد یا تاریخ آن نامعتبر است؛ پیش از اجرا دوباره آنلاین منبع را بررسی کنید.</p>}
                   {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
                   {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}>
                     <strong>{decision.nutrient_id}</strong>
