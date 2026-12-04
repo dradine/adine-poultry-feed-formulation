@@ -25,7 +25,7 @@ dependencies = [
 adineh = "adineh.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=9.0.3,<10", "pytest-cov>=5,<7", "ruff>=0.5,<1", "pglast>=6,<8", "httpx2>=2.18,<3"]
+dev = ["pytest>=9.0.3,<10", "pytest-cov>=5,<7", "ruff>=0.5,<1", "pglast>=6,<8", "httpx2>=2.18,<3", "pip-audit>=2.7,<3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
