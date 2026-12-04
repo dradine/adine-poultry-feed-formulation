@@ -30,12 +30,9 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   await page.waitForFunction(async () => {
     const registration = await navigator.serviceWorker.getRegistration("/");
     const keys = await caches.keys();
-    const cacheName = keys.find((key) => key.startsWith("adineh-static-"));
-    if (!registration?.active || !navigator.serviceWorker.controller || !cacheName) return false;
-    const cache = await caches.open(cacheName);
-    const paths = (await cache.keys()).map((request) => new URL(request.url).pathname);
-    return paths.includes("/index.html") && paths.includes("/solver-assets/highs.wasm");
-  }, { timeout: 30_000 });
+    return Boolean(registration?.active && navigator.serviceWorker.controller
+      && keys.some((key) => key.startsWith("adineh-static-")));
+  }, undefined, { timeout: 30_000 });
 
   const cacheDiagnostics = await page.evaluate(async () => {
     const keys = await caches.keys();
@@ -45,7 +42,7 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
       ? (await cache.keys()).map((request) => new URL(request.url).pathname)
       : [];
     const workerText = await (await fetch("/sw.js", { cache: "no-store" })).text();
-    const match = workerText.match(/const PRECACHE_URLS = (\\[[\\s\\S]*?\\]);/);
+    const match = workerText.match(/const PRECACHE_URLS = (\[[\s\S]*?\]);/);
     const precacheUrls = match ? JSON.parse(match[1]) as string[] : [];
     const statuses = await Promise.all(precacheUrls.map(async (url) => {
       try { return [url, (await fetch(url, { cache: "no-store" })).status] as const; }
