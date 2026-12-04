@@ -70,8 +70,6 @@ def _sex_matches(requested: str, supported: str) -> bool:
 
 def _scope_matches(profile: dict[str, Any], ctx: RequirementContext) -> bool:
     scope = profile.get("scope") or {}
-    if profile.get("approval_status") != "approved":
-        return False
     if profile.get("strain_profile_id") != ctx.strain_profile_id:
         return False
     if scope.get("bird_class", "broiler") != "broiler":
@@ -139,7 +137,7 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
 
 
 def _nasem_eligible(profile: dict[str, Any], ctx: RequirementContext) -> bool:
-    if profile.get("approval_status") != "approved" or profile.get("evidence_class") != "NASEM_minimum":
+    if profile.get("evidence_class") != "NASEM_minimum":
         return False
     scope = profile.get("scope") or {}
     if ctx.strain_profile_id not in scope.get("strain_profile_ids", []):
@@ -165,7 +163,7 @@ def resolve_requirements(
     required_nutrients: Iterable[str],
     breeder_profiles: Iterable[dict[str, Any]],
     nasem_profiles: Iterable[dict[str, Any]] = (),
-    nutrient_compatibility: dict[str, set[tuple[str, str, str, str | None]]] | None = None,
+    nutrient_compatibility: dict[str, set[tuple[str, str, str, str | None, str | None, str | None, str | None]]] | None = None,
 ) -> RequirementResolution:
     """Resolve each nutrient independently, breeder first and NASEM only as a scoped fallback.
 
