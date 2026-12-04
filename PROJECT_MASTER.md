@@ -91,7 +91,7 @@
 
 ## بازبینی انتها‌به‌انتها — 2026-12-04
 - هر دو archive ورودی از GitHub قابل بررسی بودند: بسته Developer Handoff v0.8 (7z، شامل ZIP داخلی و Continuity Archive تو در تو) و MVP Engineering v0.9. فایل‌های استخراج‌شده در شاخه `intake/archive-inspection` موجودند؛ گزارش manifest برای 227 ورودی وضعیت OK دارد و هیچ FAIL/ERROR/MISSING ثبت نشده است.
-- Supabase: 17 migration local/remote؛ 26/26 جدول public با RLS؛ 35 policy؛ Security Advisor بدون finding.
+- Supabase: 18 migration local/remote؛ 26/26 جدول public با RLS؛ 35 policy؛ Security Advisor بدون finding.
 - کشف و رفع مجوزهای اضافی inherited: anon/authenticated قبلاً روی برخی/بسیاری از جداول TRUNCATE/MAINTAIN و مجوزهای غیرضروری داشتند. Migration least-privilege اجرا شد؛ audit زنده اکنون 0 جدول client با TRUNCATE و 0 جدول client با MAINTAIN نشان می‌دهد.
 - مجوزهای SELECT افزودنی‌ها و SELECT/INSERT قیمت lot نیز با policyهای RLS هم‌تراز شدند.
 - CI جدید ناسازگاری FastAPI telemetry با OpenTelemetry API 1.46 را آشکار کرد؛ وابستگی OpenTelemetry به بازه سازگار محدود شد. Regression test امنیتی اضافه شد؛ CI نهایی commit باید پیش از تحویل سبز شود.
@@ -100,10 +100,10 @@
 
 
 ## ممیزی نهایی انتها‌به‌انتها — 2026-12-04 (آخرین snapshot)
-- آخرین commit شاخه feature/v0.10-foundation: `6a508b9e5b944c80ef6bdea049c2eea74e33ccce`; PR #2 Draft و merge نشده.
-- CI همین commit در دو run موفق است: Backend 195 pytest، compileall و OpenAPI؛ Frontend 9 تست، TypeScript و PWA build.
+- آخرین commit شاخه feature/v0.10-foundation: `43ab000b52134a533ee3c26967165c06c5e9b0fe`; PR #2 Draft و merge نشده.
+- CI همین commit در دو run موفق است: Backend 196 pytest، compileall و OpenAPI؛ Frontend 10 تست، TypeScript و PWA build.
 - archive inspection: 227 مورد manifest OK؛ هیچ FAIL/ERROR/MISSING در فهرست بررسی‌شده.
-- Supabase: 17 migrations، 26/26 RLS، 35 policy، 6 trigger، Security Advisor بدون finding.
+- Supabase: 18 migrations، 26/26 RLS، 35 policy، 6 trigger، Security Advisor بدون finding.
 - کشف و اصلاح privilege escalation از طریق TRUNCATE/MAINTAIN؛ default ACL owner=postgres با probe زنده تأیید شد.
 - صف review منبع owner-only و خروجی metadata-only اضافه شد.
 - NASEM fallback priority-aware شد: 14-1 برای Cobb500 early-developing با priority 10؛ 14-3 فقط برای male pooled Ross/Cobb و weight scope با priority 20؛ ties/overlap به ambiguity block می‌شوند.
