@@ -69,3 +69,13 @@
 - CI آخرین commit `6a508b9e5b944c80ef6bdea049c2eea74e33ccce` سبز: backend 195 تست، frontend 9 تست، compileall، OpenAPI export و PWA production build.
 - Archive manifest دوباره شمرده شد: 227 فایل OK، هیچ FAIL/ERROR/MISSING؛ هر دو آرشیو و nested continuity archive در شاخه intake بررسی شدند.
 - تست زنده default ACL برای جداول جدید تحت owner=postgres با probe موقت موفق شد؛ probe در همان بلوک ایجاد و حذف شد. default privileges مربوط به supabase_admin پلتفرمی است و role پروژه مجوز تغییر آن را ندارد؛ هیچ جدول public فعلی با owner=supabase_admin وجود ندارد.
+
+
+## 2026-12-04 — نسخه 0.10.1، اسکن dependency و PWA مستقل
+- Vitest به 5.1.2 ارتقا یافت؛ pytest به 9.0.3+ و setuptools به 84.1.0+ ارتقا یافت؛ OpenTelemetry API به بازه سازگار محدود شد.
+- زنجیره Workbox/vite-plugin-pwa به دلیل advisories زنجیره glob/minimatch حذف شد. یک Vite plugin کوچک، `sw.js` اختصاصی تولید می‌کند؛ فقط app shell، manifest، آیکون‌ها، فایل‌های ثابت و HiGHS WASM precache می‌شوند. مسیرهای API/Auth/Storage و originهای خارجی از cache خارج‌اند.
+- CI جدید دو ممیزی dependency را اجرا می‌کند: pip-audit بدون vulnerability و npm audit با 0 vulnerability. Direct frontend dependencies به نسخه‌های بررسی‌شده pin شدند.
+- آخرین اجرای موفق روی code commit d170be0: backend 195 تست، frontend 10 تست، TypeScript/Vite/PWA checks و OpenAPI export.
+- گزارش CI با SHA-256 `3ecfd2f0f8068890d422f72c8f4d0ed699fc3248a3cffb79b54d4a3219228402` ثبت شد.
+- engine_versions برای `ration_analysis@0.10.1` و `ration_lp@0.10.1` ثبت شد؛ وضعیت فقط test_passed است.
+- هشدارهای غیرمسدودکننده: Vite externalized node:module از highs و Starlette TestClient deprecation. اجرای واقعی WASM در مرورگر و PWA offline/device هنوز باز است.
