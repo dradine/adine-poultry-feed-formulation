@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { getLocalCounts, getLocalIngredients, saveIngredientLocal, type LocalIngredient } from "./lib/db";
+import { getLocalCounts, getLocalIngredients, saveFormulaDraftLocal, saveIngredientLocal, type LocalIngredient } from "./lib/db";
 import { supabase } from "./lib/supabase";
 import { useAuthWorkspace } from "./lib/auth";
 
@@ -40,6 +40,12 @@ export default function App() {
   const [ingredientCategory, setIngredientCategory] = useState("غلات و فرآورده‌ها");
   const [ingredientPrice, setIngredientPrice] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
+  const [draftName, setDraftName] = useState("جیره جدید");
+  const [draftStrain, setDraftStrain] = useState("ROSS_308_AP");
+  const [draftAge, setDraftAge] = useState("21");
+  const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
+  const [draftPhase, setDraftPhase] = useState("grower");
+  const [draftMessage, setDraftMessage] = useState("");
   const localScopeId = workspace?.tenantId ?? "local-only";
 
   useEffect(() => {
@@ -103,6 +109,26 @@ export default function App() {
     setIngredients(await getLocalIngredients(localScopeId));
   }
 
+
+
+  async function handleSaveFormulaDraft(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const ageDay = Number(draftAge);
+    if (!draftName.trim() || !Number.isInteger(ageDay) || ageDay < 1 || ageDay > 70) {
+      setDraftMessage("نام جیره و سن معتبر بین ۱ تا ۷۰ روز را وارد کنید.");
+      return;
+    }
+    await saveFormulaDraftLocal({
+      tenantId: localScopeId,
+      name: draftName.trim(),
+      strainProfileId: draftStrain,
+      phaseCode: draftPhase,
+      ageDay,
+      sexBasis: draftSex
+    });
+    setDraftMessage("پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
+    setCounts(await getLocalCounts(localScopeId));
+  }
 
   return (
     <div className="app-shell" dir="rtl">
@@ -192,15 +218,25 @@ export default function App() {
 
           {page === "formulation" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>تعریف مسئله فرمولاسیون</h3><p>ابتدا مشخصات گله و دامنه علمی را تعیین کنید.</p></div><span className="panel-icon"><Wheat size={18} /></span></div>
-              <div className="form-grid">
-                <label>سویه / لاین<select defaultValue="ROSS_308"><option value="ROSS_308">Ross 308</option><option value="ROSS_308_AP">Ross 308 AP</option><option value="COBB500">Cobb 500</option><option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus</option><option value="ARBOR_ACRES_PLUS">Arbor Acres Plus</option><option value="ARIAN">آرین (با Proxy راس ۳۰۸)</option></select></label>
-                <label>سن گله (روز)<input type="number" min="1" max="70" defaultValue="21" /></label>
-                <label>جنسیت<select defaultValue="mixed"><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">تعیین‌نشده در زمان تفکیک</option></select></label>
-                <label>مرحله پرورش<select defaultValue="grower"><option value="starter">آغازین</option><option value="grower">رشد</option><option value="finisher">پایانی</option></select></label>
-              </div>
-              <div className="blocked-state"><div className="blocked-icon"><CircleHelp size={22} /></div><div><strong>پروفایل نیازمندی تأییدشده هنوز بارگذاری نشده است</strong><p>برای جلوگیری از تولید جیره بر پایه اعداد ناقص، حل‌گر تا اتصال پروفایل معتبر، ماتریس مواد اولیه و نسخه منبع غیرفعال می‌ماند.</p></div></div>
-              <div className="panel-footer"><span className="muted-note">وضعیت فعلی: INCOMPLETE_PROFILE</span><button className="primary-button" disabled>بهینه‌سازی جیره <ChevronLeft size={16} /></button></div>
+              <div className="panel-heading"><div><h3>تعریف پیش‌نویس جیره</h3><p>مشخصات گله را ثبت کنید؛ انتخاب نیازمندی و حل‌گر پس از تأیید داده علمی فعال می‌شود.</p></div><span className="panel-icon"><Wheat size={18} /></span></div>
+              <form onSubmit={handleSaveFormulaDraft}>
+                <div className="form-grid">
+                  <label>نام پیش‌نویس<input value={draftName} onChange={(event) => setDraftName(event.target.value)} maxLength={120} required /></label>
+                  <label>سویه / لاین<select value={draftStrain} onChange={(event) => setDraftStrain(event.target.value)}>
+                    <option value="ROSS_308">Ross 308</option><option value="ROSS_308_AP">Ross 308 AP</option><option value="COBB500">Cobb 500</option><option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus</option><option value="ARBOR_ACRES_PLUS">Arbor Acres Plus</option><option value="ARIAN">آرین (Proxy صریح Ross 308)</option>
+                  </select></label>
+                  <label>سن گله (روز)<input type="number" min="1" max="70" value={draftAge} onChange={(event) => setDraftAge(event.target.value)} required /></label>
+                  <label>جنسیت<select value={draftSex} onChange={(event) => setDraftSex(event.target.value as typeof draftSex)}><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">As-hatched</option></select></label>
+                  <label>مرحله پرورش<select value={draftPhase} onChange={(event) => setDraftPhase(event.target.value)}><option value="starter">آغازین</option><option value="grower">رشد</option><option value="finisher">پایانی</option></select></label>
+                </div>
+                {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
+                <div className="panel-footer">
+                  <span className="muted-note">ذخیره محلی · بدون محاسبه خودکار</span>
+                  <button className="primary-button" type="submit"><Plus size={16} /> ذخیره پیش‌نویس</button>
+                </div>
+              </form>
+              <div className="blocked-state"><div className="blocked-icon"><CircleHelp size={22} /></div><div><strong>حل‌گر تا تکمیل داده‌های معتبر غیرفعال است</strong><p>پروفایل عددی تأییدشده، ترکیب مواد اولیه با واحد و مبنای مشخص، قیمت معتبر و نسخه منبع باید پیش از تولید candidate به مسئله متصل شوند. داده ناقص صفر فرض نمی‌شود.</p></div></div>
+              <div className="panel-footer"><span className="muted-note">وضعیت موتور: INCOMPLETE_PROFILE</span><button className="primary-button" disabled>بهینه‌سازی جیره <ChevronLeft size={16} /></button></div>
             </section>
           )}
 
