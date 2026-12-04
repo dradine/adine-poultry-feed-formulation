@@ -215,9 +215,8 @@ def test_nasem_14_3_seed_matches_all_55_verified_source_records():
         "equations": ["SID_LYSINE_PERCENT", "SID_LYSINE_MG_BIRD_DAY"],
         "activation_status": "research_only_not_implemented",
     }
-    assert "108–4,306 g" in profile["scope"]["notes"]
-    assert "research-only/not implemented" in profile["scope"]["notes"]
-    assert "body-weight bands 0–4,300 g" in profile["source_selection_note"]
+    assert profile["scope"]["notes"] == "Male pooled Ross/Cobb datasets only. This engine uses the printed Table 14-3 body-weight band lookup from 0 to 4,300 g without interpolation or extrapolation. The separate SID-lysine regression equations have an empirical midpoint domain of 108 to 4,306 g and are not implemented by this lookup profile. Mean ME is research-diet context, not a ME requirement."
+    assert profile["source_selection_note"] == "NASEM Table 14-3 is used here only as the male pooled Ross/Cobb printed BW-band lookup (0–4,300 g). The separate SID-Lys regression equations have a 108–4,306 g empirical midpoint domain and remain research-only/not implemented; they are not used to extend this table lookup."
     amino_map = {
         "Sulfur amino acids (Met+Cys)": "MET_CYS",
         "Methionine": "METHIONINE",
