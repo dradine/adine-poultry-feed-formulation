@@ -59,11 +59,11 @@
 - [ ] بهبود گزارش نهایی پس از ورود داده واقعی و validation فارم.
 
 ## CI / build
-- [x] Backend compileall، pytest و OpenAPI export.
-- [x] Frontend TypeScript، Vite PWA build و Vitest.
-- [x] CI attestation در `docs/validation/CI_2026-12-04.md`.
-- [x] 188 تست Backend و 9 تست Frontend در run گواهی‌شده قبلی.
-- [ ] CI نهایی پس از آخرین تغییرات offline worker، source-cache TTL و parity fixture؛ تا سبز شدن run نهایی، کد فعلی را release نکن.
+- [x] Backend compileall، 189 pytest، و OpenAPI export.
+- [x] Frontend TypeScript، Vite PWA production build و 9 Vitest.
+- [x] CI نهایی موفق در run `47379280227` روی commit `c8b50bd9de4153a3cce72af0e73ecec39da4d509`.
+- [x] گزارش CI و SHA-256 آن در `docs/validation/CI_2026-12-04.md` و engine_versions ثبت شد.
+- [ ] آزمون‌های واقعی دو tenant، lot/COA/analysis و اجرای زنده هنوز باز است.
 
 ## موانع انتشار / NO-GO
 - [ ] 13 requirement profile هنوز draft و partial هستند.
