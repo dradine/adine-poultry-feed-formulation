@@ -50,12 +50,12 @@
 
 ## handoff نهایی ممیزی 2026-12-04 — وضعیت برتر از snapshotهای قبلی
 - آخرین شاخه: `feature/v0.10-foundation`.
-- آخرین commit: `6a508b9e5b944c80ef6bdea049c2eea74e33ccce`.
+- آخرین commit: `43ab000b52134a533ee3c26967165c06c5e9b0fe`.
 - PR #2 همچنان Draft است و merge نشده؛ main عمداً تغییر نکرده است.
-- CI روی همین commit در runهای `47391531857` و `47391521248` موفق: backend compileall، 195 pytest، OpenAPI export، frontend typecheck، Vite/PWA build و 9 frontend tests.
+- CI روی همین commit در runهای `47394959551` و `47394948853` موفق: backend compileall، 196 pytest، OpenAPI export، frontend typecheck، Vite/PWA build و 10 frontend tests.
 - dependency fix: `opentelemetry-api>=1.44,<1.46` برای جلوگیری از ناسازگاری FastAPI 0.165.1 و OpenTelemetry 1.46.
 - دو archive ورودی در GitHub موجود و استخراج/بازرسی شدند: Developer Handoff v0.8 (7z، ZIP داخلی و Continuity archive) و MVP Engineering v0.9. گزارش manifest شامل 227 مورد OK و بدون FAIL/ERROR/MISSING است. شاخه `intake/archive-inspection` فقط snapshot استخراج‌شده و مرجع بررسی است.
-- Supabase project `rizjpwmyvxvtbyzcnnvr`: 17 migration remote/local، 26/26 public table RLS، 35 policy، 6 trigger؛ Security Advisor بدون finding.
+- Supabase project `rizjpwmyvxvtbyzcnnvr`: 18 migration remote/local، 26/26 public table RLS، 35 policy، 6 trigger؛ Security Advisor بدون finding.
 - مجوزهای client قبلی شامل TRUNCATE/MAINTAIN حذف شدند؛ audit زنده 0 جدول با client TRUNCATE و 0 جدول با client MAINTAIN. مجوزهای لازم برای added_supplement_specs و ingredient_lot_prices اصلاح شدند.
 - default ACL برای owner واقعی `postgres` محدود شده و با ساخت/حذف جدول probe در public تأیید شد. همه 26 جدول فعلی owner=postgres هستند؛ supabase_admin default ACL platform-level از role پروژه قابل تغییر نیست، اما هیچ جدول public فعلی supabase_admin-owned نیست.
 - صف بازبینی منابع برای owner با `GET /v1/requirements/profiles/review` اضافه شد؛ endpoint فقط metadata را برمی‌گرداند و values عددی را حذف می‌کند.
