@@ -143,6 +143,7 @@ def resolve_requirements(
     required_nutrients: Iterable[str],
     breeder_profiles: Iterable[dict[str, Any]],
     nasem_profiles: Iterable[dict[str, Any]] = (),
+    nutrient_compatibility: dict[str, set[tuple[str, str, str, str | None]]] | None = None,
 ) -> RequirementResolution:
     """Resolve each nutrient independently, breeder first and NASEM only as a scoped fallback.
 
@@ -176,6 +177,7 @@ def resolve_requirements(
                 if row.get("nutrient_id") == nutrient
                 and row.get("constraint_role", "constraint") != "reference_only"
                 and _row_matches(row, context)
+                and (nutrient_compatibility is None or (str(row["unit"]), str(row["basis"]), str(row.get("digestibility_system") or "not_applicable"), row.get("energy_system")) in nutrient_compatibility.get(nutrient, set()))
             ]
             if len(rows) == 1:
                 selected = _decision(profile, rows[0])
@@ -191,6 +193,7 @@ def resolve_requirements(
                         row.get("nutrient_id") == nutrient
                         and row.get("constraint_role", "constraint") != "reference_only"
                         and _row_matches(row, context)
+                        and (nutrient_compatibility is None or (str(row["unit"]), str(row["basis"]), str(row.get("digestibility_system") or "not_applicable"), row.get("energy_system")) in nutrient_compatibility.get(nutrient, set()))
                     ):
                         candidates.append(_decision(profile, row))
             if len(candidates) == 1:
