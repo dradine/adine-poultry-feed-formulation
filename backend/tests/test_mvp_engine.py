@@ -468,6 +468,7 @@ def test_backend_ratio_fixture_matches_offline_highs_reference():
     result = formulate(request)
     assert result["status"] == "CANDIDATE_NOT_APPROVED"
     assert result["inclusions"]["soy"] == pytest.approx(13 / 19, abs=1e-7)
+    assert result["cost_per_kg_as_fed"] == pytest.approx(168.4210526, abs=1e-5)
     validation = independently_validate(
         {"currency": "IRR", "inclusions": result["inclusions"],
          "cost_per_kg_as_fed": result["cost_per_kg_as_fed"]},
