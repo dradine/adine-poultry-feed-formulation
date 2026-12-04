@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis } from "./lib/db";
+import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { syncPendingOperations } from "./lib/sync";
 import { useAuthWorkspace } from "./lib/auth";
@@ -55,6 +55,7 @@ export default function App() {
   const [showIngredientForm, setShowIngredientForm] = useState(false);
   const [ingredients, setIngredients] = useState<LocalIngredientLot[]>([]);
   const [analysisRecords, setAnalysisRecords] = useState<LocalIngredientAnalysis[]>([]);
+  const [conflictOperations, setConflictOperations] = useState<OutboxOperation[]>([]);
   const [showAnalysisForm, setShowAnalysisForm] = useState(false);
   const [analysisLotId, setAnalysisLotId] = useState("");
   const [analysisNutrientId, setAnalysisNutrientId] = useState("LYSINE");
@@ -119,11 +120,13 @@ export default function App() {
       const rows = await getLocalIngredientLots(localScopeId);
       const drafts = await getLocalFormulaDrafts(localScopeId);
       const analyses = await getLocalIngredientAnalyses(localScopeId);
+      const conflicts = await getConflictOutbox(localScopeId);
       if (alive) {
         setCounts(next);
         setIngredients(rows);
         setFormulaDrafts(drafts);
         setAnalysisRecords(analyses);
+        setConflictOperations(conflicts);
       }
     };
     void refresh();
@@ -282,6 +285,18 @@ export default function App() {
       return { ...item, strain_profile_versions: Array.isArray(item.strain_profile_versions) ? [nextStrainVersion] : nextStrainVersion, approval_status: body.requirement_profile?.approval_status ?? (decision === "approved" ? "approved" : "blocked"), source_versions: Array.isArray(item.source_versions) ? [{ ...nextVersion, source_documents: nextDoc }] : { ...nextVersion, source_documents: nextDoc } };
     }));
     setProfileReviewMessage(decision === "approved" ? "پروفایل تأیید شد؛ فقط همین جدول در موتور فعال می‌شود." : "پروفایل مسدود شد.");
+  }
+  async function handleResolveConflict(operation: OutboxOperation, choice: "server" | "local") {
+    if (choice === "server" && !window.confirm("تغییرات محلی این رکورد کنار گذاشته و نسخه سرور جایگزین شود؟")) return;
+    if (choice === "local" && !window.confirm("نسخه محلی با نسخه جدید و بر مبنای نسخه فعلی سرور دوباره ارسال شود؟ این کار تغییرات سرور را با نسخه محلی جایگزین می‌کند.")) return;
+    try {
+      if (choice === "server") await resolveConflictUseServer(operation.opId); else await resolveConflictKeepLocal(operation.opId);
+      setConflictOperations(await getConflictOutbox(localScopeId));
+      setIngredients(await getLocalIngredientLots(localScopeId));
+      setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
+      setAnalysisRecords(await getLocalIngredientAnalyses(localScopeId));
+      setCounts(await getLocalCounts(localScopeId));
+    } catch { setSyncMessage("حل تعارض انجام نشد؛ نسخه سرور یا وضعیت محلی را بررسی کنید."); }
   }
   async function handleSaveAnalysis(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
