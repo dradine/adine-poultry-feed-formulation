@@ -285,6 +285,27 @@ def test_numeric_source_read_policies_require_approval_and_commercial_license():
     assert "drop policy if exists requirement_values_read" in migration
 
 
+def test_breeder_seed_is_idempotent_and_source_data_is_reproducible():
+    migration = (ROOT.parent / "supabase/migrations/20261205210000_breeder_supplement_seed_idempotency.sql").read_text(encoding="utf-8").lower()
+    assert "added_supplement_specs_seed_identity_uidx" in migration
+    assert "on conflict do nothing" in migration
+    assert "get diagnostics v_inserted = row_count" in migration
+    source = json.loads((ROOT.parent / "data/requirements/breeder_profiles_v1.json").read_text(encoding="utf-8"))
+    seed_sql = (ROOT.parent / "supabase/seeds/20261204_breeder_profiles.sql").read_text(encoding="utf-8")
+    seed_payload = seed_sql.split("$breeder_seed$", 2)[1]
+    seed = json.loads(seed_payload)
+    assert source == seed
+    assert len(seed["profiles"]) == 10
+    assert len(seed["supplements"]) == 432
+
+
+def test_supabase_local_config_matches_live_postgres_and_loads_all_seeds():
+    config = (ROOT.parent / "supabase/config.toml").read_text(encoding="utf-8")
+    assert "major_version = 17" in config
+    assert "./seeds/20261204_breeder_profiles.sql" in config
+    assert "./seeds/20261204_nasem_scoped_profiles.sql" in config
+
+
 def test_engine_v0102_registry_migration_matches_immutable_engine_source_report():
     migration = (ROOT.parent / "supabase/migrations/20261204211310_register_engine_v0102.sql").read_text(encoding="utf-8").lower()
     report = ROOT.parent / "docs/validation/ENGINE_SOURCE_CI_2026-12-05_v0.10.2.md"
