@@ -20,12 +20,16 @@ create table if not exists public.tenant_memberships (
   unique (tenant_id, tenant_membership_id)
 );
 
-create or replace function public.adineh_is_tenant_member(p_tenant_id uuid)
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+
+create or replace function private.adineh_is_tenant_member(p_tenant_id uuid)
 returns boolean
 language sql stable security definer
-set search_path = public, auth
+set search_path = ''
 as $$
-  select exists (
+  select auth.uid() is not null and exists (
     select 1 from public.tenant_memberships tm
     where tm.tenant_id = p_tenant_id
       and tm.user_id = auth.uid()
@@ -33,12 +37,12 @@ as $$
   );
 $$;
 
-create or replace function public.adineh_has_tenant_role(p_tenant_id uuid, p_roles text[])
+create or replace function private.adineh_has_tenant_role(p_tenant_id uuid, p_roles text[])
 returns boolean
 language sql stable security definer
-set search_path = public, auth
+set search_path = ''
 as $$
-  select exists (
+  select auth.uid() is not null and exists (
     select 1 from public.tenant_memberships tm
     where tm.tenant_id = p_tenant_id
       and tm.user_id = auth.uid()
@@ -47,10 +51,10 @@ as $$
   );
 $$;
 
-revoke all on function public.adineh_is_tenant_member(uuid) from public;
-revoke all on function public.adineh_has_tenant_role(uuid,text[]) from public;
-grant execute on function public.adineh_is_tenant_member(uuid) to authenticated;
-grant execute on function public.adineh_has_tenant_role(uuid,text[]) to authenticated;
+revoke all on function private.adineh_is_tenant_member(uuid) from public;
+revoke all on function private.adineh_has_tenant_role(uuid,text[]) from public;
+grant execute on function private.adineh_is_tenant_member(uuid) to authenticated;
+grant execute on function private.adineh_has_tenant_role(uuid,text[]) to authenticated;
 
 create table if not exists public.source_documents (
   source_document_id uuid primary key default gen_random_uuid(),
@@ -374,54 +378,54 @@ create policy engine_versions_read on public.engine_versions for select to authe
   using (approval_status in ('test_passed','approved'));
 
 create policy tenants_read_member on public.tenants for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy memberships_read_self on public.tenant_memberships for select to authenticated
   using (user_id = auth.uid());
 
 -- Tenant data: membership required for read; role-specific client writes for data capture only.
 create policy ingredient_lots_read on public.ingredient_lots for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy ingredient_lots_insert on public.ingredient_lots for insert to authenticated
-  with check (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','lab_technician']));
+  with check (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','lab_technician']));
 create policy ingredient_lots_update on public.ingredient_lots for update to authenticated
-  using (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','lab_technician']))
-  with check (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','lab_technician']));
+  using (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','lab_technician']))
+  with check (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','lab_technician']));
 
 create policy ingredient_analyses_read on public.ingredient_analyses for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy ingredient_analyses_insert on public.ingredient_analyses for insert to authenticated
-  with check (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','lab_technician']));
+  with check (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','lab_technician']));
 
 create policy flocks_read on public.flocks for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy flocks_insert on public.flocks for insert to authenticated
-  with check (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
+  with check (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
 create policy flocks_update on public.flocks for update to authenticated
-  using (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']))
-  with check (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
+  using (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']))
+  with check (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
 
 create policy flock_observations_read on public.flock_observations for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy flock_observations_insert on public.flock_observations for insert to authenticated
-  with check (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
+  with check (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
 
 create policy feed_mill_constraints_read on public.feed_mill_constraints for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy feed_mill_constraints_insert on public.feed_mill_constraints for insert to authenticated
-  with check (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
+  with check (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
 create policy feed_mill_constraints_update on public.feed_mill_constraints for update to authenticated
-  using (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']))
-  with check (public.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
+  using (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']))
+  with check (private.adineh_has_tenant_role(tenant_id, array['owner','nutritionist','farm_manager']));
 
 -- Engine results and approvals are backend-only. Authenticated users get read access only.
 create policy engine_runs_read on public.engine_runs for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy formula_candidates_read on public.formula_candidates for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy formula_lines_read on public.formula_lines for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 create policy audit_events_read on public.audit_events for select to authenticated
-  using (public.adineh_is_tenant_member(tenant_id));
+  using (private.adineh_is_tenant_member(tenant_id));
 
 -- No authenticated INSERT/UPDATE/DELETE policies on:
 -- tenants, tenant_memberships, reference tables, model parameters, engine_runs,
