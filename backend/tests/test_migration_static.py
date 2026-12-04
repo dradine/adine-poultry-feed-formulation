@@ -97,7 +97,7 @@ def test_all_supabase_migrations_parse_as_postgresql():
 
 
 def test_source_review_cannot_reactivate_superseded_versions():
-    migration = (ROOT.parent / "supabase/migrations/20261204183608_source_review_reactivation_guard.sql").read_text(encoding="utf-8")
+    migration = (ROOT.parent / "supabase/migrations/20261204183741_source_review_reactivation_guard.sql").read_text(encoding="utf-8")
     lowered = migration.lower()
     assert "approval_status='superseded'" in lowered
     assert "superseded source or strain-profile versions cannot be reactivated" in lowered
