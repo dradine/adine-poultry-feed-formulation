@@ -34,7 +34,7 @@
 1. منبع اول، توصیه نسخه‌دار و تأییدشده شرکت اصلاح‌کننده برای strain/variant، جنسیت، سن، وزن هدف بازار، کلاس بازار، سیستم انرژی و digestibility basis دقیق است.
 2. فقط برای nutrient فاقد مقدار شرکت، NASEM به‌صورت per-nutrient fallback مجاز است؛ مشروط به انطباق کامل scope.
 3. NASEM 14-1 فقط lookup چاپ‌شده برای Cobb500 early-developing، روز 1 تا 56 و جنسیت منطبق است. معادله فاکتوریل به دلیل ابهام واحد feather protein فعال نیست.
-4. NASEM 14-3 فقط داده pooled نرهای Ross/Cobb و live BW حدود 108 تا 4300 g است. برای Ross 308 AP، ماده‌ها، Hubbard یا سایر سویه‌ها تعمیم خودکار ندارد.
+4. NASEM 14-3 فقط داده pooled نرهای Ross/Cobb و lookup جدول چاپی 0 تا 4,300 g است؛ دامنه 108 تا 4,306 g مربوط به رگرسیون SID-lysine مجزاست و در موتور پیاده‌سازی نشده است. برای Ross 308 AP، ماده‌ها، Hubbard یا سایر سویه‌ها تعمیم خودکار ندارد.
 5. در overlap معتبر برای یک nutrient، NASEM 14-1 با priority=10 بر NASEM 14-3 با priority=20 مقدم است؛ این اولویت فقط در صورت انطباق کامل scope اعمال می‌شود. تساوی priority یا row هم‌پوشان باعث BLOCKED_AMBIGUOUS_SOURCE می‌شود.
 6. NASEM minimum و breeder recommendation دو کلاس شواهد جدا هستند؛ میانگین‌گیری یا جایگزینی خودکار ممنوع است.
 7. اگر منبع منطبق نباشد، requirement missing/blocked می‌ماند؛ صفر، interpolation یا extrapolation ساخته نمی‌شود.
