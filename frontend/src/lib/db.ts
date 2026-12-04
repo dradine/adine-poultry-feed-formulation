@@ -17,6 +17,8 @@ export interface LocalIngredientLot {
   pricePerKg: number | null;
   currency: string;
   coaDocumentRef: string | null;
+  status: "unverified" | "provisional" | "verified" | "rejected";
+  coaReviewStatus: "not_submitted" | "pending" | "approved" | "rejected";
   version: number;
   updatedAt: string;
   syncState: SyncState;
@@ -163,6 +165,8 @@ export async function saveIngredientLotLocal(input: {
     pricePerKg: input.pricePerKg ?? null,
     currency: input.currency,
     coaDocumentRef: null,
+    status: "unverified",
+    coaReviewStatus: input.coaFile ? "pending" : "not_submitted",
     version: 0,
     updatedAt: now,
     syncState: "queued"
@@ -332,12 +336,14 @@ export async function updateOutboxStatus(opId: string, status: OutboxStatus, las
   await localDb.outbox.update(opId, { status, lastError });
 }
 
-export async function markLotSynced(lotId: string, recordVersion: number, coaDocumentRef?: string) {
+export async function markLotSynced(lotId: string, recordVersion: number, coaDocumentRef?: string, status?: LocalIngredientLot["status"], coaReviewStatus?: LocalIngredientLot["coaReviewStatus"]) {
   await localDb.ingredientLots.update(lotId, {
     version: recordVersion,
     syncState: "synced",
     updatedAt: new Date().toISOString(),
-    ...(coaDocumentRef ? { coaDocumentRef } : {})
+    ...(coaDocumentRef ? { coaDocumentRef } : {}),
+    ...(status ? { status } : {}),
+    ...(coaReviewStatus ? { coaReviewStatus } : {})
   });
 }
 
