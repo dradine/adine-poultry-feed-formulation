@@ -92,6 +92,7 @@ def test_ratio_solver_and_independent_validator_agree():
     p.pop("inclusions")
     p["currency"] = "IRR"
     p["decimals"] = 6
+    p["ingredients"][1]["min_inclusion"] = 0.45  # Keep the rounded candidate inside the ratio band with margin.
     request = FormulationRequest.model_validate(p)
     result = formulate(request)
     assert result["status"] == "CANDIDATE_NOT_APPROVED"
