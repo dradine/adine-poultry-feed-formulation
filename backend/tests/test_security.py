@@ -29,16 +29,16 @@ def _token(secret: str, user_id: str) -> str:
 def test_supabase_hs256_token_is_verified(monkeypatch):
     user_id = str(uuid4())
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
-    monkeypatch.setenv("SUPABASE_JWT_SECRET", "test-only-signing-secret")
-    claims = security.verify_supabase_access_token(_token("test-only-signing-secret", user_id))
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", "test-only-signing-secret-with-32-bytes-minimum")
+    claims = security.verify_supabase_access_token(_token("test-only-signing-secret-with-32-bytes-minimum", user_id))
     assert claims["sub"] == user_id
     assert claims["role"] == "authenticated"
 
 
 def test_supabase_token_rejects_bad_signature(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
-    monkeypatch.setenv("SUPABASE_JWT_SECRET", "correct-secret")
-    token = _token("wrong-secret", str(uuid4()))
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", "correct-test-signing-secret-with-32-bytes")
+    token = _token("wrong-test-signing-secret-with-32-bytes", str(uuid4()))
     with pytest.raises(HTTPException) as exc:
         security.verify_supabase_access_token(token)
     assert exc.value.status_code == 401
@@ -59,7 +59,7 @@ def test_production_requires_bearer_token_and_tenant(monkeypatch):
 def test_production_tenant_membership_is_checked_with_user_token(monkeypatch):
     user_id = str(uuid4())
     tenant_id = str(uuid4())
-    secret = "test-only-signing-secret"
+    secret = "test-only-signing-secret-with-32-bytes-minimum"
     token = _token(secret, user_id)
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
@@ -105,7 +105,7 @@ def test_production_tenant_membership_is_checked_with_user_token(monkeypatch):
 def test_production_rejects_non_member(monkeypatch):
     user_id = str(uuid4())
     tenant_id = str(uuid4())
-    secret = "test-only-signing-secret"
+    secret = "test-only-signing-secret-with-32-bytes-minimum"
     token = _token(secret, user_id)
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
