@@ -55,9 +55,16 @@ async function uploadCoa(tenantId: string, lotId: string) {
   const objectPath = `${tenantId}/${lotId}/${sha256}_${safeFileName(file.fileName)}`;
   const { error } = await supabase.storage.from("ingredient-coa").upload(objectPath, file.blob, {
     contentType: file.mimeType,
-    upsert: true
+    upsert: false
   });
-  if (error) throw new Error(`COA upload failed: ${error.message}`);
+  if (error) {
+    const duplicate = String(error.statusCode ?? "") === "409" || /already exists|duplicate/i.test(error.message);
+    if (!duplicate) throw new Error(`COA upload failed: ${error.message}`);
+    const { data: existing, error: readError } = await supabase.storage.from("ingredient-coa").download(objectPath);
+    if (readError || !existing) throw new Error("Existing content-addressed COA could not be verified");
+    const existingSha256 = await sha256Hex(await existing.arrayBuffer());
+    if (existingSha256 !== sha256) throw new Error("Existing COA object does not match its content-addressed path");
+  }
   return {
     objectPath,
     sha256,
