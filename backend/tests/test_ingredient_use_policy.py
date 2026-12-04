@@ -159,7 +159,9 @@ def create_payload(**overrides):
 
 
 def test_policy_create_request_accepts_explicit_scope_and_fraction_bounds():
-    request = IngredientUsePolicyCreateRequest.model_validate_json(json.dumps(create_payload()))
+    request = IngredientUsePolicyCreateRequest.model_validate(create_payload())
+    json_request = IngredientUsePolicyCreateRequest.model_validate_json(json.dumps(create_payload()))
+    assert request.source_version_id == json_request.source_version_id
     assert request.min_inclusion == pytest.approx(0.05)
     assert request.max_inclusion == pytest.approx(0.65)
 
