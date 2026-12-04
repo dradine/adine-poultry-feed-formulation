@@ -225,3 +225,9 @@
 - Policy table now requires `created_by` and `creation_note`; review actor/timestamp and approval actor/timestamp state consistency are database-enforced. Review notes are required for any completed decision.
 - Public tables remain 28/28 RLS-enabled. Policy rows, review rows and platform reviewer allowlist remain 0. Service-role read-only grants and RPC execute restrictions remain unchanged.
 - Security/Health Advisors clear; Performance Advisor has 38 unused-index INFO notices and no new unindexed-FK warning.
+
+
+## Canonical strain registry guard — 2026-12-05
+- Remote migration history: **49** versions; latest `20261204223551_ingredient_use_policy_strain_registry_guard`.
+- Policy insert trigger now requires every `scope.strain_profile_ids` entry to exist in `public.strain_profiles`, in addition to the same-ingredient/same-scope supersession guard.
+- Public tables remain 28/28 RLS-enabled. Policy rows, review rows and platform reviewer allowlist remain 0. Security/Health Advisors clear; Performance Advisor has 38 unused-index INFO notices.
