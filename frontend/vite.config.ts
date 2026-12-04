@@ -15,7 +15,7 @@ function adinehOfflineShell(): Plugin {
         "/icons/icon.svg",
         "/solver-assets/highs.wasm",
       ]));
-      const worker = `const CACHE_NAME = "adineh-static-v0.10.1";
+      const worker = `const CACHE_NAME = "adineh-static-v0.10.2";
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
 
 self.addEventListener("install", (event) => {
