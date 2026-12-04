@@ -228,7 +228,13 @@ export default function App() {
         live_weight_g: liveWeight, early_developing: earlyDeveloping,
         proxy_acknowledged: arianProxyAcknowledged, allow_nasem_fallback: true,
         digestibility_preference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference,
-        required_nutrients: ["ME", "AMEn", "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE", "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE", "SODIUM", "CHLORIDE", "POTASSIUM"]
+        required_nutrients: [
+          ...(draftStrain === "COBB500" ? ["AMEn"] : ["ME"]),
+          "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
+          "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE",
+          ...(draftStrain === "HUBBARD_EFFICIENCY_PLUS" ? [] : ["SODIUM", "CHLORIDE", "POTASSIUM", "LINOLEIC_ACID"]),
+          ...(draftStrain === "ROSS_308_AP" || draftStrain === "ARBOR_ACRES_PLUS" ? ["CHOLINE"] : [])
+        ]
       })
     });
     const body = await response.json().catch(() => ({}));
@@ -360,6 +366,21 @@ export default function App() {
                   <label>جنسیت<select value={draftSex} onChange={(event) => setDraftSex(event.target.value as typeof draftSex)}><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">As-hatched</option></select></label>
                   <label>مرحله پرورش<select value={draftPhase} onChange={(event) => setDraftPhase(event.target.value)}><option value="starter">آغازین</option><option value="grower">رشد</option><option value="finisher">پایانی</option></select></label>
                 </div>
+                <div className="form-grid source-context-grid">
+                  <label>وزن هدف کشتار (گرم)<input type="number" min="500" max="8000" value={draftMarketWeight} onChange={(event) => setDraftMarketWeight(event.target.value)} /></label>
+                  {draftStrain === "COBB500" && <label>طبقه بازار Cobb<select value={draftMarketClass} onChange={(event) => setDraftMarketClass(event.target.value)}><option value="medium_large">متوسط / درشت</option><option value="small">کوچک</option></select></label>}
+                  <label>وزن زنده فعلی (گرم)<input type="number" min="50" max="8000" value={draftLiveWeight} onChange={(event) => setDraftLiveWeight(event.target.value)} placeholder="برای NASEM 14-3 لازم است" /></label>
+                  <label>مبنای اسیدهای آمینه<select value={draftDigestibilityPreference} onChange={(event) => setDraftDigestibilityPreference(event.target.value)}><option value="auto">پیش‌فرض منبع سویه</option><option value="SID">SID</option><option value="digestible">قابل‌هضم (Digestible)</option><option value="total">کل (Total)</option></select></label>
+                  <label className="checkbox-field"><input type="checkbox" checked={earlyDeveloping} onChange={(event) => setEarlyDeveloping(event.target.checked)} />گله با دامنه رشد Early-developing</label>
+                  {draftStrain === "ARIAN" && <label className="checkbox-field"><input type="checkbox" checked={arianProxyAcknowledged} onChange={(event) => setArianProxyAcknowledged(event.target.checked)} />تأیید می‌کنم که Ross 308 فقط Proxy است، نه استاندارد رسمی آرین</label>}
+                </div>
+                <div className="panel-footer source-actions"><span className="muted-note">ابتدا منبع و دامنه سویه بررسی می‌شود؛ ذخیره پیش‌نویس به‌تنهایی محاسبه نیست.</span><button type="button" className="secondary-button" onClick={handleResolveRequirements}>بررسی منبع نیازمندی‌ها</button></div>
+                {requirementPreview && <div className="source-preview">
+                  <div className="draft-section-heading"><strong>نتیجه انتخاب منبع</strong><span>{requirementPreview.status}</span></div>
+                  {requirementPreview.detail && <p className="muted-note">{typeof requirementPreview.detail === "string" ? requirementPreview.detail : JSON.stringify(requirementPreview.detail)}</p>}
+                  {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
+                  {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}><strong>{decision.nutrient_id}</strong><span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM محدود به دامنه"}</span><small>{decision.source_id} · {decision.source_version} · {decision.digestibility_system} · {decision.unit}</small><small>{decision.source_locator}</small></div>)}
+                </div>}
                 {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
                 <div className="panel-footer">
                   <span className="muted-note">ذخیره محلی · بدون محاسبه خودکار</span>
