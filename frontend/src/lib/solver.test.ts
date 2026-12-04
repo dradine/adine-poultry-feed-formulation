@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import loadHighs from "highs";
-import { buildLpText, validateOfflineResult, type OfflineLpRequest } from "./solver";
+import { buildLpText, extractHighsInclusions, validateOfflineResult, type OfflineLpRequest } from "./solver";
 
 describe("offline HiGHS formulation", () => {
   it("solves a synthetic least-cost blend and independently validates it", async () => {
