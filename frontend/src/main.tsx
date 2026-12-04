@@ -6,13 +6,6 @@ import { AuthWorkspaceProvider } from "./lib/auth";
 import "./styles.css";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!refreshing) {
-      refreshing = true;
-      window.location.reload();
-    }
-  });
   void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch((error) => console.error("PWA service worker registration failed", error));
 }
 
