@@ -9,6 +9,7 @@ import httpx
 from fastapi import HTTPException
 
 from .provenance import sha256_snapshot
+from .schemas import Ingredient, NutrientValue, SourceProvenance
 
 
 def _admin_config() -> tuple[str, str]:
@@ -220,3 +221,182 @@ async def attach_coa_metadata(
     if not rows:
         raise HTTPException(status_code=404, detail="Ingredient lot not found in this workspace")
     return rows[0]
+
+async def apply_ingredient_analysis_operation(
+    *, tenant_id: str, actor_user_id: str, operation_id: str, analysis_id: str,
+    base_version: int, payload: dict[str, Any],
+) -> dict[str, Any]:
+    return await _rpc("adineh_apply_ingredient_analysis_operation", {
+        "p_tenant_id": tenant_id, "p_actor_user_id": actor_user_id,
+        "p_operation_id": operation_id, "p_analysis_id": analysis_id,
+        "p_base_version": base_version, "p_payload": payload,
+    })
+
+
+async def review_ingredient_analysis(
+    *, tenant_id: str, actor_user_id: str, lot_id: str, analysis_id: str,
+    decision: str, replace_existing: bool, review_note: str | None,
+) -> dict[str, Any]:
+    return await _rpc("adineh_review_ingredient_analysis", {
+        "p_tenant_id": tenant_id, "p_actor_user_id": actor_user_id,
+        "p_lot_id": lot_id, "p_analysis_id": analysis_id,
+        "p_decision": decision, "p_replace_existing": replace_existing,
+        "p_review_note": review_note,
+    })
+
+
+async def review_lot_coa(
+    *, tenant_id: str, actor_user_id: str, lot_id: str,
+    decision: str, review_note: str | None,
+) -> dict[str, Any]:
+    return await _rpc("adineh_review_lot_coa", {
+        "p_tenant_id": tenant_id, "p_actor_user_id": actor_user_id,
+        "p_lot_id": lot_id, "p_decision": decision, "p_review_note": review_note,
+    })
+
+
+async def review_ingredient_lot(
+    *, tenant_id: str, actor_user_id: str, lot_id: str,
+    decision: str, review_note: str | None,
+) -> dict[str, Any]:
+    return await _rpc("adineh_review_ingredient_lot", {
+        "p_tenant_id": tenant_id, "p_actor_user_id": actor_user_id,
+        "p_lot_id": lot_id, "p_decision": decision, "p_review_note": review_note,
+    })
+
+
+async def fetch_approved_lot_inputs(
+    *, tenant_id: str, supplied_ingredients: list[Ingredient], currency: str | None = None,
+) -> list[Ingredient]:
+    if not supplied_ingredients:
+        raise HTTPException(status_code=422, detail="At least one ingredient lot is required.")
+    lot_ids = [str(item.lot_id) if item.lot_id else "" for item in supplied_ingredients]
+    if any(not item for item in lot_ids) or len(set(lot_ids)) != len(lot_ids):
+        raise HTTPException(status_code=422, detail="Every ingredient must reference a unique ingredient lot.")
+    url, key = _admin_config()
+    headers = _admin_headers(key)
+    in_filter = "in.(" + ",".join(lot_ids) + ")"
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        lot_response = await client.get(
+            f"{url}/rest/v1/ingredient_lots",
+            headers=headers,
+            params={"select":"lot_id,tenant_id,ingredient_id,status,deleted_at,coa_document_ref,coa_review_status", "tenant_id":f"eq.{tenant_id}", "lot_id":in_filter},
+        )
+        lot_response.raise_for_status()
+        lots = lot_response.json()
+        if len(lots) != len(lot_ids):
+            raise HTTPException(status_code=422, detail="One or more ingredient lots are missing or belong to another workspace.")
+        for lot in lots:
+            if lot.get("status") != "verified" or lot.get("deleted_at") is not None:
+                raise HTTPException(status_code=422, detail={"code":"BLOCKED_UNVERIFIED_LOT","lot_id":lot["lot_id"]})
+            if lot.get("coa_document_ref") and lot.get("coa_review_status") != "approved":
+                raise HTTPException(status_code=422, detail={"code":"BLOCKED_UNREVIEWED_COA","lot_id":lot["lot_id"]})
+
+        analysis_response = await client.get(
+            f"{url}/rest/v1/ingredient_analyses",
+            headers=headers,
+            params={
+                "select":"analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,energy_system,method,lab_name,uncertainty,sample_date,source_version_id,created_at",
+                "tenant_id":f"eq.{tenant_id}", "lot_id":in_filter,
+                "review_status":"eq.approved", "superseded_at":"is.null",
+                "order":"sample_date.desc,created_at.desc",
+            },
+        )
+        analysis_response.raise_for_status()
+        analyses = analysis_response.json()
+
+        price_response = await client.get(
+            f"{url}/rest/v1/ingredient_lot_prices",
+            headers=headers,
+            params={"select":"price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,valid_until,source_note", "tenant_id":f"eq.{tenant_id}", "lot_id":in_filter, "order":"valid_from.desc"},
+        )
+        price_response.raise_for_status()
+        prices = price_response.json()
+
+        catalog_ids = list({lot["ingredient_id"] for lot in lots})
+        catalog_response = await client.get(
+            f"{url}/rest/v1/ingredient_catalog",
+            headers=headers,
+            params={"select":"ingredient_id,canonical_name", "ingredient_id":"in.("+",".join(catalog_ids)+")"},
+        )
+        catalog_response.raise_for_status()
+        catalog = {row["ingredient_id"]: row["canonical_name"] for row in catalog_response.json()}
+
+    lots_by_id = {row["lot_id"]: row for row in lots}
+    analyses_by_lot: dict[str, list[dict[str, Any]]] = {}
+    for row in analyses:
+        analyses_by_lot.setdefault(row["lot_id"], []).append(row)
+    prices_by_lot: dict[str, list[dict[str, Any]]] = {}
+    for row in prices:
+        prices_by_lot.setdefault(row["lot_id"], []).append(row)
+
+    now = datetime.now(timezone.utc)
+    result: list[Ingredient] = []
+    for supplied in supplied_ingredients:
+        lot_id = str(supplied.lot_id)
+        lot = lots_by_id[lot_id]
+        rows = analyses_by_lot.get(lot_id, [])
+        if not rows:
+            raise HTTPException(status_code=422, detail={"code":"BLOCKED_NO_APPROVED_ANALYSES","lot_id":lot_id})
+        by_nutrient: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            if row["nutrient_id"] in by_nutrient:
+                raise HTTPException(status_code=409, detail={"code":"DUPLICATE_ACTIVE_ANALYSIS","lot_id":lot_id,"nutrient_id":row["nutrient_id"]})
+            by_nutrient[row["nutrient_id"]] = row
+
+        valid_prices = []
+        for price in prices_by_lot.get(lot_id, []):
+            valid_from = datetime.fromisoformat(price["valid_from"].replace("Z","+00:00"))
+            valid_until = datetime.fromisoformat(price["valid_until"].replace("Z","+00:00")) if price.get("valid_until") else None
+            if valid_from <= now and (valid_until is None or valid_until > now):
+                valid_prices.append(price)
+        if not valid_prices:
+            raise HTTPException(status_code=422, detail={"code":"BLOCKED_NO_VALID_PRICE","lot_id":lot_id})
+        price = valid_prices[0]
+        if currency and price["currency"] != currency:
+            raise HTTPException(status_code=422, detail={"code":"PRICE_CURRENCY_MISMATCH","lot_id":lot_id,"expected":currency,"actual":price["currency"]})
+
+        nutrient_values: dict[str, NutrientValue] = {}
+        matrix_hash = sha256_snapshot(sorted(rows, key=lambda x: (x["nutrient_id"],x["analysis_id"])))
+        for row in rows:
+            row_hash = sha256_snapshot(row)
+            provenance = SourceProvenance(
+                source_id=row.get("lab_name") or "APPROVED_LAB_ANALYSIS",
+                source_version=str(row.get("sample_date") or row.get("created_at")),
+                source_hash=row_hash,
+                locator=f"ingredient_analyses/{row['analysis_id']}",
+                evidence_class="laboratory",
+                license_status="unknown",
+            )
+            nutrient_values[row["nutrient_id"]] = NutrientValue(
+                value=float(row["value"]), unit=row["unit"], basis=row["basis"],
+                digestibility_system=row["digestibility_system"], energy_system=row.get("energy_system"),
+                provenance=provenance,
+            )
+        lot_provenance = SourceProvenance(
+            source_id="APPROVED_LOT_ANALYSIS_SET",
+            source_version=max(str(r.get("sample_date") or r.get("created_at")) for r in rows),
+            source_hash=matrix_hash,
+            locator=f"ingredient_lots/{lot_id}/approved-analyses",
+            evidence_class="laboratory",
+            license_status="unknown",
+        )
+        price_provenance = SourceProvenance(
+            source_id="INGREDIENT_LOT_PRICE",
+            source_version=str(price["valid_from"]),
+            source_hash=sha256_snapshot(price),
+            locator=f"ingredient_lot_prices/{price['price_id']}",
+            evidence_class="price_quote",
+            license_status="unknown",
+        )
+        canonical_name = catalog.get(lot["ingredient_id"])
+        if not canonical_name:
+            raise HTTPException(status_code=422, detail={"code":"MISSING_INGREDIENT_CATALOG","ingredient_id":lot["ingredient_id"]})
+        result.append(Ingredient(
+            ingredient_id=lot["ingredient_id"], lot_id=lot_id, canonical_name=canonical_name,
+            nutrients=nutrient_values, cost_per_kg=float(price["price_per_kg_as_fed"]),
+            cost_currency=price["currency"], cost_basis="per_kg_as_fed",
+            min_inclusion=supplied.min_inclusion, max_inclusion=supplied.max_inclusion,
+            provenance=lot_provenance, cost_provenance=price_provenance,
+        ))
+    return result
