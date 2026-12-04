@@ -172,6 +172,7 @@ def test_policy_create_request_accepts_explicit_scope_and_fraction_bounds():
     {"scope": {"species": "chicken", "production_class": "layer"}},
     {"scope": {"species": "chicken", "production_class": "broiler", "strain_profile_ids": [], "sex_basis": ["any"], "age_day_min": 1, "age_day_max": 35}},
     {"scope": {"species": "chicken", "production_class": "broiler", "strain_profile_ids": ["ROSS_308_AP"], "sex_basis": ["unknown"], "age_day_min": 1, "age_day_max": 35}},
+    {"scope": {"species": "chicken", "production_class": "broiler", "strain_profile_ids": ["ROSS_308_AP"], "sex_basis": [{}], "age_day_min": 1, "age_day_max": 35}},
     {"scope": {"species": "chicken", "production_class": "broiler", "strain_profile_ids": ["ROSS_308_AP"], "sex_basis": ["any"], "age_day_min": 1, "age_day_max": 35, "target_market_weight_min_g": -100}},
     {"scope": {"species": "chicken", "production_class": "broiler", "strain_profile_ids": ["ROSS_308_AP"], "sex_basis": ["any"], "age_day_min": 1, "age_day_max": 35, "target_market_weight_min_g": 3500, "target_market_weight_max_g": 2500}},
 ])
