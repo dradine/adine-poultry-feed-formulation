@@ -76,6 +76,9 @@ class NutrientRequirement(StrictModel):
     basis: Basis
     digestibility_system: DigestibilitySystem = "not_applicable"
     energy_system: EnergySystem | None = None
+    ratio_energy_nutrient_id: str | None = Field(default=None, max_length=100)
+    ratio_numerator_unit: str | None = Field(default=None, max_length=40)
+    ratio_denominator_unit: str | None = Field(default=None, max_length=40)
     lower: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     upper: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     provenance: SourceProvenance
@@ -86,6 +89,10 @@ class NutrientRequirement(StrictModel):
             raise ValueError("At least one of lower or upper requirement bounds is required")
         if self.lower is not None and self.upper is not None and self.lower > self.upper:
             raise ValueError("lower cannot exceed upper")
+        ratio_fields = (self.ratio_energy_nutrient_id, self.ratio_numerator_unit, self.ratio_denominator_unit)
+        if any(value is not None for value in ratio_fields):
+            if any(value is None for value in ratio_fields) or self.energy_system is None or self.basis != "as_fed":
+                raise ValueError("Energy-normalized requirements need complete ratio metadata, an energy system and as_fed basis")
         if self.provenance.evidence_class not in {
             "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"
         }:
