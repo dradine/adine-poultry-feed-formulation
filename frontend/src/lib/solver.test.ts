@@ -28,3 +28,29 @@ describe("offline HiGHS formulation", () => {
     expect(Number(raw.ObjectiveValue)).toBeCloseTo(278.947368, 4);
   });
 });
+
+
+describe("offline solver scientific guards", () => {
+  it("rejects mismatched energy systems instead of mixing values", () => {
+    const request: OfflineLpRequest = {
+      currency: "IRR",
+      ingredients: [
+        { id: "a", costPerKg: 1, minInclusion: 0, maxInclusion: 1, nutrients: { ME: { value: 3000, unit: "kcal/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: "ME" } } },
+        { id: "b", costPerKg: 2, minInclusion: 0, maxInclusion: 1, nutrients: { ME: { value: 3200, unit: "kcal/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: "AMEn" } } }
+      ],
+      requirements: [{ nutrientId: "ME", lower: 3000, unit: "kcal/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: "ME" }]
+    };
+    expect(() => buildLpText(request)).toThrow(/عدم تطابق/);
+  });
+
+  it("does not interpret missing nutrient values as zero", () => {
+    const request: OfflineLpRequest = {
+      currency: "IRR",
+      ingredients: [
+        { id: "a", costPerKg: 1, minInclusion: 0, maxInclusion: 1, nutrients: {} }
+      ],
+      requirements: [{ nutrientId: "CP", lower: 100, unit: "g/kg", basis: "as_fed", digestibilitySystem: "not_applicable" }]
+    };
+    expect(() => buildLpText(request)).toThrow(/صفر فرض نمی‌شود/);
+  });
+});
