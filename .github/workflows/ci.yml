@@ -50,6 +50,7 @@ jobs:
         working-directory: frontend
         run: npm install --no-audit --no-fund
           npm audit fix
+          npm ls --all npm fix glob minimatch vitest tinypool || true
           npm audit --audit-level=high
       - name: Audit frontend dependencies
         working-directory: frontend
@@ -58,4 +59,7 @@ jobs:
         working-directory: frontend
         run: |
           npm run build
+          test -f dist/sw.js
+          test -f dist/manifest.webmanifest
+          grep -q "storage" dist/sw.js
           npm run test
