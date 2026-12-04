@@ -218,3 +218,10 @@
 - PostgreSQL now constrains registry rows to chicken/broiler, non-empty strain/sex arrays, integer age ranges and valid optional market-weight ranges. A trigger enforces same-ingredient and identical-scope supersession.
 - Public tables remain 28/28 RLS-enabled. Policy rows, review rows and platform reviewer allowlist remain zero. Service-role read-only grants and RPC execute restrictions remain unchanged.
 - Security/Health Advisors clear; Performance Advisor has 38 unused-index INFO notices and no new unindexed-FK warning. Fresh CI for the latest scope-constraint and reviewer API changes is pending.
+
+
+## Final policy metadata constraints — 2026-12-05
+- Remote migration history: **48** versions; latest `20261204223256_ingredient_use_policy_audit_metadata_constraints`.
+- Policy table now requires `created_by` and `creation_note`; review actor/timestamp and approval actor/timestamp state consistency are database-enforced. Review notes are required for any completed decision.
+- Public tables remain 28/28 RLS-enabled. Policy rows, review rows and platform reviewer allowlist remain 0. Service-role read-only grants and RPC execute restrictions remain unchanged.
+- Security/Health Advisors clear; Performance Advisor has 38 unused-index INFO notices and no new unindexed-FK warning.
