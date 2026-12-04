@@ -118,3 +118,9 @@
 - 18 migration local/remote؛ engine versions برای analysis و LP نسخه 0.10.1 با وضعیت test_passed و CI hash ثبت شدند.
 - هشدارهای غیرمسدودکننده و تست‌های واقعی browser/device در handoff ثبت شده‌اند.
 - Production/scientific gates همچنان باز و صریح‌اند؛ source license، complete coverage، premix integration و داده واقعی فارم هنوز وجود ندارد.
+
+
+## CI نهایی پس از engine registry
+- Commit `43ab000b52134a533ee3c26967165c06c5e9b0fe`، runهای `47394959551` و `47394948853`: Backend 196، Frontend 10، همه سبز.
+- npm audit صفر vulnerability؛ pip-audit بدون vulnerability.
+- 18/18 migration محلی و remote؛ engine versions 0.10.1 با test_passed ثبت شده‌اند.
