@@ -28,3 +28,17 @@ def test_requirement_payload_carries_source_license_and_scope_approval():
     assert '"license_status": source.get("license_status", "unknown")' in DATABASE
     assert '"strain_profile_approval_status": strain.get("approval_status", "unknown")' in DATABASE
     assert 'class RequirementResolutionRequest' in SCHEMA
+
+
+def test_owner_source_review_queue_can_load_draft_and_blocked_profile_metadata():
+    assert "include_blocked: bool = False" in DATABASE
+    assert '"source_selection_note": row.get("source_selection_note")' in DATABASE
+    assert '"source_version_locator": version.get("locator")' in DATABASE
+    assert '"source_document_publication_year": source.get("publication_year")' in DATABASE
+
+
+def test_source_review_queue_is_owner_only_and_does_not_return_numeric_payload():
+    main = (ROOT / "src/adineh/main.py").read_text(encoding="utf-8")
+    assert '"/v1/requirements/profiles/review"' in main
+    assert 'principal.role != "owner"' in main
+    assert 'if key != "values"' in main
