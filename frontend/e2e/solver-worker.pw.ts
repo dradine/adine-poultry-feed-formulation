@@ -31,7 +31,9 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   await page.goto("http://127.0.0.1:4173/");
   await page.waitForFunction(async () => {
     const registration = await navigator.serviceWorker.getRegistration("/");
-    return Boolean(registration?.active && navigator.serviceWorker.controller);
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    return Boolean(registration?.active && navigator.serviceWorker.controller
+      && navigation?.type === "reload" && document.readyState === "complete");
   }, undefined, { timeout: 30_000 });
   const cacheReady = await page.waitForFunction(async () => {
     const keys = await caches.keys();
