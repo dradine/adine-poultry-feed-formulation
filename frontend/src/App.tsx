@@ -998,6 +998,13 @@ export default function App() {
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>گزارش‌ها و سوابق محاسبات</h3><p>هر اجرا با snapshot ورودی، خروجی، هش منبع و گزارش اعتبارسنجی نگهداری می‌شود.</p></div><span className="panel-icon"><FileChartColumn size={18} /></span></div>
               {reportMessage && <div className="inline-message"><Archive size={17} />{reportMessage}</div>}
+              {candidateResult?.offline && <div className="candidate-result">
+                <div className="draft-section-heading"><strong>آخرین Candidate آفلاین این نشست</strong><span>فقط محلی · نیازمند بازاعتبارسنجی آنلاین</span></div>
+                <p>هزینه محلی هر کیلو: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>
+                {Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => <div className="candidate-result-row" key={ingredientId}><span>{ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>)}
+                <p className="muted-note">این محاسبه در سوابق سرور ثبت نشده و قیمت/مجوز منبع در حالت آفلاین قابل بازبینی زنده نیست.</p>
+              </div>}
+              {reports.length === 0 && !candidateResult?.offline && <EmptyState icon={FileChartColumn} title="هنوز گزارشی ثبت نشده" text="پس از اجرای آنلاین Candidate یا تحلیل معتبر، سوابق محاسبات در این بخش نمایش داده می‌شوند." />}
               {reports.length > 0 && <div className="report-list">{reports.map((report) => {
                 const engine = Array.isArray(report.engine_versions) ? report.engine_versions[0] : report.engine_versions;
                 const result = report.output_snapshot ?? {};
@@ -1005,7 +1012,15 @@ export default function App() {
                 return <article className="report-row" key={report.engine_run_id}>
                   <div className="report-row-main"><strong>{engine?.engine_id === "ration_lp" ? "اجرای موتور بهینه‌سازی" : "تحلیل جیره"}</strong><small>{formatPersianDate(report.created_at)} · نسخه {engine?.semantic_version ?? "نامشخص"}</small></div>
                   <div className="report-row-meta"><span className="status-tag success">{report.result_class === "candidate_only" ? "کاندیدای جیره" : "تحلیل"}</span><span>{result.status ?? report.status}</span><small>{manifest.length.toLocaleString("fa-IR")} منبع ثبت‌شده</small><code>{String(report.engine_run_id).slice(0, 8)}</code></div>
-                  <details><summary>جزئیات منشأ و اعتبارسنجی</summary><p>هش ورودی: <code>{report.source_snapshot_hash}</code></p><p>هش خروجی: <code>{report.output_snapshot_hash ?? "ثبت نشده"}</code></p><p>وضعیت اعتبارسنجی: {report.validation_snapshot?.status ?? "نامشخص"}</p><ul>{manifest.map((source: any, index: number) => <li key={index}>{source.source_id} · {source.source_version} · {source.evidence_class ?? "منبع"}</li>)}</ul></details>
+                  <details><summary>جزئیات منشأ و اعتبارسنجی</summary>
+                    <p>هش ورودی: <code>{report.source_snapshot_hash}</code></p>
+                    <p>هش خروجی: <code>{report.output_snapshot_hash ?? "ثبت نشده"}</code></p>
+                    <p>وضعیت اعتبارسنجی: {report.validation_snapshot?.status ?? "نامشخص"} · امکان‌سنجی کارخانه: {result.plant_feasibility ?? "NOT_ASSESSED"}</p>
+                    {result.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو: <strong>{Number(result.cost_per_kg_as_fed).toLocaleString("fa-IR")} {result.currency}</strong></p>}
+                    {Object.entries(result.inclusions ?? {}).map(([ingredientId, fraction]) => <div className="candidate-result-row" key={ingredientId}><span>{ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>)}
+                    {result.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
+                    <ul>{manifest.map((source: any, index: number) => <li key={index}>{source.source_id} · {source.source_version} · {source.evidence_class ?? "منبع"}</li>)}</ul>
+                  </details>
                 </article>;
               })}</div>}
               <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>گزارش، خروجی را به‌عنوان جیره تأییدشده معرفی نمی‌کند.</strong><p>هر Candidate پیش از استفاده باید توسط متخصص تغذیه و بر اساس آنالیز lot و محدودیت‌های واقعی کارخانه بررسی شود.</p></div></div>
