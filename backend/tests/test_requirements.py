@@ -169,7 +169,7 @@ def test_source_precedence_respects_ingredient_digestibility_basis():
         [row("LYSINE", 1.08, age_min=21, age_max=21, digestibility="SID")],
         source="NASEM14_1", version="2026",
     )
-    compatible_sid = {"LYSINE": {("%", "as_fed", "SID", None)}}
+    compatible_sid = {"LYSINE": {("%", "as_fed", "SID", None, None, None, None)}}
     result = resolve_requirements(
         context=ctx, required_nutrients=["LYSINE"],
         breeder_profiles=[breeder], nasem_profiles=[nasem],
@@ -191,6 +191,6 @@ def test_incompatible_nutrient_basis_blocks_instead_of_silent_conversion():
     result = resolve_requirements(
         context=ctx, required_nutrients=["LYSINE"],
         breeder_profiles=[breeder],
-        nutrient_compatibility={"LYSINE": {("%", "as_fed", "SID", None)}},
+        nutrient_compatibility={"LYSINE": {("%", "as_fed", "SID", None, None, None, None)}},
     )
     assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
