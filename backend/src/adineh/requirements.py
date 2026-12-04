@@ -54,6 +54,8 @@ def _in_range(value: float | None, low: float | None, high: float | None) -> boo
 
 
 def _sex_matches(requested: str, supported: str) -> bool:
+    if supported == "any":
+        return requested in {"male", "female", "as_hatched", "mixed"}
     if supported == "as_hatched":
         return requested in {"as_hatched", "mixed"}
     return requested == supported
