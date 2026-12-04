@@ -7,10 +7,10 @@ describe("offline HiGHS formulation", () => {
     const request: OfflineLpRequest = {
       currency: "IRR",
       ingredients: [
-        { id: "corn", costPerKg: 200, minInclusion: 0, maxInclusion: 1, nutrients: { CP: 8 } },
-        { id: "soy", costPerKg: 500, minInclusion: 0, maxInclusion: 1, nutrients: { CP: 46 } }
+        { id: "corn", costPerKg: 200, minInclusion: 0, maxInclusion: 1, nutrients: { CP: { value: 80, unit: "g/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: null } } },
+        { id: "soy", costPerKg: 500, minInclusion: 0, maxInclusion: 1, nutrients: { CP: { value: 460, unit: "g/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: null } } }
       ],
-      requirements: [{ nutrientId: "CP", lower: 18, upper: 19 }]
+      requirements: [{ nutrientId: "CP", lower: 180, upper: 190, unit: "g/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: null }]
     };
     const highs = await loadHighs();
     const raw = highs.solve(buildLpText(request)) as Record<string, unknown>;
