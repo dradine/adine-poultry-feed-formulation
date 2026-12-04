@@ -49,12 +49,12 @@ jobs:
       - name: Install frontend
         working-directory: frontend
         run: npm install --no-audit --no-fund
-          npm audit fix
-          npm ls --all npm fix glob minimatch vitest tinypool || true
-          npm audit --audit-level=high
       - name: Audit frontend dependencies
         working-directory: frontend
-        run: npm audit --audit-level=high
+        run: |
+          npm audit fix
+          npm ls --all npm ls glob minimatch vitest tinypool || true
+          npm audit --audit-level=high
       - name: Typecheck and build PWA
         working-directory: frontend
         run: |
