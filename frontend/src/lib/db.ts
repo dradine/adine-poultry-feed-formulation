@@ -413,6 +413,7 @@ export async function markDraftSynced(draftId: string, recordVersion: number) {
 
 export async function markEntityConflict(entityType: "ingredient_lot" | "ingredient_analysis" | "ration_draft", entityId: string) {
   if (entityType === "ingredient_lot") await localDb.ingredientLots.update(entityId, { syncState: "conflict" });
+  else if (entityType === "ingredient_analysis") await localDb.ingredientAnalyses.update(entityId, { syncState: "conflict" });
   else await localDb.formulaDrafts.update(entityId, { syncState: "conflict" });
 }
 
