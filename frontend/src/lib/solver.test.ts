@@ -196,6 +196,17 @@ describe("offline inclusion rounding mass balance", () => {
     expect(Object.values(rounded).reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 10);
   });
 
+  it("clamps only tiny negative solver noise before rounding", () => {
+    const input = request();
+    const rounded = roundInclusionsForRequest(
+      input,
+      { a: -1e-10, b: 0.5, c: 0.5000000001 },
+      2
+    );
+    expect(rounded).toEqual({ a: 0, b: 0.5, c: 0.5 });
+    expect(Object.values(rounded).reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 10);
+  });
+
   it("does not break ingredient bounds when no rounded mass-balanced vector is feasible", () => {
     const input = request();
     input.ingredients[0].maxInclusion = 0.333333;
