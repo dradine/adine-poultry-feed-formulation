@@ -84,6 +84,7 @@ describe("offline solver energy-normalized requirements", () => {
     expect(validation.valid, JSON.stringify({ raw, inclusions, validation })).toBe(true);
     expect(inclusions.soy).toBeGreaterThan(0.68);
     expect(inclusions.soy).toBeLessThan(0.69);
+    expect(100 * inclusions.corn + 200 * inclusions.soy).toBeCloseTo(168.4210526, 5);
   });
 
   it("rejects ratio denominator metadata that does not match the selected energy system", () => {
