@@ -158,3 +158,9 @@ def test_nasem_14_3_first_table_band_starts_at_zero_grams():
     assert "bw_g_min >= 0" in migration
     assert "rv.phase_code='bw_0_600'" in migration
     assert "set bw_g_min=0" in migration
+
+def test_platform_reviewer_capability_is_service_role_only():
+    migration = (ROOT.parent / "supabase/migrations/20261204203138_platform_reviewer_capability_rpc.sql").read_text(encoding="utf-8").lower()
+    assert "private.adineh_actor_is_platform_source_reviewer" in migration
+    assert "revoke all on function public.adineh_is_platform_source_reviewer(uuid) from public,anon,authenticated" in migration
+    assert "grant execute on function public.adineh_is_platform_source_reviewer(uuid) to service_role" in migration
