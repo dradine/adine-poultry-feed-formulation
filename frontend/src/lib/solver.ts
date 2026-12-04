@@ -35,7 +35,7 @@ export interface OfflineLpRequest {
 }
 
 export interface OfflineLpResult {
-  status: "CANDIDATE_NOT_APPROVED";
+  status: "CANDIDATE_NOT_APPROVED" | "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION";
   objective: number;
   inclusions: Record<string, number>;
   massBalance: number;
