@@ -1,0 +1,12 @@
+services:
+  adineh-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: development
+      API_KEY: ${API_KEY:?Set API_KEY in your shell or .env file}
+      LOG_LEVEL: INFO
+    env_file:
+      - .env
+    restart: unless-stopped

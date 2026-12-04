@@ -1,0 +1,33 @@
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+SQL = (ROOT / "supabase/migrations/20261204000100_initial_schema.sql").read_text(encoding="utf-8")
+
+
+def test_every_created_table_has_rls_enabled():
+    created = set(re.findall(r"create table if not exists public\.([a-z_]+)", SQL, re.I))
+    enabled = set(re.findall(r"alter table public\.([a-z_]+) enable row level security", SQL, re.I))
+    assert created
+    assert created <= enabled, f"Tables without RLS: {sorted(created - enabled)}"
+
+
+def test_no_client_write_policy_for_engine_or_approval_tables():
+    forbidden = ["engine_runs", "formula_candidates", "formula_lines", "audit_events"]
+    policies = re.findall(r"create policy\s+([a-z_]+).*?on public\.([a-z_]+)\s+for\s+(select|insert|update|delete|all)", SQL, re.I | re.S)
+    client_write = [(name, table, action) for name, table, action in policies
+                    if table in forbidden and action.lower() != "select"]
+    assert client_write == []
+
+
+def test_tenant_child_foreign_keys_are_composite():
+    assert "foreign key (tenant_id, lot_id) references public.ingredient_lots(tenant_id, lot_id)" in SQL
+    assert "foreign key (tenant_id, flock_id) references public.flocks(tenant_id, flock_id)" in SQL
+    assert "foreign key (tenant_id, formula_candidate_id)" in SQL
+
+
+def test_exact_strain_profiles_are_seeded_without_numeric_requirements():
+    assert "('ROSS_308', 'Ross 308'" in SQL
+    assert "('ROSS_308_AP', 'Ross 308 AP'" in SQL
+    assert "('ARIAN', 'Arian'" in SQL
+    assert "true, 'ROSS_308'" in SQL
