@@ -72,7 +72,7 @@ async def apply_sync_batch(tenant_id: str, actor_user_id: str, operations: list[
     )
 
 
-async def fetch_requirement_profiles() -> list[dict[str, Any]]:
+async def fetch_requirement_profiles(*, include_draft: bool = False) -> list[dict[str, Any]]:
     url, key = _admin_config()
     params = {
         "select": (
@@ -84,8 +84,8 @@ async def fetch_requirement_profiles() -> list[dict[str, Any]]:
             "lower_value,target_value,upper_value,unit,basis,digestibility_system,energy_system,"
             "source_locator,phase_code,constraint_role,ratio_energy_nutrient_id,ratio_numerator_unit,ratio_denominator_unit)"
         ),
-        "approval_status": "eq.approved",
-        "source_versions.approval_status": "eq.approved",
+        "approval_status": "in.(approved,draft)" if include_draft else "eq.approved",
+        "source_versions.approval_status": "in.(approved,draft)" if include_draft else "eq.approved",
         "order": "priority.asc,requirement_profile_id.asc",
     }
     async with httpx.AsyncClient(timeout=20.0) as client:
@@ -120,6 +120,7 @@ async def fetch_requirement_profiles() -> list[dict[str, Any]]:
             "scope": scope,
             "source_id": source.get("source_id", "UNKNOWN_SOURCE"),
             "source_version": version.get("version_label", "UNKNOWN_VERSION"),
+            "source_version_approval_status": version.get("approval_status", "unknown"),
             "source_hash": version.get("sha256", ""),
             "values": row.get("requirement_values") or [],
         })
