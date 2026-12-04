@@ -108,6 +108,7 @@ export default function App() {
   const [coaFile, setCoaFile] = useState<File | null>(null);
   const [ingredientCatalog, setIngredientCatalog] = useState<Array<{ ingredient_id: string; canonical_name: string; ingredient_group: string }>>([]);
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
+  const [sourceReviewAllowed, setSourceReviewAllowed] = useState(false);
   const [supplementSpecCount, setSupplementSpecCount] = useState(0);
   const [supplementSpecs, setSupplementSpecs] = useState<Array<Record<string, any>>>([]);
   const [sourceLicenseStatus, setSourceLicenseStatus] = useState("unknown");
@@ -275,12 +276,14 @@ export default function App() {
           if (response.ok) {
             const body = await response.json();
             profiles = (body.profiles ?? []) as Array<Record<string, any>>;
+            setSourceReviewAllowed(body.can_review === true);
           }
         } catch {
           // Fall back to the RLS-filtered approved list if the review queue is unavailable.
         }
       }
       if (profiles === null) {
+        setSourceReviewAllowed(false);
         const { data } = await client.from("requirement_profiles")
           .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
           .order("policy_label");
@@ -653,7 +656,7 @@ export default function App() {
   }, [supplementSpecs]);
 
   async function handleReviewSourceProfile(row: Record<string, any>, decision: "approved" | "blocked") {
-    if (!apiBaseUrl || !session?.access_token || workspace?.role !== "owner") return;
+    if (!apiBaseUrl || !session?.access_token || workspace?.role !== "owner" || !sourceReviewAllowed) return;
     const reviewNote = window.prompt("یادداشت مستند بازبینی منبع، نسخه و دامنه کاربرد را وارد کنید:");
     if (!reviewNote?.trim()) { setProfileReviewMessage("برای ثبت بازبینی، یادداشت مستند لازم است."); return; }
     if (decision === "approved" && sourceLicenseStatus === "unknown") { setProfileReviewMessage("برای تأیید، وضعیت مجوز واقعی منبع را مشخص کنید."); return; }
@@ -1016,7 +1019,8 @@ export default function App() {
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>هر نیاز تغذیه‌ای با منبع، نسخه، دامنه و مبنای تغذیه‌ای مستقل نگهداری می‌شود.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
               {profileReviewMessage && <div className="inline-message"><ShieldCheck size={17} />{profileReviewMessage}</div>}
-              {workspace?.role === "owner" && <div className="license-review-panel">
+              {workspace?.role === "owner" && !sourceReviewAllowed && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>مجوز بازبینی منبع سراسری</strong><p>مالک Workspace به‌تنهایی مجاز به تأیید منبع و مجوز آن نیست. این عملیات فقط برای حسابی فعال است که به‌طور رسمی در فهرست Platform Source Reviewer ثبت شده باشد؛ این حساب در حال حاضر چنین مجوزی ندارد.</p></div></div>}
+              {workspace?.role === "owner" && sourceReviewAllowed && <div className="license-review-panel">
                 <label>طبقه مجوز منبع برای تأیید
                   <select value={sourceLicenseStatus} onChange={(event) => setSourceLicenseStatus(event.target.value)}>
                     <option value="unknown">نامشخص</option><option value="research_only">فقط پژوهشی</option><option value="non_commercial">غیرتجاری</option><option value="commercial_permitted">استفاده تجاری مجاز</option><option value="public_domain">مالکیت عمومی</option>
@@ -1035,7 +1039,7 @@ export default function App() {
                     const license = doc?.license_status ?? "unknown";
                     const licenseLabel = license === "commercial_permitted" ? "مجوز تجاری" : license === "public_domain" ? "مالکیت عمومی" : license === "research_only" ? "پژوهشی" : license === "non_commercial" ? "غیرتجاری" : "مجوز نامشخص";
                     const approved = row.approval_status === "approved" && version?.approval_status === "approved" && strainVersion?.approval_status === "approved";
-                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small><small>{row.source_selection_note}</small><small>وضعیت مجوز: {licenseLabel} · وضعیت علمی: {approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "در انتظار بازبینی"}</small>{version?.locator && <a href={version.locator} target="_blank" rel="noreferrer">مشاهده نسخه دقیق منبع</a>}{doc?.canonical_url && doc.canonical_url !== version?.locator && <a href={doc.canonical_url} target="_blank" rel="noreferrer">صفحه رسمی ناشر</a>}{workspace?.role === "owner" && row.approval_status !== "approved" && row.approval_status !== "blocked" && <div className="row-actions"><button className="tiny-action" onClick={() => void handleReviewSourceProfile(row,"approved")}>تأیید این جدول</button><button className="tiny-action danger" onClick={() => void handleReviewSourceProfile(row,"blocked")}>مسدودکردن</button></div>}</div><span className="profile-status">{approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "پیش‌نویس"}</span></div>;
+                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small><small>{row.source_selection_note}</small><small>وضعیت مجوز: {licenseLabel} · وضعیت علمی: {approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "در انتظار بازبینی"}</small>{version?.locator && <a href={version.locator} target="_blank" rel="noreferrer">مشاهده نسخه دقیق منبع</a>}{doc?.canonical_url && doc.canonical_url !== version?.locator && <a href={doc.canonical_url} target="_blank" rel="noreferrer">صفحه رسمی ناشر</a>}{workspace?.role === "owner" && sourceReviewAllowed && row.approval_status !== "approved" && row.approval_status !== "blocked" && <div className="row-actions"><button className="tiny-action" onClick={() => void handleReviewSourceProfile(row,"approved")}>تأیید این جدول</button><button className="tiny-action danger" onClick={() => void handleReviewSourceProfile(row,"blocked")}>مسدودکردن</button></div>}</div><span className="profile-status">{approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "پیش‌نویس"}</span></div>;
                   })}
                 </div>
               )}
