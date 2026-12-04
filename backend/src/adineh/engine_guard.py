@@ -22,11 +22,15 @@ def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> 
     sexes = scope.get("sex_basis")
     if not isinstance(strains, list) or context.strain_profile_id not in strains:
         return False
-    if not isinstance(sexes, list):
+    if not isinstance(sexes, list) or any(not isinstance(value, str) for value in sexes):
         return False
-    if "any" not in sexes and context.sex_basis not in sexes and not (
-        context.sex_basis == "mixed" and "as_hatched" in sexes
-    ):
+    sex_values = set(sexes)
+    sex_matches = (
+        "any" in sex_values
+        or context.sex_basis in sex_values
+        or (context.sex_basis in {"mixed", "as_hatched"} and bool(sex_values & {"mixed", "as_hatched"}))
+    )
+    if not sex_matches:
         return False
     age_min, age_max = scope.get("age_day_min"), scope.get("age_day_max")
     if (not isinstance(age_min, (int, float)) or isinstance(age_min, bool)
