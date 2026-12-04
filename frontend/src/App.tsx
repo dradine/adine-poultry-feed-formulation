@@ -291,6 +291,9 @@ export default function App() {
     if (!Number.isInteger(ageDay) || ageDay < 1 || ageDay > 70 || !Number.isFinite(targetWeight) || targetWeight <= 0) { setDraftMessage("سن و وزن هدف معتبر را وارد کنید."); return; }
     if (liveWeight !== null && (!Number.isFinite(liveWeight) || liveWeight <= 0)) { setDraftMessage("وزن زنده فعلی باید عددی مثبت باشد."); return; }
     setRequirementPreview({ status: "LOADING", decisions: [] });
+    setSelectedLotIds([]);
+    setCandidateResult(null);
+    setCandidateMessage("");
     const response = await fetch(apiBaseUrl + "/v1/requirements/resolve", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
@@ -314,6 +317,126 @@ export default function App() {
     if (!response.ok) { setRequirementPreview({ status: "BLOCKED", detail: body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.", decisions: [] }); return; }
     setRequirementPreview(body);
   }
+
+  async function handleRunCandidate() {
+    if (!candidateCanRun || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+      setCandidateMessage("گیت منبع، مجوز، پوشش مواد مغذی، محموله‌ها یا قیمت هنوز کامل نیست.");
+      return;
+    }
+    const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
+    if (!decisions.length || selectedCandidateLots.length < 2) {
+      setCandidateMessage("حداقل دو ماده اولیه متمایز با محموله تأییدشده انتخاب کنید.");
+      return;
+    }
+    const sourceProvenance = (decision: Record<string, any>) => ({
+      source_id: decision.source_id,
+      source_version: decision.source_version,
+      source_hash: decision.source_hash,
+      locator: decision.source_locator,
+      evidence_class: decision.evidence_class,
+      license_status: decision.license_status ?? "unknown"
+    });
+    const firstDecision = decisions[0];
+    const provenance = sourceProvenance(firstDecision);
+    const requirements = decisions.map((decision) => ({
+      nutrient_id: decision.nutrient_id,
+      unit: decision.unit,
+      basis: decision.basis,
+      digestibility_system: decision.digestibility_system,
+      energy_system: decision.energy_system ?? null,
+      lower: decision.lower_value ?? decision.target_value ?? null,
+      upper: decision.upper_value ?? decision.target_value ?? null,
+      ratio_energy_nutrient_id: decision.ratio_energy_nutrient_id ?? null,
+      ratio_numerator_unit: decision.ratio_numerator_unit ?? null,
+      ratio_denominator_unit: decision.ratio_denominator_unit ?? null,
+      provenance: sourceProvenance(decision)
+    }));
+    if (requirements.some((item) => item.lower === null && item.upper === null)) {
+      setCandidateMessage("یک یا چند نیازمندی حد پایین/بالای قابل‌استفاده ندارند؛ این پروفایل هنوز برای LP آماده نیست.");
+      return;
+    }
+    const serverComposition = {
+      source_id: "SERVER_APPROVED_LOT_ANALYSIS",
+      source_version: "server-resolved",
+      source_hash: "0".repeat(64),
+      locator: "resolved by authenticated API from approved lot analyses",
+      evidence_class: "laboratory",
+      license_status: "unknown"
+    };
+    const serverPrice = {
+      source_id: "SERVER_VALID_LOT_PRICE",
+      source_version: "server-resolved",
+      source_hash: "0".repeat(64),
+      locator: "resolved by authenticated API from valid lot prices",
+      evidence_class: "price_quote",
+      license_status: "unknown"
+    };
+    const profileVersionRow = profileSources.map((row) => ({
+      row,
+      strain: Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions
+    })).find(({ strain }) => strain?.strain_profile_id === draftStrain)?.strain;
+    const digestibilityPreference = draftDigestibilityPreference === "auto"
+      ? (["ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "SID"
+        : ["COBB500", "HUBBARD_EFFICIENCY_PLUS"].includes(draftStrain) ? "digestible" : null)
+      : draftDigestibilityPreference;
+    const targetWeight = Number(draftMarketWeight);
+    const liveWeight = draftLiveWeight.trim() ? Number(draftLiveWeight) : null;
+    const payload = {
+      strain_profile_id: draftStrain,
+      profile_version: profileVersionRow?.version_label ?? firstDecision.source_version,
+      profile_provenance: provenance,
+      phase_code: draftPhase.toUpperCase(),
+      age_day: Number(draftAge),
+      sex_basis: draftSex,
+      target_weight_g: liveWeight ?? undefined,
+      live_weight_g: liveWeight,
+      target_market_weight_g: targetWeight,
+      market_class: draftStrain === "COBB500" ? draftMarketClass : null,
+      early_developing: earlyDeveloping,
+      digestibility_preference: digestibilityPreference,
+      requirement_policy: "auto",
+      ingredients: selectedCandidateLots.map((lot) => ({
+        ingredient_id: lot.ingredientId,
+        lot_id: lot.id,
+        canonical_name: lot.ingredientName,
+        nutrients: {},
+        cost_per_kg: lot.pricePerKg ?? 0,
+        cost_currency: lot.currency,
+        cost_basis: "per_kg_as_fed",
+        min_inclusion: 0,
+        max_inclusion: 1,
+        provenance: serverComposition,
+        cost_provenance: serverPrice
+      })),
+      requirements,
+      currency: selectedCurrencies[0],
+      decimals: 5
+    };
+    setCandidateLoading(true);
+    setCandidateMessage("");
+    setCandidateResult(null);
+    try {
+      const response = await fetch(apiBaseUrl + "/v1/rations/formulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        body: JSON.stringify(payload)
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setCandidateMessage(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? "اجرای موتور با گیت ایمنی متوقف شد."));
+        return;
+      }
+      setCandidateResult(body);
+      setCandidateMessage(body.persistence?.persisted
+        ? "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست."
+        : "محاسبه برگشت، اما ذخیره پایدار تأیید نشد؛ این خروجی را برای تولید استفاده نکنید.");
+    } catch (error) {
+      setCandidateMessage(error instanceof Error ? error.message : "ارتباط با موتور محاسباتی ناموفق بود.");
+    } finally {
+      setCandidateLoading(false);
+    }
+  }
+
   const canReviewData = ["owner", "nutritionist", "lab_technician"].includes(workspace?.role ?? "");
   const supplementGroups = useMemo(() => {
     const groups = new Map<string, { strain: string; table: string; min: number | null; max: number | null; items: Array<Record<string, any>> }>();
