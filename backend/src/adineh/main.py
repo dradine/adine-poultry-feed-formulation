@@ -19,6 +19,7 @@ from .database import (
     persist_engine_run,
 )
 from .engine import analyze, formulate, request_snapshot_hash
+from .engine_guard import resolve_request_requirements
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
@@ -325,7 +326,9 @@ async def analyze_ration(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
+        requirement_resolution = await resolve_request_requirements(payload)
         result = analyze(payload)
+        result["requirement_resolution"] = requirement_resolution
         result.update({
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
@@ -347,7 +350,9 @@ async def formulate_ration(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
+        requirement_resolution = await resolve_request_requirements(payload)
         result = formulate(payload)
+        result["requirement_resolution"] = requirement_resolution
         result.update({
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
