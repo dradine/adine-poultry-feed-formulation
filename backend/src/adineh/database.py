@@ -180,3 +180,42 @@ async def list_engine_runs(tenant_id: str) -> list[dict[str, Any]]:
     if response.status_code >= 400:
         raise HTTPException(status_code=503, detail="Saved reports could not be loaded")
     return response.json()
+
+
+async def attach_coa_metadata(
+    tenant_id: str,
+    lot_id: str,
+    object_path: str,
+    sha256: str,
+    file_name: str,
+    mime_type: str,
+) -> dict[str, Any]:
+    url, key = _admin_config()
+    params = {
+        "tenant_id": f"eq.{str(UUID(tenant_id))}",
+        "lot_id": f"eq.{str(UUID(lot_id))}",
+        "deleted_at": "is.null",
+    }
+    body = {
+        "coa_document_ref": object_path,
+        "coa_sha256": sha256.lower(),
+        "coa_file_name": file_name,
+        "coa_mime_type": mime_type,
+        "coa_uploaded_at": "now()",
+        "coa_review_status": "pending",
+    }
+    headers = _admin_headers(key)
+    headers["Prefer"] = "return=representation"
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.patch(
+            f"{url}/rest/v1/ingredient_lots",
+            params=params,
+            json=body,
+            headers=headers,
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="COA metadata could not be attached to the lot")
+    rows = response.json()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Ingredient lot not found in this workspace")
+    return rows[0]
