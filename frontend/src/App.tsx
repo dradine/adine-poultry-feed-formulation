@@ -8,6 +8,7 @@ import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocal
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { syncPendingOperations } from "./lib/sync";
 import { useAuthWorkspace } from "./lib/auth";
+import { PersianDateInput } from "./components/PersianDateInput";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "settings";
 
