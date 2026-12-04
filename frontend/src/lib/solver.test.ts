@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import loadHighs from "highs";
-import { buildLpText, extractHighsInclusions, roundInclusions, roundInclusionsForRequest, validateOfflineResult, type OfflineLpRequest } from "./solver";
+import { buildLpText, extractHighsInclusions, getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, roundInclusions, roundInclusionsForRequest, validateOfflineResult, type OfflineLpRequest } from "./solver";
 
 describe("offline HiGHS formulation", () => {
   it("solves a synthetic least-cost blend and independently validates it", async () => {
@@ -219,5 +219,55 @@ describe("offline inclusion rounding mass balance", () => {
     );
     expect(rounded).toEqual({ a: 0.33, b: 0.33, c: 0.33 });
     expect(Object.values(rounded).reduce((sum, value) => sum + value, 0)).toBeCloseTo(0.99, 10);
+  });
+});
+
+
+describe("approved ingredient-use policy gate", () => {
+  const validPolicy = {
+    ingredient_id: "MAIZE_GRAIN",
+    policy_id: "BROILER_MAIZE_V1",
+    policy_version: "1.0.0",
+    approval_status: "approved",
+    license_status: "commercial_permitted",
+    scope_match: true,
+    min_inclusion: 0.05,
+    max_inclusion: 0.65,
+    source_version_id: "source-version-1",
+    evidence_locator: "Table 4, page 18",
+    scope_fingerprint: "sha256:scope"
+  };
+
+  it("accepts exactly one approved, licensed, scope-matched policy with evidence", () => {
+    expect(getApprovedIngredientUsePolicy([validPolicy], "MAIZE_GRAIN")).toEqual({
+      policyId: "BROILER_MAIZE_V1",
+      policyVersion: "1.0.0",
+      minInclusion: 0.05,
+      maxInclusion: 0.65,
+      sourceVersionId: "source-version-1",
+      evidenceLocator: "Table 4, page 18",
+      scopeFingerprint: "sha256:scope"
+    });
+    expect(hasApprovedIngredientUsePolicies(["MAIZE_GRAIN"], [validPolicy])).toBe(true);
+  });
+
+  it.each([
+    ["missing policy", []],
+    ["draft policy", [{ ...validPolicy, approval_status: "draft" }]],
+    ["unknown license", [{ ...validPolicy, license_status: "unknown" }]],
+    ["non-matching scope", [{ ...validPolicy, scope_match: false }]],
+    ["missing source version", [{ ...validPolicy, source_version_id: "" }]],
+    ["missing evidence locator", [{ ...validPolicy, evidence_locator: "" }]],
+    ["invalid minimum", [{ ...validPolicy, min_inclusion: -0.01 }]],
+    ["invalid maximum", [{ ...validPolicy, max_inclusion: 1.01 }]],
+    ["inverted bounds", [{ ...validPolicy, min_inclusion: 0.7, max_inclusion: 0.6 }]],
+    ["ambiguous duplicate policies", [validPolicy, validPolicy]]
+  ])("blocks %s", (_label, rows) => {
+    expect(getApprovedIngredientUsePolicy(rows, "MAIZE_GRAIN")).toBeNull();
+    expect(hasApprovedIngredientUsePolicies(["MAIZE_GRAIN"], rows)).toBe(false);
+  });
+
+  it("requires a policy for every selected ingredient", () => {
+    expect(hasApprovedIngredientUsePolicies(["MAIZE_GRAIN", "SOYBEAN_MEAL"], [validPolicy])).toBe(false);
   });
 });
