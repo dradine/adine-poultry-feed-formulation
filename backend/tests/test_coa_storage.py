@@ -84,7 +84,7 @@ def test_coa_metadata_attach_verifies_storage_bytes_and_mime(monkeypatch):
     import adineh.database as database
 
     tenant_id, lot_id = str(uuid4()), str(uuid4())
-    content = b"verified-pdf-bytes"
+    content = b"%PDF-1.7\\nverified-pdf-bytes"
     digest = hashlib.sha256(content).hexdigest()
     monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
 
@@ -129,3 +129,42 @@ def test_coa_metadata_attach_verifies_storage_bytes_and_mime(monkeypatch):
             "0" * 64, "COA.pdf", "application/pdf",
         ))
     assert mismatch.value.status_code == 422
+
+
+def test_coa_metadata_attach_rejects_declared_pdf_with_non_pdf_signature(monkeypatch):
+    import asyncio
+    import hashlib
+
+    from fastapi import HTTPException
+    import pytest
+    import adineh.database as database
+
+    tenant_id, lot_id, actor_id = str(uuid4()), str(uuid4()), str(uuid4())
+    content = b"this is not a PDF document"
+    digest = hashlib.sha256(content).hexdigest()
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+
+    class Response:
+        status_code = 200
+        headers = {"content-type": "application/pdf"}
+        def __init__(self):
+            self.content = content
+
+    class Client:
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_args): return None
+        async def get(self, *_args, **_kwargs): return Response()
+
+    async def unexpected_rpc(*_args, **_kwargs):
+        raise AssertionError("Invalid file signature must be rejected before database mutation")
+
+    monkeypatch.setattr(database, "_rpc", unexpected_rpc)
+    monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(database.attach_coa_metadata(
+            tenant_id, actor_id, lot_id, f"{tenant_id}/{lot_id}/{digest}_COA.pdf",
+            digest, "COA.pdf", "application/pdf",
+        ))
+    assert exc.value.status_code == 422
+    assert "signature" in exc.value.detail.lower()
