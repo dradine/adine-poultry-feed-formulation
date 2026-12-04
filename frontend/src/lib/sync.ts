@@ -163,7 +163,9 @@ export async function syncPendingOperations(
       const recordVersion = Number(result.server_record?.record_version ?? 1);
       if (operation.entityType === "ingredient_lot") {
         if (coa) await attachCoaMetadata(tenantId, operation.entityId, accessToken, coa);
-        await markLotSynced(operation.entityId, recordVersion, coa?.objectPath ?? String(payload.coa_document_ref ?? ""));
+        const serverStatus = String(result.server_record?.status ?? "unverified") as "unverified" | "provisional" | "verified" | "rejected";
+        const serverCoaStatus = coa ? "pending" : String(result.server_record?.coa_review_status ?? "not_submitted") as "not_submitted" | "pending" | "approved" | "rejected";
+        await markLotSynced(operation.entityId, recordVersion, coa?.objectPath ?? String(payload.coa_document_ref ?? ""), serverStatus, serverCoaStatus);
         if (coa) await deleteLocalCoaFile(operation.entityId);
       } else if (operation.entityType === "ingredient_analysis") {
         await markAnalysisSynced(operation.entityId);
