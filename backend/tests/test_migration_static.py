@@ -167,7 +167,7 @@ def test_platform_reviewer_capability_is_service_role_only():
 
 
 def test_numeric_source_read_policies_require_approval_and_commercial_license():
-    migration = (ROOT.parent / "supabase/migrations/20261205220000_license_gated_numeric_source_reads.sql").read_text(encoding="utf-8").lower()
+    migration = (ROOT.parent / "supabase/migrations/20261204210243_license_gated_numeric_source_reads.sql").read_text(encoding="utf-8").lower()
     assert "approval_status = 'approved'" in migration
     assert "sv.approval_status = 'approved'" in migration
     assert "sd.license_status in ('commercial_permitted', 'public_domain')" in migration
