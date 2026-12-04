@@ -34,14 +34,24 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
     return paths.includes("/index.html") && paths.includes("/solver-assets/highs.wasm");
   }, { timeout: 30_000 });
 
-  const cachedPaths = await page.evaluate(async () => {
+  const cacheDiagnostics = await page.evaluate(async () => {
     const keys = await caches.keys();
     const cacheName = keys.find((key) => key.startsWith("adineh-static-"));
-    if (!cacheName) return [];
-    const cache = await caches.open(cacheName);
-    const requests = await cache.keys();
-    return requests.map((request) => new URL(request.url).pathname);
+    const cache = cacheName ? await caches.open(cacheName) : null;
+    const cachedPaths = cache
+      ? (await cache.keys()).map((request) => new URL(request.url).pathname)
+      : [];
+    const workerText = await (await fetch("/sw.js", { cache: "no-store" })).text();
+    const match = workerText.match(/const PRECACHE_URLS = (\\[[\\s\\S]*?\\]);/);
+    const precacheUrls = match ? JSON.parse(match[1]) as string[] : [];
+    const statuses = await Promise.all(precacheUrls.map(async (url) => {
+      try { return [url, (await fetch(url, { cache: "no-store" })).status] as const; }
+      catch { return [url, "network_error"] as const; }
+    }));
+    return { keys, cachedPaths, precacheUrls, statuses };
   });
+  console.log("PWA_CACHE_DIAGNOSTICS", JSON.stringify(cacheDiagnostics));
+  const cachedPaths = cacheDiagnostics.cachedPaths;
 
   expect(cachedPaths).toContain("/index.html");
   expect(cachedPaths).toContain("/solver-assets/highs.wasm");
