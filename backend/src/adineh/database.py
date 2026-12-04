@@ -430,6 +430,12 @@ async def fetch_approved_lot_inputs(
     return result
 
 
+async def is_platform_source_reviewer(actor_user_id: str) -> bool:
+    return bool(await _rpc("adineh_is_platform_source_reviewer", {
+        "p_actor_user_id": str(UUID(actor_user_id)),
+    }))
+
+
 async def review_requirement_profile(
     *, tenant_id: str, actor_user_id: str, requirement_profile_id: str,
     decision: str, license_status: str | None, review_note: str | None,
