@@ -172,8 +172,9 @@ def resolve_requirements(
 ) -> RequirementResolution:
     """Resolve each nutrient independently, breeder first and NASEM only as a scoped fallback.
 
-    Only approved, versioned rows can be selected. No interpolation, cross-strain alias,
-    unit conversion, digestibility conversion, or extrapolation occurs here.
+    This resolver is scope/priority aware and can be used for a non-executable draft preview.
+    Candidate execution must separately enforce approval, license and coverage gates. No
+    interpolation, cross-strain alias, unit conversion, digestibility conversion, or extrapolation occurs here.
     """
     required = tuple(dict.fromkeys(str(n) for n in required_nutrients))
     if not required:
@@ -241,7 +242,7 @@ def resolve_requirements(
                 if len(best) == 1:
                     selected = best[0]
                     warnings.append(
-                        f"{nutrient}: no approved in-scope breeder value; used scoped NASEM fallback {selected.source_id} (priority {best_priority})."
+                        f"{nutrient}: no in-scope breeder value; used scoped NASEM fallback {selected.source_id} (priority {best_priority})."
                     )
                 else:
                     ambiguous.append(nutrient)
