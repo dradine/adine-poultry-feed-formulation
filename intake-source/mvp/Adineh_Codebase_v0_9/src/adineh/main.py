@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+import logging
+import os
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import JSONResponse
+
+from . import __version__
+from .engine import analyze, formulate, request_snapshot_hash
+from .errors import AdinehError
+from .schemas import FormulationRequest, RationAnalysisRequest
+from .security import require_api_key
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+logger = logging.getLogger("adineh.api")
+
+app = FastAPI(
+    title="Adineh Broiler Ration API",
+    version=__version__,
+    description=(
+        "Controlled MVP: ration analysis and continuous LP candidate generation. "
+        "No biological growth prediction or commercial approval."
+    ),
+)
+
+
+@app.get("/health", tags=["system"])
+def health():
+    return {"status": "ok", "service": "adineh-ration-api", "version": __version__}
+
+
+@app.post("/v1/rations/analyze", tags=["ration"], dependencies=[Depends(require_api_key)])
+def analyze_ration(payload: RationAnalysisRequest):
+    try:
+        result = analyze(payload)
+        return {
+            **result,
+            "source_snapshot_hash": request_snapshot_hash(payload),
+            "engine_version": __version__,
+        }
+    except AdinehError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Unexpected analysis error")
+        raise HTTPException(status_code=500, detail="Internal engine error") from exc
+
+
+@app.post("/v1/rations/formulate", tags=["ration"], dependencies=[Depends(require_api_key)])
+def formulate_ration(payload: FormulationRequest):
+    try:
+        result = formulate(payload)
+        return {
+            **result,
+            "source_snapshot_hash": request_snapshot_hash(payload),
+            "engine_version": __version__,
+        }
+    except AdinehError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Unexpected formulation error")
+        raise HTTPException(status_code=500, detail="Internal engine error") from exc
+
+
+@app.exception_handler(Exception)
+async def unexpected_exception_handler(request, exc):
+    logger.exception("Unhandled request exception", exc_info=exc)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})

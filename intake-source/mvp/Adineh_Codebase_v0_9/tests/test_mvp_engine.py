@@ -1,0 +1,418 @@
+from __future__ import annotations
+
+import hashlib
+import os
+
+import pytest
+from fastapi.testclient import TestClient
+
+from adineh.engine import analyze, formulate, independently_validate
+from adineh.errors import InputValidationError, MissingNutrientError, MetadataMismatchError
+from adineh.main import app
+from adineh.provenance import sha256_snapshot
+from adineh.schemas import (
+    FormulationRequest, NutrientRequirement, RationAnalysisRequest
+)
+
+
+HASH = hashlib.sha256(b"test-source").hexdigest()
+
+
+def source(evidence="synthetic", locator="fixture row 1"):
+    return {
+        "source_id": "TEST-FIXTURE",
+        "source_version": "1",
+        "source_hash": HASH,
+        "locator": locator,
+        "evidence_class": evidence,
+        "license_status": "public_domain",
+    }
+
+
+def ingredient(iid, name, cp, me, cost, lo=0.0, hi=1.0):
+    return {
+        "ingredient_id": iid,
+        "canonical_name": name,
+        "nutrients": {
+            "CP": {"value": cp, "unit": "g/kg", "basis": "as_fed",
+                   "digestibility_system": "not_applicable", "energy_system": None,
+                   "provenance": source()},
+            "ME": {"value": me, "unit": "Mcal/kg", "basis": "as_fed",
+                   "digestibility_system": "not_applicable", "energy_system": "ME",
+                   "provenance": source()},
+        },
+        "cost_per_kg": cost,
+        "cost_currency": "IRR",
+        "cost_basis": "per_kg_as_fed",
+        "min_inclusion": lo,
+        "max_inclusion": hi,
+        "provenance": source(),
+        "cost_provenance": source("price_quote"),
+    }
+
+
+def requirement(nid, unit, energy=None, lower=None, upper=None):
+    return {
+        "nutrient_id": nid, "unit": unit, "basis": "as_fed",
+        "digestibility_system": "not_applicable", "energy_system": energy,
+        "lower": lower, "upper": upper, "provenance": source("synthetic"),
+    }
+
+
+def sample_analysis_payload():
+    return {
+        "strain_profile_id": "ROSS_308",
+        "profile_version": "TEST-1", "profile_provenance": source("synthetic"),
+        "phase_code": "TEST_PHASE", "age_day": 21, "sex_basis": "as_hatched",
+        "target_weight_g": 900, "requirement_policy": "synthetic",
+        "inclusions": {"maize": 0.5, "soy": 0.5},
+        "ingredients": [
+            ingredient("maize", "Maize", 80, 12.5, 0.4),
+            ingredient("soy", "Soybean meal", 440, 10.5, 0.8),
+        ],
+        "requirements": [
+            requirement("CP", "g/kg", lower=250),
+            requirement("ME", "Mcal/kg", "ME", lower=11.0),
+        ],
+    }
+
+
+def sample_formulation_payload():
+    p = sample_analysis_payload()
+    p.pop("inclusions")
+    p["currency"] = "IRR"
+    p["decimals"] = 5
+    return p
+
+
+def test_analysis_returns_supply_without_modifying_input():
+    payload = sample_analysis_payload()
+    before = dict(payload["inclusions"])
+    result = analyze(RationAnalysisRequest.model_validate(payload))
+    assert result["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+    assert result["mass_balance"] == pytest.approx(1.0)
+    assert payload["inclusions"] == before
+    assert {x["nutrient_id"]: x["supply"] for x in result["nutrients"]} == {
+        "CP": pytest.approx(260.0), "ME": pytest.approx(11.5)
+    }
+
+
+def test_analysis_rejects_mass_imbalance():
+    payload = sample_analysis_payload()
+    payload["inclusions"]["maize"] = 0.4
+    with pytest.raises(InputValidationError, match="Mass balance"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_missing_nutrient_not_zero():
+    payload = sample_analysis_payload()
+    payload["ingredients"][0]["nutrients"].pop("CP")
+    with pytest.raises(MissingNutrientError, match="unknown is not zero"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_null_nutrient():
+    payload = sample_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["CP"]["value"] = None
+    with pytest.raises(MissingNutrientError):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_basis_mismatch():
+    payload = sample_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["CP"]["basis"] = "dry_matter"
+    with pytest.raises(MetadataMismatchError):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_digestibility_mismatch():
+    payload = sample_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["CP"]["digestibility_system"] = "SID"
+    with pytest.raises(MetadataMismatchError):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_energy_system_mismatch():
+    payload = sample_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["ME"]["energy_system"] = "AMEn"
+    with pytest.raises(MetadataMismatchError):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_duplicate_ingredient_ids():
+    payload = sample_analysis_payload()
+    payload["ingredients"][1]["ingredient_id"] = "maize"
+    with pytest.raises(Exception):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_unknown_inclusion_id():
+    payload = sample_analysis_payload()
+    payload["inclusions"]["unknown"] = 0
+    with pytest.raises(InputValidationError, match="Unknown ingredient"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_negative_fraction():
+    payload = sample_analysis_payload()
+    payload["inclusions"]["maize"] = -0.1
+    with pytest.raises(InputValidationError, match=r"within \[0,1\]"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_analysis_rejects_duplicate_requirement_ids():
+    payload = sample_analysis_payload()
+    payload["requirements"].append(payload["requirements"][0].copy())
+    with pytest.raises(Exception):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_arian_requires_explicit_proxy_declaration():
+    payload = sample_analysis_payload()
+    payload["strain_profile_id"] = "ARIAN"
+    payload["profile_provenance"] = source("owner_proxy")
+    with pytest.raises(Exception, match="explicit Ross 308 proxy"):
+        RationAnalysisRequest.model_validate(payload)
+
+
+def test_arian_proxy_is_disclosed_in_analysis():
+    payload = sample_analysis_payload()
+    payload["strain_profile_id"] = "ARIAN"
+    payload["profile_provenance"] = source("owner_proxy")
+    payload["requirement_policy"] = "breeder_recommendation"
+    for req in payload["requirements"]:
+        req["provenance"]["evidence_class"] = "breeder_recommendation"
+    payload["proxy_declaration"] = {
+        "is_proxy": True, "requested_profile": "ARIAN", "proxy_profile": "ROSS_308",
+        "source_version": "1", "source_hash": HASH,
+        "user_acknowledgement": True,
+    }
+    result = analyze(RationAnalysisRequest.model_validate(payload))
+    assert any("ARIAN_PROXY_WARNING" in w for w in result["warnings"])
+
+
+def test_arian_proxy_requires_acknowledgement():
+    payload = sample_analysis_payload()
+    payload["strain_profile_id"] = "ARIAN"
+    payload["profile_provenance"] = source("owner_proxy")
+    payload["proxy_declaration"] = {
+        "is_proxy": True, "requested_profile": "ARIAN", "proxy_profile": "ROSS_308",
+        "source_version": "1", "source_hash": HASH,
+        "user_acknowledgement": False,
+    }
+    with pytest.raises(Exception):
+        RationAnalysisRequest.model_validate(payload)
+
+
+def test_provenance_hash_must_be_sha256():
+    payload = sample_analysis_payload()
+    payload["ingredients"][0]["provenance"]["source_hash"] = "bad"
+    with pytest.raises(Exception):
+        RationAnalysisRequest.model_validate(payload)
+
+
+def test_formulation_returns_candidate_only():
+    result = formulate(FormulationRequest.model_validate(sample_formulation_payload()))
+    assert result["result_class"] == "candidate_only"
+    assert result["approval_required"] is True
+    assert result["status"] in {
+        "CANDIDATE_NOT_APPROVED", "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION"
+    }
+
+
+def test_formulation_candidate_passes_independent_validator():
+    req = FormulationRequest.model_validate(sample_formulation_payload())
+    result = formulate(req)
+    assert result["candidate"] if "candidate" in result else result["inclusions"]
+    candidate = {
+        "currency": result["currency"],
+        "inclusions": result["inclusions"],
+        "cost_per_kg_as_fed": result["cost_per_kg_as_fed"],
+    }
+    validation = independently_validate(
+        candidate, req.ingredients, req.requirements, currency="IRR"
+    )
+    assert validation["valid"] is True
+
+
+def test_formulation_reports_plant_not_assessed():
+    result = formulate(FormulationRequest.model_validate(sample_formulation_payload()))
+    assert result["plant_feasibility"] == "NOT_ASSESSED"
+
+
+def test_formulation_rejects_currency_mismatch():
+    payload = sample_formulation_payload()
+    payload["ingredients"][0]["cost_currency"] = "USD"
+    with pytest.raises(InputValidationError, match="requested currency"):
+        formulate(FormulationRequest.model_validate(payload))
+
+
+def test_formulation_infeasible_returns_no_candidate():
+    payload = sample_formulation_payload()
+    payload["requirements"][0]["lower"] = 500
+    result = formulate(FormulationRequest.model_validate(payload))
+    assert result["status"] == "NO_CANDIDATE"
+    assert result["candidate"] is None
+
+
+def test_formulation_rejects_missing_nutrient():
+    payload = sample_formulation_payload()
+    payload["ingredients"][1]["nutrients"].pop("ME")
+    with pytest.raises(MissingNutrientError):
+        formulate(FormulationRequest.model_validate(payload))
+
+
+def test_source_snapshot_hash_is_stable():
+    value = {"b": 2, "a": 1}
+    assert sha256_snapshot(value) == sha256_snapshot({"a": 1, "b": 2})
+
+
+def test_health_endpoint_is_public():
+    client = TestClient(app)
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_analysis_endpoint_requires_api_key(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("API_KEY", "unit-test-key")
+    client = TestClient(app)
+    response = client.post("/v1/rations/analyze", json=sample_analysis_payload())
+    assert response.status_code == 401
+
+
+def test_analysis_endpoint_accepts_valid_api_key(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("API_KEY", "unit-test-key")
+    client = TestClient(app)
+    response = client.post(
+        "/v1/rations/analyze",
+        headers={"X-API-Key": "unit-test-key"},
+        json=sample_analysis_payload(),
+    )
+    assert response.status_code == 200
+    assert response.json()["result_class"] == "analysis"
+    assert len(response.json()["source_snapshot_hash"]) == 64
+
+
+def test_formulation_endpoint_returns_candidate_only(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("API_KEY", "unit-test-key")
+    client = TestClient(app)
+    response = client.post(
+        "/v1/rations/formulate",
+        headers={"X-API-Key": "unit-test-key"},
+        json=sample_formulation_payload(),
+    )
+    assert response.status_code == 200
+    assert response.json()["result_class"] == "candidate_only"
+
+
+def test_api_validation_rejects_unknown_fields():
+    payload = sample_analysis_payload()
+    payload["unexpected"] = True
+    with pytest.raises(Exception):
+        RationAnalysisRequest.model_validate(payload)
+
+
+def test_synthetic_requirement_policy_is_blocked_in_production(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    with pytest.raises(Exception, match="forbidden in production"):
+        RationAnalysisRequest.model_validate(sample_analysis_payload())
+
+
+def test_requirement_evidence_classes_cannot_be_blended():
+    payload = sample_analysis_payload()
+    payload["requirements"][0]["provenance"]["evidence_class"] = "NASEM_minimum"
+    with pytest.raises(Exception, match="must match requirement_policy"):
+        RationAnalysisRequest.model_validate(payload)
+
+
+def test_rounding_violation_is_never_marked_approved():
+    payload = sample_formulation_payload()
+    payload["requirements"][0]["lower"] = 250.0
+    payload["decimals"] = 5
+    result = formulate(FormulationRequest.model_validate(payload))
+    assert result["status"] == "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION"
+    assert result["rounded_validation"]["valid"] is False
+    assert result["approval_required"] is True
+
+
+def test_more_precision_can_pass_rounded_independent_validation():
+    payload = sample_formulation_payload()
+    payload["requirements"][0]["lower"] = 79.0
+    payload["decimals"] = 8
+    result = formulate(FormulationRequest.model_validate(payload))
+    assert result["rounded_validation"]["valid"] is True
+    assert result["status"] == "CANDIDATE_NOT_APPROVED"
+
+
+def test_independent_validator_detects_tampered_objective():
+    req = FormulationRequest.model_validate(sample_formulation_payload())
+    result = formulate(req)
+    candidate = {
+        "currency": result["currency"],
+        "inclusions": result["inclusions"],
+        "cost_per_kg_as_fed": result["cost_per_kg_as_fed"] + 1.0,
+    }
+    with pytest.raises(InputValidationError, match="cost recomputation"):
+        independently_validate(candidate, req.ingredients, req.requirements, currency="IRR")
+
+
+def test_arian_proxy_cannot_use_nasem_policy():
+    payload = sample_analysis_payload()
+    payload["strain_profile_id"] = "ARIAN"
+    payload["profile_provenance"] = source("owner_proxy")
+    payload["proxy_declaration"] = {
+        "is_proxy": True, "requested_profile": "ARIAN", "proxy_profile": "ROSS_308",
+        "source_version": "1", "source_hash": HASH,
+        "user_acknowledgement": True,
+    }
+    with pytest.raises(Exception, match="requires breeder_recommendation"):
+        RationAnalysisRequest.model_validate(payload)
+
+
+def test_cli_analyze_command_runs(tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+    from adineh.cli import main as cli_main
+    payload_path = tmp_path / "input.json"
+    payload_path.write_text(json.dumps(sample_analysis_payload()), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["adineh", "analyze", str(payload_path)])
+    cli_main()
+    output = json.loads(capsys.readouterr().out)
+    assert output["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+
+
+def test_cli_formulate_command_runs(tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+    from adineh.cli import main as cli_main
+    payload_path = tmp_path / "input.json"
+    payload_path.write_text(json.dumps(sample_formulation_payload()), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["adineh", "formulate", str(payload_path)])
+    cli_main()
+    output = json.loads(capsys.readouterr().out)
+    assert output["result_class"] == "candidate_only"
+
+
+def test_provenance_hash_validation():
+    from adineh.provenance import validate_sha256
+    assert validate_sha256(HASH) is True
+    assert validate_sha256("bad") is False
+
+
+def test_canonical_json_rejects_nonfinite_values():
+    with pytest.raises(ValueError):
+        sha256_snapshot({"not_a_number": float("nan")})
+
+
+def test_production_requires_configured_api_key(monkeypatch):
+    from fastapi import HTTPException
+    from adineh.security import require_api_key
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("API_KEY", raising=False)
+    with pytest.raises(HTTPException) as exc:
+        require_api_key(x_api_key=None)
+    assert exc.value.status_code == 503

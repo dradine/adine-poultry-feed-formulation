@@ -1,0 +1,194 @@
+from __future__ import annotations
+
+from typing import Literal
+import os
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Basis = Literal["as_fed", "dry_matter"]
+EnergySystem = Literal["ME", "AME", "AMEn", "NE"]
+DigestibilitySystem = Literal[
+    "total", "AID", "SID", "available", "digestible", "not_applicable"
+]
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
+
+
+class SourceProvenance(StrictModel):
+    source_id: str = Field(min_length=1, max_length=160)
+    source_version: str = Field(min_length=1, max_length=80)
+    source_hash: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
+    locator: str = Field(min_length=1, max_length=240)
+    evidence_class: Literal[
+        "NASEM_minimum", "breeder_recommendation", "literature_prior",
+        "COA", "laboratory", "farm_observation", "farm_target", "owner_proxy", "synthetic", "price_quote", "user_entered"
+    ]
+    license_status: Literal[
+        "unknown", "research_only", "non_commercial", "commercial_permitted", "public_domain"
+    ] = "unknown"
+
+
+class NutrientValue(StrictModel):
+    value: float | None
+    unit: str = Field(min_length=1, max_length=40)
+    basis: Basis
+    digestibility_system: DigestibilitySystem = "not_applicable"
+    energy_system: EnergySystem | None = None
+    provenance: SourceProvenance
+
+    @model_validator(mode="after")
+    def check_value(self):
+        if self.value is not None and (self.value < 0 or self.value == float("inf") or self.value != self.value):
+            raise ValueError("Nutrient value must be finite and non-negative, or null")
+        return self
+
+
+class Ingredient(StrictModel):
+    ingredient_id: str = Field(min_length=1, max_length=100)
+    canonical_name: str = Field(min_length=1, max_length=160)
+    nutrients: dict[str, NutrientValue]
+    cost_per_kg: float = Field(ge=0, allow_inf_nan=False)
+    cost_currency: str = Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
+    cost_basis: Literal["per_kg_as_fed"] = "per_kg_as_fed"
+    min_inclusion: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
+    max_inclusion: float = Field(default=1, ge=0, le=1, allow_inf_nan=False)
+    provenance: SourceProvenance
+    cost_provenance: SourceProvenance
+
+    @model_validator(mode="after")
+    def check_bounds(self):
+        if self.min_inclusion > self.max_inclusion:
+            raise ValueError("min_inclusion cannot exceed max_inclusion")
+        if self.provenance.evidence_class not in {
+            "COA", "laboratory", "literature_prior", "synthetic"
+        }:
+            raise ValueError("Ingredient provenance must describe composition evidence")
+        if self.cost_provenance.evidence_class not in {"price_quote", "user_entered", "synthetic"}:
+            raise ValueError("Cost provenance must be price_quote, user_entered or synthetic")
+        return self
+
+
+class NutrientRequirement(StrictModel):
+    nutrient_id: str = Field(min_length=1, max_length=100)
+    unit: str = Field(min_length=1, max_length=40)
+    basis: Basis
+    digestibility_system: DigestibilitySystem = "not_applicable"
+    energy_system: EnergySystem | None = None
+    lower: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    upper: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    provenance: SourceProvenance
+
+    @model_validator(mode="after")
+    def check_bounds(self):
+        if self.lower is None and self.upper is None:
+            raise ValueError("At least one of lower or upper requirement bounds is required")
+        if self.lower is not None and self.upper is not None and self.lower > self.upper:
+            raise ValueError("lower cannot exceed upper")
+        if self.provenance.evidence_class not in {
+            "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"
+        }:
+            raise ValueError("Requirement provenance evidence class is not valid")
+        return self
+
+
+class ProxyDeclaration(StrictModel):
+    is_proxy: Literal[True]
+    requested_profile: Literal["ARIAN"]
+    proxy_profile: Literal["ROSS_308"]
+    source_version: str = Field(min_length=1)
+    source_hash: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
+    user_acknowledgement: bool
+
+    @model_validator(mode="after")
+    def require_ack(self):
+        if not self.user_acknowledgement:
+            raise ValueError("Arian proxy requires explicit user acknowledgement")
+        return self
+
+
+class RationAnalysisRequest(StrictModel):
+    strain_profile_id: str = Field(min_length=1, max_length=100)
+    profile_version: str = Field(min_length=1, max_length=80)
+    profile_provenance: SourceProvenance
+    phase_code: str = Field(min_length=1, max_length=80)
+    age_day: int = Field(ge=0)
+    sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
+    target_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    requirement_policy: Literal["NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
+    inclusions: dict[str, float]
+    ingredients: list[Ingredient] = Field(min_length=1)
+    requirements: list[NutrientRequirement] = Field(min_length=1)
+    proxy_declaration: ProxyDeclaration | None = None
+
+    @model_validator(mode="after")
+    def validate_proxy_presence(self):
+        if self.strain_profile_id == "ARIAN" and self.proxy_declaration is None:
+            raise ValueError("Arian profile requires an explicit Ross 308 proxy declaration")
+        if self.strain_profile_id == "ARIAN":
+            if self.requirement_policy != "breeder_recommendation":
+                raise ValueError("Arian Ross 308 proxy requires breeder_recommendation policy, not NASEM minimum")
+            if self.profile_provenance.evidence_class != "owner_proxy":
+                raise ValueError("Arian profile provenance must be owner_proxy")
+            if (self.profile_provenance.source_hash != self.proxy_declaration.source_hash or
+                    self.profile_provenance.source_version != self.proxy_declaration.source_version):
+                raise ValueError("Arian profile provenance must match proxy source version/hash")
+        elif self.profile_provenance.evidence_class not in {
+            "breeder_recommendation", "NASEM_minimum", "literature_prior", "synthetic"
+        }:
+            raise ValueError("Profile provenance must identify an approved source class")
+        if self.strain_profile_id != "ARIAN" and self.proxy_declaration is not None:
+            raise ValueError("Proxy declaration is only valid for Arian profile")
+        if any(r.provenance.evidence_class != self.requirement_policy for r in self.requirements):
+            raise ValueError("Requirement evidence class must match requirement_policy; do not blend standards")
+        if self.requirement_policy == "synthetic" and os.getenv("APP_ENV", "development") == "production":
+            raise ValueError("Synthetic requirements are forbidden in production")
+        return self
+
+
+class FormulationRequest(StrictModel):
+    strain_profile_id: str = Field(min_length=1, max_length=100)
+    profile_version: str = Field(min_length=1, max_length=80)
+    profile_provenance: SourceProvenance
+    phase_code: str = Field(min_length=1, max_length=80)
+    age_day: int = Field(ge=0)
+    sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
+    target_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    requirement_policy: Literal["NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
+    ingredients: list[Ingredient] = Field(min_length=1)
+    requirements: list[NutrientRequirement] = Field(min_length=1)
+    currency: str = Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
+    decimals: int = Field(default=5, ge=2, le=8)
+    proxy_declaration: ProxyDeclaration | None = None
+
+    @model_validator(mode="after")
+    def validate_proxy_presence(self):
+        if self.strain_profile_id == "ARIAN" and self.proxy_declaration is None:
+            raise ValueError("Arian profile requires an explicit Ross 308 proxy declaration")
+        if self.strain_profile_id == "ARIAN":
+            if self.requirement_policy != "breeder_recommendation":
+                raise ValueError("Arian Ross 308 proxy requires breeder_recommendation policy, not NASEM minimum")
+            if self.profile_provenance.evidence_class != "owner_proxy":
+                raise ValueError("Arian profile provenance must be owner_proxy")
+            if (self.profile_provenance.source_hash != self.proxy_declaration.source_hash or
+                    self.profile_provenance.source_version != self.proxy_declaration.source_version):
+                raise ValueError("Arian profile provenance must match proxy source version/hash")
+        elif self.profile_provenance.evidence_class not in {
+            "breeder_recommendation", "NASEM_minimum", "literature_prior", "synthetic"
+        }:
+            raise ValueError("Profile provenance must identify an approved source class")
+        if self.strain_profile_id != "ARIAN" and self.proxy_declaration is not None:
+            raise ValueError("Proxy declaration is only valid for Arian profile")
+        if any(r.provenance.evidence_class != self.requirement_policy for r in self.requirements):
+            raise ValueError("Requirement evidence class must match requirement_policy; do not blend standards")
+        if self.requirement_policy == "synthetic" and os.getenv("APP_ENV", "development") == "production":
+            raise ValueError("Synthetic requirements are forbidden in production")
+        return self
+
+
+class EngineResponse(StrictModel):
+    status: str
+    result_class: Literal["analysis", "candidate_only"]
+    source_snapshot_hash: str
+    payload: dict
+    warnings: list[str] = Field(default_factory=list)

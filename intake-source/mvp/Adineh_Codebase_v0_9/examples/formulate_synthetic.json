@@ -1,0 +1,171 @@
+{
+  "strain_profile_id": "ROSS_308",
+  "profile_version": "SYNTHETIC-DEMO-1",
+  "phase_code": "DEMO_NOT_A_REAL_PHASE",
+  "age_day": 21,
+  "sex_basis": "as_hatched",
+  "target_weight_g": 900,
+  "requirement_policy": "synthetic",
+  "currency": "IRR",
+  "decimals": 5,
+  "ingredients": [
+    {
+      "ingredient_id": "demo_maize",
+      "canonical_name": "Synthetic maize placeholder",
+      "nutrients": {
+        "CP": {
+          "value": 80,
+          "unit": "g/kg",
+          "basis": "as_fed",
+          "digestibility_system": "not_applicable",
+          "energy_system": null,
+          "provenance": {
+            "source_id": "SYNTHETIC",
+            "source_version": "1",
+            "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+            "locator": "demo",
+            "evidence_class": "synthetic",
+            "license_status": "public_domain"
+          }
+        },
+        "ME": {
+          "value": 12.5,
+          "unit": "Mcal/kg",
+          "basis": "as_fed",
+          "digestibility_system": "not_applicable",
+          "energy_system": "ME",
+          "provenance": {
+            "source_id": "SYNTHETIC",
+            "source_version": "1",
+            "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+            "locator": "demo",
+            "evidence_class": "synthetic",
+            "license_status": "public_domain"
+          }
+        }
+      },
+      "cost_per_kg": 0.4,
+      "cost_currency": "IRR",
+      "cost_basis": "per_kg_as_fed",
+      "min_inclusion": 0,
+      "max_inclusion": 1,
+      "provenance": {
+        "source_id": "SYNTHETIC",
+        "source_version": "1",
+        "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+        "locator": "demo",
+        "evidence_class": "synthetic",
+        "license_status": "public_domain"
+      },
+      "cost_provenance": {
+        "source_id": "SYNTHETIC",
+        "source_version": "1",
+        "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+        "locator": "demo price",
+        "evidence_class": "synthetic",
+        "license_status": "public_domain"
+      }
+    },
+    {
+      "ingredient_id": "demo_soy",
+      "canonical_name": "Synthetic soybean placeholder",
+      "nutrients": {
+        "CP": {
+          "value": 440,
+          "unit": "g/kg",
+          "basis": "as_fed",
+          "digestibility_system": "not_applicable",
+          "energy_system": null,
+          "provenance": {
+            "source_id": "SYNTHETIC",
+            "source_version": "1",
+            "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+            "locator": "demo",
+            "evidence_class": "synthetic",
+            "license_status": "public_domain"
+          }
+        },
+        "ME": {
+          "value": 10.5,
+          "unit": "Mcal/kg",
+          "basis": "as_fed",
+          "digestibility_system": "not_applicable",
+          "energy_system": "ME",
+          "provenance": {
+            "source_id": "SYNTHETIC",
+            "source_version": "1",
+            "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+            "locator": "demo",
+            "evidence_class": "synthetic",
+            "license_status": "public_domain"
+          }
+        }
+      },
+      "cost_per_kg": 0.8,
+      "cost_currency": "IRR",
+      "cost_basis": "per_kg_as_fed",
+      "min_inclusion": 0,
+      "max_inclusion": 1,
+      "provenance": {
+        "source_id": "SYNTHETIC",
+        "source_version": "1",
+        "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+        "locator": "demo",
+        "evidence_class": "synthetic",
+        "license_status": "public_domain"
+      },
+      "cost_provenance": {
+        "source_id": "SYNTHETIC",
+        "source_version": "1",
+        "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+        "locator": "demo price",
+        "evidence_class": "synthetic",
+        "license_status": "public_domain"
+      }
+    }
+  ],
+  "requirements": [
+    {
+      "nutrient_id": "CP",
+      "unit": "g/kg",
+      "basis": "as_fed",
+      "digestibility_system": "not_applicable",
+      "energy_system": null,
+      "lower": 249.4,
+      "upper": null,
+      "provenance": {
+        "source_id": "SYNTHETIC",
+        "source_version": "1",
+        "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+        "locator": "demo constraint only",
+        "evidence_class": "synthetic",
+        "license_status": "public_domain"
+      }
+    },
+    {
+      "nutrient_id": "ME",
+      "unit": "Mcal/kg",
+      "basis": "as_fed",
+      "digestibility_system": "not_applicable",
+      "energy_system": "ME",
+      "lower": 11.0,
+      "upper": null,
+      "provenance": {
+        "source_id": "SYNTHETIC",
+        "source_version": "1",
+        "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+        "locator": "demo constraint only",
+        "evidence_class": "synthetic",
+        "license_status": "public_domain"
+      }
+    }
+  ],
+  "profile_provenance": {
+    "source_id": "SYNTHETIC",
+    "source_version": "1",
+    "source_hash": "70bc286c53aa5f9f6dcbdac1850e9fe2c169cca91921ffe24992fc2714586ba5",
+    "locator": "demo profile identity only",
+    "evidence_class": "synthetic",
+    "license_status": "public_domain"
+  }
+}
