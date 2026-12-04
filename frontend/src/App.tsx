@@ -101,31 +101,24 @@ export default function App() {
 
   async function handleSaveIngredient(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ingredientName.trim()) return;
+    const selected = ingredientCatalog.find((item) => item.ingredient_id === ingredientId);
+    if (!selected || !lotCode.trim()) { setSaveMessage("ماده مرجع و کد محموله را وارد کنید."); return; }
     const price = ingredientPrice.trim() ? Number(ingredientPrice) : null;
-    if (price !== null && (!Number.isFinite(price) || price < 0)) {
-      setSaveMessage("قیمت باید عددی نامنفی باشد.");
-      return;
-    }
-    await saveIngredientLocal({
-      tenantId: localScopeId,
-      name: ingredientName.trim(),
-      category: ingredientCategory,
-      pricePerKg: price,
-      currency: "IRR",
-      nutrients: {},
-      evidenceClass: "user_entered",
-      sourceRef: null
+    const dmPercent = dryMatterPercent.trim() ? Number(dryMatterPercent) : null;
+    if (price !== null && (!Number.isFinite(price) || price < 0)) { setSaveMessage("قیمت باید عددی نامنفی باشد."); return; }
+    if (dmPercent !== null && (!Number.isFinite(dmPercent) || dmPercent <= 0 || dmPercent > 100)) { setSaveMessage("درصد ماده خشک باید بین صفر و صد باشد."); return; }
+    if (coaFile && (coaFile.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(coaFile.type))) { setSaveMessage("فایل COA باید PDF/JPG/PNG و حداکثر ۱۰ مگابایت باشد."); return; }
+    await saveIngredientLotLocal({
+      tenantId: localScopeId, ingredientId, ingredientName: selected.canonical_name, lotCode: lotCode.trim(),
+      supplierName, originCountry, sampleId, dryMatterFraction: dmPercent === null ? null : dmPercent / 100,
+      pricePerKg: price, currency: priceCurrency, coaFile
     });
-    setIngredientName("");
-    setIngredientPrice("");
+    setLotCode(""); setSupplierName(""); setOriginCountry(""); setSampleId(""); setIngredientPrice(""); setCoaFile(null);
     setShowIngredientForm(false);
-    setSaveMessage("ماده اولیه در حافظه محلی ثبت شد؛ ترکیب تغذیه‌ای و منشأ داده هنوز تکمیل نشده است.");
+    setSaveMessage("محموله در حافظه محلی ثبت شد؛ تا دریافت آنالیز معتبر و بررسی COA، تأییدنشده است.");
     setCounts(await getLocalCounts(localScopeId));
-    setIngredients(await getLocalIngredients(localScopeId));
+    setIngredients(await getLocalIngredientLots(localScopeId));
   }
-
-
 
   async function handleSaveFormulaDraft(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -140,7 +133,8 @@ export default function App() {
       strainProfileId: draftStrain,
       phaseCode: draftPhase,
       ageDay,
-      sexBasis: draftSex
+      sexBasis: draftSex,
+      targetMarketWeightG: Number(draftMarketWeight) || null
     });
     setDraftMessage("پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
     setCounts(await getLocalCounts(localScopeId));
