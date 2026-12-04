@@ -463,6 +463,7 @@ def test_backend_ratio_fixture_matches_offline_highs_reference():
     }]
     payload["profile_provenance"] = source("breeder_recommendation")
     payload["requirement_policy"] = "breeder_recommendation"
+    payload["decimals"] = 8
     request = FormulationRequest.model_validate(payload)
     result = formulate(request)
     assert result["status"] == "CANDIDATE_NOT_APPROVED"
