@@ -59,14 +59,14 @@ function jalaliToGregorian(jy: number, jm: number, jd: number): [number, number,
   return [gy, gm, gd];
 }
 
-function isoToJalali(value: string) {
+export function isoToJalali(value: string) {
   const [gy, gm, gd] = value.split("-").map(Number);
   if (!gy || !gm || !gd) return "";
   const [jy, jm, jd] = gregorianToJalali(gy, gm, gd);
   return `${jy}/${String(jm).padStart(2, "0")}/${String(jd).padStart(2, "0")}`;
 }
 
-function jalaliToIso(value: string) {
+export function jalaliToIso(value: string) {
   const normalized = toEnglishDigits(value.trim()).replace(/[.-]/g, "/");
   const match = /^(\\d{4})\\/(\\d{1,2})\\/(\\d{1,2})$/.exec(normalized);
   if (!match) return null;
