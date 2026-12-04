@@ -80,6 +80,7 @@ export default function App() {
   const [coaFile, setCoaFile] = useState<File | null>(null);
   const [ingredientCatalog, setIngredientCatalog] = useState<Array<{ ingredient_id: string; canonical_name: string; ingredient_group: string }>>([]);
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
+  const [supplementSpecCount, setSupplementSpecCount] = useState(0);
   const [reports, setReports] = useState<Array<Record<string, any>>>([]);
   const [reportMessage, setReportMessage] = useState("");
   const [syncMessage, setSyncMessage] = useState("");
@@ -152,9 +153,11 @@ export default function App() {
     if (!supabase) return;
     let alive = true;
     void supabase.from("requirement_profiles")
-      .select("requirement_profile_id,evidence_class,approval_status,policy_label,market_class,market_weight_min_g,market_weight_max_g,source_versions(version_label,approval_status,source_documents(source_id,title,publication_year,canonical_url))")
+      .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,source_versions(version_label,approval_status,source_documents(source_id,title,publication_year,canonical_url))")
       .order("policy_label")
       .then(({ data }) => { if (alive) setProfileSources((data ?? []) as Array<Record<string, any>>); });
+    void supabase.from("added_supplement_specs").select("supplement_spec_id", { count: "exact", head: true })
+      .then(({ count }) => { if (alive) setSupplementSpecCount(count ?? 0); });
     return () => { alive = false; };
   }, [workspace?.tenantId]);
 
@@ -518,10 +521,11 @@ export default function App() {
                     const doc = Array.isArray(version?.source_documents) ? version.source_documents[0] : version?.source_documents;
                     const evidence = row.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : row.evidence_class === "NASEM_minimum" ? "حداقل مرجع NASEM" : row.evidence_class;
                     const market = row.market_weight_min_g || row.market_weight_max_g ? `${row.market_weight_min_g ?? "—"} تا ${row.market_weight_max_g ?? "—"} گرم` : (row.market_class ?? "دامنه عمومی منبع");
-                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small>{doc?.canonical_url && <a href={doc.canonical_url} target="_blank" rel="noreferrer">مشاهده سند مرجع</a>}</div><span className="profile-status">{row.approval_status === "approved" && version?.approval_status === "approved" ? "تأییدشده" : "در انتظار بازبینی"}</span></div>;
+                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small><small>{row.source_selection_note}</small>{doc?.canonical_url && <a href={doc.canonical_url} target="_blank" rel="noreferrer">مشاهده سند مرجع</a>}</div><span className="profile-status">{row.approval_status === "approved" && version?.approval_status === "approved" ? "تأییدشده" : "در انتظار بازبینی"}</span></div>;
                   })}
                 </div>
               )}
+              <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنی ثبت شده است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
               <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>ترتیب انتخاب منبع در موتور: شرکت اصلاح‌کننده ← NASEM واجد شرایط</strong><p>NASEM جایگزین عمومی همه سویه‌ها نیست. هر fallback باید با جنسیت، سن، وزن زنده، سویه و نوع داده جدول مطابقت داشته باشد. مبنای انرژی و قابلیت هضم نیز بین منابع بدون تبدیل معتبر با هم ادغام نمی‌شوند.</p></div></div>
               <div className="notice-banner compact"><CircleHelp size={18} /><div><strong>پروفایل آرین مستقل است.</strong><p>تا زمان وجود توصیه عددی رسمی آرین، استفاده از Ross 308 فقط با برچسب Proxy و تأیید صریح متخصص مجاز است.</p></div></div>
             </section>
