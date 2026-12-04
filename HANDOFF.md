@@ -245,3 +245,13 @@
 - Regression tests cover scope, provenance fingerprint, approval/license, ambiguous policies, bounds and missing-policy API guard. Existing requirement-preview tests were updated to mock the new registry dependency.
 - Live registry intentionally has **0 policy rows**. No scientifically reviewed/licensed policy values were invented or seeded; therefore no current ingredient is eligible for a real candidate. The safety gate is implemented, but policy population and formal reviewer workflow remain open.
 - Latest observed CI run 47436668671 failed only because five pre-existing preview-redaction tests did not yet mock the newly added preview registry call (266 passed, 5 failed). Those mocks were corrected afterward; the latest branch head has not yet received a fresh CI run. Do not mark the new tests green until a fresh run passes.
+
+
+## Policy authoring/reviewer workflow — 2026-12-05
+- Added reviewer-only policy authoring, review queue and approve/block endpoints. Creation always inserts draft; only the platform reviewer workflow can approve or block.
+- Added `created_by`, `creation_note`, reviewer/approval metadata, immutable review log, audit events and SECURITY DEFINER RPCs with fixed search_path. Both the API and RPC verify active workspace-owner membership and platform reviewer allowlist membership.
+- New policies can supersede an approved policy only when the ingredient and exact scope fingerprint are identical. Approval atomically supersedes the old policy and approves the new one; audit history records both.
+- Added policy creation schema validation for exact chicken/broiler scope, strain IDs, sex categories, integer age range, finite market-weight bounds and nonblank evidence/rationale.
+- Added docs/data/INGREDIENT_USE_POLICY_SCHEMA.md describing scope, canonical fingerprint, API flow and release gate.
+- Current reviewer allowlist and policy registry are empty. No one can author/approve until an authenticated reviewer UUID is verified and bootstrapped by an administrator. No actual numerical policy values have been inserted.
+- New migrations: `20261204222336`, `20261204222352`, `20261204222509`, `20261204222630`. Fresh CI for this latest review workflow is pending.
