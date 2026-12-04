@@ -85,6 +85,14 @@
 - [x] رفع ناسازگاری FastAPI/OpenTelemetry که در CI آشکار شد.
 - [x] Regression test برای source review queue owner-only و عدم بازگشت مقادیر عددی.
 - [x] Regression test برای اولویت NASEM 14-1/14-3 و توقف در priority tie.
-- [x] CI سبز روی آخرین commit با 195 backend tests و 9 frontend tests.
+- [x] CI سبز روی آخرین commit با 195 backend tests و 10 frontend tests.
 - [x] تست زنده default privileges برای جدول جدید تحت owner=postgres؛ client TRUNCATE/MAINTAIN اعطا نمی‌شود.
 - [ ] تغییر default ACL پلتفرمی supabase_admin از نقش پروژه ممکن نیست؛ فعلاً هیچ جدول public پروژه با آن owner ساخته نشده و migrations با postgres owner هستند.
+
+
+## ثبت موتور و اسکن امنیتی نهایی — 2026-12-04
+- [x] نسخه backend/frontend/engine به 0.10.1 هم‌تراز شد.
+- [x] engine_versions برای ration_analysis و ration_lp نسخه 0.10.1 با status=test_passed و hash گزارش CI ثبت شد.
+- [x] pip-audit: no known vulnerabilities؛ npm audit: 0 vulnerabilities.
+- [x] PWA بدون Workbox build می‌شود؛ sw.js و manifest و مسیرهای app shell/HiGHS بررسی می‌شوند.
+- [ ] تست اجرای واقعی HiGHS WASM در مرورگر واقعی و نصب/به‌روزرسانی PWA روی iOS/Android باقی است.
