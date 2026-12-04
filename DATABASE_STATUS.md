@@ -236,3 +236,9 @@
 ## CI verification reference — 2026-12-05
 - CI run **1102** passed all three jobs on the 49-migration head. Backend: 284 tests passed; production container health smoke test passed.
 - Live database remains 28/28 public tables RLS-enabled, 49 migrations, service_role SELECT-only on policy/review tables, and service_role-only execution for authoring/review RPCs. Policy/review/reviewer rows remain zero.
+
+
+## Final acceptance snapshot — CI 1107
+- Final CI 1107 passed all three jobs; backend 285 passed, frontend build and production container health smoke passed.
+- Live DB remains at 49 migrations and 28/28 RLS-enabled public tables. Security/Health Advisors have no findings; 38 unused-index INFO notices remain. Policy registry, review log and platform reviewer allowlist are empty by design.
+- Service role has SELECT-only table access and EXECUTE-only access to the authoring/review RPCs; anon/authenticated have no policy-table grants or RPC execute.
