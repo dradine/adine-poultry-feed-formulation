@@ -263,6 +263,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    setSourceReviewAllowed(false);
     const client = supabase;
     if (!client) return;
     let alive = true;
