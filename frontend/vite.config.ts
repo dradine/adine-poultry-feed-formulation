@@ -1,35 +1,68 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { VitePWA } from "vite-plugin-pwa";
+
+function adinehOfflineShell(): Plugin {
+  return {
+    name: "adineh-offline-shell",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      const bundledAssets = Object.keys(bundle).filter((fileName) =>
+        /\.(?:js|css|html|svg|png|ico|webmanifest|wasm|json|woff2?|ttf|otf)$/i.test(fileName)
+      );
+      const precacheUrls = Array.from(new Set([
+        ...bundledAssets.map((fileName) => "/" + fileName.replace(/^\//, "")),
+        "/manifest.webmanifest",
+        "/icons/icon.svg",
+        "/solver-assets/highs.wasm",
+      ]));
+      const worker = `const CACHE_NAME = "adineh-static-v0.10.1";
+const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
+
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(PRECACHE_URLS);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) => key.startsWith("adineh-static-") && key !== CACHE_NAME)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (/^\/(?:v1|rest\/v1|auth\/v1|storage\/v1)(?:\/|$)/.test(url.pathname)) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(async () => {
+      const cached = await caches.match("/index.html");
+      return cached || Response.error();
+    }));
+    return;
+  }
+
+  if (PRECACHE_URLS.includes(url.pathname)) {
+    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+  }
+});
+`;
+      this.emitFile({ type: "asset", fileName: "sw.js", source: worker });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [
-    react(),
-    VitePWA({
-      registerType: "autoUpdate",
-      includeAssets: ["icons/icon.svg", "solver-assets/highs.wasm"],
-      manifest: {
-        name: "آدینه | فرمولاسیون جیره طیور",
-        short_name: "آدینه",
-        description: "سامانه تخصصی تحلیل و فرمولاسیون جیره طیور",
-        lang: "fa",
-        dir: "rtl",
-        display: "standalone",
-        start_url: "/",
-        scope: "/",
-        theme_color: "#123c32",
-        background_color: "#f5f7f5",
-        icons: [{ src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }]
-      },
-      workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,wasm,json}"],
-        maximumFileSizeToCacheInBytes: 6_000_000,
-        navigateFallback: "/index.html",
-        cleanupOutdatedCaches: true
-      },
-      devOptions: { enabled: false }
-    })
-  ],
+  plugins: [react(), adinehOfflineShell()],
   server: { host: "0.0.0.0", port: 5173 },
   build: { target: "es2022", sourcemap: true }
 });
