@@ -1,41 +1,74 @@
-# پیگیری توسعه — 2026-12-04
+# پیگیری توسعه — 2026-12-04 / v0.10
 
-## انجام‌شده
-- [x] دریافت و بررسی هر دو بسته MVP v0.9 و Developer Handoff v0.8 از GitHub.
-- [x] استخراج فهرست کامل archiveها، کدها، اسناد continuity، داده‌های علمی و manifestها در شاخه intake/archive-inspection.
-- [x] تثبیت قرارداد توسعه: NULL≠0، جداسازی unit/basis/digestibility/energy system، تفکیک NASEM و breeder recommendation، exact strain identity، candidate-only.
-- [x] ایجاد شاخه feature/v0.10-foundation و ساخت CI backend/frontend.
-- [x] PWA فارسی RTL و shell اصلی اپ.
-- [x] IndexedDB و outbox محلی پایه؛ HiGHS WASM worker و validator مستقل خروجی اولیه.
-- [x] رفع استخراج پاسخ HiGHS از Columns[].Primal و اصلاح تست solver.
-- [x] JWT verification برای Supabase (HS256/JWKS ES256/RS256) و بررسی tenant membership در backend.
-- [x] بستن fallback ناامن API key پیش‌فرض و تنظیم CORS محدود.
-- [x] migration اولیه Supabase اعمال شد؛ 23/23 جدول دارای RLS و 31 policy تأیید شد.
-- [x] tenant scoping برای داده‌های IndexedDB و outbox افزوده شد؛ legacy local records به local-only منتقل می‌شوند.
-- [x] ساخت و فهرست‌کردن پیش‌نویس جیره در حافظه محلی هر workspace پیاده شد.
-- [x] cache فضای کاری به user_id متصل شد تا تعویض حساب موجب نمایش workspace قبلی نشود.
-- [x] CI در commit f217839bf9373632ca7e06233e2349d8c3d1fbe7 سبز شد.
+## وضعیت شش محور اصلی
 
-## اولویت‌های باز
-- [ ] آزمون واقعی Auth با کاربر تأییدشده Supabase و ایجاد workspace.
-- [ ] integration test cross-tenant برای SELECT/INSERT/UPDATE و نقش‌ها.
-- [ ] پیاده‌سازی sync endpoint امن با operation_id idempotency، base_version، conflict و tombstone.
-- [ ] تکمیل tenant-scoped offline CRUD برای ingredient lots، COA و formula drafts.
-- [ ] تکمیل API persistence برای engine_runs، immutable input/output snapshots و audit events.
-- [ ] ایجاد source registry seed با hash/locator/license.
-- [ ] استخراج و ورود نسخه‌دار داده‌های Ross 308 AP، Cobb500، Hubbard Efficiency Plus و Arbor Acres Plus پس از بازبینی.
-- [ ] پیاده‌سازی NASEM14-1 فقط lookup محدود Cobb500 early-developing؛ NASEM14-3 فقط male pooled Ross/Cobb و BW دامنه مجاز.
-- [ ] parity test حل‌گر مرورگر/سرور، rounding و independent validation.
-- [ ] تست‌های موبایل/iOS، offline reload، quota، export/backup و بازیابی.
-- [ ] تقویم شمسی و گزارش فارسی.
-- [ ] UX کامل مواد اولیه، فرمولاسیون، پروفایل‌ها، گزارش‌ها و settings.
-- [ ] بررسی dependency/security و تنظیم branch protection + PR checks.
+### 1) Sync، تعارض و جداسازی tenant
+- [x] Backend batch sync با operation ID و مسیر idempotency.
+- [x] Outbox محلی، وضعیت pending/sent/conflict و resolve conflict.
+- [x] Sync عملیات lot، analysis و draft؛ قیمت با Supabase authenticated client و operation ID.
+- [x] کنترل tenant قبل از ارسال عملیات وابسته به lot.
+- [x] کنترل workspace cache بر اساس user_id و tenant_id.
+- [x] دکمه همگام‌سازی دستی و وضعیت sync در UI.
+- [ ] آزمون واقعی دو حساب/دو tenant با read/write isolation و retry پس از قطع اینترنت.
 
-## مسدود/غیرفعال تا بسته‌شدن گیت علمی
-- [ ] Model 1 و Model 2 به‌عنوان requirement تولیدی.
-- [ ] allometry و body composition.
-- [ ] تعمیم Gompertz به سویه‌های مبهم یا رشد واقعی فارم.
-- [ ] realized growth، compensatory growth و سود/اقتصاد بدون داده طولی.
-- [ ] robust optimization بدون توزیع/covariance معتبر.
-- [ ] MILP/ادعای feasibility کارخانه بدون داده واقعی کارخانه.
-- [ ] انتشار تجاری جیره بدون COA معتبر، profile کامل، validation مستقل و تأیید متخصص.
+### 2) بانک مواد اولیه، lot، COA و قیمت
+- [x] Ingredient catalog پایه (27 قلم).
+- [x] Lotهای مستقل از catalog، قیمت با بازه اعتبار و ارز، ثبت/بارگذاری COA.
+- [x] ثبت آنالیز، بازبینی مسئول مجاز، supersession و audit.
+- [x] Backend فقط آنالیز approved و lot verified و قیمت معتبر را می‌پذیرد.
+- [x] اصلاح query قیمت: ستون صحیح `price_source`.
+- [ ] ورود COA/آنالیز واقعی از آزمایشگاه و تأیید مسئول فنی.
+- [ ] تست end-to-end با lot واقعی و قیمت منقضی/معتبر.
+
+### 3) رجیستری منابع و نسخه‌بندی علمی
+- [x] 6 سند منبع، 6 نسخه، 7 سویه، 13 پروفایل نیازمندی، 1,362 مقدار و 432 مشخصه مکمل ثبت شده‌اند.
+- [x] hash نسخه extract، locator، evidence class، license status و approval status نگهداری می‌شود.
+- [x] رابط نمایش منبع، نسخه، شواهد، محدوده، مجوز و وضعیت تأیید.
+- [x] مسیر بازبینی منبع با یادداشت مستند و کنترل owner.
+- [ ] بازبینی محتوایی هر سند و تطبیق مقدار/واحد/صفحه با فایل اصلی.
+- [ ] تعیین license status بر اساس شرایط واقعی استفاده و ثبت تصمیم مستند.
+- [ ] coverage کامل و integration مشخصات ویتامین/مینرال/پرمیکس با مدل تغذیه‌ای؛ تا آن زمان profileها partial می‌مانند.
+
+### 4) Resolver توصیه شرکت و NASEM
+- [x] اولویت با توصیه تأییدشده شرکت برای strain/sex/age/target weight/market class و basis دقیق.
+- [x] fallback فقط برای nutrient فاقد مقدار شرکت و فقط در scope مجاز NASEM.
+- [x] NASEM 14-1 محدود به Cobb500 early-developing و scope جدول.
+- [x] NASEM 14-3 محدود به male pooled Ross/Cobb و بازه live BW مندرج در منبع.
+- [x] اعمال عددی باندهای market weight برای Ross 308 AP، Arbor Acres Plus و Hubbard.
+- [x] آزمون اولویت breeder، fallback per-nutrient، مرز وزن و digestibility preference.
+- [ ] بازبینی علمی مقادیر seed و approval توسط متخصص مسئول؛ هیچ پروفایل seed خودکار approved نیست.
+
+### 5) موتور محاسباتی، persistence و گزارش
+- [x] Backend LP candidate engine، validator مستقل، rounding gate و ratio constraints.
+- [x] ذخیره engine run، source manifest و snapshot immutable از ورودی/خروجی.
+- [x] API اجرای candidate و صفحه گزارش‌های cloud.
+- [x] engine versions با وضعیت test_passed و hash گزارش CI ثبت شدند؛ این approval تغذیه‌ای نیست.
+- [x] حل‌گر HiGHS WASM در Worker برای محاسبه آفلاین Candidate؛ نسبت SID amino acid به AMEn در solver و validator پشتیبانی و با fixture سمت Backend تطبیق داده شد.
+- [x] Candidate آفلاین در IndexedDB ذخیره می‌شود؛ source snapshot فقط در صورت approved و license-cleared cache می‌شود و پس از 7 روز منقضی می‌شود.
+- [ ] آزمون live persistence با tenant و lot واقعی.
+- [ ] feed-mill constraints، batch feasibility و approval انسانی؛ فعلاً NOT_ASSESSED.
+
+### 6) رابط کاربری، تقویم و تجربه استفاده
+- [x] PWA فارسی RTL و ساختار صفحات ساده و دسته‌بندی‌شده.
+- [x] Persian date input با تبدیل شمسی و تست.
+- [x] فرم پیش‌نویس جیره، نمایش تصمیم منبع و مقادیر نیازمندی.
+- [x] انتخاب lotهای قابل استفاده با کنترل وضعیت، COA، قیمت و آنالیز.
+- [x] Candidate آنلاین و محاسبه آفلاین candidate-only.
+- [x] نمایش خروجی و هشدارهای محدودیت؛ گزارش cloud برای engine runs.
+- [ ] تست واقعی موبایل، Safari/iOS، دستگاه کم‌حافظه و PWA offline reload.
+- [ ] بهبود گزارش نهایی پس از ورود داده واقعی و validation فارم.
+
+## CI / build
+- [x] Backend compileall، pytest و OpenAPI export.
+- [x] Frontend TypeScript، Vite PWA build و Vitest.
+- [x] CI attestation در `docs/validation/CI_2026-12-04.md`.
+- [x] 188 تست Backend و 9 تست Frontend در run گواهی‌شده قبلی.
+- [ ] CI نهایی پس از آخرین تغییرات offline worker، source-cache TTL و parity fixture؛ تا سبز شدن run نهایی، کد فعلی را release نکن.
+
+## موانع انتشار / NO-GO
+- [ ] 13 requirement profile هنوز draft و partial هستند.
+- [ ] license status اسناد هنوز unknown است.
+- [ ] added supplement specs هنوز به‌عنوان قید مستقل premix در LP نهایی وارد نشده‌اند.
+- [ ] داده واقعی lot/COA/analysis/price وجود ندارد.
+- [ ] cross-tenant واقعی با دو حساب انجام نشده است.
+- [ ] هیچ جیره‌ای نباید به‌عنوان توصیه تجاری/تولیدی یا نسخه نهایی عرضه شود.
