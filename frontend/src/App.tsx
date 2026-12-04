@@ -605,11 +605,14 @@ export default function App() {
                 <div><strong>حافظه محلی</strong><span className="status-tag success">IndexedDB فعال</span></div>
                 <div><strong>کش برنامه و حل‌گر WASM</strong><span className="status-tag pending">پس از build و نصب PWA</span></div>
                 <div><strong>Supabase Auth</strong><span className={`status-tag ${supabase ? "success" : "pending"}`}>{supabase ? "پیکربندی شده" : "کلیدهای محیطی تنظیم نشده"}</span></div>
-                <div><strong>همگام‌سازی سرور</strong><span className="status-tag pending">API هنوز پیاده‌سازی نشده</span></div>
+                <div><strong>همگام‌سازی سرور</strong><span className={"status-tag " + (apiBaseUrl && session ? "success" : "pending")}>{apiBaseUrl && session ? "API و احراز هویت فعال" : "نیازمند ورود و پیکربندی API"}</span></div>
                 <div><strong>عملیات در صف</strong><strong>{counts.pendingSync.toLocaleString("fa-IR")}</strong></div>
               </div>
               <div className="inline-message"><Cloud size={17} />{syncStatus.detail}</div>
-              <div className="inline-message"><CircleHelp size={17} />همگام‌سازی تا آماده‌شدن endpoint و احراز هویت سمت سرور غیرفعال است.</div>
+              <div className="inline-message"><CircleHelp size={17} />همگام‌سازی آنلاین برای محموله، قیمت، آنالیز و پیش‌نویس فعال است. آنالیزها پس از ارسال در انتظار بازبینی می‌مانند.</div>
+              {conflictOperations.length > 0 && <div className="analysis-review-list"><div className="draft-section-heading"><strong>تعارض‌های همگام‌سازی</strong><span>{conflictOperations.length.toLocaleString("fa-IR")} مورد</span></div>
+                {conflictOperations.map((operation) => <div className="analysis-review-row" key={operation.opId}><div><strong>{operation.entityType} · {operation.entityId.slice(0,8)}</strong><small>{operation.lastError ?? "نسخه سرور با نسخه محلی متفاوت است"}</small><small>نسخه سرور: {operation.serverVersion ?? "نامشخص"}</small></div><div className="row-actions"><button className="tiny-action" disabled={!operation.serverSnapshot} onClick={() => void handleResolveConflict(operation,"server")}>استفاده از نسخه سرور</button><button className="tiny-action danger" onClick={() => void handleResolveConflict(operation,"local")}>ارسال مجدد نسخه محلی</button></div></div>)}
+              </div>}
             </section>
           )}
         </div>
