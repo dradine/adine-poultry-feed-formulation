@@ -70,6 +70,7 @@ def formulate_ration(
             **result,
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
+            "tenant_id": principal.tenant_id,
         }
     except AdinehError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
