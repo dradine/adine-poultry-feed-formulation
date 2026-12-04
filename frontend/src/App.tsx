@@ -82,6 +82,7 @@ export default function App() {
   const [ingredientCatalog, setIngredientCatalog] = useState<Array<{ ingredient_id: string; canonical_name: string; ingredient_group: string }>>([]);
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
   const [supplementSpecCount, setSupplementSpecCount] = useState(0);
+  const [supplementSpecs, setSupplementSpecs] = useState<Array<Record<string, any>>>([]);
   const [sourceLicenseStatus, setSourceLicenseStatus] = useState("unknown");
   const [profileReviewMessage, setProfileReviewMessage] = useState("");
   const [reports, setReports] = useState<Array<Record<string, any>>>([]);
@@ -161,8 +162,8 @@ export default function App() {
       .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(approval_status),source_versions(version_label,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
       .order("policy_label")
       .then(({ data }) => { if (alive) setProfileSources((data ?? []) as Array<Record<string, any>>); });
-    void supabase.from("added_supplement_specs").select("supplement_spec_id", { count: "exact", head: true })
-      .then(({ count }) => { if (alive) setSupplementSpecCount(count ?? 0); });
+    void supabase.from("added_supplement_specs").select("supplement_spec_id,nutrient_id,value,unit,basis,source_locator,scope,approval_status")
+      .then(({ data, count }) => { if (alive) { setSupplementSpecs(data ?? []); setSupplementSpecCount(count ?? data?.length ?? 0); } });
     return () => { alive = false; };
   }, [workspace?.tenantId]);
 
