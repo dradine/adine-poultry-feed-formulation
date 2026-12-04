@@ -9,6 +9,7 @@ from scipy.optimize import linprog
 from .errors import InputValidationError, MissingNutrientError, MetadataMismatchError
 from .provenance import sha256_snapshot
 from .schemas import FormulationRequest, Ingredient, NutrientRequirement, RationAnalysisRequest
+from .validation import independently_validate
 
 
 def _check_finite(value: float, label: str) -> float:
@@ -299,103 +300,6 @@ def _requirement_meta_value(rec):
     return rec.value
 
 
-def independently_validate(candidate, ingredients, requirements, *, currency, tolerance=1e-8):
-    """Independent post-solver recomputation from the original snapshots.
-
-    This deliberately does not call the solver matrix builder, `_validate_vector`,
-    or `_analyze_vector`. It recomputes mass balance, ingredient bounds, metadata,
-    nutrient supply and cost from source records.
-    """
-    if candidate.get("currency") != currency:
-        raise InputValidationError("Candidate currency mismatch")
-    fractions = candidate.get("inclusions")
-    if not isinstance(fractions, dict):
-        raise InputValidationError("Candidate inclusion vector is missing")
-    by_id = {i.ingredient_id: i for i in ingredients}
-    if set(fractions) != set(by_id):
-        raise InputValidationError("Candidate ingredient set differs from validation snapshot")
-
-    checked_fractions = {}
-    for iid, ing in by_id.items():
-        value = _check_finite(fractions[iid], f"candidate inclusion {iid}")
-        if value < -tolerance or value > 1.0 + tolerance:
-            raise InputValidationError(f"Candidate inclusion outside [0,1]: {iid}")
-        if value < ing.min_inclusion - tolerance or value > ing.max_inclusion + tolerance:
-            raise InputValidationError(f"Candidate ingredient bound violation: {iid}")
-        checked_fractions[iid] = value
-
-    total = sum(checked_fractions.values())
-    if abs(total - 1.0) > tolerance:
-        raise InputValidationError(f"Independent mass-balance failure: {total}")
-
-    nutrient_checks = []
-    for req in requirements:
-        supply = 0.0
-        numerator_supply = 0.0
-        denominator_supply = 0.0
-        for iid, ing in by_id.items():
-            rec = ing.nutrients.get(req.nutrient_id)
-            if rec is None or rec.value is None:
-                raise MissingNutrientError(f"Independent validator: missing {req.nutrient_id} for {iid}; unknown is not zero")
-            if req.ratio_energy_nutrient_id:
-                expected_num = (req.ratio_numerator_unit, req.basis, req.digestibility_system, None)
-                actual_num = (rec.unit, rec.basis, rec.digestibility_system, rec.energy_system)
-                if actual_num != expected_num:
-                    raise MetadataMismatchError(f"Independent ratio numerator metadata mismatch for {req.nutrient_id} in {iid}")
-                energy = ing.nutrients.get(req.ratio_energy_nutrient_id)
-                if energy is None or energy.value is None:
-                    raise MissingNutrientError(f"Independent validator: missing energy denominator for {iid}")
-                expected_den = (req.ratio_denominator_unit, req.basis, "not_applicable", req.energy_system)
-                actual_den = (energy.unit, energy.basis, energy.digestibility_system, energy.energy_system)
-                if actual_den != expected_den:
-                    raise MetadataMismatchError(f"Independent ratio energy metadata mismatch for {iid}")
-                numerator_supply += checked_fractions[iid] * _check_finite(rec.value, "independent ratio numerator")
-                denominator_supply += checked_fractions[iid] * _check_finite(energy.value, "independent ratio denominator")
-            else:
-                expected_meta = (req.unit, req.basis, req.digestibility_system, req.energy_system)
-                actual_meta = (rec.unit, rec.basis, rec.digestibility_system, rec.energy_system)
-                if actual_meta != expected_meta:
-                    raise MetadataMismatchError(f"Independent validator metadata mismatch for {req.nutrient_id} in {iid}")
-                concentration = _check_finite(rec.value, f"independent nutrient {req.nutrient_id}/{iid}")
-                if concentration < 0:
-                    raise InputValidationError("Independent validator found negative concentration")
-                supply += checked_fractions[iid] * concentration
-        if req.ratio_energy_nutrient_id:
-            if denominator_supply <= 0:
-                raise InputValidationError("Independent validator found non-positive ratio denominator")
-            supply = 1000.0 * numerator_supply / denominator_supply
-        lower_ok = req.lower is None or supply >= req.lower - tolerance
-        upper_ok = req.upper is None or supply <= req.upper + tolerance
-        nutrient_checks.append({
-            "nutrient_id": req.nutrient_id,
-            "supply": float(supply),
-            "lower_ok": bool(lower_ok),
-            "upper_ok": bool(upper_ok),
-            "valid": bool(lower_ok and upper_ok),
-            "unit": req.unit,
-            "basis": req.basis,
-            "source_id": req.provenance.source_id,
-            "source_version": req.provenance.source_version,
-            "source_hash": req.provenance.source_hash,
-            "source_locator": req.provenance.locator,
-        })
-
-    recomputed_cost = 0.0
-    for iid, fraction in checked_fractions.items():
-        ing = by_id[iid]
-        if ing.cost_currency != currency or ing.cost_basis != "per_kg_as_fed":
-            raise InputValidationError("Independent validator cost metadata mismatch")
-        recomputed_cost += fraction * _check_finite(ing.cost_per_kg, f"independent cost {iid}")
-    supplied_cost = _check_finite(candidate.get("cost_per_kg_as_fed"), "candidate cost")
-    if abs(recomputed_cost - supplied_cost) > tolerance * max(1.0, abs(recomputed_cost)):
-        raise InputValidationError("Independent cost recomputation mismatch")
-
-    return {
-        "valid": all(x["valid"] for x in nutrient_checks),
-        "mass_balance": float(total),
-        "recomputed_cost": float(recomputed_cost),
-        "nutrients": nutrient_checks,
-    }
 
 
 def formulate(request: FormulationRequest) -> dict:
