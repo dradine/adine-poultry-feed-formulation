@@ -30,7 +30,7 @@ from .database import (
     persist_engine_run,
 )
 from .engine import analyze, formulate, request_snapshot_hash
-from .engine_guard import resolve_request_requirements
+from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
@@ -184,6 +184,7 @@ async def resolve_requirement_set(
             and not incomplete_coverage
             and not license_blocked
         )
+        ingredient_use_policies = await preview_ingredient_use_policies(context)
         decision_payloads = []
         for item in result.decisions:
             decision = asdict(item)
@@ -196,6 +197,8 @@ async def resolve_requirement_set(
             "status": resolved_status,
             "preview_only": True,
             "source_gates_passed": source_gates_passed,
+            "server_enforced_inclusion_policy": True,
+            "ingredient_use_policies": ingredient_use_policies,
             "requested_strain_profile_id": payload.strain_profile_id,
             "resolved_strain_profile_id": context.strain_profile_id,
             "selection_policy": "breeder_first_then_scoped_nasem",
