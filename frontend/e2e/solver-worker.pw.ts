@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("browser worker loads the cached HiGHS WASM and solves a validated LP", async ({ page }) => {
   const pageErrors: string[] = [];
+  const workerLogs: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") pageErrors.push(message.text());
@@ -23,6 +24,7 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
     if (message.type() === "error") pageErrors.push(message.text());
   });
   context.on("serviceworker", (worker) => worker.on("console", (message) => {
+    workerLogs.push(message.type() + ": " + message.text());
     if (message.type() === "error") pageErrors.push("service worker: " + message.text());
   }));
 
@@ -31,6 +33,14 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
     const registration = await navigator.serviceWorker.getRegistration("/");
     return Boolean(registration?.active && navigator.serviceWorker.controller);
   }, undefined, { timeout: 30_000 });
+  const cacheReady = await page.waitForFunction(async () => {
+    const keys = await caches.keys();
+    const cacheName = keys.find((key) => key.startsWith("adineh-static-"));
+    if (!cacheName) return false;
+    const cache = await caches.open(cacheName);
+    const paths = (await cache.keys()).map((request) => new URL(request.url).pathname);
+    return paths.includes("/index.html") && paths.includes("/solver-assets/highs.wasm");
+  }, undefined, { timeout: 10_000 }).then(() => true).catch(() => false);
 
   const cacheDiagnostics = await page.evaluate(async () => {
     const keys = await caches.keys();
@@ -50,13 +60,17 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
     return {
       keys, cachedPaths, precacheUrls, statuses,
       activeScriptURL: registration?.active?.scriptURL ?? null,
+      activeState: registration?.active?.state ?? null,
       controllerScriptURL: navigator.serviceWorker.controller?.scriptURL ?? null,
-      pageErrors: []
+      hasInstallHandler: workerText.includes('addEventListener("install"'),
+      hasCacheOpen: workerText.includes("caches.open"),
+      workerLogs
     };
   });
-  console.log("PWA_CACHE_DIAGNOSTICS", JSON.stringify(cacheDiagnostics));
+  console.log("PWA_CACHE_DIAGNOSTICS", JSON.stringify({ cacheReady, ...cacheDiagnostics }));
   const cachedPaths = cacheDiagnostics.cachedPaths;
 
+  expect(cacheReady, JSON.stringify(cacheDiagnostics)).toBe(true);
   expect(cachedPaths, JSON.stringify({ ...cacheDiagnostics, pageErrors })).toContain("/index.html");
   expect(cachedPaths, JSON.stringify({ ...cacheDiagnostics, pageErrors })).toContain("/solver-assets/highs.wasm");
   expect(pageErrors).toEqual([]);
