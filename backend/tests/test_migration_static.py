@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-SQL = (ROOT.parent / "supabase/migrations/20261204000100_initial_schema.sql").read_text(encoding="utf-8")
+SQL = (ROOT.parent / "supabase/migrations/20261204152358_initial_schema_v0_9_1.sql").read_text(encoding="utf-8")
 
 
 def test_every_created_table_has_rls_enabled():
