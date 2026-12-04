@@ -131,3 +131,13 @@ def test_lot_and_analysis_writes_are_backend_only():
     assert "revoke insert, update on table public.ingredient_lots from anon, authenticated" in migration
     assert "revoke insert on table public.ingredient_analyses from anon, authenticated" in migration
     assert "drop policy if exists ingredient_lots_update" in migration
+
+
+def test_global_source_approval_requires_platform_reviewer():
+    migration = (ROOT.parent / "supabase/migrations/20261204193000_platform_source_reviewers.sql").read_text(encoding="utf-8").lower()
+    assert "create table private.platform_source_reviewers" in migration
+    assert "enable row level security" in migration
+    assert "adineh_actor_is_platform_source_reviewer" in migration
+    assert "security definer" in migration
+    assert "grant execute on function private.adineh_actor_is_platform_source_reviewer(uuid) to service_role" in migration
+    assert "global source approval requires a platform source reviewer" in migration
