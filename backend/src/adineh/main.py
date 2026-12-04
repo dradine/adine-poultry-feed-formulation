@@ -23,6 +23,7 @@ from .database import (
     review_lot_coa,
     review_ingredient_lot,
     review_requirement_profile,
+    is_platform_source_reviewer,
     create_tenant_for_user,
     fetch_requirement_profiles,
     list_engine_runs,
@@ -122,7 +123,7 @@ async def list_source_profiles_for_review(
             key: value for key, value in profile.items()
             if key != "values"
         })
-    return {"profiles": visible}
+    return {"profiles": visible, "can_review": await is_platform_source_reviewer(principal.user_id)}
 
 
 @app.post("/v1/requirements/resolve", tags=["requirements"])
