@@ -6,9 +6,137 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from .database import fetch_approved_lot_inputs, fetch_requirement_profiles
+from .database import fetch_approved_lot_inputs, fetch_ingredient_use_policies, fetch_requirement_profiles
+from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
 from .schemas import FormulationRequest
+
+
+def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> bool:
+    if not isinstance(scope, dict):
+        return False
+    if scope.get("species") != "chicken" or scope.get("production_class") != "broiler":
+        return False
+    strains = scope.get("strain_profile_ids")
+    sexes = scope.get("sex_basis")
+    if not isinstance(strains, list) or context.strain_profile_id not in strains:
+        return False
+    if not isinstance(sexes, list) or not ("any" in sexes or context.sex_basis in sexes):
+        return False
+    age_min, age_max = scope.get("age_day_min"), scope.get("age_day_max")
+    if not isinstance(age_min, (int, float)) or not isinstance(age_max, (int, float)):
+        return False
+    if context.age_day < age_min or context.age_day > age_max:
+        return False
+    market_class = scope.get("market_class")
+    if market_class is not None and market_class != context.market_class:
+        return False
+    weight_min = scope.get("target_market_weight_min_g")
+    weight_max = scope.get("target_market_weight_max_g")
+    if weight_min is not None or weight_max is not None:
+        weight = context.target_market_weight_g
+        if weight is None:
+            return False
+        if weight_min is not None and weight < float(weight_min):
+            return False
+        if weight_max is not None and weight > float(weight_max):
+            return False
+    return True
+
+
+def _validated_policy_snapshot(row: dict[str, Any]) -> dict[str, Any]:
+    scope = row.get("scope")
+    if not isinstance(scope, dict) or sha256_snapshot(scope) != row.get("scope_fingerprint"):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "BLOCKED_INVALID_INGREDIENT_POLICY_PROVENANCE",
+                    "ingredient_id": row.get("ingredient_id")},
+        )
+    if row.get("approval_status") != "approved" or row.get("source_version_approval_status") != "approved":
+        raise HTTPException(status_code=422, detail={"code": "BLOCKED_UNAPPROVED_INGREDIENT_POLICY"})
+    if row.get("license_status") not in {"commercial_permitted", "public_domain"}:
+        raise HTTPException(status_code=422, detail={"code": "BLOCKED_INGREDIENT_POLICY_LICENSE"})
+    minimum, maximum = row.get("min_inclusion"), row.get("max_inclusion")
+    if (not isinstance(minimum, (int, float)) or not isinstance(maximum, (int, float))
+        or not 0 <= minimum <= maximum <= 1):
+        raise HTTPException(status_code=422, detail={"code": "BLOCKED_INVALID_INGREDIENT_POLICY_BOUNDS"})
+    required = ("policy_id", "policy_version", "source_version_id", "source_id",
+                "source_version", "source_hash", "evidence_locator", "scope_fingerprint")
+    if any(not isinstance(row.get(key), str) or not row[key].strip() for key in required):
+        raise HTTPException(status_code=422, detail={"code": "BLOCKED_INCOMPLETE_INGREDIENT_POLICY_PROVENANCE"})
+    return {
+        "policy_id": row["policy_id"],
+        "ingredient_id": row["ingredient_id"],
+        "policy_version": row["policy_version"],
+        "source_version_id": row["source_version_id"],
+        "approval_status": "approved",
+        "min_inclusion": float(minimum),
+        "max_inclusion": float(maximum),
+        "source_id": row["source_id"],
+        "source_version": row["source_version"],
+        "source_hash": row["source_hash"],
+        "license_status": row["license_status"],
+        "evidence_locator": row["evidence_locator"],
+        "scope": scope,
+        "scope_fingerprint": row["scope_fingerprint"],
+    }
+
+
+def resolve_ingredient_use_policy_map(
+    rows: list[dict[str, Any]], ingredient_ids: list[str], context: RequirementContext
+) -> dict[str, dict[str, Any]]:
+    if len(ingredient_ids) != len(set(ingredient_ids)):
+        raise HTTPException(status_code=422, detail={"code": "DUPLICATE_INGREDIENT_POLICY_REQUEST"})
+    resolved: dict[str, dict[str, Any]] = {}
+    for ingredient_id in ingredient_ids:
+        matches = [
+            row for row in rows
+            if row.get("ingredient_id") == ingredient_id
+            and ingredient_policy_scope_matches(row.get("scope"), context)
+            and row.get("approval_status") == "approved"
+            and row.get("source_version_approval_status") == "approved"
+            and row.get("license_status") in {"commercial_permitted", "public_domain"}
+        ]
+        if not matches:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "BLOCKED_NO_APPROVED_INGREDIENT_USE_POLICY",
+                    "ingredient_id": ingredient_id,
+                    "message": "No approved, license-cleared ingredient inclusion policy matches this species, production class, strain, sex, age and market scope.",
+                },
+            )
+        if len(matches) != 1:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "BLOCKED_AMBIGUOUS_INGREDIENT_USE_POLICY",
+                        "ingredient_id": ingredient_id, "policy_count": len(matches)},
+            )
+        resolved[ingredient_id] = _validated_policy_snapshot(matches[0])
+    return resolved
+
+
+def ingredient_use_policy_preview(rows: list[dict[str, Any]], context: RequirementContext) -> list[dict[str, Any]]:
+    visible = []
+    for row in rows:
+        if not ingredient_policy_scope_matches(row.get("scope"), context):
+            continue
+        if (row.get("approval_status") != "approved"
+            or row.get("source_version_approval_status") != "approved"
+            or row.get("license_status") not in {"commercial_permitted", "public_domain"}):
+            continue
+        try:
+            snapshot = _validated_policy_snapshot(row)
+        except HTTPException:
+            continue
+        snapshot["scope_match"] = True
+        visible.append(snapshot)
+    return visible
+
+
+async def preview_ingredient_use_policies(context: RequirementContext) -> list[dict[str, Any]]:
+    rows = await fetch_ingredient_use_policies()
+    return ingredient_use_policy_preview(rows, context)
 
 
 def validate_source_license(decisions: list[Any]) -> None:
@@ -78,6 +206,30 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         proxy_acknowledged=not is_arian_proxy or bool(request.proxy_declaration and request.proxy_declaration.user_acknowledgement),
         digestibility_preference=getattr(request, "digestibility_preference", None),
     )
+
+
+    ingredient_policy_manifest: list[dict[str, Any]] = []
+    if isinstance(request, FormulationRequest):
+        policy_rows = await fetch_ingredient_use_policies(
+            [ingredient.ingredient_id for ingredient in request.ingredients]
+        )
+        policy_map = resolve_ingredient_use_policy_map(
+            policy_rows,
+            [ingredient.ingredient_id for ingredient in request.ingredients],
+            context,
+        )
+        request.ingredients = [
+            ingredient.model_copy(update={
+                "min_inclusion": policy_map[ingredient.ingredient_id]["min_inclusion"],
+                "max_inclusion": policy_map[ingredient.ingredient_id]["max_inclusion"],
+            })
+            for ingredient in request.ingredients
+        ]
+        ingredient_policy_manifest = [
+            policy_map[ingredient.ingredient_id]
+            for ingredient in request.ingredients
+        ]
+        request.ingredient_use_policy_manifest = ingredient_policy_manifest
 
     profiles = await fetch_requirement_profiles(include_draft=True)
     profile_provenance = request.profile_provenance
@@ -231,5 +383,6 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         "requested_strain_profile_id": request.strain_profile_id,
         "resolved_strain_profile_id": resolved_strain,
         "decisions": [asdict(item) for item in resolution.decisions],
+        "ingredient_use_policy_manifest": ingredient_policy_manifest,
         "warnings": warnings,
     }
