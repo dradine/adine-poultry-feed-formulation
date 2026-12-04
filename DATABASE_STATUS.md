@@ -10,7 +10,7 @@
 - 18 migration در مخزن و 18 migration در Supabase ثبت شده‌اند.
 - نام فایل‌های `supabase/migrations` با versionهای ثبت‌شده در Supabase هم‌تراز شده‌اند؛ هیچ migration فایل‌محلیِ اجرا‌نشده یا migration ثبت‌شده فاقد فایل باقی نمانده است.
 - آخرین migration: `20261204181029_register_engine_v0101.sql`
-- migration قبلی `20261204162047_executable_market_weight_scopes_and_fk_indexes.sql` محدوده وزن هدف را به‌صورت عددی و چهار FK index را ثبت کرد؛ migration آخر `20261204170000` فقط privilegeها را سخت‌گیرانه می‌کند.
+- migration قبلی `20261204162047_executable_market_weight_scopes_and_fk_indexes.sql` محدوده وزن هدف را به‌صورت عددی و چهار FK index را ثبت کرد؛ migration `20261204173925_least_privilege_table_grants.sql` privilegeها را سخت‌گیرانه می‌کند.
 - migrationهای اعمال‌شده را ویرایش یا دوباره اجرا نکن؛ تغییرات بعدی افزایشی باشند.
 
 ## بررسی live ساختار و امنیت
@@ -62,11 +62,10 @@
 - شمارش live در زمان این بررسی: صفر lot، صفر analysis، صفر price و صفر COA؛ بنابراین end-to-end روی داده واقعی فارم هنوز اجرا نشده است.
 
 ## موتور و persistence
-- دو engine version با `approval_status=test_passed` ثبت شده‌اند؛ این فقط گواهی CI است، نه approval تغذیه‌ای یا مجوز تولید.
-- code commit گواهی‌شده: `c8b50bd9de4153a3cce72af0e73ecec39da4d509`
-- test report: `docs/validation/CI_2026-12-04.md`
-- test report SHA-256 ثبت‌شده در engine_versions: `a1744543e5edd7a68a7c569ca0825ce76a795e90be609b6cd88cd4e152ccc9ba`
-- Backend CI: 196 tests passed؛ Frontend: 9 tests passed؛ typecheck/build/OpenAPI موفق در runهای 47391531857 و 47391521248 روی commit 6a508b9e5b944c80ef6bdea049c2eea74e33ccce.
+- چهار engine version ثبت شده‌اند: ration_analysis و ration_lp هرکدام نسخه‌های 0.10.0 و 0.10.1 دارند؛ وضعیت 0.10.1 برابر `test_passed` است، نه approval تغذیه‌ای یا مجوز تولید.
+- code commit نسخه 0.10.0: `c8b50bd9de4153a3cce72af0e73ecec39da4d509`؛ نسخه 0.10.1: `d170be0dd8ac210c206c59180e9c5004e0320811`.
+- گزارش نسخه 0.10.1: `docs/validation/CI_2026-12-04_v0.10.1.md`؛ SHA-256: `3ecfd2f0f8068890d422f72c8f4d0ed699fc3248a3cffb79b54d4a3219228402`.
+- آخرین CI پس از migration registry: Backend 196 tests، Frontend 10 tests، typecheck/build/OpenAPI موفق در runهای `47394959551` و `47394948853` روی commit `43ab000b52134a533ee3c26967165c06c5e9b0fe`؛ pip-audit بدون vulnerability و npm audit صفر vulnerability.
 - engine_runs و formula_candidates هنوز رکورد واقعی ندارند؛ هیچ tenant membership آزمایشی یا run واقعی وجود ندارد.
 - تمام خروجی‌ها candidate-only هستند؛ plant feasibility و feed-mill validation انجام نشده‌اند.
 
@@ -83,7 +82,7 @@
 
 ## بازبینی امنیت و migration — 2026-12-04
 - Migration `20261204173925_least_privilege_table_grants.sql` روی پروژه زنده اعمال شد.
-- local/remote migration history: 17/17.
+- local/remote migration history: 18/18.
 - RLS: 26/26.
 - client TRUNCATE: صفر؛ client MAINTAIN: صفر.
 - دسترسی authenticated به added_supplement_specs: فقط SELECT؛ به ingredient_lot_prices: SELECT و INSERT، مطابق policy.
@@ -92,8 +91,8 @@
 
 
 ## بررسی آخرین CI و default privileges — 2026-12-04
-- آخرین commit شاخه: `6a508b9e5b944c80ef6bdea049c2eea74e33ccce`.
-- دو اجرای CI روی همان commit موفق: backend compileall + 195 pytest + OpenAPI export؛ frontend TypeScript + Vite/PWA build + 9 تست.
+- آخرین commit کد/migration تست‌شده: `43ab000b52134a533ee3c26967165c06c5e9b0fe`.
+- دو اجرای CI روی همان commit موفق: backend compileall + 196 pytest + OpenAPI export؛ frontend TypeScript + Vite/PWA build + 10 تست؛ npm audit و pip-audit بدون vulnerability.
 - dependency ناسازگار FastAPI telemetry با OpenTelemetry API 1.46 رفع شد؛ نسخه سازگار `opentelemetry-api>=1.44,<1.46` نصب می‌شود (در CI نسخه 1.45.3).
 - default privileges مربوط به owner واقعی جداول پروژه (`postgres`) محدود شد؛ تمام 26 جدول public توسط postgres مالکیت دارند و هیچ‌کدام supabase_admin-owned نیستند.
 - تست زنده ایجاد/حذف جدول موقت در schema public تأیید کرد جدول جدید ساخته‌شده با owner=postgres، هیچ privilege مربوط به TRUNCATE/MAINTAIN برای anon/authenticated نمی‌گیرد و service_role دسترسی لازم را دارد.
