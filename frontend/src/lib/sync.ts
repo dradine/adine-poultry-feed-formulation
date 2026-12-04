@@ -4,6 +4,7 @@ import {
   getPendingOutbox,
   localDb,
   markDraftSynced,
+  markAnalysisSynced,
   markEntityConflict,
   markLotSynced,
   updateOutboxStatus,
@@ -28,37 +29,21 @@ function safeFileName(name: string) {
   return name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120) || "coa.pdf";
 }
 
-async function sendOperation(
-  operation: OutboxOperation,
-  tenantId: string,
-  accessToken: string,
-  payload: Record<string, unknown>
-) {
+async function sendOperation(operation: OutboxOperation, tenantId: string, accessToken: string, payload: Record<string, unknown>) {
   if (!apiBaseUrl) throw new Error("VITE_API_BASE_URL is not configured");
-  const response = await fetch(`${apiBaseUrl}/v1/sync/batch`, {
+  const analysis = operation.entityType === "ingredient_analysis";
+  const response = await fetch(`${apiBaseUrl}${analysis ? "/v1/sync/ingredient-analysis" : "/v1/sync/batch"}`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-      "X-Tenant-ID": tenantId
-    },
-    body: JSON.stringify({
-      operations: [{
-        operation_id: operation.opId,
-        entity_id: operation.entityId,
-        entity_type: operation.entityType,
-        action: operation.action,
-        base_version: operation.baseVersion,
-        device_id: "web-pwa",
-        payload
-      }]
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Tenant-ID": tenantId },
+    body: JSON.stringify(analysis ? { operation_id: operation.opId, analysis_id: operation.entityId, base_version: operation.baseVersion, payload } : {
+      operations: [{ operation_id: operation.opId, entity_id: operation.entityId, entity_type: operation.entityType, action: operation.action, base_version: operation.baseVersion, device_id: "web-pwa", payload }]
     })
   });
   if (!response.ok) throw new Error(`Sync API returned ${response.status}`);
-  const body = await response.json() as { results?: Array<{ status: string; server_record?: Record<string, unknown> }> };
-  const result = body.results?.[0];
+  const body = await response.json() as { status?: string; server_record?: Record<string, unknown>; results?: Array<{ status: string; server_record?: Record<string, unknown> }> };
+  const result = analysis ? body : body.results?.[0];
   if (!result) throw new Error("Sync API returned an empty operation result");
-  return result;
+  return result as { status: string; server_record?: Record<string, unknown> };
 }
 
 async function uploadCoa(tenantId: string, lotId: string) {
@@ -134,7 +119,7 @@ export async function syncPendingOperations(
   const ordered = pending.sort((a, b) => {
     const time = a.createdAt.localeCompare(b.createdAt);
     if (time !== 0) return time;
-    const rank = (type: string) => type === "ingredient_lot" ? 0 : type === "ingredient_lot_price" ? 1 : 2;
+    const rank = (type: string) => type === "ingredient_lot" ? 0 : type === "ingredient_lot_price" ? 1 : type === "ingredient_analysis" ? 2 : 3;
     return rank(a.entityType) - rank(b.entityType);
   });
   const summary: SyncSummary = { applied: 0, conflicts: 0, failed: 0, pending: 0 };
@@ -151,6 +136,12 @@ export async function syncPendingOperations(
         await updateOutboxStatus(operation.opId, "sent");
         summary.applied += 1;
         continue;
+      }
+
+      if (operation.entityType === "ingredient_analysis") {
+        const lotId = String(operation.payload.lot_id ?? "");
+        const lot = await localDb.ingredientLots.get(lotId);
+        if (!lot || lot.syncState !== "synced") { summary.pending += 1; continue; }
       }
 
       let payload = { ...operation.payload };
@@ -174,6 +165,8 @@ export async function syncPendingOperations(
         if (coa) await attachCoaMetadata(tenantId, operation.entityId, accessToken, coa);
         await markLotSynced(operation.entityId, recordVersion, coa?.objectPath ?? String(payload.coa_document_ref ?? ""));
         if (coa) await deleteLocalCoaFile(operation.entityId);
+      } else if (operation.entityType === "ingredient_analysis") {
+        await markAnalysisSynced(operation.entityId);
       } else {
         await markDraftSynced(operation.entityId, recordVersion);
       }
