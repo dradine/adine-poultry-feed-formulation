@@ -553,7 +553,12 @@ def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monkeypatch
     import adineh.engine_guard as engine_guard
     from fastapi import HTTPException
 
-    request = FormulationRequest.model_validate(sample_formulation_payload())
+    payload = sample_formulation_payload()
+    payload["requirement_policy"] = "breeder_recommendation"
+    payload["profile_provenance"] = source("breeder_recommendation")
+    for row in payload["requirements"]:
+        row["provenance"] = source("breeder_recommendation")
+    request = FormulationRequest.model_validate(payload)
 
     async def fake_lots(*, tenant_id, supplied_ingredients, currency=None):
         return supplied_ingredients
