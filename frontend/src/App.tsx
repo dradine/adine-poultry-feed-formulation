@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, saveFormulaDraftLocal, saveIngredientLotLocal, type LocalFormulaDraft, type LocalIngredientLot } from "./lib/db";
+import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { syncPendingOperations } from "./lib/sync";
 import { useAuthWorkspace } from "./lib/auth";
@@ -54,6 +54,20 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
   const [ingredients, setIngredients] = useState<LocalIngredientLot[]>([]);
+  const [analysisRecords, setAnalysisRecords] = useState<LocalIngredientAnalysis[]>([]);
+  const [showAnalysisForm, setShowAnalysisForm] = useState(false);
+  const [analysisLotId, setAnalysisLotId] = useState("");
+  const [analysisNutrientId, setAnalysisNutrientId] = useState("LYSINE");
+  const [analysisValue, setAnalysisValue] = useState("");
+  const [analysisUnit, setAnalysisUnit] = useState("%");
+  const [analysisBasis, setAnalysisBasis] = useState<"as_fed" | "dry_matter">("as_fed");
+  const [analysisDigestibility, setAnalysisDigestibility] = useState("SID");
+  const [analysisEnergy, setAnalysisEnergy] = useState("none");
+  const [analysisMethod, setAnalysisMethod] = useState("COA");
+  const [analysisLabName, setAnalysisLabName] = useState("");
+  const [analysisUncertainty, setAnalysisUncertainty] = useState("");
+  const [analysisSampleDate, setAnalysisSampleDate] = useState(new Date().toISOString().slice(0, 10));
+  const [analysisMessage, setAnalysisMessage] = useState("");
   const [formulaDrafts, setFormulaDrafts] = useState<LocalFormulaDraft[]>([]);
   const [ingredientId, setIngredientId] = useState("MAIZE_GRAIN");
   const [lotCode, setLotCode] = useState("");
@@ -101,10 +115,12 @@ export default function App() {
       const next = await getLocalCounts(localScopeId);
       const rows = await getLocalIngredientLots(localScopeId);
       const drafts = await getLocalFormulaDrafts(localScopeId);
+      const analyses = await getLocalIngredientAnalyses(localScopeId);
       if (alive) {
         setCounts(next);
         setIngredients(rows);
         setFormulaDrafts(drafts);
+        setAnalysisRecords(analyses);
       }
     };
     void refresh();
