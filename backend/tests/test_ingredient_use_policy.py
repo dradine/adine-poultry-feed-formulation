@@ -75,6 +75,14 @@ def test_any_sex_policy_is_explicitly_supported():
     assert ingredient_policy_scope_matches(row["scope"], context(sex_basis="female"))
 
 
+def test_mixed_and_as_hatched_scope_are_equivalent():
+    row = policy()
+    row["scope"]["sex_basis"] = ["mixed"]
+    assert ingredient_policy_scope_matches(row["scope"], context(sex_basis="as_hatched"))
+    row["scope"]["sex_basis"] = ["as_hatched"]
+    assert ingredient_policy_scope_matches(row["scope"], context(sex_basis="mixed"))
+
+
 def test_resolver_returns_server_owned_bounds_and_provenance():
     result = resolve_ingredient_use_policy_map([policy()], ["MAIZE_GRAIN"], context())
     assert result["MAIZE_GRAIN"]["min_inclusion"] == pytest.approx(0.05)
