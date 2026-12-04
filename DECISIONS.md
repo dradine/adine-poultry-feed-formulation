@@ -180,3 +180,9 @@
 - The current policy registry is explicitly chicken/broiler only; non-empty strain/sex arrays, integer age ranges and valid market-weight bounds are checked in PostgreSQL, not only in Pydantic.
 - Supersession requires an already-approved policy for the same ingredient and identical scope fingerprint. This is enforced by a database trigger and rechecked during approval.
 - Approved-policy and reviewer-queue reads are paginated; a 1000-row PostgREST limit must never silently truncate policy coverage.
+
+
+## D-025 — Policy audit metadata is mandatory (2026-12-05)
+- Every draft policy must identify its creator and include a nonblank creation rationale.
+- Every review decision must pair reviewer identity/time and a substantive note; approved/superseded states must retain approval identity/time, while draft/reviewed/blocked states must not claim approval.
+- These consistency rules are database constraints, not only API validation.
