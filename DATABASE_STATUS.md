@@ -202,3 +202,12 @@
 - Added restricted SECURITY DEFINER RPCs for draft creation and approval/block decisions; execution is service_role-only. API requires an authenticated platform reviewer with active owner membership; RPC repeats both checks.
 - Approval checks source version approval, normalized-extract SHA-256 pin and cleared source license. Supersession requires identical ingredient and scope fingerprint and is atomic.
 - Policy registry: 0 rows. Review log: 0 rows. Platform reviewer allowlist: 0 rows. No policy data or reviewer identity was seeded.
+
+
+## Final live status after reviewer workflow migrations — 2026-12-05
+- Remote migration history: **46** versions; all four reviewer workflow migrations are present in GitHub with matching UTC version filenames.
+- Public tables: **28/28 RLS-enabled**.
+- `ingredient_use_policies`: 0 rows; `ingredient_use_policy_reviews`: 0 rows; `private.platform_source_reviewers`: 0 rows.
+- Both policy tables: service_role SELECT only; anon/authenticated no privileges. Create/review RPCs: service_role EXECUTE only; anon/authenticated denied.
+- Security Advisor: no findings. Health Advisor: no findings. Performance Advisor: 38 unused-index INFO notices; no policy workflow FK warnings.
+- Latest reviewer API and schema/test changes are not covered by CI 1052; fresh CI is pending.
