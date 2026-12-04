@@ -39,6 +39,18 @@ npm run test
 
 فایل‌های lock مرجع نصب هستند: `backend/requirements.lock` برای توسعه/آزمون، `backend/requirements-prod.lock` برای runtime و `frontend/package-lock.json` برای وب.
 
+## راه‌اندازی دیتابیس محلی
+
+نسخه PostgreSQL محلی با پروژه زنده روی 17 تنظیم شده است. پس از نصب Supabase CLI و Docker، برای ساخت محیط محلی تازه:
+
+```bash
+supabase start
+supabase db reset
+supabase migration list
+```
+
+`db reset` تمام migrationها را روی دیتابیس محلی تازه اعمال می‌کند و دو seed ثبت‌شده در `supabase/config.toml` را به ترتیب بارگذاری می‌کند: پروفایل‌های breeder و سپس NASEM. این دستور دیتابیس محلی را بازسازی می‌کند؛ روی پروژه Remote اجرا نکنید.
+
 ## Docker
 
 از ریشه مخزن:
@@ -55,18 +67,21 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 
 گزارش کامل: [CI v0.10.2](docs/validation/CI_2026-12-05_v0.10.2.md)
 
-- Backend: 248 تست موفق.
+- Backend: 258 تست موفق.
 - Frontend: 19 تست Vitest و 2 تست Playwright موفق.
 - pip-audit بدون آسیب‌پذیری شناخته‌شده و npm audit با صفر آسیب‌پذیری.
 - آزمون HiGHS WASM، بارگذاری PWA آفلاین، ساخت Docker و smoke test کانتینر موفق.
-- 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند.
+- 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند؛ manifest نسخه 0.9 در مخزن با نسخه داخل ZIP اصلی byte-for-byte تطبیق دارد.
+- 39/39 migration در GitHub و Supabase همسان‌اند؛ seedهای breeder/NASEM در اجرای تراکنشی مجدد صفر ردیف جدید ایجاد کردند.
 
 ## محدودیت‌های علمی و انتشار
 
-- تمام 13 پروفایل نیاز غذایی هنوز draft/partial هستند و مجوز منابع تأیید نشده است.
+- تمام 13 پروفایل نیاز غذایی هنوز draft/partial هستند و مجوز هر شش سند منبع unknown است؛ هیچ داده عددی برای استفاده تجاری تأیید نشده است.
 - مقادیر عددی منبع تا تأیید علمی، تأیید نسخه منبع و مجوز تجاری یا public-domain نمایش داده نمی‌شوند.
 - 432 مشخصه افزودنی از نیاز کل جیره جدا هستند؛ تا تعیین semantics، ترکیب واقعی premix، COA و تأیید منبع وارد قید LP نمی‌شوند.
 - 27 ماده اولیه پایه به معنی وجود داده محموله نیست؛ در حال حاضر lot، COA، آنالیز آزمایشگاهی و قیمت واقعی ثبت نشده است.
+- حدود inclusion فعلی از ورودی کاربر می‌آیند (در UI فعلاً 0 تا 1) و policy علمیِ منبع‌دار و تأییدشده برای سقف/کف مصرف هر ماده در سرور وجود ندارد؛ این مانع جدی انتشار است.
+- سری وزن بدن روزانه در جدول NASEM 14-1 در CSV مرجع وجود دارد، اما هنوز به‌صورت داده reference جداگانه در Supabase ذخیره نشده است.
 - خروجی موتور فقط Candidate است. امکان‌پذیری کارخانه، اعتبارسنجی زیستی، داده واقعی فارم و تأیید متخصص هنوز لازم‌اند.
 
 اسناد مرجع ادامه کار: [HANDOFF](HANDOFF.md)، [TASK TRACKER](TASK_TRACKER.md)، [DATABASE STATUS](DATABASE_STATUS.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [Architecture v0.10](docs/project/ARCHITECTURE_v0.10.md).
