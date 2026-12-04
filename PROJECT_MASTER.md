@@ -109,3 +109,12 @@
 - NASEM fallback priority-aware شد: 14-1 برای Cobb500 early-developing با priority 10؛ 14-3 فقط برای male pooled Ross/Cobb و weight scope با priority 20؛ ties/overlap به ambiguity block می‌شوند.
 - گیت‌های علمی/حقوقی و premix همچنان بازند: 13 profile draft/partial، license unknown، 432 supplement spec بدون composition واقعی premix برای قید مستقل LP.
 - هیچ داده واقعی tenant، lot، analysis، price یا engine run وجود ندارد؛ بنابراین cross-tenant و end-to-end live هنوز انجام نشده است. Production recommendation ممنوع باقی می‌ماند.
+
+
+## آخرین وضعیت v0.10.1 — 2026-12-04
+- CI روی code commit `d170be0dd8ac210c206c59180e9c5004e0320811` سبز: backend 195 tests، frontend 10 tests، typecheck/build/OpenAPI.
+- Dependency audit: pip-audit بدون vulnerability؛ npm audit صفر vulnerability.
+- Workbox حذف و service worker اختصاصی اضافه شد؛ cache فقط app shell/assetها و HiGHS را پوشش می‌دهد و API/Auth/Storage را cache نمی‌کند.
+- 18 migration local/remote؛ engine versions برای analysis و LP نسخه 0.10.1 با وضعیت test_passed و CI hash ثبت شدند.
+- هشدارهای غیرمسدودکننده و تست‌های واقعی browser/device در handoff ثبت شده‌اند.
+- Production/scientific gates همچنان باز و صریح‌اند؛ source license، complete coverage، premix integration و داده واقعی فارم هنوز وجود ندارد.
