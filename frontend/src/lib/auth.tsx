@@ -49,8 +49,11 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setWorkspace(null);
+      setWorkspaces([]);
+      setLoading(Boolean(nextSession));
+      setLocalOnly(false);
       setSession(nextSession);
-      if (nextSession) setLocalOnly(false);
     });
     return () => {
       alive = false;
