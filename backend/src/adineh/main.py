@@ -2,15 +2,38 @@ from __future__ import annotations
 
 import logging
 import os
-from fastapi import Depends, FastAPI, HTTPException
+from dataclasses import asdict, replace
+from typing import Any
+
+import scipy
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
+from .database import (
+    apply_sync_batch,
+    create_tenant_for_user,
+    fetch_requirement_profiles,
+    list_engine_runs,
+    persist_engine_run,
+)
 from .engine import analyze, formulate, request_snapshot_hash
 from .errors import AdinehError
-from .schemas import FormulationRequest, RationAnalysisRequest
-from .security import TenantPrincipal, require_tenant_context
+from .provenance import sha256_snapshot
+from .requirements import RequirementContext, resolve_requirements
+from .schemas import (
+    FormulationRequest,
+    RationAnalysisRequest,
+    RequirementResolutionRequest,
+    SyncBatchRequest,
+    WorkspaceCreateRequest,
+)
+from .security import (
+    TenantPrincipal,
+    require_tenant_context,
+    verify_supabase_access_token,
+)
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("adineh.api")
@@ -19,12 +42,15 @@ app = FastAPI(
     title="Adineh Broiler Ration API",
     version=__version__,
     description=(
-        "Controlled MVP: ration analysis and continuous LP candidate generation. "
-        "No biological growth prediction or commercial approval."
+        "Source-aware ration analysis and continuous LP candidate generation. "
+        "All saved runs are immutable; formula outputs remain candidate-only."
     ),
 )
 
-_allowed_origins = [item.strip() for item in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if item.strip()]
+_allowed_origins = [
+    item.strip() for item in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    if item.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
@@ -49,44 +75,299 @@ def session_context(principal: TenantPrincipal = Depends(require_tenant_context)
     }
 
 
+@app.post("/v1/workspaces", tags=["workspace"])
+async def create_workspace(
+    payload: WorkspaceCreateRequest,
+    authorization: str | None = Header(default=None, alias="Authorization"),
+):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Bearer access token is required")
+    claims = verify_supabase_access_token(authorization[7:].strip())
+    tenant_id = await create_tenant_for_user(str(claims["sub"]), payload.name)
+    return {"tenant_id": tenant_id, "tenant_name": payload.name, "role": "owner"}
+
+
+@app.post("/v1/requirements/resolve", tags=["requirements"])
+async def resolve_requirement_set(
+    payload: RequirementResolutionRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    try:
+        context = RequirementContext(
+            strain_profile_id=payload.strain_profile_id,
+            sex_basis=payload.sex_basis,
+            age_day=payload.age_day,
+            target_market_weight_g=payload.target_market_weight_g,
+            live_weight_g=payload.live_weight_g,
+            market_class=payload.market_class,
+            early_developing=payload.early_developing,
+            allow_nasem_fallback=payload.allow_nasem_fallback,
+            proxy_acknowledged=payload.proxy_acknowledged,
+        )
+        proxy_warning = None
+        if payload.strain_profile_id == "ARIAN" and payload.proxy_acknowledged:
+            context = replace(context, strain_profile_id="ROSS_308")
+            proxy_warning = (
+                "ARIAN_PROXY_WARNING: no approved Arian-specific numeric profile was selected; "
+                "the result uses an explicitly acknowledged Ross 308 proxy, not Arian-specific evidence."
+            )
+
+        profiles = await fetch_requirement_profiles()
+        breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
+        nasem_profiles = [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
+        result = resolve_requirements(
+            context=context,
+            required_nutrients=payload.required_nutrients,
+            breeder_profiles=breeder_profiles,
+            nasem_profiles=nasem_profiles,
+        )
+        warnings = list(result.warnings)
+        if proxy_warning:
+            warnings.append(proxy_warning)
+        return {
+            "status": result.status,
+            "requested_strain_profile_id": payload.strain_profile_id,
+            "resolved_strain_profile_id": context.strain_profile_id,
+            "selection_policy": "breeder_first_then_scoped_nasem",
+            "decisions": [asdict(item) for item in result.decisions],
+            "missing_nutrients": list(result.missing_nutrients),
+            "warnings": warnings,
+            "profile_id": result.profile_id,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Requirement resolution failed")
+        raise HTTPException(status_code=422, detail="Requirement profile resolution failed safely") from exc
+
+
+_ROLE_MATRIX = {
+    "ingredient_lot": {"owner", "nutritionist", "lab_technician"},
+    "flock": {"owner", "nutritionist", "farm_manager"},
+    "feed_mill_constraint": {"owner", "nutritionist", "farm_manager"},
+    "ration_draft": {"owner", "nutritionist"},
+}
+_ALLOWED_SYNC_FIELDS = {
+    "ingredient_lot": {
+        "ingredient_id", "supplier_name", "supplier_item_code", "lot_code",
+        "origin_country", "sample_id", "dry_matter_fraction", "coa_document_ref",
+    },
+    "flock": {
+        "profile_version_id", "flock_name", "placement_date", "sex_basis",
+        "target_market_weight_g", "status",
+    },
+    "feed_mill_constraint": {
+        "mill_name", "batch_size_kg", "min_inclusion_pct", "max_inclusion_pct",
+        "max_ingredients", "constraint_version",
+    },
+    "ration_draft": {
+        "draft_name", "strain_profile_id", "profile_version_id", "age_day",
+        "sex_basis", "phase_code", "target_market_weight_g", "payload",
+    },
+}
+
+
+@app.post("/v1/sync/batch", tags=["sync"])
+async def sync_batch(
+    payload: SyncBatchRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or not principal.tenant_id:
+        raise HTTPException(status_code=401, detail="A verified user and workspace are required for cloud sync")
+    prepared: list[dict[str, Any]] = []
+    for operation in payload.operations:
+        if operation.entity_type not in _ROLE_MATRIX or principal.role not in _ROLE_MATRIX[operation.entity_type]:
+            raise HTTPException(status_code=403, detail=f"Role cannot write {operation.entity_type}")
+        fields = set(operation.payload)
+        unknown = fields - _ALLOWED_SYNC_FIELDS[operation.entity_type]
+        if unknown:
+            raise HTTPException(status_code=422, detail=f"Unsupported sync fields: {sorted(unknown)}")
+        if operation.action == "delete":
+            if operation.base_version < 1 or fields:
+                raise HTTPException(status_code=422, detail="Delete requires a positive base_version and an empty payload")
+        elif operation.base_version == 0:
+            required = {
+                "ingredient_lot": {"ingredient_id", "lot_code"},
+                "flock": {"profile_version_id", "flock_name", "sex_basis"},
+                "feed_mill_constraint": {"mill_name", "constraint_version"},
+                "ration_draft": {"draft_name", "strain_profile_id", "age_day", "sex_basis", "phase_code"},
+            }[operation.entity_type]
+            if not required.issubset(fields):
+                raise HTTPException(status_code=422, detail=f"Missing required fields: {sorted(required - fields)}")
+        if operation.entity_type == "ingredient_lot" and "coa_document_ref" in operation.payload:
+            ref = str(operation.payload["coa_document_ref"])
+            if not ref.startswith(f"{principal.tenant_id}/"):
+                raise HTTPException(status_code=422, detail="COA object path must be scoped to this workspace")
+        prepared.append(operation.model_dump(mode="json"))
+    try:
+        result = await apply_sync_batch(principal.tenant_id, principal.user_id, prepared)
+        return {"tenant_id": principal.tenant_id, "results": result}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Sync batch failed")
+        raise HTTPException(status_code=503, detail="Sync batch failed; local operations remain pending") from exc
+
+
+def _source_manifest(request: Any) -> list[dict[str, Any]]:
+    sources: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+
+    def add(source: Any):
+        if source is None:
+            return
+        item = source.model_dump(mode="json") if hasattr(source, "model_dump") else source
+        key = (
+            str(item.get("source_id", "")),
+            str(item.get("source_version", "")),
+            str(item.get("source_hash", "")),
+            str(item.get("locator", "")),
+        )
+        sources[key] = item
+
+    add(request.profile_provenance)
+    for requirement in request.requirements:
+        add(requirement.provenance)
+    for ingredient in request.ingredients:
+        add(ingredient.provenance)
+        add(ingredient.cost_provenance)
+        for nutrient in ingredient.nutrients.values():
+            add(nutrient.provenance)
+    return list(sources.values())
+
+
+async def _persist_response(
+    request: Any,
+    result: dict[str, Any],
+    principal: TenantPrincipal,
+    *,
+    engine_id: str,
+    result_class: str,
+):
+    if not principal.user_id or not principal.tenant_id:
+        result["persistence"] = {"persisted": False, "reason": "development_or_local_only"}
+        return result
+
+    candidate_payload = None
+    if (
+        result_class == "candidate_only"
+        and result.get("status") == "CANDIDATE_NOT_APPROVED"
+        and result.get("independent_validation", {}).get("valid") is True
+        and result.get("rounded_validation", {}).get("valid") is True
+    ):
+        lines = []
+        for ingredient in request.ingredients:
+            fraction = result["inclusions"].get(ingredient.ingredient_id)
+            if fraction is None:
+                continue
+            lines.append({
+                "ingredient_id": ingredient.ingredient_id,
+                "lot_id": ingredient.lot_id,
+                "inclusion_fraction": fraction,
+            })
+        candidate_core = {
+            "source_snapshot_hash": request_snapshot_hash(request),
+            "inclusions": result["inclusions"],
+            "lines": lines,
+        }
+        candidate_payload = {
+            "formula_name": f"{request.strain_profile_id} / {request.phase_code} / {request.age_day}d",
+            "cost_currency": result["currency"],
+            "cost_per_kg_as_fed": result["cost_per_kg_as_fed"],
+            "candidate_hash": sha256_snapshot(candidate_core),
+            "validation_status": "valid",
+            "validation_report": {
+                "independent": result.get("independent_validation"),
+                "rounded": result.get("rounded_validation"),
+                "warnings": result.get("warnings", []),
+            },
+            "release_blockers": [
+                "Nutritionist approval is required.",
+                "Feed-mill feasibility is not assessed.",
+                "Local regulations and ingredient-lot verification must be checked.",
+            ],
+            "lines": lines,
+        }
+
+    validation_snapshot = {
+        "independent": result.get("independent_validation"),
+        "rounded": result.get("rounded_validation"),
+        "warnings": result.get("warnings", []),
+        "status": result.get("status"),
+    }
+    try:
+        persisted = await persist_engine_run(
+            tenant_id=principal.tenant_id,
+            actor_user_id=principal.user_id,
+            engine_id=engine_id,
+            semantic_version="0.10.0",
+            source_snapshot_hash=request_snapshot_hash(request),
+            input_snapshot=request.model_dump(mode="json"),
+            output_snapshot=result,
+            result_class=result_class,
+            source_manifest=_source_manifest(request),
+            validation_snapshot=validation_snapshot,
+            solver_name=result.get("solver"),
+            solver_version=scipy.__version__ if result.get("solver") else None,
+            candidate=candidate_payload,
+        )
+        result["persistence"] = persisted
+        return result
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Engine run persistence failed")
+        raise HTTPException(status_code=503, detail="Engine result was not saved; no durable result was released") from exc
+
+
 @app.post("/v1/rations/analyze", tags=["ration"])
-def analyze_ration(
+async def analyze_ration(
     payload: RationAnalysisRequest,
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
         result = analyze(payload)
-        return {
-            **result,
+        result.update({
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
             "tenant_id": principal.tenant_id,
-        }
+        })
+        return await _persist_response(payload, result, principal, engine_id="ration_analysis", result_class="analysis")
     except AdinehError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("Unexpected analysis error")
         raise HTTPException(status_code=500, detail="Internal engine error") from exc
 
 
 @app.post("/v1/rations/formulate", tags=["ration"])
-def formulate_ration(
+async def formulate_ration(
     payload: FormulationRequest,
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
         result = formulate(payload)
-        return {
-            **result,
+        result.update({
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
             "tenant_id": principal.tenant_id,
-        }
+        })
+        return await _persist_response(payload, result, principal, engine_id="ration_lp", result_class="candidate_only")
     except AdinehError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("Unexpected formulation error")
         raise HTTPException(status_code=500, detail="Internal engine error") from exc
+
+
+@app.get("/v1/reports", tags=["reports"])
+async def get_reports(principal: TenantPrincipal = Depends(require_tenant_context)):
+    if not principal.tenant_id:
+        return {"reports": [], "persistence": "local_only"}
+    return {"reports": await list_engine_runs(principal.tenant_id)}
 
 
 @app.exception_handler(Exception)
