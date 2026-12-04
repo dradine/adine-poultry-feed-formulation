@@ -167,6 +167,91 @@ def test_nasem_14_3_seed_and_reference_json_keep_first_band_at_zero():
     assert {v["bw_g_max"] for v in first_band} == {600}
 
 
+def test_nasem_14_1_seed_values_match_all_daily_source_series():
+    reference = json.loads((ROOT.parent / "data/requirements/nasem_scoped_profiles_v1.json").read_text(encoding="utf-8"))
+    csv_path = ROOT.parent / "research/nasem2026/NASEM_14-1_Lys_lookup.csv"
+    with csv_path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 56
+    profile_map = {p["profile_key"]: p for p in reference["profiles"]}
+    column_map = {
+        "ME_BIRD_DAY": ("ME_kcal_bird_day", "kcal/bird/day", "reference_only"),
+        "FEED_INTAKE_BIRD_DAY": ("FI_g_day", "g/bird/day", "reference_only"),
+        "LYSINE": ("SID_Lys_pct_diet", "%", "constraint"),
+        "LYSINE_MG_BIRD_DAY": ("SID_Lys_mg_day", "mg/bird/day", "reference_only"),
+    }
+    for sex, profile_key in (("Male", "NASEM14_1_MALE"), ("Female", "NASEM14_1_FEMALE")):
+        profile = profile_map[profile_key]
+        assert len(profile["values"]) == 224
+        assert profile["sex_basis"] == sex.lower()
+        for source_row in rows:
+            phase = f"day_{int(source_row['Age_day'])}"
+            for nutrient_id, (column_suffix, unit, role) in column_map.items():
+                matches = [
+                    value for value in profile["values"]
+                    if value["phase_code"] == phase and value["nutrient_id"] == nutrient_id
+                ]
+                assert len(matches) == 1
+                value = matches[0]
+                expected = float(source_row[f"{sex}_{column_suffix}"])
+                assert abs(float(value["lower_value"]) - expected) < 1e-8
+                assert value["unit"] == unit
+                assert value["constraint_role"] == role
+
+
+def test_nasem_14_3_seed_matches_all_55_verified_source_records():
+    reference = json.loads((ROOT.parent / "data/requirements/nasem_scoped_profiles_v1.json").read_text(encoding="utf-8"))
+    csv_path = ROOT.parent / "research/nasem2026/Adineh_NASEM2026_Reference_v0_5_5_UserScopeOverlay_v0_6__NASEM_14-3_SID.csv"
+    lines = csv_path.read_text(encoding="utf-8-sig").splitlines()
+    with csv.DictReader(lines[3:]) as_unused:
+        pass
+    source_rows = list(csv.DictReader(lines[3:]))
+    assert len(source_rows) == 55
+    profile = next(p for p in reference["profiles"] if p["profile_key"] == "NASEM14_3_MALE_POOLED")
+    assert len(profile["values"]) == 165
+    amino_map = {
+        "Sulfur amino acids (Met+Cys)": "MET_CYS",
+        "Methionine": "METHIONINE",
+        "Lysine": "LYSINE",
+        "Threonine": "THREONINE",
+        "Valine": "VALINE",
+        "Isoleucine": "ISOLEUCINE",
+        "Arginine": "ARGININE",
+        "Tryptophan": "TRYPTOPHAN",
+        "Leucine": "LEUCINE",
+        "Histidine": "HISTIDINE",
+        "Phenylalanine": "PHENYLALANINE",
+    }
+    phase_map = {
+        (0, 600): "bw_0_600",
+        (601, 1600): "bw_601_1600",
+        (1601, 2800): "bw_1601_2800",
+        (2801, 3600): "bw_2801_3600",
+        (3601, 4300): "bw_3601_4300",
+    }
+    for source_row in source_rows:
+        amino_id = amino_map[source_row["Amino_acid"]]
+        band = (int(source_row["BW_min_g"]), int(source_row["BW_max_g"]))
+        phase = phase_map[band]
+        expected_values = (
+            (amino_id, "%", float(source_row["SID_pct_diet"]), "constraint"),
+            (f"{amino_id}_MG_BIRD_DAY", "mg/bird/day", float(source_row["SID_mg_bird_day"]), "reference_only"),
+            ("ME_RESEARCH_DIET", "kcal/kg", float(source_row["Mean_ME_kcal_kg_research_diet"]), "reference_only"),
+        )
+        for nutrient_id, unit, expected, role in expected_values:
+            matches = [
+                value for value in profile["values"]
+                if value["phase_code"] == phase and value["nutrient_id"] == nutrient_id
+                and value["unit"] == unit
+            ]
+            assert len(matches) == 1
+            value = matches[0]
+            assert abs(float(value["lower_value"]) - expected) < 1e-8
+            assert value["constraint_role"] == role
+            assert value["bw_g_min"] == band[0]
+            assert value["bw_g_max"] == band[1]
+
+
 def test_nasem_14_3_first_table_band_starts_at_zero_grams():
     migration = (ROOT.parent / "supabase/migrations/20261204193243_nasem14_3_first_band_min.sql").read_text(encoding="utf-8").lower()
     assert "requirement_values_bw_g_min_check" in migration
