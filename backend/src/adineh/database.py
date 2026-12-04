@@ -448,6 +448,29 @@ async def review_requirement_profile(
 
 
 
+async def create_ingredient_use_policy(
+    *, tenant_id: str, actor_user_id: str, ingredient_id: str, policy_version: str,
+    source_version_id: str, scope: dict[str, Any], min_inclusion: float,
+    max_inclusion: float, evidence_locator: str, policy_label: str,
+    creation_note: str, supersedes_policy_id: str | None,
+) -> dict[str, Any]:
+    return await _rpc("adineh_create_ingredient_use_policy", {
+        "p_tenant_id": tenant_id,
+        "p_actor_user_id": actor_user_id,
+        "p_ingredient_id": ingredient_id,
+        "p_policy_version": policy_version,
+        "p_source_version_id": source_version_id,
+        "p_scope": scope,
+        "p_scope_fingerprint": sha256_snapshot(scope),
+        "p_min_inclusion": min_inclusion,
+        "p_max_inclusion": max_inclusion,
+        "p_evidence_locator": evidence_locator,
+        "p_policy_label": policy_label,
+        "p_creation_note": creation_note,
+        "p_supersedes_policy_id": supersedes_policy_id,
+    })
+
+
 async def review_ingredient_use_policy(
     *, tenant_id: str, actor_user_id: str, policy_id: str, decision: str, review_note: str
 ) -> dict[str, Any]:
@@ -466,7 +489,7 @@ async def fetch_ingredient_use_policy_review_queue() -> list[dict[str, Any]]:
     params = {
         "select": (
             "policy_id,ingredient_id,policy_version,source_version_id,approval_status,scope,"
-            "scope_fingerprint,min_inclusion,max_inclusion,evidence_locator,policy_label,"
+            "scope_fingerprint,min_inclusion,max_inclusion,evidence_locator,policy_label,created_by,creation_note,"
             "source_versions!inner(version_label,sha256,approval_status,"
             "source_documents!inner(source_id,license_status))"
         ),
@@ -490,7 +513,7 @@ async def fetch_ingredient_use_policy_review_queue() -> list[dict[str, Any]]:
             **{key: row.get(key) for key in (
                 "policy_id", "ingredient_id", "policy_version", "source_version_id",
                 "approval_status", "scope", "scope_fingerprint", "min_inclusion",
-                "max_inclusion", "evidence_locator", "policy_label"
+                "max_inclusion", "evidence_locator", "policy_label", "created_by", "creation_note"
             )},
             "source_id": source.get("source_id", ""),
             "source_version": version.get("version_label", ""),
