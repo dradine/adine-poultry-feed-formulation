@@ -54,3 +54,11 @@ def test_database_migration_prevents_overlapping_lot_price_windows():
     assert "ingredient_lot_prices_no_overlapping_validity" in migration
     assert "EXCLUDE USING GIST" in migration.upper()
     assert "tstzrange(valid_from" in migration
+
+
+def test_engine_persistence_uses_the_package_semantic_version():
+    main = (ROOT / "src/adineh/main.py").read_text(encoding="utf-8")
+    package = (ROOT / "src/adineh/__init__.py").read_text(encoding="utf-8")
+    assert '__version__ = "0.10.2"' in package
+    assert "semantic_version=__version__" in main
+    assert 'semantic_version="0.10.1"' not in main
