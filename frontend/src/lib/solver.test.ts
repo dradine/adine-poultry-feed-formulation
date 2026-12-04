@@ -20,7 +20,7 @@ describe("offline HiGHS formulation", () => {
       soy: Number(raw.x1)
     };
     const validation = validateOfflineResult(request, inclusions);
-    expect(validation.valid).toBe(true);
+    expect(validation.valid, JSON.stringify({ raw, inclusions, validation })).toBe(true);
     expect(validation.massBalance).toBeCloseTo(1, 8);
     expect(inclusions.soy).toBeGreaterThan(0.26);
     expect(inclusions.soy).toBeLessThan(0.27);
