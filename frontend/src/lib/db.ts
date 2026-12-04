@@ -9,7 +9,7 @@ export interface LocalIngredient {
   category: string;
   pricePerKg: number | null;
   currency: string;
-  nutrients: Record<string, { value: number | null; unit: string; basis: string; energySystem?: string | null }>;
+  nutrients: Record<string, { value: number | null; unit: string; basis: string; digestibilitySystem: string; energySystem?: string | null }>;
   evidenceClass: EvidenceClass;
   sourceRef: string | null;
   version: number;
