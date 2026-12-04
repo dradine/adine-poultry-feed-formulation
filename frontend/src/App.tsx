@@ -282,7 +282,7 @@ export default function App() {
       }
       if (profiles === null) {
         const { data } = await client.from("requirement_profiles")
-          .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),source_versions(version_label,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
+          .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
           .order("policy_label");
         profiles = (data ?? []) as Array<Record<string, any>>;
       }
@@ -424,7 +424,29 @@ export default function App() {
       license_status: decision.license_status ?? "unknown"
     });
     const firstDecision = decisions[0];
-    const provenance = sourceProvenance(firstDecision);
+    const profileVersionMatch = profileSources.map((row) => {
+      const strain = Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions;
+      const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
+      const source = Array.isArray(version?.source_documents) ? version.source_documents[0] : version?.source_documents;
+      return { strain, version, source };
+    }).find(({ strain, version, source }) =>
+      strain?.strain_profile_id === draftStrain
+      && source?.source_id === firstDecision.source_id
+      && version?.version_label === firstDecision.source_version
+    );
+    if (!profileVersionMatch?.strain?.version_label || !profileVersionMatch.version?.sha256 || !profileVersionMatch.source?.source_id) {
+      setCandidateMessage("نسخه و منبع پروفایل سویه با منبع انتخاب‌شده تطبیق ندارد؛ اجرای محاسبه متوقف شد.");
+      return;
+    }
+    const profileVersionRow = profileVersionMatch.strain;
+    const provenance = {
+      source_id: profileVersionMatch.source.source_id,
+      source_version: profileVersionMatch.version.version_label,
+      source_hash: profileVersionMatch.version.sha256,
+      locator: profileVersionMatch.version.locator ?? firstDecision.source_locator,
+      evidence_class: draftStrain === "ARIAN" ? "owner_proxy" : firstDecision.evidence_class,
+      license_status: profileVersionMatch.source.license_status ?? "unknown"
+    };
     const requirements = decisions.map((decision) => ({
       nutrient_id: decision.nutrient_id,
       unit: decision.unit,
@@ -561,7 +583,7 @@ export default function App() {
     const liveWeight = draftLiveWeight.trim() ? Number(draftLiveWeight) : null;
     const payload = {
       strain_profile_id: draftStrain,
-      profile_version: profileVersionRow?.version_label ?? firstDecision.source_version,
+      profile_version: profileVersionRow.version_label,
       profile_provenance: provenance,
       phase_code: draftPhase.toUpperCase(),
       age_day: Number(draftAge),
