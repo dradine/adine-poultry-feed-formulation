@@ -79,8 +79,12 @@ def stub_resolution(monkeypatch, item: RequirementDecision) -> None:
     )
 
 
-def test_draft_or_unlicensed_numeric_source_values_are_redacted(monkeypatch):
-    stub_resolution(monkeypatch, decision(approved=False, license_status="unknown"))
+@pytest.mark.parametrize(
+    ("approved", "license_status"),
+    [(False, "unknown"), (True, "research_only"), (True, "non_commercial")],
+)
+def test_draft_or_unlicensed_numeric_source_values_are_redacted(monkeypatch, approved, license_status):
+    stub_resolution(monkeypatch, decision(approved=approved, license_status=license_status))
     result = asyncio.run(main.resolve_requirement_set(payload(), principal()))
 
     assert result["source_gates_passed"] is False
