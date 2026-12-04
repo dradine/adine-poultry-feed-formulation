@@ -15384,7 +15384,7 @@
       "profile_key": "HUBBARD_EFFICIENCY_PLUS_1.8-2.2kg",
       "strain_profile_id": "HUBBARD_EFFICIENCY_PLUS",
       "source_id": "HUBBARD_EFFICIENCY_PLUS_GUIDE_2022",
-      "version_label": "2022-05-03",
+      "version_label": "V-2022-03/P-2022-03",
       "sex_basis": "any",
       "start_day": 0,
       "end_day": 70,
@@ -15398,9 +15398,9 @@
         "sex_basis": "any",
         "coverage_status": "partial",
         "market_weight_band": "1.8-2.2kg",
-        "notes": "Amino acids, minerals and crude protein are expressed per 1000 kcal ME. Total and digestible amino-acid values are distinct; ratio constraints must be linearized against ingredient ME."
+        "notes": "Amino acids, minerals and crude protein are expressed per 1000 kcal ME. Total and digestible amino-acid values are distinct; ratio constraints must be linearized against ingredient ME. Market-weight overlap at exactly 2.2 kg is resolved by assigning 2200 g to the 1.8–2.2 kg profile and 2201 g onward to the 2.2–3.0 kg profile."
       },
-      "source_selection_note": "Hubbard guide expresses nutrients per 1000 kcal ME; total and digestible columns are not interchangeable. CP is reference-only.",
+      "source_selection_note": "Hubbard guide expresses nutrients per 1000 kcal ME; total and digestible columns are not interchangeable. CP is reference-only. The 2200 g boundary is assigned to the lower band to avoid overlapping profile selection.",
       "values": [
         {
           "nutrient_id": "ME",
@@ -15419,7 +15419,7 @@
         },
         {
           "nutrient_id": "ME",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2850,
           "target_value": null,
@@ -15434,7 +15434,7 @@
         },
         {
           "nutrient_id": "ME",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2850,
           "target_value": null,
@@ -15467,7 +15467,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 4.16,
           "target_value": null,
@@ -15485,7 +15485,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 3.6,
           "target_value": null,
@@ -15521,7 +15521,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 3.7,
           "target_value": null,
@@ -15539,7 +15539,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 3.21,
           "target_value": null,
@@ -15575,7 +15575,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 1.7,
           "target_value": null,
@@ -15593,7 +15593,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 1.51,
           "target_value": null,
@@ -15629,7 +15629,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 1.52,
           "target_value": null,
@@ -15647,7 +15647,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 1.35,
           "target_value": null,
@@ -15683,7 +15683,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 3.2,
           "target_value": null,
@@ -15701,7 +15701,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.81,
           "target_value": null,
@@ -15737,7 +15737,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.81,
           "target_value": null,
@@ -15755,7 +15755,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.47,
           "target_value": null,
@@ -15791,7 +15791,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 3.27,
           "target_value": null,
@@ -15809,7 +15809,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.88,
           "target_value": null,
@@ -15845,7 +15845,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.85,
           "target_value": null,
@@ -15863,7 +15863,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.5,
           "target_value": null,
@@ -15899,7 +15899,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.81,
           "target_value": null,
@@ -15917,7 +15917,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.47,
           "target_value": null,
@@ -15953,7 +15953,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.44,
           "target_value": null,
@@ -15971,7 +15971,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.15,
           "target_value": null,
@@ -16007,7 +16007,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 4.5,
           "target_value": null,
@@ -16025,7 +16025,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 3.94,
           "target_value": null,
@@ -16061,7 +16061,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 3.91,
           "target_value": null,
@@ -16079,7 +16079,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 3.43,
           "target_value": null,
@@ -16115,7 +16115,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 0.69,
           "target_value": null,
@@ -16133,7 +16133,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 0.63,
           "target_value": null,
@@ -16169,7 +16169,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 0.59,
           "target_value": null,
@@ -16187,7 +16187,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 0.55,
           "target_value": null,
@@ -16223,7 +16223,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.81,
           "target_value": null,
@@ -16241,7 +16241,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.47,
           "target_value": null,
@@ -16277,7 +16277,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.44,
           "target_value": null,
@@ -16295,7 +16295,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.15,
           "target_value": null,
@@ -16331,7 +16331,7 @@
         },
         {
           "nutrient_id": "CALCIUM_TOTAL",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.85,
           "target_value": null,
@@ -16349,7 +16349,7 @@
         },
         {
           "nutrient_id": "CALCIUM_TOTAL",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 2.49,
           "target_value": null,
@@ -16385,7 +16385,7 @@
         },
         {
           "nutrient_id": "PHOSPHORUS_AVAILABLE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 1.45,
           "target_value": null,
@@ -16403,7 +16403,7 @@
         },
         {
           "nutrient_id": "PHOSPHORUS_AVAILABLE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 1.23,
           "target_value": null,
@@ -16416,114 +16416,6 @@
           "ratio_numerator_unit": "g/kg",
           "ratio_denominator_unit": "kcal/kg",
           "source_locator": "Table 5.2, PDF page 8; finisher; PHOSPHORUS_AVAILABLE",
-          "phase_code": "finisher",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "SODIUM",
-          "age_day_min": 0,
-          "age_day_max": 10,
-          "lower_value": 0.52,
-          "target_value": null,
-          "upper_value": 0.75,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; starter; SODIUM",
-          "phase_code": "starter",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "SODIUM",
-          "age_day_min": 10,
-          "age_day_max": 22,
-          "lower_value": 0.5,
-          "target_value": null,
-          "upper_value": 0.65,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; grower; SODIUM",
-          "phase_code": "grower",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "SODIUM",
-          "age_day_min": 22,
-          "age_day_max": null,
-          "lower_value": 0.48,
-          "target_value": null,
-          "upper_value": 0.57,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; finisher; SODIUM",
-          "phase_code": "finisher",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "CHLORIDE",
-          "age_day_min": 0,
-          "age_day_max": 10,
-          "lower_value": 0.52,
-          "target_value": null,
-          "upper_value": 0.8,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; starter; CHLORIDE",
-          "phase_code": "starter",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "CHLORIDE",
-          "age_day_min": 10,
-          "age_day_max": 22,
-          "lower_value": 0.5,
-          "target_value": null,
-          "upper_value": 0.7,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; grower; CHLORIDE",
-          "phase_code": "grower",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "CHLORIDE",
-          "age_day_min": 22,
-          "age_day_max": null,
-          "lower_value": 0.5,
-          "target_value": null,
-          "upper_value": 0.7,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; finisher; CHLORIDE",
           "phase_code": "finisher",
           "constraint_role": "constraint"
         },
@@ -16547,7 +16439,7 @@
         },
         {
           "nutrient_id": "CRUDE_PROTEIN",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 66,
           "target_value": null,
@@ -16565,7 +16457,7 @@
         },
         {
           "nutrient_id": "CRUDE_PROTEIN",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": null,
           "lower_value": 59.5,
           "target_value": null,
@@ -16587,7 +16479,7 @@
       "profile_key": "HUBBARD_EFFICIENCY_PLUS_2.2-3.0kg",
       "strain_profile_id": "HUBBARD_EFFICIENCY_PLUS",
       "source_id": "HUBBARD_EFFICIENCY_PLUS_GUIDE_2022",
-      "version_label": "2022-05-03",
+      "version_label": "V-2022-03/P-2022-03",
       "sex_basis": "any",
       "start_day": 0,
       "end_day": 70,
@@ -16601,9 +16493,9 @@
         "sex_basis": "any",
         "coverage_status": "partial",
         "market_weight_band": "2.2-3.0kg",
-        "notes": "Amino acids, minerals and crude protein are expressed per 1000 kcal ME. Total and digestible amino-acid values are distinct; ratio constraints must be linearized against ingredient ME."
+        "notes": "Amino acids, minerals and crude protein are expressed per 1000 kcal ME. Total and digestible amino-acid values are distinct; ratio constraints must be linearized against ingredient ME. Market-weight overlap at exactly 2.2 kg is resolved by assigning 2200 g to the 1.8–2.2 kg profile and 2201 g onward to the 2.2–3.0 kg profile."
       },
-      "source_selection_note": "Hubbard guide expresses nutrients per 1000 kcal ME; total and digestible columns are not interchangeable. CP is reference-only.",
+      "source_selection_note": "Hubbard guide expresses nutrients per 1000 kcal ME; total and digestible columns are not interchangeable. CP is reference-only. The 2200 g boundary is assigned to the lower band to avoid overlapping profile selection.",
       "values": [
         {
           "nutrient_id": "ME",
@@ -16622,7 +16514,7 @@
         },
         {
           "nutrient_id": "ME",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2850,
           "target_value": null,
@@ -16637,7 +16529,7 @@
         },
         {
           "nutrient_id": "ME",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2850,
           "target_value": null,
@@ -16652,7 +16544,7 @@
         },
         {
           "nutrient_id": "ME",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2850,
           "target_value": null,
@@ -16685,7 +16577,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 4.16,
           "target_value": null,
@@ -16703,7 +16595,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 3.6,
           "target_value": null,
@@ -16721,7 +16613,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 3.41,
           "target_value": null,
@@ -16757,7 +16649,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 3.7,
           "target_value": null,
@@ -16775,7 +16667,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 3.21,
           "target_value": null,
@@ -16793,7 +16685,7 @@
         },
         {
           "nutrient_id": "LYSINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 3,
           "target_value": null,
@@ -16829,7 +16721,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 1.7,
           "target_value": null,
@@ -16847,7 +16739,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 1.51,
           "target_value": null,
@@ -16865,7 +16757,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 1.47,
           "target_value": null,
@@ -16901,7 +16793,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 1.52,
           "target_value": null,
@@ -16919,7 +16811,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 1.35,
           "target_value": null,
@@ -16937,7 +16829,7 @@
         },
         {
           "nutrient_id": "METHIONINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 1.29,
           "target_value": null,
@@ -16973,7 +16865,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 3.2,
           "target_value": null,
@@ -16991,7 +16883,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.81,
           "target_value": null,
@@ -17009,7 +16901,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.66,
           "target_value": null,
@@ -17045,7 +16937,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.81,
           "target_value": null,
@@ -17063,7 +16955,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.47,
           "target_value": null,
@@ -17081,7 +16973,7 @@
         },
         {
           "nutrient_id": "MET_CYS",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.34,
           "target_value": null,
@@ -17117,7 +17009,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 3.27,
           "target_value": null,
@@ -17135,7 +17027,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.88,
           "target_value": null,
@@ -17153,7 +17045,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.72,
           "target_value": null,
@@ -17189,7 +17081,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.85,
           "target_value": null,
@@ -17207,7 +17099,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.5,
           "target_value": null,
@@ -17225,7 +17117,7 @@
         },
         {
           "nutrient_id": "VALINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.37,
           "target_value": null,
@@ -17261,7 +17153,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.81,
           "target_value": null,
@@ -17279,7 +17171,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.47,
           "target_value": null,
@@ -17297,7 +17189,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.34,
           "target_value": null,
@@ -17333,7 +17225,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.44,
           "target_value": null,
@@ -17351,7 +17243,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.15,
           "target_value": null,
@@ -17369,7 +17261,7 @@
         },
         {
           "nutrient_id": "ISOLEUCINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.04,
           "target_value": null,
@@ -17405,7 +17297,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 4.5,
           "target_value": null,
@@ -17423,7 +17315,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 3.94,
           "target_value": null,
@@ -17441,7 +17333,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 3.72,
           "target_value": null,
@@ -17477,7 +17369,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 3.91,
           "target_value": null,
@@ -17495,7 +17387,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 3.43,
           "target_value": null,
@@ -17513,7 +17405,7 @@
         },
         {
           "nutrient_id": "ARGININE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 3.24,
           "target_value": null,
@@ -17549,7 +17441,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 0.69,
           "target_value": null,
@@ -17567,7 +17459,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 0.63,
           "target_value": null,
@@ -17585,7 +17477,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 0.59,
           "target_value": null,
@@ -17621,7 +17513,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 0.59,
           "target_value": null,
@@ -17639,7 +17531,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 0.55,
           "target_value": null,
@@ -17657,7 +17549,7 @@
         },
         {
           "nutrient_id": "TRYPTOPHAN",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 0.51,
           "target_value": null,
@@ -17693,7 +17585,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.81,
           "target_value": null,
@@ -17711,7 +17603,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.47,
           "target_value": null,
@@ -17729,7 +17621,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.34,
           "target_value": null,
@@ -17765,7 +17657,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.44,
           "target_value": null,
@@ -17783,7 +17675,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.15,
           "target_value": null,
@@ -17801,7 +17693,7 @@
         },
         {
           "nutrient_id": "THREONINE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.04,
           "target_value": null,
@@ -17837,7 +17729,7 @@
         },
         {
           "nutrient_id": "CALCIUM_TOTAL",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 2.85,
           "target_value": null,
@@ -17855,7 +17747,7 @@
         },
         {
           "nutrient_id": "CALCIUM_TOTAL",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 2.49,
           "target_value": null,
@@ -17873,7 +17765,7 @@
         },
         {
           "nutrient_id": "CALCIUM_TOTAL",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 2.28,
           "target_value": null,
@@ -17909,7 +17801,7 @@
         },
         {
           "nutrient_id": "PHOSPHORUS_AVAILABLE",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 1.45,
           "target_value": null,
@@ -17927,7 +17819,7 @@
         },
         {
           "nutrient_id": "PHOSPHORUS_AVAILABLE",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 1.23,
           "target_value": null,
@@ -17945,7 +17837,7 @@
         },
         {
           "nutrient_id": "PHOSPHORUS_AVAILABLE",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 1.14,
           "target_value": null,
@@ -17958,150 +17850,6 @@
           "ratio_numerator_unit": "g/kg",
           "ratio_denominator_unit": "kcal/kg",
           "source_locator": "Table 5.2, PDF page 8; finisher2; PHOSPHORUS_AVAILABLE",
-          "phase_code": "finisher2",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "SODIUM",
-          "age_day_min": 0,
-          "age_day_max": 10,
-          "lower_value": 0.52,
-          "target_value": null,
-          "upper_value": 0.75,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; starter; SODIUM",
-          "phase_code": "starter",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "SODIUM",
-          "age_day_min": 10,
-          "age_day_max": 22,
-          "lower_value": 0.5,
-          "target_value": null,
-          "upper_value": 0.65,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; grower; SODIUM",
-          "phase_code": "grower",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "SODIUM",
-          "age_day_min": 22,
-          "age_day_max": 38,
-          "lower_value": 0.48,
-          "target_value": null,
-          "upper_value": 0.57,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; finisher; SODIUM",
-          "phase_code": "finisher",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "SODIUM",
-          "age_day_min": 38,
-          "age_day_max": null,
-          "lower_value": 0.48,
-          "target_value": null,
-          "upper_value": 0.57,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; finisher2; SODIUM",
-          "phase_code": "finisher2",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "CHLORIDE",
-          "age_day_min": 0,
-          "age_day_max": 10,
-          "lower_value": 0.52,
-          "target_value": null,
-          "upper_value": 0.8,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; starter; CHLORIDE",
-          "phase_code": "starter",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "CHLORIDE",
-          "age_day_min": 10,
-          "age_day_max": 22,
-          "lower_value": 0.5,
-          "target_value": null,
-          "upper_value": 0.7,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; grower; CHLORIDE",
-          "phase_code": "grower",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "CHLORIDE",
-          "age_day_min": 22,
-          "age_day_max": 38,
-          "lower_value": 0.5,
-          "target_value": null,
-          "upper_value": 0.7,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; finisher; CHLORIDE",
-          "phase_code": "finisher",
-          "constraint_role": "constraint"
-        },
-        {
-          "nutrient_id": "CHLORIDE",
-          "age_day_min": 38,
-          "age_day_max": null,
-          "lower_value": 0.5,
-          "target_value": null,
-          "upper_value": 0.7,
-          "unit": "g/1000kcal_ME",
-          "basis": "as_fed",
-          "digestibility_system": "not_applicable",
-          "energy_system": "ME",
-          "ratio_energy_nutrient_id": "ME",
-          "ratio_numerator_unit": "g/kg",
-          "ratio_denominator_unit": "kcal/kg",
-          "source_locator": "Table 5.2, PDF page 8; finisher2; CHLORIDE",
           "phase_code": "finisher2",
           "constraint_role": "constraint"
         },
@@ -18125,7 +17873,7 @@
         },
         {
           "nutrient_id": "CRUDE_PROTEIN",
-          "age_day_min": 10,
+          "age_day_min": 11,
           "age_day_max": 22,
           "lower_value": 66,
           "target_value": null,
@@ -18143,7 +17891,7 @@
         },
         {
           "nutrient_id": "CRUDE_PROTEIN",
-          "age_day_min": 22,
+          "age_day_min": 23,
           "age_day_max": 38,
           "lower_value": 59.5,
           "target_value": null,
@@ -18161,7 +17909,7 @@
         },
         {
           "nutrient_id": "CRUDE_PROTEIN",
-          "age_day_min": 38,
+          "age_day_min": 39,
           "age_day_max": null,
           "lower_value": 57.5,
           "target_value": null,
