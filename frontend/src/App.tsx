@@ -257,6 +257,49 @@ export default function App() {
     if (!response.ok) { setRequirementPreview({ status: "BLOCKED", detail: body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.", decisions: [] }); return; }
     setRequirementPreview(body);
   }
+  const canReviewData = ["owner", "nutritionist", "lab_technician"].includes(workspace?.role ?? "");
+
+  async function handleSaveAnalysis(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = Number(analysisValue);
+    if (!analysisLotId || !analysisNutrientId || !Number.isFinite(value) || value < 0 || !analysisUnit.trim() || !analysisMethod.trim() || !analysisSampleDate) {
+      setAnalysisMessage("محموله، ماده مغذی، مقدار، واحد، روش و تاریخ نمونه‌گیری را کامل کنید."); return;
+    }
+    await saveIngredientAnalysisLocal({ tenantId: localScopeId, lotId: analysisLotId, nutrientId: analysisNutrientId, value, unit: analysisUnit, basis: analysisBasis, digestibilitySystem: analysisDigestibility, energySystem: analysisEnergy === "none" ? null : analysisEnergy, method: analysisMethod, labName: analysisLabName || null, uncertainty: analysisUncertainty ? Number(analysisUncertainty) : null, sampleDate: analysisSampleDate });
+    setAnalysisValue(""); setShowAnalysisForm(false);
+    setAnalysisMessage("آنالیز در دستگاه ثبت شد و پس از همگام‌سازی در وضعیت «در انتظار بازبینی» قرار می‌گیرد؛ تا تأیید متخصص وارد موتور نمی‌شود.");
+    setAnalysisRecords(await getLocalIngredientAnalyses(localScopeId));
+    setCounts(await getLocalCounts(localScopeId));
+  }
+
+  async function handleReviewAnalysis(item: LocalIngredientAnalysis, decision: "approved" | "rejected") {
+    if (!apiBaseUrl || !session?.access_token || !canReviewData) return;
+    const existing = analysisRecords.find((row) => row.id !== item.id && row.lotId === item.lotId && row.nutrientId === item.nutrientId && row.reviewStatus === "approved");
+    const replaceExisting = decision === "approved" && Boolean(existing) && window.confirm("برای این ماده مغذی مقدار تأییدشده قبلی وجود دارد. آیا مقدار قبلی با این آنالیز جایگزین شود؟");
+    if (existing && decision === "approved" && !replaceExisting) return;
+    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.lotId + "/analyses/" + item.id + "/review", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ decision, replace_existing: replaceExisting, review_note: null }) });
+    if (!response.ok) { setAnalysisMessage("بازبینی آنالیز ناموفق بود؛ ممکن است نسخه قبلی نیاز به جایگزینی صریح داشته باشد."); return; }
+    await markAnalysisReviewed(item.id, decision);
+    if (existing && replaceExisting) await markAnalysisReviewed(existing.id, "superseded");
+    setAnalysisRecords(await getLocalIngredientAnalyses(localScopeId));
+    setAnalysisMessage(decision === "approved" ? "آنالیز تأیید شد و اکنون برای موتور قابل استفاده است." : "آنالیز رد شد و وارد موتور نخواهد شد.");
+  }
+
+  async function handleReviewCoa(item: LocalIngredientLot, decision: "approved" | "rejected") {
+    if (!apiBaseUrl || !session?.access_token || !canReviewData) return;
+    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/coa/review", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ decision, review_note: null }) });
+    if (!response.ok) { setAnalysisMessage("بازبینی COA ناموفق بود."); return; }
+    setIngredients(await getLocalIngredientLots(localScopeId).then((rows) => rows.map((row) => row.id === item.id ? { ...row, coaReviewStatus: decision } : row)));
+    setAnalysisMessage(decision === "approved" ? "COA تأیید شد." : "COA رد شد.");
+  }
+
+  async function handleReviewLot(item: LocalIngredientLot, decision: "verified" | "rejected" | "provisional") {
+    if (!apiBaseUrl || !session?.access_token || !canReviewData) return;
+    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/review", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ decision, review_note: null }) });
+    if (!response.ok) { setAnalysisMessage("تأیید محموله ناموفق بود؛ ابتدا COA پیوست‌شده را تأیید کنید."); return; }
+    setIngredients(await getLocalIngredientLots(localScopeId).then((rows) => rows.map((row) => row.id === item.id ? { ...row, status: decision } : row)));
+    setAnalysisMessage(decision === "verified" ? "محموله تأیید شد؛ استفاده از آن همچنان به آنالیزهای تأییدشده و قیمت معتبر وابسته است." : "وضعیت محموله به‌روزرسانی شد.");
+  }
   async function handleSaveFormulaDraft(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const ageDay = Number(draftAge);
