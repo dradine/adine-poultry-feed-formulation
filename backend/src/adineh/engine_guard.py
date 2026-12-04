@@ -83,7 +83,7 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
     profile_provenance = request.profile_provenance
     profile_matches = [
         profile for profile in profiles
-        if profile.get("strain_profile_id") == resolved_strain
+        if resolved_strain in (profile.get("scope") or {}).get("strain_profile_ids", [profile.get("strain_profile_id")])
         and (profile.get("strain_profile_versions") or {}).get("version_label") == request.profile_version
         and profile.get("source_id") == profile_provenance.source_id
         and profile.get("source_version") == profile_provenance.source_version
