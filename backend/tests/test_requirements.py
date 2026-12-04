@@ -44,7 +44,7 @@ def test_exact_breeder_value_precedes_applicable_nasem():
     nasem = profile(
         "NASEM_14_3", "NASEM_minimum", "ROSS_308",
         {"strain_profile_ids": ["ROSS_308", "COBB500"], "sex_basis": ["male"],
-         "requires_live_weight": True, "bw_g_min": 108, "bw_g_max": 4300},
+         "requires_live_weight": True, "bw_g_min": 0, "bw_g_max": 4300},
         [row("SID_LYSINE", 1.09, bw_min=601, bw_max=1600)],
         source="NASEM14_3", version="2026", priority=20,
     )
@@ -72,7 +72,7 @@ def test_nasem_fills_only_nutrients_missing_from_breeder_profile():
     nasem = profile(
         "NASEM_14_3", "NASEM_minimum", "ROSS_308",
         {"strain_profile_ids": ["ROSS_308", "COBB500"], "sex_basis": ["male"],
-         "requires_live_weight": True, "bw_g_min": 108, "bw_g_max": 4300},
+         "requires_live_weight": True, "bw_g_min": 0, "bw_g_max": 4300},
         [row("SID_MET", 0.42, bw_min=601, bw_max=1600)],
         source="NASEM14_3", version="2026",
     )
@@ -135,7 +135,7 @@ def test_nasem_14_3_is_male_pooled_only_and_bw_bounded():
     nasem = profile(
         "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
         {"strain_profile_ids": ["ROSS_308", "COBB500"], "sex_basis": ["male"],
-         "requires_live_weight": True, "bw_g_min": 108, "bw_g_max": 4306},
+         "requires_live_weight": True, "bw_g_min": 0, "bw_g_max": 4300},
         [row("SID_LYSINE", 0.97, bw_min=1601, bw_max=2800)],
         source="NASEM14_3", version="2026",
     )
@@ -155,13 +155,32 @@ def test_nasem_14_3_never_extrapolates_outside_weight_domain():
     nasem = profile(
         "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
         {"strain_profile_ids": ["COBB500"], "sex_basis": ["male"],
-         "requires_live_weight": True, "bw_g_min": 108, "bw_g_max": 4306},
+         "requires_live_weight": True, "bw_g_min": 0, "bw_g_max": 4300},
         [row("SID_LYSINE", 0.89, bw_min=3601, bw_max=4300)],
         source="NASEM14_3", version="2026",
     )
     result = resolve_requirements(context=ctx, required_nutrients=["SID_LYSINE"],
                                   breeder_profiles=[], nasem_profiles=[nasem])
     assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
+
+def test_nasem_14_3_table_lookup_includes_first_band_but_not_regression_only_tail():
+    nasem = profile(
+        "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
+        {"strain_profile_ids": ["COBB500"], "sex_basis": ["male"],
+         "requires_live_weight": True, "bw_g_min": 0, "bw_g_max": 4300},
+        [row("SID_LYSINE", 1.20, bw_min=0, bw_max=600)],
+        source="NASEM14_3", version="2026",
+    )
+    in_table = resolve_requirements(
+        context=RequirementContext("COBB500", "male", 1, live_weight_g=100),
+        required_nutrients=["SID_LYSINE"], breeder_profiles=[], nasem_profiles=[nasem],
+    )
+    assert in_table.status == "READY_SCOPED_NASEM"
+    out_of_table = resolve_requirements(
+        context=RequirementContext("COBB500", "male", 60, live_weight_g=4301),
+        required_nutrients=["SID_LYSINE"], breeder_profiles=[], nasem_profiles=[nasem],
+    )
+    assert out_of_table.status == "BLOCKED_MISSING_REQUIREMENTS"
 
 
 def test_nasem_14_1_requires_cobb500_early_developing_and_day_1_to_56():
