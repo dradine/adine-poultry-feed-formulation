@@ -163,7 +163,7 @@ export default function App() {
     && Date.now() - Date.parse(requirementPreview.offline_cached_at) <= 7 * 24 * 60 * 60 * 1000
   );
   const candidateOfflineCanRun = Boolean(
-    requirementPreview?.can_run && sourceSnapshotFresh && workspace?.tenantId && session?.user.id
+    requirementPreview?.source_gates_passed && sourceSnapshotFresh && workspace?.tenantId && session?.user.id
     && draftStrain !== "ARIAN" && selectedCandidateLots.length >= 2
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
     && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
@@ -195,7 +195,7 @@ export default function App() {
       if (online || !requirementCacheKey || !workspace?.tenantId || !session?.user.id) return;
       const cachedPreview = await localDb.settings.get(requirementCacheKey);
       const previewValue = cachedPreview?.value as { contextKey?: string; preview?: Record<string, any>; savedAt?: string } | undefined;
-      if (alive && previewValue?.contextKey === requirementContextKey && previewValue.preview?.can_run) {
+      if (alive && previewValue?.contextKey === requirementContextKey && previewValue.preview?.source_gates_passed) {
         setRequirementPreview({ ...previewValue.preview, offline_cached_at: previewValue.savedAt ?? null });
       }
       const candidateKey = `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`;
@@ -397,7 +397,7 @@ export default function App() {
     const savedAt = new Date().toISOString();
     setRequirementPreview({ ...body, offline_cached_at: savedAt });
     if (requirementCacheKey) {
-      if (body.can_run) {
+      if (body.source_gates_passed) {
         await localDb.settings.put({ key: requirementCacheKey, value: { contextKey: requirementContextKey, preview: body, savedAt } });
       } else {
         await localDb.settings.delete(requirementCacheKey);
@@ -885,9 +885,9 @@ export default function App() {
                   {requirementPreview.detail && <p className="muted-note">{typeof requirementPreview.detail === "string" ? requirementPreview.detail : JSON.stringify(requirementPreview.detail)}</p>}
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
                   {requirementPreview.ambiguous_nutrients?.length > 0 && <p className="muted-note">برای این مواد مغذی بیش از یک منبع هم‌اولویت منطبق وجود دارد: {requirementPreview.ambiguous_nutrients.join("، ")}. تا تعیین اولویت معتبر، موتور اجازه انتخاب خودکار نمی‌دهد.</p>}
-                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.can_run ? "پروفایل‌ها، پوشش و مجوز منبع در آخرین بررسی سرور تأیید شده‌اند." : "اجرای موتور تا تکمیل پوشش و تأیید نسخه منبع مسدود است."}</p>}
+                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "گیت‌های منبع، پوشش و مجوز تأیید شده‌اند؛ آمادگی نهایی هنوز به lot تأییدشده، آنالیز معتبر، قیمت جاری و اعتبارسنجی موتور وابسته است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</p>}
                   {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت مجوز و نسخه از آن زمان قابل بازبینی زنده نیست.</p>}
-                  {requirementPreview.can_run && !sourceSnapshotFresh && <p className="field-error">Snapshot تأیید منبع بیش از ۷ روز عمر دارد یا تاریخ آن نامعتبر است؛ پیش از اجرا دوباره آنلاین منبع را بررسی کنید.</p>}
+                  {requirementPreview.source_gates_passed && !sourceSnapshotFresh && <p className="field-error">Snapshot تأیید منبع بیش از ۷ روز عمر دارد یا تاریخ آن نامعتبر است؛ پیش از اجرا دوباره آنلاین منبع را بررسی کنید.</p>}
                   {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
                   {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}>
                     <strong>{decision.nutrient_id}</strong>
@@ -908,7 +908,7 @@ export default function App() {
                         {candidateLotRows.map(({ lot, reason }) => {
                           const selected = selectedLotIds.includes(lot.id);
                           const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
-                          const disabled = Boolean(reason) || duplicate || !requirementPreview?.can_run;
+                          const disabled = Boolean(reason) || duplicate || !requirementPreview?.source_gates_passed;
                           return <label className="candidate-lot-row" key={lot.id}>
                             <input type="checkbox" checked={selected} disabled={disabled && !selected}
                               onChange={(event) => {
@@ -926,7 +926,7 @@ export default function App() {
                     {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
-                      <span className="muted-note">{requirementPreview?.can_run ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
+                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
                       <button type="button" className="primary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate()}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای بهینه‌سازی آنلاین" : "محاسبه آفلاین Candidate"}</button>
                     </div>
                     {candidateResult && (
