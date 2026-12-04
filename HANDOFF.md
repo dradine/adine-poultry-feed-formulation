@@ -255,3 +255,13 @@
 - Added docs/data/INGREDIENT_USE_POLICY_SCHEMA.md describing scope, canonical fingerprint, API flow and release gate.
 - Current reviewer allowlist and policy registry are empty. No one can author/approve until an authenticated reviewer UUID is verified and bootstrapped by an administrator. No actual numerical policy values have been inserted.
 - New migrations: `20261204222336`, `20261204222352`, `20261204222509`, `20261204222630`. Fresh CI for this latest review workflow is pending.
+
+
+## Final live DB and reviewer API verification — 2026-12-05
+- Current live remote migration history: 46 versions; GitHub contains matching versioned migration files.
+- Public base tables: 28; RLS enabled on all 28. New policy and review-log tables each have one service_role SELECT policy and no anon/authenticated grants.
+- Verified service_role table privileges: SELECT only on both policy tables. Verified RPC privileges: service_role EXECUTE=true; anon/authenticated EXECUTE=false for create/review RPCs.
+- Live rows: policy registry 0, review log 0, platform reviewer allowlist 0. No user identity or policy values were seeded.
+- Security Advisor and Health Advisor: no findings. Performance Advisor: 38 unused-index INFO notices (expected on an empty/new database); no new unindexed-FK warning for the policy workflow.
+- Reviewer API now includes draft creation, review queue and approve/block. Approval checks source approval, normalized-extract hash and license; supersession is exact-scope only and atomic.
+- Latest code changes after CI 1052 (reviewer authoring/API and latest schema/tests) require a new CI execution. Do not merge based on CI 1052 alone.
