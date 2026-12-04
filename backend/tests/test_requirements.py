@@ -162,7 +162,7 @@ def test_nasem_14_3_is_not_a_universal_cross_strain_fallback(strain):
         source="NASEM14_3", version="2026",
     )
     result = resolve_requirements(
-        context=RequirementContext(strain, "male", 28, live_weight_g=1800),
+        context=RequirementContext(strain, "male", 28, live_weight_g=1800, proxy_acknowledged=True),
         required_nutrients=["SID_LYSINE"], breeder_profiles=[], nasem_profiles=[nasem],
     )
     assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
