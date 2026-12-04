@@ -52,18 +52,18 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
     checked_fractions = {}
     for iid, ing in by_id.items():
         value = _finite(fractions[iid], f"candidate inclusion {iid}")
-        if value < -tolerance or value > 1.0 + tolerance:
+        if value < -tolerance_value or value > 1.0 + tolerance_value:
             raise InputValidationError(f"Candidate inclusion outside [0,1]: {iid}")
         minimum = _finite(ing.min_inclusion, f"minimum inclusion {iid}")
         maximum = _finite(ing.max_inclusion, f"maximum inclusion {iid}")
         if minimum < 0 or maximum > 1 or minimum > maximum:
             raise InputValidationError(f"Independent validator: invalid ingredient bounds for {iid}")
-        if value < minimum - tolerance or value > maximum + tolerance:
+        if value < minimum - tolerance_value or value > maximum + tolerance_value:
             raise InputValidationError(f"Candidate ingredient bound violation: {iid}")
         checked_fractions[iid] = value
 
     total = sum(checked_fractions.values())
-    if abs(total - 1.0) > tolerance:
+    if abs(total - 1.0) > tolerance_value:
         raise InputValidationError(f"Independent mass-balance failure: {total}")
 
     nutrient_checks = []
@@ -142,7 +142,7 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
     supplied_cost = _finite(candidate.get("cost_per_kg_as_fed"), "candidate cost")
     if supplied_cost < 0:
         raise InputValidationError("Independent validator found negative candidate cost")
-    if abs(recomputed_cost - supplied_cost) > tolerance * max(1.0, abs(recomputed_cost)):
+    if abs(recomputed_cost - supplied_cost) > tolerance_value * max(1.0, abs(recomputed_cost)):
         raise InputValidationError("Independent cost recomputation mismatch")
 
     return {
