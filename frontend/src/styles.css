@@ -260,3 +260,9 @@ td strong { color: #263f31; }
 .report-row details { margin-top: 10px; padding: 10px; border-radius: 8px; background: #f7f9f7; color: #64746a; font-size: 10px; overflow-wrap: anywhere; }
 .report-row summary { cursor: pointer; color: #3e604b; font-weight: 600; }
 .report-row code { overflow-wrap: anywhere; }
+
+
+.license-review-panel { margin: 14px 0; padding: 14px; border: 1px solid #e6e2d5; border-radius: 11px; background: #fbfaf6; }
+.license-review-panel label { display: flex; align-items: center; gap: 12px; color: #4b5c51; font-size: 11px; }
+.license-review-panel select { min-width: 180px; }
+.license-review-panel p { margin: 9px 0 0; color: #857b61; font-size: 10px; line-height: 1.7; }
