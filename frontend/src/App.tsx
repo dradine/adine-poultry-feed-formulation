@@ -4,8 +4,9 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredients, saveFormulaDraftLocal, saveIngredientLocal, type LocalFormulaDraft, type LocalIngredient } from "./lib/db";
-import { supabase } from "./lib/supabase";
+import { getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, saveFormulaDraftLocal, saveIngredientLotLocal, type LocalFormulaDraft, type LocalIngredientLot } from "./lib/db";
+import { apiBaseUrl, supabase } from "./lib/supabase";
+import { syncPendingOperations } from "./lib/sync";
 import { useAuthWorkspace } from "./lib/auth";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "settings";
@@ -35,17 +36,33 @@ export default function App() {
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
-  const [ingredients, setIngredients] = useState<LocalIngredient[]>([]);
+  const [ingredients, setIngredients] = useState<LocalIngredientLot[]>([]);
   const [formulaDrafts, setFormulaDrafts] = useState<LocalFormulaDraft[]>([]);
-  const [ingredientName, setIngredientName] = useState("");
-  const [ingredientCategory, setIngredientCategory] = useState("غلات و فرآورده‌ها");
+  const [ingredientId, setIngredientId] = useState("MAIZE_GRAIN");
+  const [lotCode, setLotCode] = useState("");
+  const [supplierName, setSupplierName] = useState("");
+  const [originCountry, setOriginCountry] = useState("");
+  const [sampleId, setSampleId] = useState("");
+  const [dryMatterPercent, setDryMatterPercent] = useState("88");
   const [ingredientPrice, setIngredientPrice] = useState("");
+  const [priceCurrency, setPriceCurrency] = useState("IRR");
+  const [coaFile, setCoaFile] = useState<File | null>(null);
+  const [ingredientCatalog, setIngredientCatalog] = useState<Array<{ ingredient_id: string; canonical_name: string; ingredient_group: string }>>([]);
+  const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
+  const [reports, setReports] = useState<Array<Record<string, any>>>([]);
+  const [reportMessage, setReportMessage] = useState("");
+  const [syncMessage, setSyncMessage] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
   const [draftName, setDraftName] = useState("جیره جدید");
   const [draftStrain, setDraftStrain] = useState("ROSS_308_AP");
   const [draftAge, setDraftAge] = useState("21");
   const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
   const [draftPhase, setDraftPhase] = useState("grower");
+  const [draftMarketWeight, setDraftMarketWeight] = useState("2800");
+  const [draftMarketClass, setDraftMarketClass] = useState("medium_large");
+  const [draftLiveWeight, setDraftLiveWeight] = useState("");
+  const [earlyDeveloping, setEarlyDeveloping] = useState(false);
+  const [requirementPreview, setRequirementPreview] = useState<Record<string, any> | null>(null);
   const [draftMessage, setDraftMessage] = useState("");
   const localScopeId = workspace?.tenantId ?? "local-only";
 
@@ -63,7 +80,7 @@ export default function App() {
     let alive = true;
     const refresh = async () => {
       const next = await getLocalCounts(localScopeId);
-      const rows = await getLocalIngredients(localScopeId);
+      const rows = await getLocalIngredientLots(localScopeId);
       const drafts = await getLocalFormulaDrafts(localScopeId);
       if (alive) {
         setCounts(next);
@@ -72,18 +89,14 @@ export default function App() {
       }
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 2500);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
+    return () => { alive = false; };
   }, [localScopeId]);
 
 
   const syncStatus = useMemo(() => {
     if (!online) return { label: "حالت آفلاین", detail: "اطلاعات روی همین دستگاه ذخیره می‌شود.", icon: CloudOff };
     if (counts.pendingSync > 0) return { label: "در انتظار همگام‌سازی", detail: "اطلاعات محلی هنوز به سرور ارسال نشده است.", icon: Cloud };
-    return { label: "اتصال برقرار", detail: "همگام‌سازی سرور پس از تکمیل API فعال می‌شود.", icon: Cloud };
+    return { label: "اتصال برقرار", detail: apiBaseUrl ? "درگاه همگام‌سازی آماده است." : "نشانی API امن هنوز پیکربندی نشده است.", icon: Cloud };
   }, [online, counts.pendingSync]);
 
   async function handleSaveIngredient(event: React.FormEvent<HTMLFormElement>) {
