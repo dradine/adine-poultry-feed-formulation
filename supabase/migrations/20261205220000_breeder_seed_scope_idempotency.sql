@@ -241,9 +241,3 @@ revoke all on function private.seed_breeder_profiles(jsonb) from public, anon, a
 grant execute on function private.seed_breeder_profiles(jsonb) to service_role;
 
 commit;
-
-
-revoke all on function private.seed_breeder_profiles(jsonb) from public, anon, authenticated;
-grant execute on function private.seed_breeder_profiles(jsonb) to service_role;
-
-commit;
