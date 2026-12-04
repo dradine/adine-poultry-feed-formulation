@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp,
+  Activity, Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
