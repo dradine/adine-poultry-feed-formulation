@@ -78,6 +78,8 @@ export default function App() {
   const [draftMarketWeight, setDraftMarketWeight] = useState("2800");
   const [draftMarketClass, setDraftMarketClass] = useState("medium_large");
   const [draftLiveWeight, setDraftLiveWeight] = useState("");
+  const [draftDigestibilityPreference, setDraftDigestibilityPreference] = useState("auto");
+  const [arianProxyAcknowledged, setArianProxyAcknowledged] = useState(false);
   const [earlyDeveloping, setEarlyDeveloping] = useState(false);
   const [requirementPreview, setRequirementPreview] = useState<Record<string, any> | null>(null);
   const [draftMessage, setDraftMessage] = useState("");
@@ -222,7 +224,12 @@ export default function App() {
       phaseCode: draftPhase,
       ageDay,
       sexBasis: draftSex,
-      targetMarketWeightG: Number(draftMarketWeight) || null
+      targetMarketWeightG: Number(draftMarketWeight) || null,
+      marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
+      liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null,
+      earlyDeveloping,
+      digestibilityPreference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference as "SID" | "digestible" | "total",
+      proxyAcknowledged: arianProxyAcknowledged
     });
     setDraftMessage("پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
     setCounts(await getLocalCounts(localScopeId));
