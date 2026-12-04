@@ -265,6 +265,72 @@ export function roundInclusions(inclusions: Record<string, number>, decimals = 5
   return Object.fromEntries(Object.entries(inclusions).map(([id, value]) => [id, Number(value.toFixed(decimals))]));
 }
 
+export function roundInclusionsForRequest(
+  request: OfflineLpRequest,
+  inclusions: Record<string, number>,
+  decimals = request.decimals ?? 5
+): Record<string, number> {
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 8) {
+    throw new Error("دقت گرد کردن باید عدد صحیح بین صفر تا هشت باشد.");
+  }
+  const ids = request.ingredients.map((item) => item.id);
+  if (new Set(ids).size !== ids.length) {
+    throw new Error("شناسه مواد اولیه برای گرد کردن باید یکتا باشد.");
+  }
+  if (ids.length !== Object.keys(inclusions).length || ids.some((id) => !(id in inclusions))) {
+    return roundInclusions(inclusions, decimals);
+  }
+
+  const scale = 10 ** decimals;
+  const ticks: Record<string, number> = {};
+  for (const id of ids) {
+    const value = inclusions[id];
+    if (!Number.isFinite(value) || value < 0) {
+      throw new Error("کسر مصرف ماده اولیه برای گرد کردن معتبر نیست.");
+    }
+    ticks[id] = Math.round(value * scale + Number.EPSILON * scale * 2);
+  }
+
+  const residual = scale - ids.reduce((sum, id) => sum + ticks[id], 0);
+  if (residual === 0) {
+    return Object.fromEntries(ids.map((id) => [id, ticks[id] / scale]));
+  }
+
+  const direction = residual > 0 ? 1 : -1;
+  const candidates = request.ingredients.flatMap((item) => {
+    const minimum = item.minInclusion;
+    const maximum = item.maxInclusion;
+    const cost = item.costPerKg;
+    if (![minimum, maximum, cost].every(Number.isFinite)
+      || minimum < 0 || maximum > 1 || minimum > maximum || cost < 0) {
+      throw new Error(`محدوده یا هزینه ماده اولیه ${item.id} برای گرد کردن معتبر نیست.`);
+    }
+    const minTicks = Math.ceil(minimum * scale - 1e-9);
+    const maxTicks = Math.floor(maximum * scale + 1e-9);
+    const capacity = direction > 0 ? maxTicks - ticks[item.id] : ticks[item.id] - minTicks;
+    return capacity > 0 ? [{ id: item.id, cost, capacity }] : [];
+  });
+
+  candidates.sort((a, b) => direction > 0
+    ? a.cost - b.cost || b.capacity - a.capacity || a.id.localeCompare(b.id)
+    : b.cost - a.cost || b.capacity - a.capacity || a.id.localeCompare(b.id));
+
+  let remaining = Math.abs(residual);
+  const adjusted = { ...ticks };
+  for (const candidate of candidates) {
+    const delta = Math.min(remaining, candidate.capacity);
+    adjusted[candidate.id] += direction * delta;
+    remaining -= delta;
+    if (remaining === 0) break;
+  }
+
+  if (remaining !== 0) {
+    // Do not violate inclusion bounds to force a rounded mass balance.
+    return Object.fromEntries(ids.map((id) => [id, ticks[id] / scale]));
+  }
+  return Object.fromEntries(ids.map((id) => [id, adjusted[id] / scale]));
+}
+
 export function extractHighsInclusions(
   raw: unknown,
   ingredients: Pick<IngredientInput, "id">[]
