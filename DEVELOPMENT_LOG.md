@@ -33,3 +33,18 @@
 - cache فضای کاری با شناسه کاربر namespace شد و در تغییر حساب، workspace قبلی پاک می‌شود تا نشت بین حساب‌ها رخ ندهد.
 - CI سبز برای commit af2f563521b78e02ca7762355c5401d7ec2d4e2d در run 47365081729 تأیید شد.
 - گیت باقی‌مانده: sync API، conflict resolution، آزمون cross-tenant با دو کاربر واقعی، داده‌های عددی کامل و اعتبارسنجی علمی/فارم. محصول برای انتشار تجاری آماده نیست.
+
+## 2026-12-04 — تکمیل اتصال‌های v0.10 و کنترل‌های علمی
+- Migrationهای محلی به versionهای واقعی Supabase rename شدند تا فایل‌ها و remote history یکسان باشند؛ 16/16 تطبیق شد.
+- Migration افزایشی برای enforce کردن market weight bands روی Ross 308 AP، Arbor Acres Plus و Hubbard اجرا شد و چهار FK index اضافه شد.
+- Advisor live: 26/26 جدول RLS، 35 policy، 6 trigger؛ Security Advisor بدون هشدار. Performance Advisor عمدتاً unused index را به دلیل نبود workload گزارش کرد.
+- کشف و اصلاح bug در قیمت lot: query به ستون ناموجود source_note اشاره داشت؛ به price_source اصلاح شد و regression test اضافه شد.
+- source resolver tests توسعه یافت: breeder-first در حضور NASEM قابل‌اعمال، NASEM fallback فقط برای nutrient فاقد مقدار شرکت، مرز وزن Ross/Aviagen/Hubbard و digestibility preference.
+- digestibility_preference به FormulationRequest/RationAnalysisRequest اضافه شد و engine_guard همان preference را در resolver استفاده می‌کند.
+- رابط نمایش source decision مقدار، lower/target/upper، unit، basis، digestibility, source version, license, coverage و approval status را نشان می‌دهد.
+- UI review source اکنون یادداشت مستند اجباری می‌خواهد و مجوز unknown اجازه approval نمی‌دهد.
+- manual sync button و tenant check برای lot-dependent sync operations اضافه شد.
+- Candidate UI به API authenticated متصل شد و lot eligibility را از sync/verified/COA/analysis/price کنترل می‌کند.
+- Offline Candidate از HiGHS WASM Worker متصل شد؛ source snapshot فقط approved+licensed cache می‌شود و 7 روز TTL دارد؛ خروجی محلی candidate-only است و قبل از تولید نیاز به revalidation آنلاین دارد.
+- LP ratio support در frontend اضافه شد و fixture مشترک backend/frontend برای SID Lysine / AMEn با objective و inclusion parity افزوده شد.
+- CI قبلی برای commit 658581e موفق بود؛ CI نهایی تغییرات پس از آن هنوز باید بررسی و در این سند به‌روزرسانی شود.
