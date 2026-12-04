@@ -198,3 +198,19 @@
 - UffdAu workbook: https://www.poultryhub.org/research/resources-for-researchers/uffdau
 
 - [ ] Preserve the NASEM 2026 Table 14-1 male/female body-weight-by-age series in a separate reference-data structure; it is present in the checked-in CSV but absent from current `requirement_values` (which stores four other series per sex/day). Keep it reference-only, not an LP nutrient or hard weight filter.
+
+
+## Reproducibility/data audit follow-up — 2026-12-05
+
+- [x] Correct NASEM 14-3 first BW band to 0–600 g in both source JSON and SQL seed; profile table scope 0–4,300 g; preserve 108–4,306 g regression domain as research-only metadata.
+- [x] Refresh NASEM14_3 normalized-extract hash; live NASEM seed dry-run returns zero new rows.
+- [x] Add source-value tests for all 56 NASEM14_1 days (both sexes, four normalized series) and all 55 NASEM14_3 rows (165 normalized values).
+- [x] Add reproducible breeder seed and configure seed order; align local Postgres 17 with live.
+- [x] Make breeder seed idempotent by reconstructing profile/table scope and enforcing unique source-row identity; live dry-run returns zero inserted rows.
+- [x] Apply and reconcile migrations; 39/39 GitHub/Supabase versions match.
+- [ ] Store NASEM14_1 body-weight-by-age values as a separate reference series; do not make them LP constraints.
+- [ ] Implement source-backed, approved, license-cleared ingredient-use limits and server-side enforcement; current client bounds 0..1 are not safety limits.
+- [ ] Resolve all source licenses, scientific approvals, complete premix matrix, real lots/COAs/lab/prices, tenant and device/offline acceptance, feed-mill and biological validation.
+- [ ] Complete semantic crosswalk of every historical ZIP/7z file to current modules.
+
+Latest full CI: [47432724820](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47432724820) — backend 258, frontend 19, Playwright 2; 192 archive entries verified. PR #2 remains Draft/NO-GO.
