@@ -374,7 +374,7 @@ export default function App() {
   }
 
   async function handleRunCandidate() {
-    if (!candidateCanRun || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+    if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
       setCandidateMessage("گیت منبع، مجوز، پوشش مواد مغذی، محموله‌ها یا قیمت هنوز کامل نیست.");
       return;
     }
@@ -408,6 +408,91 @@ export default function App() {
     }));
     if (requirements.some((item) => item.lower === null && item.upper === null)) {
       setCandidateMessage("یک یا چند نیازمندی حد پایین/بالای قابل‌استفاده ندارند؛ این پروفایل هنوز برای LP آماده نیست.");
+      return;
+    }
+    const isOnlineRun = Boolean(online && apiBaseUrl && session?.access_token);
+    if (!isOnlineRun) {
+      if (decisions.some((decision) => !["as_fed", "dry_matter"].includes(decision.basis))) {
+        setCandidateMessage("این پروفایل مبنایی دارد که حل‌گر آفلاین فعلی پشتیبانی نمی‌کند؛ برای محاسبه به API آنلاین متصل شوید.");
+        return;
+      }
+      const offlineRequest: OfflineLpRequest = {
+        currency: selectedCurrencies[0],
+        ingredients: selectedCandidateLots.map((lot) => {
+          const nutrients: OfflineLpRequest["ingredients"][number]["nutrients"] = {};
+          const rows = analysisRecords
+            .filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved")
+            .sort((a, b) => b.sampleDate.localeCompare(a.sampleDate) || b.createdAt.localeCompare(a.createdAt));
+          for (const item of rows) {
+            if (nutrients[item.nutrientId]) continue;
+            nutrients[item.nutrientId] = {
+              value: item.value, unit: item.unit, basis: item.basis,
+              digestibilitySystem: item.digestibilitySystem as NutrientObservation["digestibilitySystem"],
+              energySystem: item.energySystem as NutrientObservation["energySystem"]
+            };
+          }
+          return { id: lot.ingredientId, costPerKg: lot.pricePerKg ?? 0, minInclusion: 0, maxInclusion: 1, nutrients };
+        }),
+        requirements: decisions.map((decision) => ({
+          nutrientId: decision.nutrient_id,
+          unit: decision.unit,
+          basis: decision.basis,
+          digestibilitySystem: decision.digestibility_system as NutrientObservation["digestibilitySystem"],
+          energySystem: decision.energy_system as NutrientObservation["energySystem"],
+          lower: decision.lower_value ?? decision.target_value ?? undefined,
+          upper: decision.upper_value ?? decision.target_value ?? undefined,
+          ratioEnergyNutrientId: decision.ratio_energy_nutrient_id ?? undefined,
+          ratioNumeratorUnit: decision.ratio_numerator_unit ?? undefined,
+          ratioDenominatorUnit: decision.ratio_denominator_unit ?? undefined
+        }))
+      };
+      setCandidateLoading(true);
+      setCandidateMessage("");
+      setCandidateResult(null);
+      try {
+        const worker = new Worker(new URL("./lib/solver.worker.ts", import.meta.url), { type: "module" });
+        const offlineResult = await new Promise<{
+          status: "CANDIDATE_NOT_APPROVED"; objective: number; inclusions: Record<string, number>;
+          massBalance: number; validation: { valid: boolean; violations: string[] };
+        }>((resolve, reject) => {
+          worker.onmessage = (event: MessageEvent<{ ok: boolean; result?: typeof offlineResult; error?: string }>) => {
+            worker.terminate();
+            if (event.data.ok && event.data.result) resolve(event.data.result);
+            else reject(new Error(event.data.error ?? "حل‌گر آفلاین نتیجه معتبر برنگرداند."));
+          };
+          worker.onerror = (event) => { worker.terminate(); reject(new Error(event.message || "خطای Worker محاسباتی")); };
+          worker.postMessage(offlineRequest);
+        });
+        const offlineBody = {
+          status: offlineResult.status,
+          currency: selectedCurrencies[0],
+          cost_per_kg_as_fed: offlineResult.objective,
+          inclusions: offlineResult.inclusions,
+          independent_validation: { valid: offlineResult.validation.valid, violations: offlineResult.validation.violations, mass_balance: offlineResult.massBalance },
+          persistence: { persisted: false, reason: "offline_only" },
+          offline: true,
+          warnings: [
+            "Offline candidate only: the source snapshot and ingredient records were previously synchronized and approved.",
+            "Local price freshness cannot be revalidated without the server; rerun online before production use.",
+            "Nutritionist approval and feed-mill feasibility are not included."
+          ]
+        };
+        setCandidateResult(offlineBody);
+        const savedAt = new Date().toISOString();
+        await localDb.settings.put({
+          key: `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`,
+          value: { contextKey: requirementContextKey, result: offlineBody, savedAt }
+        });
+        setCandidateMessage("Candidate آفلاین در حافظه همین فضای کاری ذخیره شد؛ اعتبار منبع و تازگی قیمت باید پیش از هر استفاده عملی به‌صورت آنلاین بازاعتبارسنجی شود.");
+      } catch (error) {
+        setCandidateMessage(error instanceof Error ? error.message : "محاسبه آفلاین ناموفق بود.");
+      } finally {
+        setCandidateLoading(false);
+      }
+      return;
+    }
+    if (!candidateCanRun || !apiBaseUrl || !session?.access_token) {
+      setCandidateMessage("برای ذخیره پایدار Candidate، اتصال آنلاین و نشست معتبر لازم است.");
       return;
     }
     const serverComposition = {
