@@ -80,6 +80,37 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
     )
 
     profiles = await fetch_requirement_profiles()
+    profile_provenance = request.profile_provenance
+    profile_matches = [
+        profile for profile in profiles
+        if profile.get("strain_profile_id") == resolved_strain
+        and (profile.get("strain_profile_versions") or {}).get("version_label") == request.profile_version
+        and profile.get("source_id") == profile_provenance.source_id
+        and profile.get("source_version") == profile_provenance.source_version
+        and str(profile.get("source_hash", "")).lower() == profile_provenance.source_hash.lower()
+        and profile.get("license_status") == profile_provenance.license_status
+    ]
+    expected_profile_evidence = "owner_proxy" if is_arian_proxy else None
+    if not profile_matches or (
+        expected_profile_evidence is not None
+        and profile_provenance.evidence_class != expected_profile_evidence
+    ) or (
+        expected_profile_evidence is None
+        and profile_provenance.evidence_class not in {p["evidence_class"] for p in profile_matches}
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "PROFILE_PROVENANCE_MISMATCH",
+                "message": "Strain profile version, source ID, source version, hash and license must match the approved registry record.",
+            },
+        )
+    validate_source_license([
+        type("ProfileLicense", (), {
+            "license_status": profile_provenance.license_status,
+            "source_id": profile_provenance.source_id,
+        })()
+    ])
     breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
     nasem_profiles = [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
     if policy == "NASEM_minimum":
