@@ -32,7 +32,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "reference/v0_7"]
-addopts = "-q"
+addopts = "-ra"
 
 [tool.ruff]
 line-length = 100
