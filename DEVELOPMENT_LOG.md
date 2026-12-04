@@ -47,4 +47,5 @@
 - Candidate UI به API authenticated متصل شد و lot eligibility را از sync/verified/COA/analysis/price کنترل می‌کند.
 - Offline Candidate از HiGHS WASM Worker متصل شد؛ source snapshot فقط approved+licensed cache می‌شود و 7 روز TTL دارد؛ خروجی محلی candidate-only است و قبل از تولید نیاز به revalidation آنلاین دارد.
 - LP ratio support در frontend اضافه شد و fixture مشترک backend/frontend برای SID Lysine / AMEn با objective و inclusion parity افزوده شد.
-- CI قبلی برای commit 658581e موفق بود؛ CI نهایی تغییرات پس از آن هنوز باید بررسی و در این سند به‌روزرسانی شود.
+- CI نهایی روی commit `c8b50bd9de4153a3cce72af0e73ecec39da4d509` موفق شد: 189 تست Backend، 9 تست Frontend، TypeScript، PWA build و OpenAPI export.
+- engine_versions برای `ration_analysis` و `ration_lp` به `test_passed` با report hash `a1744543e5edd7a68a7c569ca0825ce76a795e90be609b6cd88cd4e152ccc9ba` به‌روزرسانی شد؛ این وضعیت فقط CI است و نه تأیید علمی/تولیدی.
