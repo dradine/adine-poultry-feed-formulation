@@ -102,17 +102,19 @@ export function buildLpText(request: OfflineLpRequest): string {
   const lines = ["Minimize", ` obj: ${terms(request.ingredients.map((item) => item.costPerKg))}`, "Subject To"];
   lines.push(` mass_balance: ${vars.join(" + ")} = 1`);
   request.requirements.forEach((constraint, index) => {
-    const numerator = terms(nutrientValues(request, constraint));
+    const numeratorValues = nutrientValues(request, constraint);
+    const numerator = terms(numeratorValues);
     const safeName = `n${index}_${constraint.nutrientId.replace(/[^a-zA-Z0-9_]/g, "_")}`;
     if (constraint.ratioEnergyNutrientId) {
       const energyValues = ratioEnergyValues(request, constraint);
       if (constraint.lower !== undefined) {
+        const negativeNumerator = terms(numeratorValues.map((value) => -value));
         const lowerEnergy = terms(energyValues.map((value) => value * constraint.lower! / 1000));
-        lines.push(` ${safeName}_min: - ${numerator} + ${lowerEnergy} <= 0`);
+        lines.push(` ${safeName}_min: ${negativeNumerator} + ${lowerEnergy} <= 0`);
       }
       if (constraint.upper !== undefined) {
-        const upperEnergy = terms(energyValues.map((value) => value * constraint.upper! / 1000));
-        lines.push(` ${safeName}_max: ${numerator} - ${upperEnergy} <= 0`);
+        const negativeUpperEnergy = terms(energyValues.map((value) => -value * constraint.upper! / 1000));
+        lines.push(` ${safeName}_max: ${numerator} + ${negativeUpperEnergy} <= 0`);
       }
     } else {
       if (constraint.lower !== undefined) lines.push(` ${safeName}_min: ${numerator} >= ${constraint.lower}`);
