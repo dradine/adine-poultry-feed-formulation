@@ -111,20 +111,27 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             },
         )
 
-    if isinstance(request, FormulationRequest):
-        license_blocked = sorted({item.license_status for item in resolution.decisions if item.license_status not in {"commercial_permitted", "public_domain"}})
-        if license_blocked:
-            raise HTTPException(status_code=422, detail={"code":"SOURCE_LICENSE_NOT_CLEARED","license_statuses":license_blocked})
-        partial = [item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"]
-        if partial:
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "BLOCKED_INCOMPLETE_PROFILE",
-                    "nutrients": partial,
-                    "message": "The selected source profile is partial; micronutrient, vitamin and other mandatory coverage must be completed before LP candidate generation.",
-                },
-            )
+    license_blocked = [item for item in resolution.decisions if item.license_status not in {"commercial_permitted", "public_domain"}]
+    if license_blocked:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "SOURCE_LICENSE_NOT_CLEARED",
+                "license_statuses": sorted({item.license_status for item in license_blocked}),
+                "source_ids": sorted({item.source_id for item in license_blocked}),
+            },
+        )
+
+    partial = [item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"]
+    if isinstance(request, FormulationRequest) and partial:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "BLOCKED_INCOMPLETE_PROFILE",
+                "nutrients": partial,
+                "message": "The selected source profile is partial; micronutrient, vitamin and other mandatory coverage must be completed before LP candidate generation.",
+            },
+        )
 
     by_nutrient = {item.nutrient_id: item for item in resolution.decisions}
     for supplied in request.requirements:
@@ -153,6 +160,10 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             )
 
     warnings = list(resolution.warnings)
+    if partial and not isinstance(request, FormulationRequest):
+        warnings.append(
+            "PARTIAL_SOURCE_PROFILE_ANALYSIS_ONLY: this analysis covers selected nutrients from an incomplete source profile and is not a complete ration adequacy assessment."
+        )
     if is_arian_proxy:
         warnings.append(
             "ARIAN_PROXY_WARNING: selected numeric targets are Ross 308 proxy data, not official Arian specifications."
