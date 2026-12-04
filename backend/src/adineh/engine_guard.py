@@ -133,6 +133,7 @@ async def resolve_request_requirements(request: Any) -> dict[str, Any]:
             supplied.provenance.evidence_class, supplied.provenance.source_id,
             supplied.provenance.source_version, supplied.provenance.source_hash,
             supplied.provenance.locator,
+            supplied.ratio_energy_nutrient_id, supplied.ratio_numerator_unit, supplied.ratio_denominator_unit,
         )
         if actual != expected:
             raise HTTPException(
