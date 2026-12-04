@@ -232,7 +232,7 @@ def _candidate_payload(request: FormulationRequest) -> dict:
     candidate["plant_feasibility"] = "NOT_ASSESSED"
     candidate["warnings"] = [
         "Candidate only; not approved for production or feeding.",
-        "REQUIREMENT_SCOPE_NOT_RESOLVED: supplied requirement rows are not independently resolved against a source profile.",
+        "SOURCE_RESOLUTION_ENFORCED_AT_API_BOUNDARY: the standalone kernel does not query the source registry; the authenticated API validates and pins every requirement before execution.",
         "Rounded formula is independently revalidated; if rounding violates constraints, no rounded release is allowed.",
         "Feed-mill feasibility is NOT_ASSESSED until verified plant constraints are supplied.",
     ]
