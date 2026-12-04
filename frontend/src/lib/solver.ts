@@ -105,3 +105,21 @@ export function validateOfflineResult(request: OfflineLpRequest, inclusions: Rec
   }
   return { valid: violations.length === 0, violations, massBalance };
 }
+
+export function extractHighsInclusions(
+  raw: unknown,
+  ingredients: Pick<IngredientInput, "id">[]
+): Record<string, number> {
+  if (!raw || typeof raw !== "object") throw new Error("ساختار پاسخ حل‌گر معتبر نیست.");
+  const columns = (raw as { Columns?: Record<string, { Primal?: unknown }> }).Columns;
+  if (!columns || typeof columns !== "object") throw new Error("ستون‌های پاسخ حل‌گر موجود نیستند.");
+  return Object.fromEntries(
+    ingredients.map((item, index) => {
+      const value = columns[`x${index}`]?.Primal;
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new Error(`مقدار ورود ماده اولیه ${item.id} در پاسخ حل‌گر معتبر نیست.`);
+      }
+      return [item.id, value];
+    })
+  );
+}
