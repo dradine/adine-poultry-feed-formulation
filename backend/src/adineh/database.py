@@ -200,6 +200,7 @@ async def list_engine_runs(tenant_id: str) -> list[dict[str, Any]]:
 
 async def attach_coa_metadata(
     tenant_id: str,
+    actor_user_id: str,
     lot_id: str,
     object_path: str,
     sha256: str,
@@ -207,21 +208,6 @@ async def attach_coa_metadata(
     mime_type: str,
 ) -> dict[str, Any]:
     url, key = _admin_config()
-    params = {
-        "tenant_id": f"eq.{str(UUID(tenant_id))}",
-        "lot_id": f"eq.{str(UUID(lot_id))}",
-        "deleted_at": "is.null",
-    }
-    body = {
-        "coa_document_ref": object_path,
-        "coa_sha256": sha256.lower(),
-        "coa_file_name": file_name,
-        "coa_mime_type": mime_type,
-        "coa_uploaded_at": datetime.now(timezone.utc).isoformat(),
-        "coa_review_status": "pending",
-    }
-    headers = _admin_headers(key)
-    headers["Prefer"] = "return=representation"
     encoded_path = quote(object_path, safe="/")
     async with httpx.AsyncClient(timeout=30.0) as client:
         stored_file = await client.get(
@@ -240,18 +226,15 @@ async def attach_coa_metadata(
         stored_mime = stored_file.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         if stored_mime != mime_type.lower():
             raise HTTPException(status_code=422, detail="COA MIME type does not match the stored object")
-        response = await client.patch(
-            f"{url}/rest/v1/ingredient_lots",
-            params=params,
-            json=body,
-            headers=headers,
-        )
-    if response.status_code >= 400:
-        raise HTTPException(status_code=503, detail="COA metadata could not be attached to the lot")
-    rows = response.json()
-    if not rows:
-        raise HTTPException(status_code=404, detail="Ingredient lot not found in this workspace")
-    return rows[0]
+    return await _rpc("adineh_attach_coa_metadata", {
+        "p_tenant_id": tenant_id,
+        "p_actor_user_id": actor_user_id,
+        "p_lot_id": lot_id,
+        "p_object_path": object_path,
+        "p_sha256": sha256.lower(),
+        "p_file_name": file_name,
+        "p_mime_type": mime_type.lower(),
+    })
 
 async def apply_ingredient_analysis_operation(
     *, tenant_id: str, actor_user_id: str, operation_id: str, analysis_id: str,
