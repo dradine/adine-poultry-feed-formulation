@@ -209,6 +209,12 @@ def test_nasem_14_3_seed_matches_all_55_verified_source_records():
     assert len(profile["values"]) == 165
     assert profile["scope"]["bw_g_min"] == 0
     assert profile["scope"]["bw_g_max"] == 4300
+    assert profile["scope"]["regression_domain"] == {
+        "bw_g_min": 108,
+        "bw_g_max": 4306,
+        "equations": ["SID_LYSINE_PERCENT", "SID_LYSINE_MG_BIRD_DAY"],
+        "activation_status": "research_only_not_implemented",
+    }
     assert "108–4,306 g" in profile["scope"]["notes"]
     assert "research-only/not implemented" in profile["scope"]["notes"]
     assert "body-weight bands 0–4,300 g" in profile["source_selection_note"]
