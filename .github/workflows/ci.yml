@@ -4,11 +4,11 @@ on:
     branches:
       - main
       - develop
-      - feature/v0.10-foundation
   pull_request:
     branches:
       - main
       - develop
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
