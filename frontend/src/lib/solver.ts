@@ -98,7 +98,7 @@ export function buildLpText(request: OfflineLpRequest): string {
   if (request.ingredients.length < 1) throw new Error("حداقل یک ماده اولیه لازم است.");
   if (!request.requirements.length) throw new Error("حداقل یک محدودیت تغذیه‌ای لازم است.");
   const vars = request.ingredients.map((_, i) => `x${i}`);
-  const terms = (values: number[]) => values.map((value, i) => `${value.toPrecision(12)} ${vars[i]}`).join(" + ");
+  const terms = (values: number[]) => values.map((value, i) => `${value < 0 ? "-" : "+"} ${Math.abs(value).toPrecision(12)} ${vars[i]}`).join(" ").replace(/^\\+ /, "");
   const lines = ["Minimize", ` obj: ${terms(request.ingredients.map((item) => item.costPerKg))}`, "Subject To"];
   lines.push(` mass_balance: ${vars.join(" + ")} = 1`);
   request.requirements.forEach((constraint, index) => {
@@ -108,13 +108,12 @@ export function buildLpText(request: OfflineLpRequest): string {
     if (constraint.ratioEnergyNutrientId) {
       const energyValues = ratioEnergyValues(request, constraint);
       if (constraint.lower !== undefined) {
-        const negativeNumerator = terms(numeratorValues.map((value) => -value));
-        const lowerEnergy = terms(energyValues.map((value) => value * constraint.lower! / 1000));
-        lines.push(` ${safeName}_min: ${negativeNumerator} + ${lowerEnergy} <= 0`);
+        const lowerCoefficients = numeratorValues.map((value, i) => -value + energyValues[i] * constraint.lower! / 1000);
+        lines.push(` ${safeName}_min: ${terms(lowerCoefficients)} <= 0`);
       }
       if (constraint.upper !== undefined) {
-        const negativeUpperEnergy = terms(energyValues.map((value) => -value * constraint.upper! / 1000));
-        lines.push(` ${safeName}_max: ${numerator} + ${negativeUpperEnergy} <= 0`);
+        const upperCoefficients = numeratorValues.map((value, i) => value - energyValues[i] * constraint.upper! / 1000);
+        lines.push(` ${safeName}_max: ${terms(upperCoefficients)} <= 0`);
       }
     } else {
       if (constraint.lower !== undefined) lines.push(` ${safeName}_min: ${numerator} >= ${constraint.lower}`);
