@@ -43,3 +43,23 @@ def test_tenant_security_helpers_are_private_and_search_path_hardened():
     assert lowered.count("set search_path = ''") == 2
     assert lowered.count("auth.uid() is not null and exists") == 2
     assert "schemas = [\"public\", \"graphql_public\"]" in (ROOT.parent / "supabase/config.toml").read_text(encoding="utf-8")
+
+
+def test_offline_sync_schema_is_versioned_and_idempotency_ready():
+    lowered = SQL.lower()
+    assert "create table if not exists public.sync_operations" in lowered
+    assert "unique (tenant_id, operation_id)" in lowered
+    assert "base_version integer not null check (base_version >= 0)" in lowered
+    assert "alter table public.sync_operations enable row level security" in lowered
+    assert "create policy sync_operations_read" in lowered
+    assert "record_version integer not null default 1" in lowered
+    assert "create trigger ingredient_lots_touch_version" in lowered
+    assert "create trigger flocks_touch_version" in lowered
+
+
+def test_tenant_onboarding_rpc_uses_authenticated_user_identity():
+    lowered = SQL.lower()
+    assert "create or replace function public.create_tenant_for_current_user" in lowered
+    assert "auth.uid()" in lowered
+    assert "grant execute on function public.create_tenant_for_current_user(text) to authenticated" in lowered
+    assert "p_user_id" not in lowered
