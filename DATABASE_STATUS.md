@@ -10,7 +10,7 @@
 - 17 migration در مخزن و 17 migration در Supabase ثبت شده‌اند.
 - نام فایل‌های `supabase/migrations` با versionهای ثبت‌شده در Supabase هم‌تراز شده‌اند؛ هیچ migration فایل‌محلیِ اجرا‌نشده یا migration ثبت‌شده فاقد فایل باقی نمانده است.
 - آخرین migration: `20261204170000_least_privilege_table_grants.sql`
-- این migration محدوده وزن هدف را به‌صورت عددی و قابل اجرا در پروفایل‌های Aviagen/Hubbard ثبت و چهار FK index را اضافه می‌کند.
+- migration قبلی `20261204162047_executable_market_weight_scopes_and_fk_indexes.sql` محدوده وزن هدف را به‌صورت عددی و چهار FK index را ثبت کرد؛ migration آخر `20261204170000` فقط privilegeها را سخت‌گیرانه می‌کند.
 - migrationهای اعمال‌شده را ویرایش یا دوباره اجرا نکن؛ تغییرات بعدی افزایشی باشند.
 
 ## بررسی live ساختار و امنیت
@@ -66,7 +66,7 @@
 - code commit گواهی‌شده: `c8b50bd9de4153a3cce72af0e73ecec39da4d509`
 - test report: `docs/validation/CI_2026-12-04.md`
 - test report SHA-256 ثبت‌شده در engine_versions: `a1744543e5edd7a68a7c569ca0825ce76a795e90be609b6cd88cd4e152ccc9ba`
-- Backend CI: 189 tests passed؛ Frontend: 9 tests passed؛ typecheck/build/OpenAPI موفق.
+- Backend CI: 195 tests passed؛ Frontend: 9 tests passed؛ typecheck/build/OpenAPI موفق در runهای 47391531857 و 47391521248 روی commit 6a508b9e5b944c80ef6bdea049c2eea74e33ccce.
 - engine_runs و formula_candidates هنوز رکورد واقعی ندارند؛ هیچ tenant membership آزمایشی یا run واقعی وجود ندارد.
 - تمام خروجی‌ها candidate-only هستند؛ plant feasibility و feed-mill validation انجام نشده‌اند.
 
@@ -89,3 +89,14 @@
 - دسترسی authenticated به added_supplement_specs: فقط SELECT؛ به ingredient_lot_prices: SELECT و INSERT، مطابق policy.
 - bucket `ingredient-coa`: خصوصی، سقف 10 MiB، MIME مجاز PDF/JPEG/PNG؛ policy خواندن بر اساس عضویت tenant و نوشتن/به‌روزرسانی بر اساس role.
 - Security Advisor: بدون finding؛ Performance Advisor فقط unused-indexهای INFO را گزارش می‌کند. با توجه به صفر بودن workload واقعی، indexها فعلاً حذف نشوند.
+
+
+## بررسی آخرین CI و default privileges — 2026-12-04
+- آخرین commit شاخه: `6a508b9e5b944c80ef6bdea049c2eea74e33ccce`.
+- دو اجرای CI روی همان commit موفق: backend compileall + 195 pytest + OpenAPI export؛ frontend TypeScript + Vite/PWA build + 9 تست.
+- dependency ناسازگار FastAPI telemetry با OpenTelemetry API 1.46 رفع شد؛ نسخه سازگار `opentelemetry-api>=1.44,<1.46` نصب می‌شود (در CI نسخه 1.45.3).
+- default privileges مربوط به owner واقعی جداول پروژه (`postgres`) محدود شد؛ تمام 26 جدول public توسط postgres مالکیت دارند و هیچ‌کدام supabase_admin-owned نیستند.
+- تست زنده ایجاد/حذف جدول موقت در schema public تأیید کرد جدول جدید ساخته‌شده با owner=postgres، هیچ privilege مربوط به TRUNCATE/MAINTAIN برای anon/authenticated نمی‌گیرد و service_role دسترسی لازم را دارد.
+- default ACL پلتفرمی supabase_admin از نقش پروژه قابل تغییر نیست؛ اما هیچ جدول فعلی public متعلق به آن role نیست و migrations پروژه تحت owner=postgres اجرا می‌شوند. در صورت تغییر migration owner در آینده، این فرض باید دوباره بررسی شود.
+- صف بازبینی منبع برای owner با API `GET /v1/requirements/profiles/review` اضافه شد؛ این مسیر فقط metadata را برمی‌گرداند و مقادیر عددی خام را حذف می‌کند. non-owner از RLS-approved list استفاده می‌کند.
+- resolver منبع در صورت priority متفاوت، اولویت صریح کمتر را انتخاب می‌کند؛ در NASEM 14-1 priority=10 و 14-3 priority=20 است. تساوی priority یا چند row هم‌پوشان باعث BLOCKED_AMBIGUOUS_SOURCE می‌شود، نه انتخاب تصادفی.
