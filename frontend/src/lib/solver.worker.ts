@@ -14,9 +14,10 @@ self.onmessage = async (event: MessageEvent<OfflineLpRequest>) => {
     if (!/optimal/i.test(solverStatus)) {
       throw new Error(`حل‌گر جواب بهینه قابل قبول برنگرداند: ${solverStatus || "وضعیت نامشخص"}`);
     }
+    const columns = raw.Columns as Record<string, { Primal?: unknown }>;
     const inclusions = Object.fromEntries(
       event.data.ingredients.map((item, index) => {
-        const value = raw[`x${index}`];
+        const value = columns[`x${index}`]?.Primal;
         if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("خروجی متغیرهای حل‌گر ناقص است.");
         return [item.id, value];
       })
