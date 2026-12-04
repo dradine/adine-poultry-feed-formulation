@@ -209,3 +209,8 @@
 - Added a trigger to prevent superseding a policy unless ingredient and scope fingerprint are identical. This prevents a new narrow policy from silently removing coverage from a broader approved policy.
 - Added pagination for the approved policy registry and reviewer queue. Added tests for market-weight scope validation and reviewer-only API denial.
 - Remote migration history is now 47 versions; final CI for this exact head remains pending.
+
+
+## Policy audit metadata integrity — 2026-12-05
+- Added migration `20261204223256` (48th remote migration) requiring creator and creation rationale and enforcing consistency of approval/review metadata with policy state.
+- CI 1094 has passed archive integrity, frontend, backend compile/tests, OpenAPI export and Compose validation; Docker image build and hardened API container smoke test remain in progress.
