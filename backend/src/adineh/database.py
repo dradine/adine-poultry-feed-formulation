@@ -406,3 +406,14 @@ async def fetch_approved_lot_inputs(
             provenance=lot_provenance, cost_provenance=price_provenance,
         ))
     return result
+
+
+async def review_requirement_profile(
+    *, tenant_id: str, actor_user_id: str, requirement_profile_id: str,
+    decision: str, license_status: str | None, review_note: str | None,
+) -> dict[str, Any]:
+    return await _rpc("adineh_review_requirement_profile", {
+        "p_tenant_id": tenant_id, "p_actor_user_id": actor_user_id,
+        "p_requirement_profile_id": requirement_profile_id, "p_decision": decision,
+        "p_license_status": license_status, "p_review_note": review_note,
+    })
