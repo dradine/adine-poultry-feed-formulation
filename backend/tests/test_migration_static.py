@@ -144,7 +144,7 @@ def test_global_source_approval_requires_platform_reviewer():
 
 
 def test_nasem_14_3_lookup_domain_is_distinct_from_unimplemented_regression_domain():
-    migration = (ROOT.parent / "supabase/migrations/20261204193500_nasem14_3_table_scope_exact.sql").read_text(encoding="utf-8").lower()
+    migration = (ROOT.parent / "supabase/migrations/20261204192904_nasem14_3_table_scope_exact.sql").read_text(encoding="utf-8").lower()
     assert "'{bw_g_min}', '0'::jsonb" in migration
     assert "'{bw_g_max}', '4300'::jsonb" in migration
     assert '"bw_g_min":108' in migration
@@ -153,7 +153,7 @@ def test_nasem_14_3_lookup_domain_is_distinct_from_unimplemented_regression_doma
 
 
 def test_nasem_14_3_first_table_band_starts_at_zero_grams():
-    migration = (ROOT.parent / "supabase/migrations/20261204193700_nasem14_3_first_band_min.sql").read_text(encoding="utf-8").lower()
+    migration = (ROOT.parent / "supabase/migrations/20261204193243_nasem14_3_first_band_min.sql").read_text(encoding="utf-8").lower()
     assert "requirement_values_bw_g_min_check" in migration
     assert "bw_g_min >= 0" in migration
     assert "rv.phase_code='bw_0_600'" in migration
