@@ -128,7 +128,7 @@ export async function syncPendingOperations(
     try {
       if (operation.entityType === "ingredient_lot_price") {
         const lot = await localDb.ingredientLots.get(operation.entityId);
-        if (!lot || lot.syncState !== "synced") {
+        if (!lot || lot.tenantId !== tenantId || lot.syncState !== "synced") {
           summary.pending += 1;
           continue;
         }
@@ -141,7 +141,7 @@ export async function syncPendingOperations(
       if (operation.entityType === "ingredient_analysis") {
         const lotId = String(operation.payload.lot_id ?? "");
         const lot = await localDb.ingredientLots.get(lotId);
-        if (!lot || lot.syncState !== "synced") { summary.pending += 1; continue; }
+        if (!lot || lot.tenantId !== tenantId || lot.syncState !== "synced") { summary.pending += 1; continue; }
       }
 
       let payload = { ...operation.payload };
