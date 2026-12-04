@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from adineh.errors import InputValidationError
 from adineh.rounding import round_inclusions_with_mass_balance
 
 
@@ -53,5 +54,5 @@ def test_rounding_does_not_break_inclusion_bounds_to_force_mass_balance():
 
 def test_rounding_rejects_duplicate_ingredient_identifiers():
     ingredients = [ingredient("a", 100), ingredient("a", 200)]
-    with pytest.raises(Exception, match="unique ingredient identifiers"):
+    with pytest.raises(InputValidationError, match="unique ingredient identifiers"):
         round_inclusions_with_mass_balance({"a": 0.5}, ingredients, 2)
