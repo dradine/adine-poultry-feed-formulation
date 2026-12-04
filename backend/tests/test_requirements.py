@@ -358,3 +358,26 @@ def test_equal_priority_nasem_sources_are_blocked_not_arbitrarily_selected():
     assert result.status == "BLOCKED_AMBIGUOUS_SOURCE"
     assert result.ambiguous_nutrients == ("LYSINE",)
     assert result.decisions == ()
+
+
+def test_nasem_research_diet_context_is_never_an_optimizer_constraint():
+    nasem = profile(
+        "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
+        {"strain_profile_ids": ["COBB500", "ROSS_308"], "sex_basis": ["male"],
+         "requires_live_weight": True, "bw_g_min": 0, "bw_g_max": 4300},
+        [{
+            "nutrient_id": "ME_RESEARCH_DIET", "lower_value": 3200,
+            "target_value": None, "upper_value": None, "unit": "kcal/kg",
+            "basis": "as_fed", "digestibility_system": "not_applicable",
+            "energy_system": "ME", "bw_g_min": 0, "bw_g_max": 600,
+            "constraint_role": "reference_only",
+        }],
+        source="NASEM14_3", version="2026",
+    )
+    result = resolve_requirements(
+        context=RequirementContext("COBB500", "male", 1, live_weight_g=100),
+        required_nutrients=["ME_RESEARCH_DIET"],
+        breeder_profiles=[], nasem_profiles=[nasem],
+    )
+    assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
+    assert result.missing_nutrients == ("ME_RESEARCH_DIET",)
