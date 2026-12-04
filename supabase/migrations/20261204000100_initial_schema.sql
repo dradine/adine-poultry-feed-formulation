@@ -171,7 +171,10 @@ create table if not exists public.ingredient_lots (
   coa_document_ref text,
   status text not null default 'unverified'
     check (status in ('unverified','provisional','verified','rejected','expired')),
+  record_version integer not null default 1 check (record_version > 0),
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz,
   unique (tenant_id, ingredient_id, lot_code),
   unique (tenant_id, lot_id)
 );
@@ -239,7 +242,10 @@ create table if not exists public.flocks (
   sex_basis text not null check (sex_basis in ('male','female','as_hatched','mixed','unknown')),
   target_market_weight_g numeric check (target_market_weight_g is null or target_market_weight_g > 0),
   status text not null default 'active' check (status in ('active','closed','archived')),
+  record_version integer not null default 1 check (record_version > 0),
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz,
   unique (tenant_id, flock_id)
 );
 
@@ -269,6 +275,10 @@ create table if not exists public.feed_mill_constraints (
   max_ingredients integer check (max_ingredients is null or max_ingredients > 0),
   constraint_version text not null,
   status text not null default 'unverified' check (status in ('unverified','verified','inactive')),
+  record_version integer not null default 1 check (record_version > 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz,
   unique (tenant_id, mill_constraint_id)
 );
 
@@ -294,6 +304,9 @@ create table if not exists public.formula_candidates (
   status text not null default 'candidate' check (status in ('candidate','approved','rejected','archived')),
   approved_by uuid references auth.users(id) on delete restrict,
   approved_at timestamptz,
+  record_version integer not null default 1 check (record_version > 0),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz,
   cost_currency text,
   cost_per_kg_as_fed numeric check (cost_per_kg_as_fed is null or cost_per_kg_as_fed >= 0),
   created_at timestamptz not null default now(),
@@ -329,6 +342,83 @@ create table if not exists public.audit_events (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.sync_operations (
+  sync_operation_id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.tenants(tenant_id) on delete restrict,
+  operation_id uuid not null,
+  actor_user_id uuid not null references auth.users(id) on delete restrict,
+  device_id text,
+  entity_type text not null check (entity_type in ('ingredient_lot','flock','feed_mill_constraint')),
+  entity_id uuid not null,
+  action text not null check (action in ('upsert','delete')),
+  base_version integer not null check (base_version >= 0),
+  payload jsonb not null,
+  status text not null default 'received'
+    check (status in ('received','applied','conflict','rejected')),
+  response_payload jsonb,
+  created_at timestamptz not null default now(),
+  processed_at timestamptz,
+  unique (tenant_id, operation_id),
+  unique (tenant_id, sync_operation_id)
+);
+
+create index if not exists tenant_memberships_user_active_idx
+  on public.tenant_memberships(user_id, is_active);
+create index if not exists sync_operations_tenant_created_idx
+  on public.sync_operations(tenant_id, created_at desc);
+
+create or replace function public.create_tenant_for_current_user(p_tenant_name text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_tenant_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+  if p_tenant_name is null or length(btrim(p_tenant_name)) < 2 or length(btrim(p_tenant_name)) > 120 then
+    raise exception 'Workspace name must contain 2 to 120 characters' using errcode = '22023';
+  end if;
+  insert into public.tenants (tenant_name)
+  values (btrim(p_tenant_name))
+  returning tenant_id into v_tenant_id;
+  insert into public.tenant_memberships (tenant_id, user_id, role)
+  values (v_tenant_id, auth.uid(), 'owner');
+  return v_tenant_id;
+end;
+$;
+revoke all on function public.create_tenant_for_current_user(text) from public;
+grant execute on function public.create_tenant_for_current_user(text) to authenticated;
+
+create or replace function private.touch_record_version()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  new.updated_at := pg_catalog.now();
+  new.record_version := old.record_version + 1;
+  return new;
+end;
+$;
+revoke all on function private.touch_record_version() from public;
+
+create trigger ingredient_lots_touch_version
+before update on public.ingredient_lots
+for each row execute function private.touch_record_version();
+create trigger flocks_touch_version
+before update on public.flocks
+for each row execute function private.touch_record_version();
+create trigger feed_mill_constraints_touch_version
+before update on public.feed_mill_constraints
+for each row execute function private.touch_record_version();
+create trigger formula_candidates_touch_version
+before update on public.formula_candidates
+for each row execute function private.touch_record_version();
+
 -- Enable RLS on all tenant and reference tables.
 alter table public.tenants enable row level security;
 alter table public.tenant_memberships enable row level security;
@@ -352,6 +442,7 @@ alter table public.engine_runs enable row level security;
 alter table public.formula_candidates enable row level security;
 alter table public.formula_lines enable row level security;
 alter table public.audit_events enable row level security;
+alter table public.sync_operations enable row level security;
 
 -- Read-only public reference snapshots. Only backend/service_role can modify these tables.
 create policy source_documents_read on public.source_documents for select to authenticated using (true);
@@ -426,6 +517,8 @@ create policy formula_lines_read on public.formula_lines for select to authentic
   using (private.adineh_is_tenant_member(tenant_id));
 create policy audit_events_read on public.audit_events for select to authenticated
   using (private.adineh_is_tenant_member(tenant_id));
+create policy sync_operations_read on public.sync_operations for select to authenticated
+  using (private.adineh_is_tenant_member(tenant_id));
 
 -- No authenticated INSERT/UPDATE/DELETE policies on:
 -- tenants, tenant_memberships, reference tables, model parameters, engine_runs,
@@ -459,7 +552,7 @@ grant select on public.source_documents, public.source_versions, public.nutrient
 grant select on public.tenants, public.tenant_memberships, public.ingredient_lots,
   public.ingredient_analyses, public.flocks, public.flock_observations,
   public.feed_mill_constraints, public.engine_runs, public.formula_candidates,
-  public.formula_lines, public.audit_events to authenticated;
+  public.formula_lines, public.audit_events, public.sync_operations to authenticated;
 grant insert, update on public.ingredient_lots, public.flocks,
   public.feed_mill_constraints to authenticated;
 grant insert on public.ingredient_analyses, public.flock_observations to authenticated;
