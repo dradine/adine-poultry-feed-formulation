@@ -210,3 +210,6 @@ td strong { color: #263f31; }
   .gate-shell { padding: 16px; }
   .gate-card { padding: 23px 20px; border-radius: 18px; }
 }
+
+.workspace-select { max-width: 180px; border: 1px solid #e5ece6; border-radius: 20px; padding: 7px 10px; background: #fff; color: #53675a; font: inherit; font-size: 10px; }
+@media (max-width: 760px) { .workspace-select { max-width: 120px; } }
