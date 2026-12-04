@@ -7,7 +7,7 @@ import {
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { syncPendingOperations } from "./lib/sync";
-import type { OfflineLpRequest, NutrientObservation } from "./lib/solver";
+import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 
@@ -138,7 +138,7 @@ export default function App() {
   const localScopeId = workspace?.tenantId ?? "local-only";
   const candidateLotRows = useMemo(() => {
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
-    return ingredients.map((lot) => ({ lot, reason: lotReadinessReason(lot, analysisRecords, decisions) }));
+    return ingredients.map((lot) => ({\n      lot,\n      reason: lotReadinessReason(lot, analysisRecords, decisions)\n        || (getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId) ? "" : "سیاست مجاز و منبع‌دار حداقل/حداکثر مصرف این ماده برای دامنه فعلی ثبت نشده است.")\n    }));
   }, [ingredients, analysisRecords, requirementPreview]);
   const selectedCandidateLots = useMemo(
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
@@ -165,7 +165,7 @@ export default function App() {
   );
   const candidateOfflineCanRun = Boolean(
     requirementPreview?.source_gates_passed && sourceSnapshotFresh && workspace?.tenantId && session?.user.id
-    && draftStrain !== "ARIAN" && selectedCandidateLots.length >= 2
+    && requirementPreview?.server_enforced_inclusion_policy === true\n    && hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies)\n    && draftStrain !== "ARIAN" && selectedCandidateLots.length >= 2
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
     && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
     && selectedCurrencies.length === 1
@@ -411,7 +411,7 @@ export default function App() {
 
   async function handleRunCandidate() {
     if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
-      setCandidateMessage("گیت منبع، مجوز، پوشش مواد مغذی، محموله‌ها یا قیمت هنوز کامل نیست.");
+      setCandidateMessage("گیت منبع، مجوز، سیاست علمی مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
@@ -495,7 +495,7 @@ export default function App() {
               energySystem: item.energySystem as NutrientObservation["energySystem"]
             };
           }
-          return { id: lot.ingredientId, costPerKg: lot.pricePerKg ?? 0, minInclusion: 0, maxInclusion: 1, nutrients };
+          const policy = getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId);\n          if (!policy) throw new Error(`سیاست مصرف تأییدشده برای ${lot.ingredientName} موجود نیست.`);\n          return { id: lot.ingredientId, costPerKg: lot.pricePerKg ?? 0, minInclusion: policy.minInclusion, maxInclusion: policy.maxInclusion, nutrients };
         }),
         requirements: decisions.map((decision) => ({
           nutrientId: decision.nutrient_id,
@@ -892,7 +892,7 @@ export default function App() {
                   {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "گیت‌های منبع، پوشش و مجوز تأیید شده‌اند؛ آمادگی نهایی هنوز به lot تأییدشده، آنالیز معتبر، قیمت جاری و اعتبارسنجی موتور وابسته است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</p>}
                   {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت مجوز و نسخه از آن زمان قابل بازبینی زنده نیست.</p>}
                   {requirementPreview.source_gates_passed && !sourceSnapshotFresh && <p className="field-error">Snapshot تأیید منبع بیش از ۷ روز عمر دارد یا تاریخ آن نامعتبر است؛ پیش از اجرا دوباره آنلاین منبع را بررسی کنید.</p>}
-                  {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
+                  {requirementPreview.server_enforced_inclusion_policy !== true && <p className="field-error">سیاست نسخه‌دار و تأییدشده محدودیت مصرف مواد اولیه هنوز در سرور پیاده‌سازی و تأیید نشده است. تا آن زمان بهینه‌سازی جیره مسدود است؛ حدهای ۰ تا ۱ صرفاً مقدار پیش‌فرض نرم‌افزاری‌اند و حد ایمن علمی محسوب نمی‌شوند.</p>}\n                  {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
                   {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}>
                     <strong>{decision.nutrient_id}</strong>
                     <span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM با دامنه محدود"}</span>
