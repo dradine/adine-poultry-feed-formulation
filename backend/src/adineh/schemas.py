@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Literal
 from datetime import date
 from uuid import UUID
+import math
 import os
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -330,17 +331,36 @@ class IngredientUsePolicyCreateRequest(StrictModel):
     def validate_policy_scope_and_bounds(self):
         if self.min_inclusion > self.max_inclusion:
             raise ValueError("Ingredient-use policy bounds must satisfy minimum <= maximum")
+        if not self.evidence_locator.strip() or not self.policy_label.strip() or not self.creation_note.strip():
+            raise ValueError("Evidence locator, policy label and creation rationale cannot be blank")
         if self.scope.get("species") != "chicken" or self.scope.get("production_class") != "broiler":
             raise ValueError("Current policy authoring supports chicken broilers only")
         strains = self.scope.get("strain_profile_ids")
         sexes = self.scope.get("sex_basis")
-        if not isinstance(strains, list) or not strains or any(not isinstance(item, str) or not item for item in strains):
+        if (not isinstance(strains, list) or not strains
+            or any(not isinstance(item, str) or not item.strip() for item in strains)
+            or len(strains) != len(set(strains))):
             raise ValueError("At least one exact strain_profile_id is required")
-        if not isinstance(sexes, list) or not sexes or any(item not in {"male", "female", "as_hatched", "mixed", "any"} for item in sexes):
+        if (not isinstance(sexes, list) or not sexes
+            or any(item not in {"male", "female", "as_hatched", "mixed", "any"} for item in sexes)
+            or len(sexes) != len(set(sexes))):
             raise ValueError("sex_basis must contain supported sex categories")
         age_min, age_max = self.scope.get("age_day_min"), self.scope.get("age_day_max")
         if (not isinstance(age_min, int) or isinstance(age_min, bool)
             or not isinstance(age_max, int) or isinstance(age_max, bool)
             or age_min < 0 or age_max < age_min):
             raise ValueError("A valid inclusive age_day_min/age_day_max range is required")
+        weight_min = self.scope.get("target_market_weight_min_g")
+        weight_max = self.scope.get("target_market_weight_max_g")
+        for weight in (weight_min, weight_max):
+            if weight is not None and (
+                not isinstance(weight, (int, float)) or isinstance(weight, bool)
+                or not math.isfinite(float(weight)) or weight <= 0
+            ):
+                raise ValueError("Market-weight scope bounds must be finite positive numbers")
+        if weight_min is not None and weight_max is not None and weight_min > weight_max:
+            raise ValueError("Market-weight scope minimum cannot exceed maximum")
+        market_class = self.scope.get("market_class")
+        if market_class is not None and (not isinstance(market_class, str) or not market_class.strip()):
+            raise ValueError("market_class must be a non-empty string when supplied")
         return self
