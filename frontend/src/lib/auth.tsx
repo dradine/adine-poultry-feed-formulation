@@ -81,7 +81,6 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
     setWorkspace(selected);
     if (selected) {
       await localDb.settings.put({ key: "activeTenantId", value: selected.tenantId });
-    await localDb.settings.put({ key: "activeWorkspace", value: selected });
       await localDb.settings.put({ key: "activeWorkspace", value: selected });
     }
   }, []);
@@ -153,6 +152,7 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
     if (!selected) throw new Error("فضای کاری انتخاب‌شده معتبر نیست.");
     setWorkspace(selected);
     await localDb.settings.put({ key: "activeTenantId", value: selected.tenantId });
+    await localDb.settings.put({ key: "activeWorkspace", value: selected });
   }, [workspaces]);
 
   const value = useMemo<AuthWorkspaceContextValue>(() => ({
