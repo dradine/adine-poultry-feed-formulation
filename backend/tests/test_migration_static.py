@@ -299,6 +299,16 @@ def test_breeder_seed_is_idempotent_and_source_data_is_reproducible():
     assert len(seed["supplements"]) == 432
 
 
+def test_breeder_seed_reconstructs_profile_scope_for_idempotent_supplement_rows():
+    migration = (ROOT.parent / "supabase/migrations/20261205220000_breeder_seed_scope_idempotency.sql").read_text(encoding="utf-8").lower()
+    assert "missing profile metadata for supplement profile_key" in migration
+    assert "'profile_key',v_supplement->>'profile_key'" in migration
+    assert "'table_number',nullif(v_profile->'scope'->>'table_number','')::integer" in migration
+    assert "'market_weight_min_g',nullif(v_profile->>'market_weight_min_g','')::numeric" in migration
+    assert "'market_weight_max_g',nullif(v_profile->>'market_weight_max_g','')::numeric" in migration
+    assert "on conflict do nothing" in migration
+
+
 def test_supabase_local_config_matches_live_postgres_and_loads_all_seeds():
     config = (ROOT.parent / "supabase/config.toml").read_text(encoding="utf-8")
     assert "major_version = 17" in config
