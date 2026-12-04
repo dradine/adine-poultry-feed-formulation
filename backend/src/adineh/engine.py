@@ -10,6 +10,7 @@ from .errors import InputValidationError, MissingNutrientError, MetadataMismatch
 from .provenance import sha256_snapshot
 from .schemas import FormulationRequest, Ingredient, NutrientRequirement, RationAnalysisRequest
 from .validation import independently_validate
+from .rounding import round_inclusions_with_mass_balance
 
 
 def _check_finite(value: float, label: str) -> float:
@@ -212,7 +213,7 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         candidate, request.ingredients, request.requirements,
         currency=request.currency, tolerance=1e-8
     )
-    rounded = {k: round(v, request.decimals) for k, v in fractions.items()}
+    rounded = round_inclusions_with_mass_balance(fractions, request.ingredients, request.decimals)
     rounded_cost = float(sum(
         rounded[i.ingredient_id] * i.cost_per_kg for i in request.ingredients
     ))
