@@ -102,3 +102,8 @@ def test_source_review_cannot_reactivate_superseded_versions():
     assert "approval_status='superseded'" in lowered
     assert "superseded source or strain-profile versions cannot be reactivated" in lowered
     assert "a documented review note is required for source approval" in lowered
+
+
+def test_coa_storage_is_private_and_create_only():
+    migration = (ROOT.parent / "supabase/migrations/20261204184430_coa_object_immutability.sql").read_text(encoding="utf-8").lower()
+    assert "drop policy if exists ingredient_coa_update on storage.objects" in migration
