@@ -9,7 +9,7 @@ from . import __version__
 from .engine import analyze, formulate, request_snapshot_hash
 from .errors import AdinehError
 from .schemas import FormulationRequest, RationAnalysisRequest
-from .security import require_api_key
+from .security import TenantPrincipal, require_tenant_context
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("adineh.api")
@@ -29,14 +29,28 @@ def health():
     return {"status": "ok", "service": "adineh-ration-api", "version": __version__}
 
 
-@app.post("/v1/rations/analyze", tags=["ration"], dependencies=[Depends(require_api_key)])
-def analyze_ration(payload: RationAnalysisRequest):
+@app.get("/v1/session/context", tags=["session"])
+def session_context(principal: TenantPrincipal = Depends(require_tenant_context)):
+    return {
+        "user_id": principal.user_id,
+        "tenant_id": principal.tenant_id,
+        "role": principal.role,
+        "auth_mode": principal.auth_mode,
+    }
+
+
+@app.post("/v1/rations/analyze", tags=["ration"])
+def analyze_ration(
+    payload: RationAnalysisRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
     try:
         result = analyze(payload)
         return {
             **result,
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
+            "tenant_id": principal.tenant_id,
         }
     except AdinehError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -45,8 +59,11 @@ def analyze_ration(payload: RationAnalysisRequest):
         raise HTTPException(status_code=500, detail="Internal engine error") from exc
 
 
-@app.post("/v1/rations/formulate", tags=["ration"], dependencies=[Depends(require_api_key)])
-def formulate_ration(payload: FormulationRequest):
+@app.post("/v1/rations/formulate", tags=["ration"])
+def formulate_ration(
+    payload: FormulationRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
     try:
         result = formulate(payload)
         return {
