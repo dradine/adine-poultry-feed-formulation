@@ -54,6 +54,18 @@ jobs:
           cp -a /tmp/adine-extracted/. intake-source/
           find intake-source -type f | sort > intake-source/FILE_INDEX.txt
           du -sh intake-source
+      - name: Run MVP verification suite
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install MVP dependencies and run checks
+        working-directory: intake-source/mvp/Adineh_Codebase_v0_9
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m compileall -q src tests reference
+          python -m pytest -q
+          python scripts/export_openapi.py
       - name: Commit extracted source files to inspection branch
         run: |
           git config user.name "github-actions[bot]"
