@@ -449,7 +449,7 @@ async def formulate_ration(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
-        requirement_resolution = await resolve_request_requirements(payload)
+        requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = formulate(payload)
         result["requirement_resolution"] = requirement_resolution
         result.update({
