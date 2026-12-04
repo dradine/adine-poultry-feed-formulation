@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 import os
+import re
+import unicodedata
 from dataclasses import asdict, replace
 from typing import Any
 from pathlib import PurePosixPath
@@ -49,6 +51,11 @@ from .security import (
     require_tenant_context,
     verify_supabase_access_token,
 )
+
+def _safe_coa_file_name(name: str) -> str:
+    normalized = unicodedata.normalize("NFKD", name)
+    return re.sub(r"[^a-zA-Z0-9._-]+", "_", normalized)[-120:] or "coa.pdf"
+
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("adineh.api")
@@ -228,9 +235,13 @@ async def register_lot_coa(
     if principal.role not in {"owner", "nutritionist", "lab_technician"}:
         raise HTTPException(status_code=403, detail="Role cannot register a COA")
     file_name = PurePosixPath(payload.file_name).name
-    expected_path = f"{principal.tenant_id}/{lot_id}/{file_name}"
-    if file_name != payload.file_name or payload.object_path != expected_path:
-        raise HTTPException(status_code=422, detail="COA object path must match tenant/lot/file scope")
+    expected_path = f"{principal.tenant_id}/{lot_id}/{payload.sha256.lower()}_{_safe_coa_file_name(file_name)}"
+    if (
+        file_name != payload.file_name
+        or "\\" in payload.file_name
+        or payload.object_path != expected_path
+    ):
+        raise HTTPException(status_code=422, detail="COA object path must match tenant/lot/content-hash/file scope")
     row = await attach_coa_metadata(
         principal.tenant_id, str(lot_id), payload.object_path,
         payload.sha256, payload.file_name, payload.mime_type,
