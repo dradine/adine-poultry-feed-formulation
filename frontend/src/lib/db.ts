@@ -109,6 +109,34 @@ export async function saveIngredientLocal(input: Omit<LocalIngredient, "id" | "v
   return record;
 }
 
+
+export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" | "createdAt" | "updatedAt" | "syncState">) {
+  const now = new Date().toISOString();
+  const record: LocalFormulaDraft = {
+    ...input,
+    id: crypto.randomUUID(),
+    createdAt: now,
+    updatedAt: now,
+    syncState: "queued"
+  };
+  const operation: OutboxOperation = {
+    opId: crypto.randomUUID(),
+    tenantId: input.tenantId,
+    entityType: "formula",
+    entityId: record.id,
+    action: "upsert",
+    payload: record,
+    baseVersion: 0,
+    createdAt: now,
+    status: "pending"
+  };
+  await localDb.transaction("rw", localDb.formulaDrafts, localDb.outbox, async () => {
+    await localDb.formulaDrafts.add(record);
+    await localDb.outbox.add(operation);
+  });
+  return record;
+}
+
 export async function getLocalIngredients(tenantId: string) {
   const rows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
