@@ -132,7 +132,7 @@ class RationAnalysisRequest(StrictModel):
             raise ValueError("Arian profile requires an explicit Ross 308 proxy declaration")
         if self.strain_profile_id == "ARIAN":
             if self.requirement_policy not in {"auto", "breeder_recommendation"}:
-                raise ValueError("Arian Ross 308 proxy can use only its declared breeder profile or source-aware auto selection")
+                raise ValueError("Arian Ross 308 proxy requires breeder_recommendation or auto policy with explicit source-aware selection")
             if self.profile_provenance.evidence_class != "owner_proxy":
                 raise ValueError("Arian profile provenance must be owner_proxy")
             if (self.profile_provenance.source_hash != self.proxy_declaration.source_hash or
@@ -150,7 +150,7 @@ class RationAnalysisRequest(StrictModel):
             else {self.requirement_policy}
         )
         if any(r.provenance.evidence_class not in allowed_requirement_classes for r in self.requirements):
-            raise ValueError("Requirement evidence class is incompatible with selected policy; auto permits only source-resolved breeder/NASEM rows")
+            raise ValueError("Requirement evidence class must match requirement_policy unless policy is auto; do not blend standards outside source-aware selection")
         if self.requirement_policy == "synthetic" and os.getenv("APP_ENV", "development") == "production":
             raise ValueError("Synthetic requirements are forbidden in production")
         return self
