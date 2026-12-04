@@ -186,3 +186,8 @@
 - Every draft policy must identify its creator and include a nonblank creation rationale.
 - Every review decision must pair reviewer identity/time and a substantive note; approved/superseded states must retain approval identity/time, while draft/reviewed/blocked states must not claim approval.
 - These consistency rules are database constraints, not only API validation.
+
+
+## D-026 — Policy strain scope must reference canonical strain IDs (2026-12-05)
+- Policy scopes cannot contain free-text strain aliases or nonexistent IDs. PostgreSQL verifies every scope strain ID against `public.strain_profiles` on insert.
+- This check complements the backend's exact `RequirementContext.strain_profile_id` match and prevents approved-but-never-matching policy records.
