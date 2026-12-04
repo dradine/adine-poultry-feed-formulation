@@ -242,12 +242,13 @@ def test_nasem_14_3_seed_matches_all_55_verified_source_records():
                 if value["phase_code"] == phase and value["nutrient_id"] == nutrient_id
                 and value["unit"] == unit
             ]
-            assert len(matches) == 1
-            value = matches[0]
-            assert abs(float(value["lower_value"]) - expected) < 1e-8
-            assert value["constraint_role"] == role
-            assert value["bw_g_min"] == band[0]
-            assert value["bw_g_max"] == band[1]
+            expected_count = 11 if nutrient_id == "ME_RESEARCH_DIET" else 1
+            assert len(matches) == expected_count
+            for value in matches:
+                assert abs(float(value["lower_value"]) - expected) < 1e-8
+                assert value["constraint_role"] == role
+                assert value["bw_g_min"] == band[0]
+                assert value["bw_g_max"] == band[1]
 
 
 def test_nasem_14_3_first_table_band_starts_at_zero_grams():
