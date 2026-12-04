@@ -226,6 +226,13 @@ async def attach_coa_metadata(
         stored_mime = stored_file.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         if stored_mime != mime_type.lower():
             raise HTTPException(status_code=422, detail="COA MIME type does not match the stored object")
+        signatures = {
+            "application/pdf": stored_file.content.startswith(b"%PDF-"),
+            "image/jpeg": stored_file.content.startswith(b"\xff\xd8\xff"),
+            "image/png": stored_file.content.startswith(b"\x89PNG\r\n\x1a\n"),
+        }
+        if not signatures.get(mime_type.lower(), False):
+            raise HTTPException(status_code=422, detail="COA file signature does not match the declared PDF/JPEG/PNG type")
     return await _rpc("adineh_attach_coa_metadata", {
         "p_tenant_id": tenant_id,
         "p_actor_user_id": actor_user_id,
