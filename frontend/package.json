@@ -15,7 +15,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "smoke:solver": "node scripts/smoke-highs.mjs"
+    "smoke:solver": "node scripts/smoke-highs.mjs",
+    "e2e:worker": "playwright test tests/e2e/solver-worker.spec.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
@@ -31,6 +32,7 @@
     "@vitejs/plugin-react": "5.2.0",
     "typescript": "5.9.3",
     "vite": "7.3.8",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "@playwright/test": "1.65.2"
   }
 }
