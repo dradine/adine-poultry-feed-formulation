@@ -164,3 +164,14 @@
 - Critical missing data model identified: no versioned/source-backed ingredient-use inclusion policy table exists. Current API preserves client-supplied min/max inclusion bounds. This must be corrected before any production candidate is possible; see HANDOFF.md and TASK_TRACKER.md.
 
 - NASEM 14-1 database fidelity: each sex has 56 rows for four stored series (feed intake, SID Lys %, SID Lys mg/bird/day, ME intake); the source CSV also has the daily BW series, which is not yet normalized into Supabase. Preserve it separately as reference data; do not activate it as an LP constraint.
+
+
+## Live DB and seed reproducibility — 2026-12-05
+
+- Supabase migrations: **39/39** local/GitHub/remote exact match; latest applied versions include breeder supplement seed idempotency, breeder profile-scope idempotency, and NASEM14_3 normalized hash refresh.
+- Local config now targets PostgreSQL 17 and explicitly loads breeder and NASEM seed SQL files in deterministic order.
+- Breeder seed is idempotent: unique identity index on profile version, nutrient, age bounds, value, unit, source locator and normalized scope; seed function reconstructs profile key/table number/strain/market-weight scope. Live transaction probe returned zero inserted profiles, values or supplement specs.
+- NASEM14_3 seed data and live normalized extract now agree on 0–600 g first band, 0–4,300 g printed table scope, and separate 108–4,306 g research-only regression domain. Normalized-extract SHA refreshed; live seed probe returned zero inserted rows.
+- NASEM14_1 source values were cross-checked for 56 days and both sexes across ME, feed intake, SID Lys % and SID Lys mg/day. BW reference values are present in source CSV but not normalized into Supabase.
+- Data counts remain 13 requirement profiles, 1,362 requirement values and 432 added-supplement rows; all source licenses unknown and profiles/specs draft/partial. 27 catalog ingredients, one premix; no real lots, COAs, analyses, prices, tenants or engine runs.
+- Security Advisor: no findings. Performance Advisor: 28 unused-index INFO notices; retain pending production query plans.
