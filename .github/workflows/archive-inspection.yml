@@ -77,6 +77,12 @@ jobs:
           mkdir -p intake-source
           cp -a /tmp/adine-extracted/. intake-source/
           find intake-source -type f | sort > intake-source/FILE_INDEX.txt
+          echo "=== Continuity archive manifest ===" | tee intake-source/MANIFEST_VERIFICATION.txt
+          (cd /tmp/adine-archives/continuity/Adineh_RnD_Continuity_v0_8 && sha256sum -c MANIFEST_SHA256.txt) | tee -a intake-source/MANIFEST_VERIFICATION.txt
+          echo "=== Developer handoff manifest ===" | tee -a intake-source/MANIFEST_VERIFICATION.txt
+          (cd /tmp/adine-archives/handoff_nested/Adineh_Developer_Handoff_v0_8 && sha256sum -c MANIFEST_SHA256.txt) | tee -a intake-source/MANIFEST_VERIFICATION.txt
+          echo "=== MVP v0.9 manifest ===" | tee -a intake-source/MANIFEST_VERIFICATION.txt
+          (cd /tmp/adine-archives/mvp/Adineh_Codebase_v0_9 && sha256sum -c MANIFEST_SHA256.txt) | tee -a intake-source/MANIFEST_VERIFICATION.txt
           du -sh intake-source
       - name: Run MVP verification suite
         uses: actions/setup-python@v5
