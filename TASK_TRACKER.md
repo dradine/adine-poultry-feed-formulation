@@ -12,6 +12,8 @@
 - [x] بستن fallback ناامن API key پیش‌فرض و تنظیم CORS محدود.
 - [x] migration اولیه Supabase اعمال شد؛ 23/23 جدول دارای RLS و 31 policy تأیید شد.
 - [x] tenant scoping برای داده‌های IndexedDB و outbox افزوده شد؛ legacy local records به local-only منتقل می‌شوند.
+- [x] ساخت و فهرست‌کردن پیش‌نویس جیره در حافظه محلی هر workspace پیاده شد.
+- [x] cache فضای کاری به user_id متصل شد تا تعویض حساب موجب نمایش workspace قبلی نشود.
 - [x] CI در commit f217839bf9373632ca7e06233e2349d8c3d1fbe7 سبز شد.
 
 ## اولویت‌های باز
