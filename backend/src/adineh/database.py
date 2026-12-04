@@ -81,7 +81,7 @@ async def fetch_requirement_profiles() -> list[dict[str, Any]]:
             "source_documents!inner(source_id)),"
             "requirement_values(nutrient_id,age_day_min,age_day_max,bw_g_min,bw_g_max,"
             "lower_value,target_value,upper_value,unit,basis,digestibility_system,energy_system,"
-            "source_locator,phase_code,constraint_role)"
+            "source_locator,phase_code,constraint_role,ratio_energy_nutrient_id,ratio_numerator_unit,ratio_denominator_unit)"
         ),
         "approval_status": "eq.approved",
         "source_versions.approval_status": "eq.approved",
