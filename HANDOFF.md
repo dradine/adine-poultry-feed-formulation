@@ -273,3 +273,9 @@
 - Added reviewer-only draft authoring endpoint and paginated review queue; policy creation computes the canonical scope fingerprint server-side. Creation/approval RPCs are service-role executable only and require platform reviewer + active tenant owner membership.
 - Latest remote migration history is now 47 versions; all 28 public tables have RLS. Policy/review rows and reviewer allowlist remain empty.
 - Fresh CI is still required for these latest constraints, endpoints and tests.
+
+
+## Final audit metadata integrity migration — 2026-12-05
+- Remote migration history is now **48** versions; latest is `20261204223256_ingredient_use_policy_audit_metadata_constraints`.
+- Draft policies must have a creator UUID and a nonblank 5–2000 character creation rationale. Review timestamps/actors must be paired; approved/superseded statuses must retain approval actor/time; reviewed/blocked/draft states cannot retain approval metadata. A completed review requires a reviewer note.
+- Latest CI run 1094 has passed archive integrity, frontend, backend compile/tests, OpenAPI and Compose checks; production image build and container smoke test are still in progress at this snapshot.
