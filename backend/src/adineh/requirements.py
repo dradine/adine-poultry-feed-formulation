@@ -32,6 +32,10 @@ class RequirementDecision:
     source_locator: str
     profile_id: str
     explanation: str
+    lower_value: float | None
+    target_value: float | None
+    upper_value: float | None
+    constraint_role: str
 
 
 @dataclass(frozen=True)
@@ -105,6 +109,10 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         source_locator=str(row["source_locator"]),
         profile_id=str(profile["requirement_profile_id"]),
         explanation=str(profile.get("policy_label") or profile["evidence_class"]),
+        lower_value=float(row["lower_value"]) if row.get("lower_value") is not None else None,
+        target_value=float(row["target_value"]) if row.get("target_value") is not None else None,
+        upper_value=float(row["upper_value"]) if row.get("upper_value") is not None else None,
+        constraint_role=str(row.get("constraint_role") or "constraint"),
     )
 
 
@@ -165,7 +173,9 @@ def resolve_requirements(
         for profile in breeder:
             rows = [
                 row for row in profile.get("values", [])
-                if row.get("nutrient_id") == nutrient and _row_matches(row, context)
+                if row.get("nutrient_id") == nutrient
+                and row.get("constraint_role", "constraint") != "reference_only"
+                and _row_matches(row, context)
             ]
             if len(rows) == 1:
                 selected = _decision(profile, rows[0])
@@ -177,7 +187,11 @@ def resolve_requirements(
             candidates: list[RequirementDecision] = []
             for profile in nasem:
                 for row in profile.get("values", []):
-                    if row.get("nutrient_id") == nutrient and _row_matches(row, context):
+                    if (
+                        row.get("nutrient_id") == nutrient
+                        and row.get("constraint_role", "constraint") != "reference_only"
+                        and _row_matches(row, context)
+                    ):
                         candidates.append(_decision(profile, row))
             if len(candidates) == 1:
                 selected = candidates[0]
