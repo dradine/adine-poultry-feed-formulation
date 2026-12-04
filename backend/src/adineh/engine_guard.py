@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import asdict
 from typing import Any
@@ -21,7 +22,15 @@ def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> 
     sexes = scope.get("sex_basis")
     if not isinstance(strains, list) or context.strain_profile_id not in strains:
         return False
-    if not isinstance(sexes, list) or not ("any" in sexes or context.sex_basis in sexes):
+    if not isinstance(sexes, list):
+        return False
+    sex_matches = (
+        context.sex_basis in {"male", "female", "as_hatched", "mixed"}
+        if "any" in sexes
+        else context.sex_basis in sexes
+        or (context.sex_basis == "mixed" and "as_hatched" in sexes)
+    )
+    if not sex_matches:
         return False
     age_min, age_max = scope.get("age_day_min"), scope.get("age_day_max")
     if not isinstance(age_min, (int, float)) or not isinstance(age_max, (int, float)):
@@ -37,10 +46,12 @@ def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> 
         weight = context.target_market_weight_g
         if weight is None:
             return False
-        if weight_min is not None and weight < float(weight_min):
-            return False
-        if weight_max is not None and weight > float(weight_max):
-            return False
+        if weight_min is not None:
+            if not isinstance(weight_min, (int, float)) or not math.isfinite(float(weight_min)) or weight < weight_min:
+                return False
+        if weight_max is not None:
+            if not isinstance(weight_max, (int, float)) or not math.isfinite(float(weight_max)) or weight > weight_max:
+                return False
     return True
 
 
@@ -60,7 +71,7 @@ def _validated_policy_snapshot(row: dict[str, Any]) -> dict[str, Any]:
     if (not isinstance(minimum, (int, float)) or not isinstance(maximum, (int, float))
         or not 0 <= minimum <= maximum <= 1):
         raise HTTPException(status_code=422, detail={"code": "BLOCKED_INVALID_INGREDIENT_POLICY_BOUNDS"})
-    required = ("policy_id", "policy_version", "source_version_id", "source_id",
+    required = ("policy_id", "ingredient_id", "policy_version", "source_version_id", "source_id",
                 "source_version", "source_hash", "evidence_locator", "scope_fingerprint")
     if any(not isinstance(row.get(key), str) or not row[key].strip() for key in required):
         raise HTTPException(status_code=422, detail={"code": "BLOCKED_INCOMPLETE_INGREDIENT_POLICY_PROVENANCE"})
