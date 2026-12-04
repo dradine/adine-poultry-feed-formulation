@@ -243,7 +243,7 @@ async def register_lot_coa(
     ):
         raise HTTPException(status_code=422, detail="COA object path must match tenant/lot/content-hash/file scope")
     row = await attach_coa_metadata(
-        principal.tenant_id, str(lot_id), payload.object_path,
+        principal.tenant_id, principal.user_id, str(lot_id), payload.object_path,
         payload.sha256, payload.file_name, payload.mime_type,
     )
     return {
