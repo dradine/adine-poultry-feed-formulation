@@ -40,7 +40,7 @@ def test_tenant_security_helpers_are_private_and_search_path_hardened():
     assert "create or replace function private.adineh_is_tenant_member" in lowered
     assert "create or replace function private.adineh_has_tenant_role" in lowered
     assert "create or replace function public.adineh_" not in lowered
-    assert lowered.count("set search_path = ''") == 4
+    assert lowered.count("set search_path = pg_catalog") == 4
     assert lowered.count("auth.uid() is not null and exists") == 2
     assert "schemas = [\"public\", \"graphql_public\"]" in (ROOT.parent / "supabase/config.toml").read_text(encoding="utf-8")
 
