@@ -134,7 +134,7 @@ def test_lot_and_analysis_writes_are_backend_only():
 
 
 def test_global_source_approval_requires_platform_reviewer():
-    migration = (ROOT.parent / "supabase/migrations/20261204193000_platform_source_reviewers.sql").read_text(encoding="utf-8").lower()
+    migration = (ROOT.parent / "supabase/migrations/20261204192101_platform_source_reviewers.sql").read_text(encoding="utf-8").lower()
     assert "create table private.platform_source_reviewers" in migration
     assert "enable row level security" in migration
     assert "adineh_actor_is_platform_source_reviewer" in migration
