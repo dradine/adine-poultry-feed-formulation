@@ -378,21 +378,22 @@ export default function App() {
 
           {page === "profiles" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>پروفایل‌ها مستقل، نسخه‌دار و وابسته به دامنه منبع هستند.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
-              <div className="profile-list">
-                {[
-                  ["Ross 308", "راهنمای شرکت ژنتیکی", "نیازمند استخراج و تأیید نسخه عددی"],
-                  ["Ross 308 AP", "لاین مستقل", "با Ross 308 ادغام نمی‌شود"],
-                  ["Cobb 500", "AMEn / SID AA", "پروفایل نیازمند تکمیل و تطبیق"],
-                  ["Hubbard Efficiency Plus", "ME basis", "با Hubbard عمومی یکسان فرض نمی‌شود"],
-                  ["Arbor Acres Plus", "لاین مستقل", "Plus و Plus S جدا می‌مانند"],
-                  ["آرین", "Proxy صریح Ross 308", "فقط با هشدار و تأیید کاربر"]
-                ].map(([name, type, status]) => <div className="profile-row" key={name}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{name}</strong><small>{type}</small></div><span className="profile-status">{status}</span></div>)}
-              </div>
-              <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>هیچ پروفایل ناقصی به موتور تولیدی وصل نمی‌شود.</strong><p>اعداد NASEM minimum و breeder recommendation به‌صورت دو سیاست جدا نگهداری می‌شوند.</p></div></div>
+              <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>هر نیاز تغذیه‌ای با منبع، نسخه، دامنه و مبنای تغذیه‌ای مستقل نگهداری می‌شود.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
+              {profileSources.length === 0 ? <EmptyState icon={BookOpen} title="پروفایل عددی فعال یافت نشد" text="منابع عددی تا زمان تطبیق نسخه، دامنه سویه و تأیید تخصصی در موتور تولیدی فعال نمی‌شوند." /> : (
+                <div className="profile-list">
+                  {profileSources.map((row) => {
+                    const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
+                    const doc = Array.isArray(version?.source_documents) ? version.source_documents[0] : version?.source_documents;
+                    const evidence = row.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : row.evidence_class === "NASEM_minimum" ? "حداقل مرجع NASEM" : row.evidence_class;
+                    const market = row.market_weight_min_g || row.market_weight_max_g ? `${row.market_weight_min_g ?? "—"} تا ${row.market_weight_max_g ?? "—"} گرم` : (row.market_class ?? "دامنه عمومی منبع");
+                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small>{doc?.canonical_url && <a href={doc.canonical_url} target="_blank" rel="noreferrer">مشاهده سند مرجع</a>}</div><span className="profile-status">{row.approval_status === "approved" && version?.approval_status === "approved" ? "تأییدشده" : "در انتظار بازبینی"}</span></div>;
+                  })}
+                </div>
+              )}
+              <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>ترتیب انتخاب منبع در موتور: شرکت اصلاح‌کننده ← NASEM واجد شرایط</strong><p>NASEM جایگزین عمومی همه سویه‌ها نیست. هر fallback باید با جنسیت، سن، وزن زنده، سویه و نوع داده جدول مطابقت داشته باشد. مبنای انرژی و قابلیت هضم نیز بین منابع بدون تبدیل معتبر با هم ادغام نمی‌شوند.</p></div></div>
+              <div className="notice-banner compact"><CircleHelp size={18} /><div><strong>پروفایل آرین مستقل است.</strong><p>تا زمان وجود توصیه عددی رسمی آرین، استفاده از Ross 308 فقط با برچسب Proxy و تأیید صریح متخصص مجاز است.</p></div></div>
             </section>
-          )}
-
+          }
           {page === "reports" && (
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>گزارش‌ها و سوابق محاسبات</h3><p>هر خروجی باید snapshot و هش ورودی قابل بازتولید داشته باشد.</p></div><span className="panel-icon"><FileChartColumn size={18} /></span></div>
