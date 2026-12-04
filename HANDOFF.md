@@ -59,7 +59,7 @@
 - مجوزهای client قبلی شامل TRUNCATE/MAINTAIN حذف شدند؛ audit زنده 0 جدول با client TRUNCATE و 0 جدول با client MAINTAIN. مجوزهای لازم برای added_supplement_specs و ingredient_lot_prices اصلاح شدند.
 - default ACL برای owner واقعی `postgres` محدود شده و با ساخت/حذف جدول probe در public تأیید شد. همه 26 جدول فعلی owner=postgres هستند؛ supabase_admin default ACL platform-level از role پروژه قابل تغییر نیست، اما هیچ جدول public فعلی supabase_admin-owned نیست.
 - صف بازبینی منابع برای owner با `GET /v1/requirements/profiles/review` اضافه شد؛ endpoint فقط metadata را برمی‌گرداند و values عددی را حذف می‌کند.
-- NASEM 14-1 فقط Cobb500 early-developing و day 1–56؛ priority=10. NASEM 14-3 فقط male pooled Ross/Cobb و live BW حدود 108–4300 g؛ priority=20. اگر اولویت برابر یا row overlap باشد، resolver `BLOCKED_AMBIGUOUS_SOURCE` می‌دهد. هیچ‌کدام universal نیستند.
+- NASEM 14-1 فقط Cobb500 early-developing و day 1–56؛ priority=10. NASEM 14-3 فقط male pooled Ross/Cobb و lookup جدول چاپی 0–4,300 g؛ دامنه 108–4,306 g مربوط به رگرسیون مجزاست و پیاده‌سازی نشده؛ priority=20. اگر اولویت برابر یا row overlap باشد، resolver `BLOCKED_AMBIGUOUS_SOURCE` می‌دهد. هیچ‌کدام universal نیستند.
 - منبع breeder همچنان اولویت اول است؛ NASEM فقط per-nutrient fallback در scope دقیق است.
 - 13/13 requirement profile هنوز draft/partial و license status همه منابع unknown است. 432 added supplement specs جدا هستند و هنوز با composition واقعی premix به LP وصل نشده‌اند. این گیت‌ها نباید با approve ساختگی دور زده شوند.
 - tenant membership، lot، COA، analysis، price، engine run و formula candidate واقعی صفرند؛ cross-tenant واقعی و end-to-end با داده فارم هنوز باز است.
