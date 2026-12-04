@@ -21,11 +21,6 @@ jobs:
         with:
           ref: main
           path: archive-main
-      - name: Checkout continuity archive extraction
-        uses: actions/checkout@v5
-        with:
-          ref: intake/archive-inspection
-          path: archive-intake
       - name: Verify original v0.9 ZIP CRC and SHA-256 manifest
         run: |
           unzip -tq archive-main/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip
@@ -33,9 +28,21 @@ jobs:
           unzip -q archive-main/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip -d "$RUNNER_TEMP/adineh-mvp"
           cd "$RUNNER_TEMP/adineh-mvp/Adineh_Codebase_v0_9"
           sha256sum -c MANIFEST_SHA256.txt
-      - name: Verify v0.8 continuity archive SHA-256 manifest
-        working-directory: archive-intake/intake-source/continuity/Adineh_RnD_Continuity_v0_8
-        run: sha256sum -c MANIFEST_SHA256.txt
+      - name: Install 7-Zip for the v0.8 handoff archive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+      - name: Verify nested v0.8 handoff and continuity manifests
+        run: |
+          7z t archive-main/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z
+          mkdir -p "$RUNNER_TEMP/adineh-handoff" "$RUNNER_TEMP/adineh-continuity"
+          7z x archive-main/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o"$RUNNER_TEMP/adineh-handoff" -y
+          unzip -tq "$RUNNER_TEMP/adineh-handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip"
+          unzip -q "$RUNNER_TEMP/adineh-handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip" -d "$RUNNER_TEMP/adineh-continuity"
+          manifest="$(find "$RUNNER_TEMP/adineh-continuity" -path '*/Adineh_RnD_Continuity_v0_8/MANIFEST_SHA256.txt' -print -quit)"
+          test -n "$manifest"
+          cd "$(dirname "$manifest")"
+          sha256sum -c MANIFEST_SHA256.txt
 
   backend:
     needs: archive-integrity
