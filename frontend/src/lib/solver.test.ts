@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import loadHighs from "highs";
-import { buildLpText, extractHighsInclusions, validateOfflineResult, type OfflineLpRequest } from "./solver";
+import { buildLpText, extractHighsInclusions, roundInclusions, validateOfflineResult, type OfflineLpRequest } from "./solver";
 
 describe("offline HiGHS formulation", () => {
   it("solves a synthetic least-cost blend and independently validates it", async () => {
@@ -56,6 +56,7 @@ describe("offline solver energy-normalized requirements", () => {
   it("solves and independently validates a digestible amino-acid to AMEn ratio", async () => {
     const request: OfflineLpRequest = {
       currency: "IRR",
+      decimals: 5,
       ingredients: [
         { id: "corn", costPerKg: 100, minInclusion: 0, maxInclusion: 1, nutrients: {
           SID_LYS: { value: 2, unit: "g/kg", basis: "as_fed", digestibilitySystem: "SID", energySystem: null },
@@ -85,6 +86,10 @@ describe("offline solver energy-normalized requirements", () => {
     expect(inclusions.soy).toBeGreaterThan(0.68);
     expect(inclusions.soy).toBeLessThan(0.69);
     expect(100 * inclusions.corn + 200 * inclusions.soy).toBeCloseTo(168.4210526, 5);
+    const rounded5 = roundInclusions(inclusions, 5);
+    expect(validateOfflineResult(request, rounded5).valid).toBe(false);
+    const rounded8 = roundInclusions(inclusions, 8);
+    expect(validateOfflineResult(request, rounded8).valid).toBe(true);
   });
 
   it("rejects ratio denominator metadata that does not match the selected energy system", () => {
