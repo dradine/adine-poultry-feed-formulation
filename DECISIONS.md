@@ -143,3 +143,11 @@
 
 - A replayed price operation with an idempotency key already bound to different data is a conflict, not a transient failure. The outbox now records it as `conflict`; network/permission errors remain retryable.
 - A content-addressed COA object whose bytes do not match its path is also a conflict. End-to-end offline/retry acceptance remains a release gate.
+
+
+## D-020 — Ingredient inclusion bounds require authoritative approved policy (2026-12-05)
+- Client-provided minimum/maximum inclusion values are never scientific limits and must not be authoritative for optimization.
+- Each ingredient bound must resolve to exactly one versioned policy matching tenant, species, production class, strain/variant, sex, age and ingredient; policy must be approved, license-cleared, source-backed and carry evidence locator and immutable provenance.
+- Missing or ambiguous policy, unknown license, draft status, invalid bound or scope mismatch blocks the Candidate. No generic 0..1 fallback is permitted.
+- Frontend now fails closed and uses policy-derived bounds. This does not replace backend enforcement.
+- Backend must independently resolve and enforce policy, reject client-authoritative bounds, and include policy identity/version/hash/scope in immutable engine snapshots. Do not enable the server enforcement flag before backend regression tests prove direct API requests cannot bypass it.
