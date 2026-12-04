@@ -450,12 +450,13 @@ export default function App() {
       setCandidateMessage("");
       setCandidateResult(null);
       try {
-        const worker = new Worker(new URL("./lib/solver.worker.ts", import.meta.url), { type: "module" });
-        const offlineResult = await new Promise<{
+        type OfflineResult = {
           status: "CANDIDATE_NOT_APPROVED"; objective: number; inclusions: Record<string, number>;
           massBalance: number; validation: { valid: boolean; violations: string[] };
-        }>((resolve, reject) => {
-          worker.onmessage = (event: MessageEvent<{ ok: boolean; result?: typeof offlineResult; error?: string }>) => {
+        };
+        const worker = new Worker(new URL("./lib/solver.worker.ts", import.meta.url), { type: "module" });
+        const offlineResult = await new Promise<OfflineResult>((resolve, reject) => {
+          worker.onmessage = (event: MessageEvent<{ ok: boolean; result?: OfflineResult; error?: string }>) => {
             worker.terminate();
             if (event.data.ok && event.data.result) resolve(event.data.result);
             else reject(new Error(event.data.error ?? "حل‌گر آفلاین نتیجه معتبر برنگرداند."));
@@ -822,7 +823,8 @@ export default function App() {
                   <div className="draft-section-heading"><strong>نتیجه انتخاب منبع</strong><span>{requirementPreview.status}</span></div>
                   {requirementPreview.detail && <p className="muted-note">{typeof requirementPreview.detail === "string" ? requirementPreview.detail : JSON.stringify(requirementPreview.detail)}</p>}
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
-                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است و مجوز اجرای موتور محسوب نمی‌شود. {requirementPreview.can_run ? "پروفایل‌ها و گیت‌ها برای اجرا تأیید شده‌اند." : "اجرای موتور تا تکمیل پوشش و تأیید نسخه منبع مسدود است."}</p>}
+                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.can_run ? "پروفایل‌ها، پوشش و مجوز منبع در آخرین بررسی سرور تأیید شده‌اند." : "اجرای موتور تا تکمیل پوشش و تأیید نسخه منبع مسدود است."}</p>}
+                  {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت مجوز و نسخه از آن زمان قابل بازبینی زنده نیست.</p>}
                   {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
                   {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}>
                     <strong>{decision.nutrient_id}</strong>
@@ -862,7 +864,7 @@ export default function App() {
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
                       <span className="muted-note">{requirementPreview?.can_run ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-                      <button type="button" className="primary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate()}>{candidateLoading ? "در حال محاسبه..." : "اجرای بهینه‌سازی"}</button>
+                      <button type="button" className="primary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate()}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای بهینه‌سازی آنلاین" : "محاسبه آفلاین Candidate"}</button>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
@@ -872,7 +874,7 @@ export default function App() {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
-                        <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · ذخیره پایدار: {candidateResult.persistence?.persisted ? "ثبت شد" : "ثبت نشد"}</small>
+                        <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · ذخیره پایدار: {candidateResult.persistence?.persisted ? "ثبت شد" : candidateResult.offline ? "ذخیره محلی" : "ثبت نشد"}</small>
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
                       </div>
                     )}
