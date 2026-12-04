@@ -10,6 +10,7 @@ function adinehOfflineShell(): Plugin {
         /\.(?:js|css|html|svg|png|ico|webmanifest|wasm|json|woff2?|ttf|otf)$/i.test(fileName)
       );
       const precacheUrls = Array.from(new Set([
+        "/index.html",
         ...bundledAssets.map((fileName) => "/" + fileName.replace(/^\//, "")),
         "/manifest.webmanifest",
         "/icons/icon.svg",
