@@ -222,7 +222,7 @@ export default function App() {
     if (!supabase) return;
     let alive = true;
     void supabase.from("requirement_profiles")
-      .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(approval_status),source_versions(version_label,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
+      .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),source_versions(version_label,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
       .order("policy_label")
       .then(({ data }) => { if (alive) setProfileSources((data ?? []) as Array<Record<string, any>>); });
     void supabase.from("added_supplement_specs").select("supplement_spec_id,nutrient_id,value,unit,basis,source_locator,scope,approval_status")
