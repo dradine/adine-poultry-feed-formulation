@@ -329,7 +329,7 @@ async def fetch_approved_lot_inputs(
         catalog_response = await client.get(
             f"{url}/rest/v1/ingredient_catalog",
             headers=headers,
-            params={"select":"ingredient_id,canonical_name", "ingredient_id":"in.("+",".join(catalog_ids)+")"},
+            params={"select":"ingredient_id,canonical_name,is_active", "ingredient_id":"in.("+",".join(catalog_ids)+")", "is_active":"eq.true"},
         )
         catalog_response.raise_for_status()
         catalog = {row["ingredient_id"]: row["canonical_name"] for row in catalog_response.json()}
@@ -366,6 +366,8 @@ async def fetch_approved_lot_inputs(
                 valid_prices.append(price)
         if not valid_prices:
             raise HTTPException(status_code=422, detail={"code":"BLOCKED_NO_VALID_PRICE","lot_id":lot_id})
+        if len(valid_prices) != 1:
+            raise HTTPException(status_code=409, detail={"code":"AMBIGUOUS_ACTIVE_PRICE","lot_id":lot_id,"active_price_count":len(valid_prices)})
         price = valid_prices[0]
         effective_currency = currency or (result[0].cost_currency if result else price["currency"])
         if price["currency"] != effective_currency:
