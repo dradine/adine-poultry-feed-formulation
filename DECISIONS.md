@@ -159,3 +159,11 @@
 - The backend, not the client, resolves inclusion bounds and writes policy ID/version/source hash/scope fingerprint/bounds into the immutable formulation snapshot. Missing, ambiguous, malformed or out-of-scope policies block the API.
 - The frontend capability flag is informational; the backend performs the authoritative check on every formulation request.
 - Registry starts empty. No generic or guessed ingredient maximum is permitted. Candidate generation remains NO-GO until each selected ingredient has a scientifically reviewed and legally cleared policy.
+
+
+## D-022 — Policy authoring and approval are reviewer-only and auditable (2026-12-05)
+- Policy authoring creates draft only; approval is a separate explicit decision with a mandatory rationale.
+- Only an authenticated platform source reviewer with active owner membership may create or review a policy. API and database both enforce the gate.
+- Approval requires approved, normalized-extract-hash-pinned source version and a commercial_permitted/public_domain source license.
+- Supersession is allowed only for the same ingredient and identical scope fingerprint; the old policy is atomically superseded when the replacement is approved.
+- Reviewer allowlist remains empty until a verified identity is explicitly bootstrapped. Policy registry remains empty until scientific and legal review is complete.
