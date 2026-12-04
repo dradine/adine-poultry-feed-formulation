@@ -67,7 +67,6 @@ export default function App() {
     };
   }, []);
 
-;
 
   const syncStatus = useMemo(() => {
     if (!online) return { label: "حالت آفلاین", detail: "اطلاعات روی همین دستگاه ذخیره می‌شود.", icon: CloudOff };
