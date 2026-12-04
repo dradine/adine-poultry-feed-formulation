@@ -896,8 +896,14 @@ export default function App() {
                   {requirementPreview.decisions?.map((decision: any) => <div className="source-decision" key={decision.nutrient_id}>
                     <strong>{decision.nutrient_id}</strong>
                     <span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM با دامنه محدود"}</span>
-                    <small>مقدار: {decision.value?.toLocaleString("fa-IR")} {decision.unit} · مبنا: {decision.basis} · قابلیت هضم: {decision.digestibility_system}</small>
-                    <small>حد پایین: {decision.lower_value ?? "—"} · هدف: {decision.target_value ?? "—"} · حد بالا: {decision.upper_value ?? "—"} · نقش: {decision.constraint_role}</small>
+                    {decision.value_redacted ? (
+                      <small>مقادیر عددی تا تأیید علمی نسخه منبع و مجوز تجاری نمایش داده نمی‌شوند.</small>
+                    ) : (
+                      <>
+                        <small>مقدار: {decision.value?.toLocaleString("fa-IR")} {decision.unit} · مبنا: {decision.basis} · قابلیت هضم: {decision.digestibility_system}</small>
+                        <small>حد پایین: {decision.lower_value ?? "—"} · هدف: {decision.target_value ?? "—"} · حد بالا: {decision.upper_value ?? "—"} · نقش: {decision.constraint_role}</small>
+                      </>
+                    )}
                     <small>{decision.source_id} · نسخه {decision.source_version} · مجوز: {decision.license_status ?? "نامشخص"} · پوشش: {decision.coverage_status}</small>
                     <small>{decision.source_locator}</small>
                     <small>وضعیت: {decision.approval_status === "approved" && decision.source_version_approval_status === "approved" && decision.strain_profile_approval_status === "approved" ? "تأیید علمی" : "پیش‌نویس / نیازمند بازبینی"}</small>
@@ -1044,8 +1050,9 @@ export default function App() {
                   })}
                 </div>
               )}
-              <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنی ثبت شده است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
-              <div className="supplement-spec-list"><div className="draft-section-heading"><strong>افزودنی‌های توصیه‌شده توسط شرکت اصلاح‌کننده</strong><span>{supplementSpecCount.toLocaleString("fa-IR")} مشخصه</span></div>
+              <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنیِ تأییدشده و دارای مجوز قابل‌نمایش است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
+              <div className="supplement-spec-list"><div className="draft-section-heading"><strong>افزودنی‌های تأییدشده شرکت اصلاح‌کننده</strong><span>{supplementSpecCount.toLocaleString("fa-IR")} مشخصه</span></div>
+                {supplementSpecCount === 0 && <p className="muted-note">در حال حاضر مشخصه عددیِ دارای تأیید علمی و مجوز انتشار برای نمایش وجود ندارد.</p>}
                 {supplementGroups.map((group) => <details className="supplement-group" key={group.strain + group.table}>
                   <summary>{group.strain} · جدول {group.table} · وزن بازار {group.min ?? "—"} تا {group.max ?? "—"} گرم · {group.items.length.toLocaleString("fa-IR")} ردیف</summary>
                   <div className="supplement-items">{group.items.map((item) => <div className="supplement-item" key={item.supplement_spec_id}><strong>{item.nutrient_id}</strong><span>{Number(item.value).toLocaleString("fa-IR")} {item.unit}</span><small>{item.scope?.phase_code ?? "مرحله نامشخص"} · {item.source_locator} · {item.approval_status === "approved" ? "تأییدشده" : "پیش‌نویس"}</small></div>)}</div>
