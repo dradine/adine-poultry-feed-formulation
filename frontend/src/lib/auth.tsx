@@ -1,0 +1,160 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { localDb } from "./db";
+import { supabase } from "./supabase";
+
+export interface Workspace {
+  tenantId: string;
+  name: string;
+  role: string;
+}
+
+interface AuthWorkspaceContextValue {
+  session: Session | null;
+  workspaces: Workspace[];
+  workspace: Workspace | null;
+  loading: boolean;
+  localOnly: boolean;
+  error: string;
+  signIn(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string): Promise<void>;
+  signOut(): Promise<void>;
+  createWorkspace(name: string): Promise<void>;
+  selectWorkspace(tenantId: string): Promise<void>;
+  continueLocalOnly(): void;
+  clearError(): void;
+}
+
+const AuthWorkspaceContext = createContext<AuthWorkspaceContextValue | null>(null);
+
+export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [loading, setLoading] = useState(Boolean(supabase));
+  const [localOnly, setLocalOnly] = useState(!supabase);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      setLocalOnly(true);
+      return;
+    }
+    let alive = true;
+    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!alive) return;
+      if (sessionError) setError(sessionError.message);
+      setSession(data.session);
+      setLoading(false);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      if (nextSession) setLocalOnly(false);
+    });
+    return () => {
+      alive = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  const refreshWorkspaces = useCallback(async (activeSession: Session) => {
+    if (!supabase) return;
+    const { data, error: queryError } = await supabase
+      .from("tenant_memberships")
+      .select("tenant_id, role, tenants(tenant_name)")
+      .eq("user_id", activeSession.user.id)
+      .eq("is_active", true);
+    if (queryError) throw queryError;
+    const rows = (data ?? []) as unknown as Array<{
+      tenant_id: string;
+      role: string;
+      tenants: { tenant_name: string } | { tenant_name: string }[] | null;
+    }>;
+    const mapped = rows.map((row) => {
+      const tenant = Array.isArray(row.tenants) ? row.tenants[0] : row.tenants;
+      return { tenantId: row.tenant_id, name: tenant?.tenant_name ?? "فضای کاری", role: row.role };
+    });
+    setWorkspaces(mapped);
+    const saved = await localDb.settings.get("activeTenantId");
+    const selected = mapped.find((item) => item.tenantId === saved?.value) ?? mapped[0] ?? null;
+    setWorkspace(selected);
+    if (selected) await localDb.settings.put({ key: "activeTenantId", value: selected.tenantId });
+  }, []);
+
+  useEffect(() => {
+    if (!session || !supabase) {
+      setWorkspaces([]);
+      setWorkspace(null);
+      setLoading(false);
+      return;
+    }
+    let alive = true;
+    setLoading(true);
+    void refreshWorkspaces(session)
+      .catch((queryError: unknown) => {
+        if (alive) setError(queryError instanceof Error ? queryError.message : "خطا در دریافت فضای کاری");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => { alive = false; };
+  }, [session, refreshWorkspaces]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    if (!supabase) throw new Error("تنظیمات Supabase وارد نشده است.");
+    setError("");
+    const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    if (authError) throw authError;
+    setLocalOnly(false);
+  }, []);
+
+  const signUp = useCallback(async (email: string, password: string) => {
+    if (!supabase) throw new Error("تنظیمات Supabase وارد نشده است.");
+    setError("");
+    const { data, error: authError } = await supabase.auth.signUp({ email, password });
+    if (authError) throw authError;
+    if (!data.session) throw new Error("حساب ایجاد شد؛ ابتدا ایمیل تأیید را باز کنید و سپس وارد شوید.");
+    setLocalOnly(false);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (supabase) {
+      const { error: authError } = await supabase.auth.signOut();
+      if (authError) throw authError;
+    }
+    setSession(null);
+    setWorkspace(null);
+    setWorkspaces([]);
+    setLocalOnly(false);
+  }, []);
+
+  const createWorkspace = useCallback(async (name: string) => {
+    if (!supabase) throw new Error("تنظیمات Supabase وارد نشده است.");
+    const { error: rpcError } = await supabase.rpc("create_tenant_for_current_user", { p_tenant_name: name });
+    if (rpcError) throw rpcError;
+    if (session) await refreshWorkspaces(session);
+  }, [session, refreshWorkspaces]);
+
+  const selectWorkspace = useCallback(async (tenantId: string) => {
+    const selected = workspaces.find((item) => item.tenantId === tenantId);
+    if (!selected) throw new Error("فضای کاری انتخاب‌شده معتبر نیست.");
+    setWorkspace(selected);
+    await localDb.settings.put({ key: "activeTenantId", value: selected.tenantId });
+  }, [workspaces]);
+
+  const value = useMemo<AuthWorkspaceContextValue>(() => ({
+    session, workspaces, workspace, loading, localOnly, error,
+    signIn, signUp, signOut, createWorkspace, selectWorkspace,
+    continueLocalOnly: () => setLocalOnly(true),
+    clearError: () => setError("")
+  }), [session, workspaces, workspace, loading, localOnly, error, signIn, signUp, signOut, createWorkspace, selectWorkspace]);
+
+  return <AuthWorkspaceContext.Provider value={value}>{children}</AuthWorkspaceContext.Provider>;
+}
+
+export function useAuthWorkspace() {
+  const context = useContext(AuthWorkspaceContext);
+  if (!context) throw new Error("AuthWorkspaceProvider is missing");
+  return context;
+}
