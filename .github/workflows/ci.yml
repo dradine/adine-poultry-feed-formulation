@@ -27,6 +27,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/adineh-mvp"
           unzip -q archive-main/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip -d "$RUNNER_TEMP/adineh-mvp"
           cd "$RUNNER_TEMP/adineh-mvp/Adineh_Codebase_v0_9"
+          cmp MANIFEST_SHA256.txt "$GITHUB_WORKSPACE/backend/MANIFEST_SHA256.txt"
           sha256sum -c MANIFEST_SHA256.txt
       - name: Install 7-Zip for the v0.8 handoff archive
         run: |
