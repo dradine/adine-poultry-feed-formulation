@@ -36,6 +36,9 @@ class RequirementDecision:
     target_value: float | None
     upper_value: float | None
     constraint_role: str
+    ratio_energy_nutrient_id: str | None
+    ratio_numerator_unit: str | None
+    ratio_denominator_unit: str | None
 
 
 @dataclass(frozen=True)
@@ -115,6 +118,9 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         target_value=float(row["target_value"]) if row.get("target_value") is not None else None,
         upper_value=float(row["upper_value"]) if row.get("upper_value") is not None else None,
         constraint_role=str(row.get("constraint_role") or "constraint"),
+        ratio_energy_nutrient_id=row.get("ratio_energy_nutrient_id"),
+        ratio_numerator_unit=row.get("ratio_numerator_unit"),
+        ratio_denominator_unit=row.get("ratio_denominator_unit"),
     )
 
 
@@ -179,7 +185,7 @@ def resolve_requirements(
                 if row.get("nutrient_id") == nutrient
                 and row.get("constraint_role", "constraint") != "reference_only"
                 and _row_matches(row, context)
-                and (nutrient_compatibility is None or (str(row["unit"]), str(row["basis"]), str(row.get("digestibility_system") or "not_applicable"), row.get("energy_system")) in nutrient_compatibility.get(nutrient, set()))
+                and (nutrient_compatibility is None or (str(row["unit"]), str(row["basis"]), str(row.get("digestibility_system") or "not_applicable"), row.get("energy_system"), row.get("ratio_energy_nutrient_id"), row.get("ratio_numerator_unit"), row.get("ratio_denominator_unit")) in nutrient_compatibility.get(nutrient, set()))
             ]
             if len(rows) == 1:
                 selected = _decision(profile, rows[0])
