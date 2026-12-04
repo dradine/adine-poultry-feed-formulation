@@ -223,3 +223,13 @@
 - This fixes error classification only. End-to-end acceptance under real network interruption, retry, duplicate payload, server conflict resolution and device storage remains open.
 - Latest CI [47433489232](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47433489232), commit `0232083cae27dd7482b60bc7e97055beb216f793`: Backend **258 passed**, Vitest **21 passed**, Playwright **2 passed**; archive 192/192; npm audit 0; pip-audit clean; HiGHS WASM/PWA offline/Docker health smoke passed.
 - Non-fatal warnings remain: Vite reports `node:module` externalized from the HiGHS package; PWA and WASM browser tests pass. Node also emits a `punycode` deprecation warning.
+
+
+## Frontend fail-closed inclusion-policy guard — 2026-12-05
+- Added a strict frontend policy parser for ingredient inclusion bounds. It accepts exactly one policy per ingredient only when approval is approved, license is commercial_permitted or public_domain, scope is explicitly matched, bounds are finite and within 0..1, and source version, evidence locator, policy version and scope fingerprint are present.
+- Candidate execution is now blocked unless the requirement preview explicitly reports server_enforced_inclusion_policy=true and includes a valid approved policy for every selected ingredient.
+- Offline HiGHS bounds and online request bounds are sourced from the approved policy record; the previous hard-coded 0..1 bounds were removed from the candidate request path.
+- Missing, draft, unlicensed, ambiguous, out-of-range or scope-mismatched policies fail closed. UI displays a blocking warning.
+- This is a frontend safety guard, NOT the complete server-side implementation. Live Supabase inspection confirms no ingredient-use inclusion-policy table or server enforcement currently exists. A modified client could bypass a UI-only gate; therefore production remains NO-GO. Backend/API must independently resolve policy by tenant, species/class, strain/variant, sex, age and ingredient, reject client-authoritative bounds, snapshot policy provenance and add backend/DB regression tests before enabling the response flag.
+- Supabase was not modified by this patch. Live DB remains 39/39 migration-aligned; 26/26 public tables RLS-enabled; Security Advisor and Health Advisor clear; Performance Advisor reports 28 informational unused indexes.
+- Added frontend unit tests for approved policy acceptance and fail-closed cases: missing, draft, unknown license, scope mismatch, missing provenance, invalid bounds, inverted bounds and duplicate policies. CI verification is pending.
