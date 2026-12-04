@@ -2,7 +2,7 @@ import Dexie, { type Table } from "dexie";
 
 export type SyncState = "local" | "queued" | "synced" | "conflict";
 export type OutboxStatus = "pending" | "sent" | "conflict" | "failed";
-export type OutboxEntity = "ingredient_lot" | "ingredient_lot_price" | "ration_draft";
+export type OutboxEntity = "ingredient_lot" | "ingredient_lot_price" | "ingredient_analysis" | "ration_draft";
 
 export interface LocalIngredientLot {
   id: string;
@@ -22,6 +22,13 @@ export interface LocalIngredientLot {
   syncState: SyncState;
 }
 
+export interface LocalIngredientAnalysis {
+  id: string; tenantId: string; lotId: string; nutrientId: string; value: number;
+  unit: string; basis: "as_fed" | "dry_matter"; digestibilitySystem: string;
+  energySystem: string | null; method: string; labName: string | null;
+  uncertainty: number | null; sampleDate: string; version: number; createdAt: string;
+  syncState: SyncState; reviewStatus: "pending" | "approved" | "rejected" | "superseded";
+}
 export interface LocalCoaFile {
   lotId: string;
   tenantId: string;
@@ -69,6 +76,7 @@ class AdinehLocalDatabase extends Dexie {
   ingredients!: Table<{ id: string; tenantId: string; name: string; category: string; updatedAt: string }, string>;
   ingredientLots!: Table<LocalIngredientLot, string>;
   coaFiles!: Table<LocalCoaFile, string>;
+  ingredientAnalyses!: Table<LocalIngredientAnalysis, string>;
   formulaDrafts!: Table<LocalFormulaDraft, string>;
   outbox!: Table<OutboxOperation, string>;
   settings!: Table<{ key: string; value: unknown }, string>;
@@ -107,6 +115,20 @@ class AdinehLocalDatabase extends Dexie {
       formulaDrafts: "id, tenantId, name, strainProfileId, updatedAt, syncState, [tenantId+updatedAt]",
       outbox: "opId, tenantId, entityType, entityId, status, createdAt, [status+createdAt], [tenantId+status+createdAt]",
       settings: "key"
+    });
+    this.version(4).stores({
+      ingredients: "id, tenantId, name, category, updatedAt, [tenantId+updatedAt]",
+      ingredientLots: "id, tenantId, ingredientId, lotCode, syncState, updatedAt, [tenantId+updatedAt]",
+      coaFiles: "lotId, tenantId, createdAt",
+      ingredientAnalyses: "id, tenantId, lotId, nutrientId, syncState, reviewStatus, createdAt, [tenantId+lotId]",
+      formulaDrafts: "id, tenantId, name, strainProfileId, updatedAt, syncState, [tenantId+updatedAt]",
+      outbox: "opId, tenantId, entityType, entityId, status, createdAt, [status+createdAt], [tenantId+status+createdAt]",
+      settings: "key"
+    }).upgrade(async (transaction) => {
+      await transaction.table("formulaDrafts").toCollection().modify((row: Partial<LocalFormulaDraft>) => {
+        row.marketClass ??= null; row.liveWeightG ??= null; row.earlyDeveloping ??= false;
+        row.digestibilityPreference ??= null; row.proxyAcknowledged ??= false;
+      });
     });
   }
 }
