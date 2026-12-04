@@ -267,3 +267,29 @@ def test_incompatible_nutrient_basis_blocks_instead_of_silent_conversion():
         nutrient_compatibility={"LYSINE": {("%", "as_fed", "SID", None, None, None, None)}},
     )
     assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
+
+
+def test_digestibility_preference_selects_only_the_requested_amino_acid_basis():
+    sid_profile = profile(
+        "ROSS_SID", "breeder_recommendation", "ROSS_308_AP",
+        {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":2001,"market_weight_max_g":3500},
+        [row("LYSINE",1.15,age_min=11,age_max=24,digestibility="SID")],
+        source="ROSS_NUTRITION_2022",version="2022",priority=10,
+    )
+    total_profile = profile(
+        "ROSS_TOTAL", "breeder_recommendation", "ROSS_308_AP",
+        {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":2001,"market_weight_max_g":3500},
+        [row("LYSINE",1.30,age_min=11,age_max=24,digestibility="total")],
+        source="ROSS_NUTRITION_2022",version="2022",priority=10,
+    )
+    result = resolve_requirements(
+        context=RequirementContext(
+            "ROSS_308_AP","as_hatched",21,target_market_weight_g=2800,
+            digestibility_preference="SID",
+        ),
+        required_nutrients=["LYSINE"],
+        breeder_profiles=[sid_profile,total_profile],
+    )
+    assert result.status == "READY_BREEDER_PROFILE"
+    assert result.decisions[0].digestibility_system == "SID"
+    assert result.decisions[0].value == 1.15
