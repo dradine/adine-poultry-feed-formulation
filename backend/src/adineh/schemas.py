@@ -116,6 +116,10 @@ class RationAnalysisRequest(StrictModel):
     age_day: int = Field(ge=0)
     sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
     target_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    live_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    market_class: str | None = Field(default=None, max_length=80)
+    early_developing: bool = False
     requirement_policy: Literal["auto", "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
     inclusions: dict[str, float]
     ingredients: list[Ingredient] = Field(min_length=1)
@@ -160,6 +164,10 @@ class FormulationRequest(StrictModel):
     age_day: int = Field(ge=0)
     sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
     target_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    live_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    market_class: str | None = Field(default=None, max_length=80)
+    early_developing: bool = False
     requirement_policy: Literal["auto", "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
     ingredients: list[Ingredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
