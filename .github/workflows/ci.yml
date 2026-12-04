@@ -39,6 +39,20 @@ jobs:
       - name: Export OpenAPI
         working-directory: backend
         run: python scripts/export_openapi.py
+      - name: Validate production Compose configuration
+        run: |
+          cat > .env <<'EOF'
+          APP_ENV=production
+          API_KEY=ci-only-unused
+          SUPABASE_URL=https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_only
+          SUPABASE_SERVICE_ROLE_KEY=ci-only-not-a-secret
+          CORS_ORIGINS=http://localhost:5173
+          EOF
+          docker compose -f backend/docker-compose.yml config --quiet
+          rm .env
+      - name: Build production API image
+        run: docker build --pull -f backend/Dockerfile -t adineh-api:ci backend
   frontend:
     runs-on: ubuntu-latest
     steps:
