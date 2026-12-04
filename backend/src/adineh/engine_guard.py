@@ -11,7 +11,7 @@ from .requirements import RequirementContext, resolve_requirements
 from .schemas import FormulationRequest
 
 
-async def resolve_request_requirements(request: Any) -> dict[str, Any]:
+async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str, Any]:
     """Validate all client-supplied requirements against approved, versioned database rows."""
     policy = request.requirement_policy
     if policy == "synthetic":
@@ -25,6 +25,12 @@ async def resolve_request_requirements(request: Any) -> dict[str, Any]:
 
     if policy == "farm_target":
         raise HTTPException(status_code=422, detail="Farm targets require a separately approved farm-target record.")
+
+    request.ingredients = await fetch_approved_lot_inputs(
+        tenant_id=tenant_id,
+        supplied_ingredients=request.ingredients,
+        currency=getattr(request, "currency", None),
+    )
 
     is_arian_proxy = request.strain_profile_id == "ARIAN"
     if is_arian_proxy and (
