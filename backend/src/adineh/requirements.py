@@ -54,6 +54,7 @@ class RequirementResolution:
     missing_nutrients: tuple[str, ...]
     warnings: tuple[str, ...]
     profile_id: str | None
+    ambiguous_nutrients: tuple[str, ...] = ()
 
 
 def _in_range(value: float | None, low: float | None, high: float | None) -> bool:
@@ -186,54 +187,76 @@ def resolve_requirements(
         )
 
     breeder = [p for p in breeder_profiles if _scope_matches(p, context)]
-    breeder.sort(key=lambda p: (int(p.get("priority", 100)), str(p.get("source_version", ""))), reverse=False)
     nasem = [p for p in nasem_profiles if _nasem_eligible(p, context)]
 
     decisions: list[RequirementDecision] = []
     missing: list[str] = []
+    ambiguous: list[str] = []
     warnings: list[str] = []
+
+    def compatible_rows(profile: dict[str, Any], nutrient: str) -> list[dict[str, Any]]:
+        return [
+            row for row in profile.get("values", [])
+            if row.get("nutrient_id") == nutrient
+            and row.get("constraint_role", "constraint") != "reference_only"
+            and _row_matches(row, context)
+            and (nutrient_compatibility is None or (
+                str(row["unit"]), str(row["basis"]),
+                str(row.get("digestibility_system") or "not_applicable"),
+                row.get("energy_system"), row.get("ratio_energy_nutrient_id"),
+                row.get("ratio_numerator_unit"), row.get("ratio_denominator_unit")
+            ) in nutrient_compatibility.get(nutrient, set()))
+        ]
 
     for nutrient in required:
         selected = None
+        breeder_candidates: list[tuple[int, RequirementDecision]] = []
         for profile in breeder:
-            rows = [
-                row for row in profile.get("values", [])
-                if row.get("nutrient_id") == nutrient
-                and row.get("constraint_role", "constraint") != "reference_only"
-                and _row_matches(row, context)
-                and (nutrient_compatibility is None or (str(row["unit"]), str(row["basis"]), str(row.get("digestibility_system") or "not_applicable"), row.get("energy_system"), row.get("ratio_energy_nutrient_id"), row.get("ratio_numerator_unit"), row.get("ratio_denominator_unit")) in nutrient_compatibility.get(nutrient, set()))
-            ]
-            if len(rows) == 1:
-                selected = _decision(profile, rows[0])
-                break
+            rows = compatible_rows(profile, nutrient)
             if len(rows) > 1:
-                raise ValueError(f"Ambiguous breeder rows for {nutrient} in {profile.get('requirement_profile_id')}")
+                ambiguous.append(nutrient)
+                warnings.append(f"{nutrient}: overlapping rows inside breeder profile {profile.get('requirement_profile_id')}; source selection is blocked.")
+                break
+            if len(rows) == 1:
+                breeder_candidates.append((int(profile.get("priority", 100)), _decision(profile, rows[0])))
 
-        if selected is None and context.allow_nasem_fallback:
-            candidates: list[RequirementDecision] = []
+        if nutrient not in ambiguous and breeder_candidates:
+            best_priority = min(priority for priority, _ in breeder_candidates)
+            best = [decision for priority, decision in breeder_candidates if priority == best_priority]
+            if len(best) == 1:
+                selected = best[0]
+            else:
+                ambiguous.append(nutrient)
+                warnings.append(f"{nutrient}: multiple breeder profiles share the best priority {best_priority}; source selection is blocked.")
+
+        if selected is None and nutrient not in ambiguous and context.allow_nasem_fallback:
+            candidates: list[tuple[int, RequirementDecision]] = []
             for profile in nasem:
-                for row in profile.get("values", []):
-                    if (
-                        row.get("nutrient_id") == nutrient
-                        and row.get("constraint_role", "constraint") != "reference_only"
-                        and _row_matches(row, context)
-                        and (nutrient_compatibility is None or (str(row["unit"]), str(row["basis"]), str(row.get("digestibility_system") or "not_applicable"), row.get("energy_system"), row.get("ratio_energy_nutrient_id"), row.get("ratio_numerator_unit"), row.get("ratio_denominator_unit")) in nutrient_compatibility.get(nutrient, set()))
-                    ):
-                        candidates.append(_decision(profile, row))
-            if len(candidates) == 1:
-                selected = candidates[0]
-                warnings.append(
-                    f"{nutrient}: no approved in-scope breeder value; used scoped NASEM fallback {selected.source_id}."
-                )
-            elif len(candidates) > 1:
-                raise ValueError(f"Ambiguous NASEM fallback for {nutrient}")
+                rows = compatible_rows(profile, nutrient)
+                for row in rows:
+                    candidates.append((int(profile.get("priority", 100)), _decision(profile, row)))
+            if candidates:
+                best_priority = min(priority for priority, _ in candidates)
+                best = [decision for priority, decision in candidates if priority == best_priority]
+                if len(best) == 1:
+                    selected = best[0]
+                    warnings.append(
+                        f"{nutrient}: no approved in-scope breeder value; used scoped NASEM fallback {selected.source_id} (priority {best_priority})."
+                    )
+                else:
+                    ambiguous.append(nutrient)
+                    source_ids = sorted({decision.source_id for decision in best})
+                    warnings.append(f"{nutrient}: multiple scoped NASEM sources share the best priority {best_priority} ({', '.join(source_ids)}); source selection is blocked.")
 
         if selected is None:
             missing.append(nutrient)
         else:
             decisions.append(selected)
 
-    if missing:
+    if ambiguous:
+        status = "BLOCKED_AMBIGUOUS_SOURCE"
+        warnings.append("More than one equally ranked source row matches the requested nutrient; choose or correct the source priority before optimization.")
+    elif missing:
         status = "BLOCKED_MISSING_REQUIREMENTS"
         warnings.append("No eligible source was found for every requested nutrient; optimizer must remain blocked.")
     elif all(d.evidence_class == "breeder_recommendation" for d in decisions):
@@ -251,4 +274,5 @@ def resolve_requirements(
         missing_nutrients=tuple(missing),
         warnings=tuple(warnings),
         profile_id=next(iter(profile_ids)) if len(profile_ids) == 1 else None,
+        ambiguous_nutrients=tuple(ambiguous),
     )
