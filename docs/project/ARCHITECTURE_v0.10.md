@@ -108,9 +108,16 @@
 
 
 ## 11. ممیزی زنده و گیت‌های اجرایی — 2026-12-04
-- GitHub branch `feature/v0.10-foundation` و Supabase اکنون 33/33 migration دقیقاً هم‌تراز دارند.
+- GitHub branch `feature/v0.10-foundation` و Supabase اکنون 34/34 migration دقیقاً هم‌تراز دارند.
 - DB: 26/26 public tables دارای RLS، 32 policy و 6 public triggers. Supabase project ACTIVE_HEALTHY؛ Security checks بدون finding؛ 28 unused index در سطح INFO و تا زمان workload واقعی حفظ می‌شوند.
 - Source approval به platform reviewer خصوصی نیاز دارد؛ tenant owner به‌تنهایی مجوز تأیید منبع global ندارد. allowlist فعلاً خالی است.
 - `source_gates_passed` فقط نشان‌دهنده عبور از گیت انتخاب منبع/مجوز/coverage است؛ آمادگی کامل اجرای candidate نیست. اجرای واقعی همچنان lot verified، COA پذیرفته‌شده، آنالیز approved، قیمت معتبر، تطبیق ارز و validation پس از rounding را لازم دارد.
 - NASEM 14-1 و 14-3 universal نیستند؛ 14-1 فقط Cobb500 early-developing، 14-3 فقط male pooled Ross/Cobb و جدول چاپی 0–4,300 g. رگرسیون 14-3 در دامنه 108–4,306 g research-only/not implemented است.
 - همه 13 پروفایل هنوز draft/partial و license unknown؛ tenant و lot واقعی صفر؛ product برای توصیه تجاری/تولیدی NO-GO است.
+
+
+## 12. قابلیت reviewer و آخرین CI
+- migration history: 34/34 دقیقاً هم‌تراز GitHub/Supabase؛ آخرین migration `20261204203138`.
+- public capability RPC فقط برای service_role مجاز است؛ anon/authenticated نه آن را اجرا می‌کنند و نه جدول private reviewer را می‌خوانند.
+- صف metadata برای owner workspace باقی است؛ اقدام تأیید global فقط با platform reviewer مجاز است. UI این قابلیت را از API می‌گیرد و برای کاربر فاقد آن، دکمه‌ها را مخفی می‌کند.
+- آخرین CI سبز روی commit `4e23adc5d97f364be57ae8336378724d4505287b`: Backend 230، Vitest 12، Playwright 2، build/Compose/OpenAPI، HiGHS smoke و offline PWA موفق.

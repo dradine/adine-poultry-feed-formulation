@@ -90,10 +90,17 @@
 
 ## 2026-12-04 — بازبینی تکمیلی آرشیو، NASEM و تطبیق migration
 - دو بسته ورودی و آرشیوهای تو‌در‌تو از شاخه `intake/archive-inspection` بازبینی شدند؛ 227 مورد manifest با وضعیت OK و بدون FAIL/ERROR/MISSING.
-- کشف شد تاریخچه Supabase سه migration NASEM را با timestamp اجرای واقعی ذخیره کرده بود، درحالی‌که نام فایل‌های محلی timestamp متفاوت داشت. فایل‌ها با نسخه‌های remote mirror شدند و فایل‌های نامنطبق حذف شدند؛ سپس سه اصلاح idempotent دوباره اجرا شد. اکنون 33/33 فایل و migration remote دقیقاً با هم منطبق‌اند. نسخه‌های تکراری در تاریخچه حفظ شده‌اند و حذف/بازنویسی migration اعمال‌شده انجام نشد.
+- کشف شد تاریخچه Supabase سه migration NASEM را با timestamp اجرای واقعی ذخیره کرده بود، درحالی‌که نام فایل‌های محلی timestamp متفاوت داشت. فایل‌ها با نسخه‌های remote mirror شدند و فایل‌های نامنطبق حذف شدند؛ سپس سه اصلاح idempotent دوباره اجرا شد. اکنون 34/34 فایل و migration remote دقیقاً با هم منطبق‌اند. نسخه‌های تکراری در تاریخچه حفظ شده‌اند و حذف/بازنویسی migration اعمال‌شده انجام نشد.
 - سیاست NASEM 14-3 به‌طور صریح جدول چاپی 0–4,300 g را از دامنه رگرسیون 108–4,306 g جدا می‌کند؛ رگرسیون هنوز research-only/not implemented است.
 - تست عدم تعمیم NASEM 14-3 به Ross 308 AP، Arbor Acres Plus، Hubbard Efficiency Plus و Arian افزوده شد.
 - توضیح resolver اصلاح شد: preview می‌تواند draftها را برای نمایش منبع انتخاب کند، اما approval/license/coverage فقط در مسیر اجرای candidate gate می‌شوند.
 - API و UI از نام مبهم `can_run` به `source_gates_passed` تغییر کردند تا عبور گیت منبع با آمادگی کامل جیره اشتباه نشود.
-- آخرین CI کامل قبل از اصلاحات اخیر: Backend 223 passed، Vitest 12 passed، Playwright 2 passed، HiGHS WASM smoke و PWA offline موفق. اجرای CI آخرین commit‌ها در زمان ثبت این یادداشت هنوز باید نهایی شود.
+- آخرین CI کامل قبل از اصلاحات اخیر: Backend 230 passed، Vitest 12 passed، Playwright 2 passed، HiGHS WASM smoke و PWA offline موفق. اجرای CI آخرین commit‌ها در زمان ثبت این یادداشت هنوز باید نهایی شود.
 - Supabase live: 26/26 RLS، 32 policy، 6 trigger؛ no security finding؛ 28 unused-index INFO؛ reviewer allowlist و داده‌های tenant هنوز خالی‌اند.
+
+
+## 2026-12-04 — تکمیل capability reviewer و CI نهایی
+- Migration service-role-only برای بررسی capability نقش platform source reviewer افزوده و روی Supabase اجرا شد؛ نام فایل با version واقعی `20261204203138` تطبیق داده شد.
+- API صف review فیلد `can_review` را فقط از RPC service-role دریافت می‌کند؛ UI دکمه‌های global review را برای owner عادی مخفی می‌کند و علت محدودیت را نمایش می‌دهد.
+- تست route با reviewer=false و تست واحد helper اضافه شد؛ تست NASEM 14-3 نیز برای جلوگیری از تعمیم به variantهای خارج از scope گسترش یافت.
+- CI commit `4e23adc5d97f364be57ae8336378724d4505287b` / run `47419943382` موفق: Backend 230 passed، Frontend 12 passed، Playwright 2 passed، Docker/Compose build، OpenAPI، HiGHS WASM smoke و offline PWA موفق؛ pip-audit بدون vulnerability و npm audit صفر.

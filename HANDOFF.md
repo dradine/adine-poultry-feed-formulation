@@ -96,10 +96,17 @@
 ## handoff زنده — 2026-12-04 / snapshot جدید
 - مرجع: `feature/v0.10-foundation`؛ PR #2 Draft و merge نشده؛ main تغییر داده نشده است.
 - بسته‌های ورودی هر دو بررسی شده‌اند؛ manifest شاخه `intake/archive-inspection`: 227 OK و بدون FAIL/ERROR/MISSING.
-- Supabase project `rizjpwmyvxvtbyzcnnvr` در وضعیت ACTIVE_HEALTHY است. 33 migration در GitHub و Supabase با نام/نسخه دقیق تطبیق دارند؛ آخرین version `20261204202521`.
+- Supabase project `rizjpwmyvxvtbyzcnnvr` در وضعیت ACTIVE_HEALTHY است. 34 migration در GitHub و Supabase با نام/نسخه دقیق تطبیق دارند؛ آخرین version `20261204203138`.
 - DB زنده: 26/26 public tables با RLS، 32 policy و 6 public triggers. Supabase Issues checks کامل؛ security finding وجود ندارد؛ 28 unused-index در سطح INFO هستند.
 - تمام 13 requirement profile هنوز draft/partial و license status اسناد unknown است. platform_source_reviewers خالی است؛ تأیید منبع جهانی تا تعیین reviewer مجاز نیست.
 - سیاست NASEM: 14-1 فقط Cobb500 early-developing؛ 14-3 فقط male pooled Ross/Cobb، جدول چاپی 0–4,300 g؛ regression domain 108–4,306 g research-only و اجرا نشده. هیچ تعمیم به Ross 308 AP، Arbor Acres، Hubbard یا سایر سویه‌ها مجاز نیست مگر منبع breeder منطبق وجود داشته باشد.
-- آخرین CI کامل پیش از آخرین اصلاحات: Backend 223 passed، Frontend 12 passed، Playwright 2 passed، HiGHS WASM smoke و offline PWA موفق؛ CI روی آخرین commit‌های تغییر یافته باید تا نتیجه نهایی بررسی شود.
+- آخرین CI کامل پیش از آخرین اصلاحات: Backend 230 passed، Frontend 12 passed، Playwright 2 passed، HiGHS WASM smoke و offline PWA موفق؛ CI روی آخرین commit‌های تغییر یافته باید تا نتیجه نهایی بررسی شود.
 - گیت‌های باقی‌مانده: بازبینی محتوایی/مجوز هر منبع، کامل‌کردن coverage و premix، دو حساب tenant واقعی، lot/COA/analysis/price واقعی، آزمون iOS/Safari و lockfileهای reproducible.
 - هیچ tenant membership، lot، analysis، price، engine run یا formula candidate واقعی وجود ندارد؛ بنابراین توصیه تجاری/تولیدی مجاز نیست.
+
+
+## آخرین CI سبز و اصلاحات دسترسی — 2026-12-04
+- commit `4e23adc5d97f364be57ae8336378724d4505287b`، run `47419943382`: Backend 230، Vitest 12 و Playwright 2 همگی موفق؛ Docker image و Compose validation موفق؛ pip-audit و npm audit بدون vulnerability.
+- Migration history دقیقاً 34/34 local/remote است؛ آخرین version `20261204203138`.
+- API صف review اکنون `can_review` را از RPC محدود به service_role دریافت می‌کند. UI فقط به platform reviewer دکمه تأیید/مسدودکردن نشان می‌دهد؛ owner عادی فقط metadata صف را می‌بیند.
+- allowlist platform reviewer صفر است و نباید بدون احراز هویت/تأیید صریح پر شود.

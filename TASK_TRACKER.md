@@ -111,7 +111,7 @@
 
 ## بازبینی تکمیلی و تطبیق زنده — 2026-12-04
 - [x] هر دو archive ورودی و ZIPهای تو‌در‌تو از شاخه intake بررسی شدند؛ manifest: 227 OK، صفر FAIL/ERROR/MISSING.
-- [x] تطبیق migration history: 33 فایل محلی و 33 نسخه remote با نام و version دقیق؛ هیچ migration pending یا remote-only باقی نمانده است.
+- [x] تطبیق migration history: 34 فایل محلی و 33 نسخه remote با نام و version دقیق؛ هیچ migration pending یا remote-only باقی نمانده است.
 - [x] NASEM 14-3: دامنه جدول چاپی 0–4,300 g از دامنه رگرسیون SID-Lys (108–4,306 g) جدا شده؛ رگرسیون فعال نیست.
 - [x] آزمون صریح عدم تعمیم NASEM 14-3 به Ross 308 AP، Arbor Acres Plus، Hubbard Efficiency Plus و Arian افزوده شد.
 - [x] پیش‌نمایش منبع از آمادگی کامل جیره تفکیک شد؛ API اکنون `source_gates_passed` را گزارش می‌کند و UI صریحاً lot، آنالیز، قیمت و اعتبارسنجی موتور را پیش‌نیاز اجرای واقعی می‌داند.
@@ -124,3 +124,10 @@
 - [ ] ساخت دو حساب/tenant آزمایشی و تست زنده isolation، idempotency، retry و conflict پس از قطع اینترنت.
 - [ ] ثبت lot/COA/analysis/price واقعی و تست end-to-end موتور.
 - [ ] تست Safari/iOS و Android واقعی؛ lockfileهای frontend/backend هنوز باید به‌صورت reproducible تولید و commit شوند.
+
+
+## گیت‌های تکمیل‌شده در آخرین بازبینی
+- [x] migrationهای GitHub و Supabase به 34/34 دقیقاً هم‌تراز شدند؛ هیچ pending یا remote-only باقی نمانده است.
+- [x] capability تشخیص platform source reviewer با RPC service_role-only پیاده شد؛ UI برای owner فاقد مجوز، کنترل‌های تأیید global را مخفی و توضیح می‌دهد.
+- [x] تست‌های Backend به 230 رسید؛ CI run `47419943382` سبز، Frontend 12 و Playwright 2 موفق.
+- [ ] تعیین platform reviewer واقعی فقط پس از تأیید صریح هویت و مجوز؛ allowlist فعلاً خالی است.

@@ -136,12 +136,20 @@
 این بخش بر وضعیت زنده GitHub و Supabase استوار است و بر snapshotهای تاریخی بالاتر اولویت دارد.
 - شاخه توسعه: `feature/v0.10-foundation`؛ PR #2 همچنان Draft و merge نشده است.
 - هر دو ورودی اصلی (MVP Engineering v0.9 و Developer Handoff v0.8 با ZIPهای تو‌در‌تو) در شاخه `intake/archive-inspection` استخراج و بررسی شده‌اند؛ manifest شامل 227 مورد OK و صفر مورد FAIL/ERROR/MISSING است.
-- فایل‌های migration محلی و تاریخچه Supabase اکنون دقیقاً 33/33 و از نظر version/name هم‌تراز هستند؛ آخرین نسخه remote برابر `20261204202521` است.
+- فایل‌های migration محلی و تاریخچه Supabase اکنون دقیقاً 34/34 و از نظر version/name هم‌تراز هستند؛ آخرین نسخه remote برابر `20261204203138` است.
 - وضعیت زنده DB: 26/26 جدول public دارای RLS، 32 policy و 6 trigger در schema public. پروژه Supabase در وضعیت ACTIVE_HEALTHY و PostgreSQL 17.12.0.002 است.
 - Supabase Issues checks کامل‌اند؛ finding امنیتی گزارش نشده است. 28 unused-index فقط INFO عملکردی‌اند و تا ایجاد workload واقعی حذف نمی‌شوند.
 - بانک علمی فعلی: 6 سند، 6 نسخه، 7 سویه، 13 پروفایل، 1,362 مقدار نیازمندی، 432 مشخصه افزودنی و 27 قلم catalog. هر 13 پروفایل draft/partial و مجوز همه اسناد unknown است؛ اجرای تجاری مسدود می‌ماند.
 - NASEM 14-1 فقط Cobb500 early-developing و محدوده/جنسیت جدول؛ NASEM 14-3 فقط نرهای pooled Ross/Cobb و جدول BW تا 4,300 g است. دامنه 108–4,306 g مربوط به رگرسیون مجزاست و پیاده‌سازی نشده. هیچ‌کدام عمومی برای همه سویه‌ها نیستند.
 - بازبینی منبع جهانی نیازمند عضویت فعال workspace owner به‌علاوه platform_source_reviewer است؛ در حال حاضر allowlist خالی است. هیچ‌کس به‌صورت خودکار reviewer نشده است.
 - tenant membership، lot، analysis، price، engine run و formula candidate واقعی همگی صفرند. تست دو tenant، داده آزمایشگاهی واقعی، موبایل/iOS و مجوز منابع هنوز باز هستند.
-- آخرین CI سبزِ مشاهده‌شده پیش از اصلاحات اخیر: 223 تست Backend، 12 تست Vitest و 2 تست Playwright؛ smoke test حل‌گر HiGHS WASM و تست PWA offline نیز موفق. CI commitهای بعدی پس از اصلاحات در حال اجرا/انتظارند و نباید تا پایان آن‌ها «سبز نهایی» اعلام شود.
+- آخرین CI سبزِ مشاهده‌شده پیش از اصلاحات اخیر: 230 تست Backend، 12 تست Vitest و 2 تست Playwright؛ smoke test حل‌گر HiGHS WASM و تست PWA offline نیز موفق. CI commitهای بعدی پس از اصلاحات در حال اجرا/انتظارند و نباید تا پایان آن‌ها «سبز نهایی» اعلام شود.
 - محصول برای ادامه توسعه و ورود کنترل‌شده داده آماده است؛ برای توصیه جیره تجاری/تولیدی production-ready نیست.
+
+
+## تأیید نهایی CI و capability منبع — 2026-12-04
+- آخرین commit کد تست‌شده: `4e23adc5d97f364be57ae8336378724d4505287b`؛ GitHub Actions run `47419943382` موفق.
+- Backend: 230 تست passed، compileall، OpenAPI export، production Compose validation و Docker image build موفق؛ pip-audit بدون آسیب‌پذیری شناخته‌شده.
+- Frontend: 12 تست Vitest و 2 تست Playwright passed؛ TypeScript/PWA build، HiGHS WASM smoke و offline shell reload موفق؛ npm audit صفر vulnerability.
+- Migrationها 34/34 دقیقاً با Supabase هم‌ترازند. Migration `20261204203138_platform_reviewer_capability_rpc` قابلیت reviewer را فقط برای service_role قابل خواندن می‌کند؛ UI دکمه‌های review را برای owner فاقد این نقش پنهان می‌کند.
+- بررسی permission زنده: anon/authenticated قادر به فراخوانی capability RPC یا خواندن جدول reviewer نیستند؛ service_role مجاز است. allowlist فعلاً صفر است.

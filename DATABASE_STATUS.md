@@ -122,7 +122,7 @@
 
 ## snapshot زنده Supabase — 2026-12-04 (جدیدترین بررسی)
 - Project ID: `rizjpwmyvxvtbyzcnnvr`؛ وضعیت `ACTIVE_HEALTHY`؛ PostgreSQL 17.12.0.002؛ region `eu-central-2`.
-- Migration history: 33/33 نسخه در Supabase و فایل‌های GitHub دقیقاً هم‌تراز؛ آخرین version `20261204202521`. هیچ migration محلی pending یا remote-only نیست.
+- Migration history: 34/34 نسخه در Supabase و فایل‌های GitHub دقیقاً هم‌تراز؛ آخرین version `20261204203138`. هیچ migration محلی pending یا remote-only نیست.
 - ساختار public: 26 جدول، 26/26 RLS فعال، 32 policy و 6 trigger غیرسیستمی در schema public.
 - Supabase Issues: security/performance/health checks کامل. Finding امنیتی گزارش نشد. 28 unused-index در سطح INFO عملکردی دیده شد؛ با نبود workload واقعی فعلاً حذف نشوند.
 - Storage bucket `ingredient-coa`: خصوصی، سقف 10 MiB، MIME مجاز PDF/JPEG/PNG.
@@ -132,3 +132,9 @@
 - NASEM 14-1 فقط Cobb500 early-developing و دامنه/جنسیت تعریف‌شده در جدول. NASEM 14-3 فقط male pooled Ross/Cobb و lookup چاپی 0–4,300 g؛ دامنه 108–4,306 g فقط برای رگرسیون مجزا است و در موتور فعال نیست. تعمیم به variant یا سویه دیگر ممنوع است.
 - سه اصلاح NASEM با نام‌های تاریخی اصلی و سه اجرای idempotent بعدی در history ثبت شده‌اند؛ هر شش نسخه در فایل‌های migration محلی mirror شده‌اند تا تاریخچه واقعی remote دقیقاً بازسازی‌پذیر باشد. نسخه‌های تکراری SQL تغییری در نتیجه نهایی schema/data ایجاد نمی‌کنند.
 - نتیجه: ساختار و امنیت پایه قابل‌قبول است، اما داده واقعی و مجوز علمی/حقوقی وجود ندارد؛ اجرای توصیه تجاری مسدود است.
+
+
+## آخرین تغییر امنیتی — 2026-12-04
+- Migration `20261204203138_platform_reviewer_capability_rpc` اجرا و در GitHub ثبت شد؛ تاریخچه 34/34 دقیقاً هم‌تراز است.
+- RPC عمومی `adineh_is_platform_source_reviewer(uuid)` فقط برای service_role قابل اجرا است؛ anon/authenticated هر دو false در privilege check دارند. جدول private reviewer نیز RLS فعال دارد و برای anon/authenticated قابل خواندن نیست.
+- allowlist platform reviewer فعلاً خالی است؛ review منبع global عمداً غیرفعال می‌ماند تا هویت reviewer مجاز تأیید شود.
