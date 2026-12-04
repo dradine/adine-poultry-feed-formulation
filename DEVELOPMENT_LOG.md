@@ -214,3 +214,8 @@
 ## Policy audit metadata integrity — 2026-12-05
 - Added migration `20261204223256` (48th remote migration) requiring creator and creation rationale and enforcing consistency of approval/review metadata with policy state.
 - CI 1094 has passed archive integrity, frontend, backend compile/tests, OpenAPI export and Compose validation; Docker image build and hardened API container smoke test remain in progress.
+
+
+## Canonical strain policy-scope validation — 2026-12-05
+- Applied migration `20261204223551` to validate every policy strain ID against `public.strain_profiles` in the database trigger. This closes the gap where a syntactically valid but nonexistent strain could otherwise be approved and remain unusable.
+- Verified seven canonical strain IDs in Supabase; registry remains empty. Fresh CI for the new migration is pending.
