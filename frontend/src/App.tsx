@@ -155,7 +155,7 @@ export default function App() {
     if (!supabase) return;
     let alive = true;
     void supabase.from("requirement_profiles")
-      .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,source_versions(version_label,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
+      .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(approval_status),source_versions(version_label,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
       .order("policy_label")
       .then(({ data }) => { if (alive) setProfileSources((data ?? []) as Array<Record<string, any>>); });
     void supabase.from("added_supplement_specs").select("supplement_spec_id", { count: "exact", head: true })
@@ -535,14 +535,27 @@ export default function App() {
           {page === "profiles" && (
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>هر نیاز تغذیه‌ای با منبع، نسخه، دامنه و مبنای تغذیه‌ای مستقل نگهداری می‌شود.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
-              {profileSources.length === 0 ? <EmptyState icon={BookOpen} title="پروفایل عددی فعال یافت نشد" text="منابع عددی تا زمان تطبیق نسخه، دامنه سویه و تأیید تخصصی در موتور تولیدی فعال نمی‌شوند." /> : (
+              {profileReviewMessage && <div className="inline-message"><ShieldCheck size={17} />{profileReviewMessage}</div>}
+              {workspace?.role === "owner" && <div className="license-review-panel">
+                <label>طبقه مجوز منبع برای تأیید
+                  <select value={sourceLicenseStatus} onChange={(event) => setSourceLicenseStatus(event.target.value)}>
+                    <option value="unknown">نامشخص</option><option value="research_only">فقط پژوهشی</option><option value="non_commercial">غیرتجاری</option><option value="commercial_permitted">استفاده تجاری مجاز</option><option value="public_domain">مالکیت عمومی</option>
+                  </select>
+                </label>
+                <p>این طبقه‌بندی باید بر اساس مجوز واقعی منبع و حق استفاده از داده در نرم‌افزار انتخاب شود؛ هیچ منبعی به‌صورت خودکار مجوز تجاری دریافت نمی‌کند.</p>
+              </div>}
+              {profileSources.length === 0 ? <EmptyState icon={BookOpen} title="پروفایل منبع ثبت نشده" text="منابع عددی پس از ثبت نسخه، دامنه سویه، طبقه مجوز و تأیید علمی قابل استفاده خواهند شد." /> : (
                 <div className="profile-list">
                   {profileSources.map((row) => {
                     const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
                     const doc = Array.isArray(version?.source_documents) ? version.source_documents[0] : version?.source_documents;
+                    const strainVersion = Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions;
                     const evidence = row.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : row.evidence_class === "NASEM_minimum" ? "حداقل مرجع NASEM" : row.evidence_class;
                     const market = row.market_weight_min_g || row.market_weight_max_g ? `${row.market_weight_min_g ?? "—"} تا ${row.market_weight_max_g ?? "—"} گرم` : (row.market_class ?? "دامنه عمومی منبع");
-                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small><small>{row.source_selection_note}</small>{doc?.canonical_url && <a href={doc.canonical_url} target="_blank" rel="noreferrer">مشاهده سند مرجع</a>}</div><span className="profile-status">{row.approval_status === "approved" && version?.approval_status === "approved" ? "تأییدشده" : "در انتظار بازبینی"}</span></div>;
+                    const license = doc?.license_status ?? "unknown";
+                    const licenseLabel = license === "commercial_permitted" ? "مجوز تجاری" : license === "public_domain" ? "مالکیت عمومی" : license === "research_only" ? "پژوهشی" : license === "non_commercial" ? "غیرتجاری" : "مجوز نامشخص";
+                    const approved = row.approval_status === "approved" && version?.approval_status === "approved" && strainVersion?.approval_status === "approved";
+                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small><small>{row.source_selection_note}</small><small>وضعیت مجوز: {licenseLabel} · وضعیت علمی: {approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "در انتظار بازبینی"}</small>{doc?.canonical_url && <a href={doc.canonical_url} target="_blank" rel="noreferrer">مشاهده سند مرجع</a>}{workspace?.role === "owner" && row.approval_status !== "approved" && row.approval_status !== "blocked" && <div className="row-actions"><button className="tiny-action" onClick={() => void handleReviewSourceProfile(row,"approved")}>تأیید این جدول</button><button className="tiny-action danger" onClick={() => void handleReviewSourceProfile(row,"blocked")}>مسدودکردن</button></div>}</div><span className="profile-status">{approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "پیش‌نویس"}</span></div>;
                   })}
                 </div>
               )}
