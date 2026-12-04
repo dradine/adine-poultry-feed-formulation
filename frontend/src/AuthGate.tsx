@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Cloud, LockKeyhole, Sprout, Users } from "lucide-react";
 import { useAuthWorkspace } from "./lib/auth";
 
-export default function AuthGate({ children }: { children: React.ReactNode }) {
+export default function AuthGate({ children }: { children: ReactNode }) {
   const { session, workspace, loading, localOnly } = useAuthWorkspace();
   if (loading) return <GateShell><div className="gate-card"><div className="gate-mark"><Sprout size={24} /></div><strong>در حال آماده‌سازی فضای کاری…</strong></div></GateShell>;
   if (!session && !localOnly) return <AuthScreen />;
