@@ -8,6 +8,7 @@ from fastapi import HTTPException
 
 from .database import fetch_requirement_profiles
 from .requirements import RequirementContext, resolve_requirements
+from .schemas import FormulationRequest
 
 
 async def resolve_request_requirements(request: Any) -> dict[str, Any]:
@@ -101,6 +102,18 @@ async def resolve_request_requirements(request: Any) -> dict[str, Any]:
                 "warnings": list(resolution.warnings),
             },
         )
+
+    if isinstance(request, FormulationRequest):
+        partial = [item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"]
+        if partial:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "BLOCKED_INCOMPLETE_PROFILE",
+                    "nutrients": partial,
+                    "message": "The selected source profile is partial; micronutrient, vitamin and other mandatory coverage must be completed before LP candidate generation.",
+                },
+            )
 
     by_nutrient = {item.nutrient_id: item for item in resolution.decisions}
     for supplied in request.requirements:
