@@ -324,7 +324,7 @@ def test_nasem_14_1_priority_precedes_14_3_only_for_early_developing_cobb500():
     )
     table_14_3 = profile(
         "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
-        {"strain_profile_ids":["COBB500","ROSS_308"],"sex_basis":["male"],"requires_live_weight":True,"bw_g_min":108,"bw_g_max":4300},
+        {"strain_profile_ids":["COBB500","ROSS_308"],"sex_basis":["male"],"requires_live_weight":True,"bw_g_min":0,"bw_g_max":4300},
         [row("LYSINE", 1.03, bw_min=601, bw_max=1600)],
         source="NASEM14_3", version="2026", priority=20,
     )
@@ -347,7 +347,7 @@ def test_equal_priority_nasem_sources_are_blocked_not_arbitrarily_selected():
     )
     second = profile(
         "NASEM_14_3", "NASEM_minimum", "NASEM_POOLED",
-        {"strain_profile_ids":["COBB500"],"sex_basis":["male"],"requires_live_weight":True,"bw_g_min":108,"bw_g_max":4300},
+        {"strain_profile_ids":["COBB500"],"sex_basis":["male"],"requires_live_weight":True,"bw_g_min":0,"bw_g_max":4300},
         [row("LYSINE", 1.03, bw_min=601, bw_max=1600)],
         source="NASEM14_3", version="2026", priority=10,
     )
