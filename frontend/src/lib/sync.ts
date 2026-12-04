@@ -11,6 +11,7 @@ import {
   type OutboxOperation
 } from "./db";
 import { apiBaseUrl, supabase } from "./supabase";
+import { SyncConflictError, syncFailureStatus } from "./syncErrors";
 
 export interface SyncSummary {
   applied: number;
@@ -63,7 +64,7 @@ async function uploadCoa(tenantId: string, lotId: string) {
     const { data: existing, error: readError } = await supabase.storage.from("ingredient-coa").download(objectPath);
     if (readError || !existing) throw new Error("Existing content-addressed COA could not be verified");
     const existingSha256 = await sha256Hex(await existing.arrayBuffer());
-    if (existingSha256 !== sha256) throw new Error("Existing COA object does not match its content-addressed path");
+    if (existingSha256 !== sha256) throw new SyncConflictError("Existing COA object does not match its content-addressed path");
   }
   return {
     objectPath,
@@ -124,7 +125,8 @@ async function syncPrice(operation: OutboxOperation, tenantId: string) {
       && data.currency === operation.payload.currency
       && actualValidFrom === expectedValidFrom
       && data.price_source === (operation.payload.price_source ?? "user_entered");
-    if (lookupError || !matches) throw new Error("Price operation idempotency key exists with a different or unverifiable payload");
+    if (lookupError) throw new Error("Price idempotency lookup failed: " + lookupError.message);
+    if (!matches) throw new SyncConflictError("Price operation idempotency key exists with a different payload");
   }
 }
 
@@ -190,8 +192,13 @@ export async function syncPendingOperations(
       summary.applied += 1;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown sync error";
-      await updateOutboxStatus(operation.opId, "pending", message);
-      summary.failed += 1;
+      if (syncFailureStatus(error) === "conflict") {
+        await updateOutboxStatus(operation.opId, "conflict", message);
+        summary.conflicts += 1;
+      } else {
+        await updateOutboxStatus(operation.opId, "pending", message);
+        summary.failed += 1;
+      }
     }
   }
 
