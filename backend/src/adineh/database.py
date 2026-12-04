@@ -86,9 +86,9 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
             "lower_value,target_value,upper_value,unit,basis,digestibility_system,energy_system,"
             "source_locator,phase_code,constraint_role,ratio_energy_nutrient_id,ratio_numerator_unit,ratio_denominator_unit)"
         ),
-        "approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved",
-        "source_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved",
-        "strain_profile_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved",
+        "approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft,reviewed)" if include_draft else "eq.approved",
+        "source_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft,reviewed)" if include_draft else "eq.approved",
+        "strain_profile_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft,reviewed)" if include_draft else "eq.approved",
         "order": "priority.asc,requirement_profile_id.asc",
     }
     async with httpx.AsyncClient(timeout=20.0) as client:
