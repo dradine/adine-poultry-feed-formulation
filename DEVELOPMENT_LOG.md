@@ -79,3 +79,10 @@
 - گزارش CI با SHA-256 `3ecfd2f0f8068890d422f72c8f4d0ed699fc3248a3cffb79b54d4a3219228402` ثبت شد.
 - engine_versions برای `ration_analysis@0.10.1` و `ration_lp@0.10.1` ثبت شد؛ وضعیت فقط test_passed است.
 - هشدارهای غیرمسدودکننده: Vite externalized node:module از highs و Starlette TestClient deprecation. اجرای واقعی WASM در مرورگر و PWA offline/device هنوز باز است.
+
+
+## 2026-12-04 — CI پس از ثبت engine registry
+- Migration `20261204181029_register_engine_v0101.sql` با Supabase اجرا شد؛ 18/18 migration محلی و remote.
+- engine_versions دو رکورد 0.10.1 برای `ration_analysis` و `ration_lp` دارد؛ هر دو `test_passed` و به report hash ثبت‌شده متصل‌اند، نه approved.
+- Regression test migration registry افزوده شد؛ CI روی commit `43ab000b52134a533ee3c26967165c06c5e9b0fe` سبز: Backend 196 tests، Frontend 10 tests.
+- npm audit صفر vulnerability و pip-audit بدون vulnerability شناخته‌شده.
