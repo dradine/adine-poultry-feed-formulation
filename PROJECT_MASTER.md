@@ -170,3 +170,16 @@
 - After the engine registry migration, report-hash test and documentation commit, branch head `c2eb067a97f6c0f7920d0dd06170cb32c84b7556` passed GitHub Actions run `47426688781`.
 - This integration run includes the registry/report SHA-256 assertion: Backend **249 passed**, Frontend **19 passed**, Playwright **2 passed**; archive integrity 192 entries, pip-audit, npm audit, Docker build and hardened container health smoke all passed.
 - The engine registry evidence remains anchored to engine source commit `1402b2316772ae3bd4147d16ada014417dc96125` and report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`; the later commit adds registry/report integration and documentation, not engine logic.
+
+
+## Independent audit follow-up — 2026-12-05
+
+- Code hardening: UI labels now show 0.10.2; backend ration analysis enforces declared ingredient min/max bounds and has below/above-bound regression tests.
+- GitHub Actions run 47430406985 on commit 63bddc46e448b95ea0bb0838dcff5525f436b127 passed: Backend 251, Vitest 19, Playwright 2; npm audit 0 vulnerabilities; pip-audit no known vulnerabilities; HiGHS WASM smoke passed; PWA offline test passed; Docker build/hardened health smoke passed.
+- The same CI run verified the checked-in v0.9 SHA manifest is byte-identical to the manifest inside the original ZIP and all 55 entries pass SHA-256; original 7z/nested ZIP and 137 continuity entries also pass. This is archive integrity and manifest-copy verification, not a complete semantic crosswalk of every historical file to current source modules.
+- Live Supabase audit: 36 migrations aligned at audit start; 26/26 public tables RLS; 32 policies; six non-internal public triggers; no public SECURITY DEFINER functions. All six source licenses unknown; 13 requirement profiles and 432 supplement specs remain draft/partial; 27 catalog ingredients with one premix; no real tenant/lot/COA/analysis/price/run/candidate records.
+- Critical unresolved product-safety gate: UI currently supplies 0..1 bounds for every ingredient and server code accepts these client-declared bounds. A source-backed, approved, license-cleared ingredient-use policy model is required before production optimization. Current analysis validation only checks declared bounds, not scientific legitimacy.
+- NASEM 2026 Table 14-1 CSV includes daily body-weight values; the live normalized requirement table currently stores four other series per sex/day and omits the body-weight reference series. Preserve it separately as reference data; do not make it an LP nutrient or hard weight filter.
+- Official scientific benchmark references: NASEM 10th edition (2026), official Ross 2022 and Cobb 2022 specifications, Hubbard Efficiency Plus 2022, UGA WUFFDA RB 438 (reviewed 2024), and Pesti et al. UffdAu (Poultry Science 103, 103636, 2024; DOI 10.1016/j.psj.2024.103636). Energy/digestibility systems remain distinct; no implicit conversion.
+
+**Release decision remains NO-GO.** CI verifies software behavior, not source licensing, biological/nutritional validity, feed-mill feasibility, real-lot data quality, tenant isolation acceptance or production readiness.
