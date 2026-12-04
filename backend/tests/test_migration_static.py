@@ -87,3 +87,18 @@ def test_engine_v0101_registry_is_test_passed_not_production_approved():
     assert "'test_passed'" in migration
     assert "approval_status='test_passed'" in migration
     assert "test_report_hash" in migration
+
+
+def test_all_supabase_migrations_parse_as_postgresql():
+    from pglast import parse_sql
+
+    for migration in sorted((ROOT.parent / "supabase/migrations").glob("*.sql")):
+        parse_sql(migration.read_text(encoding="utf-8"))
+
+
+def test_source_review_cannot_reactivate_superseded_versions():
+    migration = (ROOT.parent / "supabase/migrations/20261204183608_source_review_reactivation_guard.sql").read_text(encoding="utf-8")
+    lowered = migration.lower()
+    assert "approval_status='superseded'" in lowered
+    assert "superseded source or strain-profile versions cannot be reactivated" in lowered
+    assert "a documented review note is required for source approval" in lowered
