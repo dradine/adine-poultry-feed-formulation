@@ -312,3 +312,35 @@ class SourceProfileReviewRequest(StrictModel):
 class IngredientUsePolicyReviewRequest(StrictModel):
     decision: Literal["approved", "blocked"]
     review_note: str = Field(min_length=5, max_length=2000)
+
+
+class IngredientUsePolicyCreateRequest(StrictModel):
+    ingredient_id: str = Field(min_length=1, max_length=100)
+    policy_version: str = Field(min_length=1, max_length=80)
+    source_version_id: UUID
+    scope: dict[str, Any]
+    min_inclusion: float = Field(ge=0, le=1, allow_inf_nan=False)
+    max_inclusion: float = Field(ge=0, le=1, allow_inf_nan=False)
+    evidence_locator: str = Field(min_length=1, max_length=240)
+    policy_label: str = Field(min_length=1, max_length=240)
+    creation_note: str = Field(min_length=5, max_length=2000)
+    supersedes_policy_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validate_policy_scope_and_bounds(self):
+        if self.min_inclusion > self.max_inclusion:
+            raise ValueError("Ingredient-use policy bounds must satisfy minimum <= maximum")
+        if self.scope.get("species") != "chicken" or self.scope.get("production_class") != "broiler":
+            raise ValueError("Current policy authoring supports chicken broilers only")
+        strains = self.scope.get("strain_profile_ids")
+        sexes = self.scope.get("sex_basis")
+        if not isinstance(strains, list) or not strains or any(not isinstance(item, str) or not item for item in strains):
+            raise ValueError("At least one exact strain_profile_id is required")
+        if not isinstance(sexes, list) or not sexes or any(item not in {"male", "female", "as_hatched", "mixed", "any"} for item in sexes):
+            raise ValueError("sex_basis must contain supported sex categories")
+        age_min, age_max = self.scope.get("age_day_min"), self.scope.get("age_day_max")
+        if (not isinstance(age_min, int) or isinstance(age_min, bool)
+            or not isinstance(age_max, int) or isinstance(age_max, bool)
+            or age_min < 0 or age_max < age_min):
+            raise ValueError("A valid inclusive age_day_min/age_day_max range is required")
+        return self
