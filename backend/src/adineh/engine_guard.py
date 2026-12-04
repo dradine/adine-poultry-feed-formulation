@@ -106,6 +106,7 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             detail={
                 "code": resolution.status,
                 "missing_nutrients": list(resolution.missing_nutrients),
+                "ambiguous_nutrients": list(resolution.ambiguous_nutrients),
                 "warnings": list(resolution.warnings),
             },
         )
