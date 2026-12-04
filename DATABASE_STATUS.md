@@ -185,3 +185,12 @@
 - This fixes error classification only. End-to-end acceptance under real network interruption, retry, duplicate payload, server conflict resolution and device storage remains open.
 - Latest CI [47433489232](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47433489232), commit `0232083cae27dd7482b60bc7e97055beb216f793`: Backend **258 passed**, Vitest **21 passed**, Playwright **2 passed**; archive 192/192; npm audit 0; pip-audit clean; HiGHS WASM/PWA offline/Docker health smoke passed.
 - Non-fatal warnings remain: Vite reports `node:module` externalized from the HiGHS package; PWA and WASM browser tests pass. Node also emits a `punycode` deprecation warning.
+
+
+## Live inclusion-policy registry — 2026-12-05
+- Migration history: 42/42 remote migrations, including `20261204221534`, `20261204221708`, `20261204221732`; GitHub migration filenames have been aligned to these exact UTC versions.
+- `public.ingredient_use_policies`: present, RLS enabled, one service-role SELECT policy, **0 rows**.
+- Privileges verified: service_role SELECT only; anon/authenticated have no table privileges. A previous inherited service_role DML grant was explicitly revoked. Source-version and supersession foreign keys both have indexes.
+- Security Advisor: no findings. Health Advisor: no findings. Performance Advisor: no unindexed-FK warning for the new table; 31 unused-index INFO notices remain across the database pending real workload/query-plan evidence.
+- Total public tables: 27; all 27 RLS-enabled. The registry remains empty until a policy is source-backed, license-cleared and scientifically approved. The API therefore rejects every real formulation Candidate until required ingredient policies exist.
+- No tenant, membership, lot, COA, analysis, price, engine-run or candidate records were created by this change.
