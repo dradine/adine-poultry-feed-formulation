@@ -117,3 +117,10 @@ def test_coa_attachment_is_atomic_audited_and_idempotent():
     assert "status='provisional'" in migration
     assert "coa_review_status='pending'" in migration
     assert "if v_row.coa_document_ref=p_object_path and v_row.coa_sha256=p_sha256 then" in migration
+
+
+def test_sync_ledger_accepts_ingredient_analysis_rpc_entity_type():
+    migration = (ROOT.parent / "supabase/migrations/20261204190000_sync_ingredient_analysis_entity_type.sql").read_text(encoding="utf-8").lower()
+    assert "drop constraint if exists sync_operations_entity_type_check" in migration
+    assert "'ingredient_analysis'" in migration
+    assert "add constraint sync_operations_entity_type_check" in migration
