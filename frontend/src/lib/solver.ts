@@ -105,12 +105,14 @@ export function buildLpText(request: OfflineLpRequest): string {
     const numerator = terms(nutrientValues(request, constraint));
     const safeName = `n${index}_${constraint.nutrientId.replace(/[^a-zA-Z0-9_]/g, "_")}`;
     if (constraint.ratioEnergyNutrientId) {
-      const energy = terms(ratioEnergyValues(request, constraint));
+      const energyValues = ratioEnergyValues(request, constraint);
       if (constraint.lower !== undefined) {
-        lines.push(` ${safeName}_min: - ${numerator} + ${(constraint.lower / 1000).toPrecision(12)} (${energy}) <= 0`);
+        const lowerEnergy = terms(energyValues.map((value) => value * constraint.lower! / 1000));
+        lines.push(` ${safeName}_min: - ${numerator} + ${lowerEnergy} <= 0`);
       }
       if (constraint.upper !== undefined) {
-        lines.push(` ${safeName}_max: ${numerator} - ${(constraint.upper / 1000).toPrecision(12)} (${energy}) <= 0`);
+        const upperEnergy = terms(energyValues.map((value) => value * constraint.upper! / 1000));
+        lines.push(` ${safeName}_max: ${numerator} - ${upperEnergy} <= 0`);
       }
     } else {
       if (constraint.lower !== undefined) lines.push(` ${safeName}_min: ${numerator} >= ${constraint.lower}`);
