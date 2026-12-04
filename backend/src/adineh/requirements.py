@@ -111,7 +111,9 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
     if value is None:
         value = row.get("target_value")
     if value is None:
-        raise ValueError("A requirement row needs lower_value or target_value")
+        value = row.get("upper_value")
+    if value is None:
+        raise ValueError("A requirement row needs at least one lower, target, or upper value")
     return RequirementDecision(
         nutrient_id=str(row["nutrient_id"]),
         value=float(value),
