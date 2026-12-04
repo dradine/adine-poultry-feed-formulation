@@ -425,3 +425,51 @@ def test_analysis_and_formulation_requests_preserve_digestibility_preference():
     formulation = sample_formulation_payload()
     formulation["digestibility_preference"] = "digestible"
     assert FormulationRequest.model_validate(formulation).digestibility_preference == "digestible"
+
+
+def test_backend_ratio_fixture_matches_offline_highs_reference():
+    payload = sample_formulation_payload()
+    def ratio_ingredient(iid, name, lysine, amen, cost):
+        return {
+            "ingredient_id": iid,
+            "canonical_name": name,
+            "nutrients": {
+                "SID_LYS": {
+                    "value": lysine, "unit": "g/kg", "basis": "as_fed",
+                    "digestibility_system": "SID", "energy_system": None,
+                    "provenance": source("laboratory"),
+                },
+                "AMEn": {
+                    "value": amen, "unit": "kcal/kg", "basis": "as_fed",
+                    "digestibility_system": "not_applicable", "energy_system": "AMEn",
+                    "provenance": source("laboratory"),
+                },
+            },
+            "cost_per_kg": cost, "cost_currency": "IRR",
+            "cost_basis": "per_kg_as_fed", "min_inclusion": 0.0, "max_inclusion": 1.0,
+            "provenance": source("laboratory"), "cost_provenance": source("price_quote"),
+        }
+    payload["ingredients"] = [
+        ratio_ingredient("corn", "Corn", 2.0, 3000.0, 100.0),
+        ratio_ingredient("soy", "Soybean meal", 20.0, 2800.0, 200.0),
+    ]
+    payload["requirements"] = [{
+        "nutrient_id": "SID_LYS", "unit": "g/1000kcal", "basis": "as_fed",
+        "digestibility_system": "SID", "energy_system": "AMEn",
+        "lower": 5.0, "upper": 6.5,
+        "ratio_energy_nutrient_id": "AMEn",
+        "ratio_numerator_unit": "g/kg", "ratio_denominator_unit": "kcal/kg",
+        "provenance": source("breeder_recommendation"),
+    }]
+    payload["profile_provenance"] = source("breeder_recommendation")
+    payload["requirement_policy"] = "breeder_recommendation"
+    request = FormulationRequest.model_validate(payload)
+    result = formulate(request)
+    assert result["status"] == "CANDIDATE_NOT_APPROVED"
+    assert result["inclusions"]["soy"] == pytest.approx(13 / 19, abs=1e-7)
+    validation = independently_validate(
+        {"currency": "IRR", "inclusions": result["inclusions"],
+         "cost_per_kg_as_fed": result["cost_per_kg_as_fed"]},
+        request.ingredients, request.requirements, currency="IRR",
+    )
+    assert validation["valid"] is True
