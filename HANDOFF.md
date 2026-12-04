@@ -85,3 +85,6 @@
 - npm audit: 0 vulnerabilities؛ pip-audit: no known vulnerabilities.
 - 18 migration محلی و Supabase با هم تطبیق دارند.
 - engine_versions شامل 0.10.1 برای ration_analysis و ration_lp است؛ test_passed، نه production-approved.
+
+
+- گزارش CI پس از migration registry و تست 196تایی: `docs/validation/CI_2026-12-04_post_registry.md`; SHA-256: `ff7ad3657b4eb86b09fea891af86d8befabf90e6c72e2cd689c7a9015063663b`.
