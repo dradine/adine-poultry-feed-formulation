@@ -67,13 +67,14 @@ describe("offline solver energy-normalized requirements", () => {
         } }
       ],
       requirements: [{
-        nutrientId: "SID_LYS", lower: 5, unit: "g/1000kcal", basis: "as_fed",
+        nutrientId: "SID_LYS", lower: 5, upper: 6.5, unit: "g/1000kcal", basis: "as_fed",
         digestibilitySystem: "SID", energySystem: "AMEn",
         ratioEnergyNutrientId: "AMEn", ratioNumeratorUnit: "g/kg", ratioDenominatorUnit: "kcal/kg"
       }]
     };
     const lp = buildLpText(request);
     expect(lp).toContain("n0_SID_LYS_min");
+    expect(lp).toContain("n0_SID_LYS_max");
     expect(lp).toContain("<= 0");
     const highs = await loadHighs();
     const raw = highs.solve(lp) as Record<string, unknown>;
