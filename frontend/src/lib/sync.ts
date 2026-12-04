@@ -162,13 +162,7 @@ export async function syncPendingOperations(
         if (!lot || lot.tenantId !== tenantId || lot.syncState !== "synced") { summary.pending += 1; continue; }
       }
 
-      let payload = { ...operation.payload };
-      let coa: Awaited<ReturnType<typeof uploadCoa>> = null;
-      if (operation.entityType === "ingredient_lot") {
-        coa = await uploadCoa(tenantId, operation.entityId);
-        if (coa) payload.coa_document_ref = coa.objectPath;
-      }
-
+      const payload = { ...operation.payload };
       const result = await sendOperation(operation, tenantId, accessToken, payload);
       if (result.status === "conflict") {
         await updateOutboxStatus(operation.opId, "conflict", "Server record version differs from base_version", result.server_record, result.current_version);
@@ -180,10 +174,12 @@ export async function syncPendingOperations(
 
       const recordVersion = Number(result.server_record?.record_version ?? 1);
       if (operation.entityType === "ingredient_lot") {
+        // Upload only after the lot operation is accepted; a version conflict must not create an orphaned COA object.
+        const coa = await uploadCoa(tenantId, operation.entityId);
         if (coa) await attachCoaMetadata(tenantId, operation.entityId, accessToken, coa);
         const serverStatus = String(result.server_record?.status ?? "unverified") as "unverified" | "provisional" | "verified" | "rejected";
         const serverCoaStatus = coa ? "pending" : String(result.server_record?.coa_review_status ?? "not_submitted") as "not_submitted" | "pending" | "approved" | "rejected";
-        await markLotSynced(operation.entityId, recordVersion, coa?.objectPath ?? String(payload.coa_document_ref ?? ""), serverStatus, serverCoaStatus);
+        await markLotSynced(operation.entityId, recordVersion, coa?.objectPath ?? String(result.server_record?.coa_document_ref ?? ""), serverStatus, serverCoaStatus);
         if (coa) await deleteLocalCoaFile(operation.entityId);
       } else if (operation.entityType === "ingredient_analysis") {
         await markAnalysisSynced(operation.entityId);
