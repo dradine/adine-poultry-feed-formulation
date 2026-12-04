@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 test("browser worker loads the cached HiGHS WASM and solves a validated LP", async ({ page }) => {
   const pageErrors: string[] = [];
-  const workerLogs: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") pageErrors.push(message.text());
@@ -19,6 +18,7 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   const context = await browser.newContext();
   const page = await context.newPage();
   const pageErrors: string[] = [];
+  const workerLogs: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") pageErrors.push(message.text());
@@ -63,11 +63,10 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
       activeState: registration?.active?.state ?? null,
       controllerScriptURL: navigator.serviceWorker.controller?.scriptURL ?? null,
       hasInstallHandler: workerText.includes('addEventListener("install"'),
-      hasCacheOpen: workerText.includes("caches.open"),
-      workerLogs
+      hasCacheOpen: workerText.includes("caches.open")
     };
   });
-  console.log("PWA_CACHE_DIAGNOSTICS", JSON.stringify({ cacheReady, ...cacheDiagnostics }));
+  console.log("PWA_CACHE_DIAGNOSTICS", JSON.stringify({ cacheReady, ...cacheDiagnostics, workerLogs }));
   const cachedPaths = cacheDiagnostics.cachedPaths;
 
   expect(cacheReady, JSON.stringify(cacheDiagnostics)).toBe(true);
