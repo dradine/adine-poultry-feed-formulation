@@ -5919,14 +5919,14 @@
         "sex_basis": [
           "male"
         ],
-        "bw_g_min": 108,
+        "bw_g_min": 0,
         "bw_g_max": 4300,
         "requires_live_weight": true,
         "coverage_status": "partial",
         "table": "14-3",
-        "notes": "Male pooled Ross/Cobb datasets only. Use printed body-weight band lookup; no interpolation/extrapolation beyond 108–4300 g. Mean ME is research-diet context, not a ME requirement."
+        "notes": "Male pooled Ross/Cobb datasets only. Use the printed body-weight band lookup across 0–4,300 g without interpolation or extrapolation. The separate SID-lysine regression equations have an empirical midpoint domain of 108–4,306 g and remain research-only/not implemented. Mean ME is research-diet context, not a ME requirement."
       },
-      "source_selection_note": "NASEM 2026 Table 14-3; male pooled Ross/Cobb evidence only. Not applicable to females, Ross 308 AP, Hubbard or Arbor Acres. The printed table is used as lookup; no extrapolation.",
+      "source_selection_note": "NASEM 2026 Table 14-3 printed lookup only; male pooled Ross/Cobb evidence, body-weight bands 0–4,300 g. No interpolation or extrapolation. The separate SID-lysine regression equations have a 108–4,306 g empirical midpoint domain and remain research-only/not implemented. Not applicable to females, Ross 308 AP, Hubbard or Arbor Acres.",
       "values": [
         {
           "nutrient_id": "MET_CYS",
