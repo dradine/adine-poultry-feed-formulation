@@ -444,7 +444,7 @@ async def _persist_response(
             tenant_id=principal.tenant_id,
             actor_user_id=principal.user_id,
             engine_id=engine_id,
-            semantic_version="0.10.0",
+            semantic_version="0.10.1",
             source_snapshot_hash=request_snapshot_hash(request),
             input_snapshot=request.model_dump(mode="json"),
             output_snapshot=result,
