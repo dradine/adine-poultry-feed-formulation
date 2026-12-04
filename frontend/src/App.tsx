@@ -267,6 +267,18 @@ export default function App() {
     setRequirementPreview(body);
   }
   const canReviewData = ["owner", "nutritionist", "lab_technician"].includes(workspace?.role ?? "");
+  const supplementGroups = useMemo(() => {
+    const groups = new Map<string, { strain: string; table: string; min: number | null; max: number | null; items: Array<Record<string, any>> }>();
+    for (const item of supplementSpecs) {
+      const scope = item.scope ?? {};
+      const strain = String(scope.strain_profile_id ?? "نامشخص");
+      const table = String(scope.table_number ?? "—");
+      const key = strain + "|" + table;
+      if (!groups.has(key)) groups.set(key, { strain, table, min: scope.market_weight_min_g ?? null, max: scope.market_weight_max_g ?? null, items: [] });
+      groups.get(key)!.items.push(item);
+    }
+    return Array.from(groups.values()).sort((a,b) => a.strain.localeCompare(b.strain) || Number(a.table)-Number(b.table));
+  }, [supplementSpecs]);
 
   async function handleReviewSourceProfile(row: Record<string, any>, decision: "approved" | "blocked") {
     if (!apiBaseUrl || !session?.access_token || workspace?.role !== "owner") return;
@@ -607,6 +619,13 @@ export default function App() {
                 </div>
               )}
               <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنی ثبت شده است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
+              <div className="supplement-spec-list"><div className="draft-section-heading"><strong>افزودنی‌های توصیه‌شده توسط شرکت اصلاح‌کننده</strong><span>{supplementSpecCount.toLocaleString("fa-IR")} مشخصه</span></div>
+                {supplementGroups.map((group) => <details className="supplement-group" key={group.strain + group.table}>
+                  <summary>{group.strain} · جدول {group.table} · وزن بازار {group.min ?? "—"} تا {group.max ?? "—"} گرم · {group.items.length.toLocaleString("fa-IR")} ردیف</summary>
+                  <div className="supplement-items">{group.items.map((item) => <div className="supplement-item" key={item.supplement_spec_id}><strong>{item.nutrient_id}</strong><span>{Number(item.value).toLocaleString("fa-IR")} {item.unit}</span><small>{item.scope?.phase_code ?? "مرحله نامشخص"} · {item.source_locator} · {item.approval_status === "approved" ? "تأییدشده" : "پیش‌نویس"}</small></div>)}</div>
+                </details>)}
+                <p className="muted-note">این مقادیر، افزودنی‌های مکمل به ازای هر کیلوگرم خوراک هستند؛ با حداقل کل ماده مغذی جیره یکی نیستند و مستقیماً به‌عنوان قید بهینه‌سازی استفاده نمی‌شوند.</p>
+              </div>
               <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>ترتیب انتخاب منبع در موتور: شرکت اصلاح‌کننده ← NASEM واجد شرایط</strong><p>NASEM جایگزین عمومی همه سویه‌ها نیست. هر fallback باید با جنسیت، سن، وزن زنده، سویه و نوع داده جدول مطابقت داشته باشد. مبنای انرژی و قابلیت هضم نیز بین منابع بدون تبدیل معتبر با هم ادغام نمی‌شوند.</p></div></div>
               <div className="notice-banner compact"><CircleHelp size={18} /><div><strong>پروفایل آرین مستقل است.</strong><p>تا زمان وجود توصیه عددی رسمی آرین، استفاده از Ross 308 فقط با برچسب Proxy و تأیید صریح متخصص مجاز است.</p></div></div>
             </section>
