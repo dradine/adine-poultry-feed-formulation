@@ -1,4 +1,5 @@
 import hashlib
+import json
 from pathlib import Path
 import re
 
@@ -151,6 +152,19 @@ def test_nasem_14_3_lookup_domain_is_distinct_from_unimplemented_regression_doma
     assert '"bw_g_min":108' in migration
     assert '"bw_g_max":4306' in migration
     assert "research_only_not_implemented" in migration
+
+
+def test_nasem_14_3_seed_and_reference_json_keep_first_band_at_zero():
+    reference = json.loads((ROOT.parent / "data/requirements/nasem_scoped_profiles_v1.json").read_text(encoding="utf-8"))
+    seed_sql = (ROOT.parent / "supabase/seeds/20261204_nasem_scoped_profiles.sql").read_text(encoding="utf-8")
+    seed_payload = seed_sql.split("$seed$", 2)[1]
+    seed = json.loads(seed_payload)
+    assert reference == seed
+    profile = next(p for p in seed["profiles"] if p["profile_key"] == "NASEM14_3_MALE_POOLED")
+    first_band = [v for v in profile["values"] if v.get("phase_code") == "bw_0_600"]
+    assert len(first_band) == 33
+    assert {v["bw_g_min"] for v in first_band} == {0}
+    assert {v["bw_g_max"] for v in first_band} == {600}
 
 
 def test_nasem_14_3_first_table_band_starts_at_zero_grams():
