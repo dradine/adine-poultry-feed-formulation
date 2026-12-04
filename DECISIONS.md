@@ -58,3 +58,22 @@
 - هیچ fallback به معنای تعمیم خودکار به سویه یا جنسیت دیگر نیست؛ در صورت عدم تطابق، requirement missing/blocked می‌ماند.
 - UI باید برای هر nutrient منبع، نسخه، evidence class، locator، license status و وضعیت approval را نشان دهد.
 - داده source، profile و license تا بازبینی مستند مسئول علمی/حقوقی approved نمی‌شوند؛ coverage partial به complete تبدیل نمی‌شود تا مکمل‌ها و سایر نیازها واقعاً پوشش داده شوند.
+
+
+## D-010 — اولویت NASEM در هم‌پوشانی محدود (2026-12-04)
+- NASEM 14-1 برای Cobb500 early-developing و در روزهای 1 تا 56، priority=10 دارد.
+- NASEM 14-3 فقط برای نرهای pooled Ross/Cobb و بازه live BW مندرج در منبع، priority=20 دارد.
+- اگر هر دو برای یک nutrient منطبق شوند، فقط در صورت انطباق کامل scope و به‌صورت per-nutrient، اولویت عددی کمتر انتخاب می‌شود؛ بنابراین 14-1 در overlap معتبر بر 14-3 مقدم است.
+- اگر چند row یا profile در بهترین priority برابر باشند، نتیجه BLOCKED_AMBIGUOUS_SOURCE است؛ انتخاب تصادفی یا بر اساس ترتیب حروفی ممنوع است.
+- این priority به معنی universal شدن هیچ‌یک از دو جدول نیست.
+
+## D-011 — مکمل‌های افزودنی مستقل از نیاز کل جیره (2026-12-04)
+- `added_supplement_specs` مقادیر توصیه‌شده افزودنی شرکت به ازای هر کیلو خوراک را نگهداری می‌کند و با requirement_values یا ترکیب premix یکسان نیست.
+- تا زمانی که ترکیب واقعی محصول premix، غلظت nutrientها، واحد/basis، نرخ مصرف، COA و نگاشت دقیق موجود نباشد، این مقادیر مستقیماً به قید inclusion در LP تبدیل نمی‌شوند.
+- رابط آن‌ها را در بخش جداگانه و با منبع/نسخه/وضعیت نشان می‌دهد؛ ادغام ریاضی بدون composition محصول ممنوع است.
+
+## D-012 — حداقل‌سازی privilegeهای Supabase (2026-12-04)
+- RLS به‌تنهایی کافی نیست؛ TRUNCATE و MAINTAIN می‌توانند خارج از row policy عمل کنند.
+- anon و authenticated نباید privilegeهای table-wide مثل TRUNCATE/MAINTAIN/REFERENCES/TRIGGER داشته باشند.
+- مجوزهای client فقط به SELECT/INSERT/UPDATE موردنیاز و مطابق RLS محدود می‌شوند؛ service_role فقط در backend secret store باقی می‌ماند.
+- default privileges مربوط به owner واقعی پروژه postgres باید برای جداول آینده نیز least-privilege باشد و با probe زنده کنترل شود.
