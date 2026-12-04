@@ -224,3 +224,8 @@
 ## CI 1102 acceptance — 2026-12-05
 - Full CI run 1102 passed: archive integrity, frontend, backend. Backend: 284 tests passed; OpenAPI, Compose, production image and hardened container health smoke test passed.
 - This is the latest full code/migration verification. No policy rows or reviewer identities were seeded; production remains blocked by scientific/legal/data gates.
+
+
+## Final-head CI 1107 — 2026-12-05
+- CI 1107 passed all three jobs on the final branch head: 285 backend tests passed; frontend build, archive integrity, OpenAPI, Compose, production image and hardened container smoke test passed.
+- This closes the software/CI verification phase. It does not close scientific/legal data gates; no policy or reviewer rows were fabricated.
