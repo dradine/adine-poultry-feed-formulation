@@ -5,6 +5,7 @@ export type EvidenceClass = "COA" | "laboratory" | "literature_prior" | "user_en
 
 export interface LocalIngredient {
   id: string;
+  tenantId: string;
   name: string;
   category: string;
   pricePerKg: number | null;
@@ -19,6 +20,7 @@ export interface LocalIngredient {
 
 export interface LocalFormulaDraft {
   id: string;
+  tenantId: string;
   name: string;
   strainProfileId: string;
   phaseCode: string;
@@ -31,6 +33,7 @@ export interface LocalFormulaDraft {
 
 export interface OutboxOperation {
   opId: string;
+  tenantId: string;
   entityType: "ingredient" | "formula";
   entityId: string;
   action: "upsert" | "delete";
@@ -54,6 +57,25 @@ class AdinehLocalDatabase extends Dexie {
       outbox: "opId, entityType, entityId, status, createdAt, [status+createdAt]",
       settings: "key"
     });
+    this.version(2).stores({
+      ingredients: "id, tenantId, name, category, syncState, updatedAt, [tenantId+updatedAt]",
+      formulaDrafts: "id, tenantId, name, strainProfileId, updatedAt, syncState",
+      outbox: "opId, tenantId, entityType, entityId, status, createdAt, [status+createdAt], [tenantId+status+createdAt]",
+      settings: "key"
+    }).upgrade(async (transaction) => {
+      await transaction.table("ingredients").toCollection().modify((row: LocalIngredient) => {
+        row.tenantId ??= "local-only";
+      });
+      await transaction.table("formulaDrafts").toCollection().modify((row: LocalFormulaDraft) => {
+        row.tenantId ??= "local-only";
+      });
+      await transaction.table("outbox").toCollection().modify((row: OutboxOperation) => {
+        row.tenantId ??= "local-only";
+        if (row.payload && typeof row.payload === "object" && "tenantId" in row.payload) {
+          (row.payload as { tenantId: string }).tenantId ??= row.tenantId;
+        }
+      });
+    });
   }
 }
 
@@ -71,6 +93,7 @@ export async function saveIngredientLocal(input: Omit<LocalIngredient, "id" | "v
   };
   const operation: OutboxOperation = {
     opId: crypto.randomUUID(),
+    tenantId: input.tenantId,
     entityType: "ingredient",
     entityId: id,
     action: "upsert",
@@ -86,11 +109,19 @@ export async function saveIngredientLocal(input: Omit<LocalIngredient, "id" | "v
   return record;
 }
 
-export async function getLocalCounts() {
+export async function getLocalIngredients(tenantId: string) {
+  const rows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
+  return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function getLocalCounts(tenantId: string) {
   const [ingredients, drafts, pendingSync] = await Promise.all([
-    localDb.ingredients.count(),
-    localDb.formulaDrafts.count(),
-    localDb.outbox.where("status").equals("pending").count()
+    localDb.ingredients.where("tenantId").equals(tenantId).count(),
+    localDb.formulaDrafts.where("tenantId").equals(tenantId).count(),
+    localDb.outbox.where("[tenantId+status+createdAt]").between(
+      [tenantId, "pending", Dexie.minKey],
+      [tenantId, "pending", Dexie.maxKey]
+    ).count()
   ]);
   return { ingredients, drafts, pendingSync };
 }
