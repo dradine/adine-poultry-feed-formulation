@@ -47,9 +47,9 @@ API_KEY فقط برای مسیر development/test است و در production جا
 
     cp .env.example .env
     # مقادیر Supabase و origin فرانت‌اند را در .env وارد کنید.
-    docker compose -f backend/docker-compose.yml config
-    docker compose -f backend/docker-compose.yml up --build -d
-    docker compose -f backend/docker-compose.yml logs -f adineh-api
+    docker compose --env-file .env -f backend/docker-compose.yml config
+    docker compose --env-file .env -f backend/docker-compose.yml up --build -d
+    docker compose --env-file .env -f backend/docker-compose.yml logs -f adineh-api
 
 سرویس به‌صورت non-root، read-only و با capabilityهای حذف‌شده اجرا می‌شود و پورت فقط روی loopback میزبان bind می‌شود. برای دسترسی عمومی، آن را پشت reverse proxy با TLS قرار دهید؛ پورت API را مستقیماً روی اینترنت منتشر نکنید.
 
