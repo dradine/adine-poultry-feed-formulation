@@ -276,3 +276,9 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] Paginate approved-policy and review-queue reads to avoid PostgREST 1000-row truncation.
 - [x] Add regression coverage for invalid market-weight scope and reviewer-only API routes.
 - [ ] Fresh full CI for latest branch head after the scope-constraint migration and review API changes.
+
+
+## Audit metadata integrity — 2026-12-05
+- [x] Require policy creator identity and creation rationale; enforce consistent reviewed/approved actor/timestamp/status combinations in PostgreSQL.
+- [x] Add latest migration `20261204223256`; remote history now 48 versions.
+- [ ] Wait for CI 1094 production image build and hardened container smoke test; then verify the final documentation-only commit.
