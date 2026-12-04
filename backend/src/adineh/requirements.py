@@ -39,6 +39,7 @@ class RequirementDecision:
     ratio_energy_nutrient_id: str | None
     ratio_numerator_unit: str | None
     ratio_denominator_unit: str | None
+    coverage_status: str
 
 
 @dataclass(frozen=True)
@@ -121,6 +122,7 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         ratio_energy_nutrient_id=row.get("ratio_energy_nutrient_id"),
         ratio_numerator_unit=row.get("ratio_numerator_unit"),
         ratio_denominator_unit=row.get("ratio_denominator_unit"),
+        coverage_status=str((profile.get("scope") or {}).get("coverage_status", "partial")),
     )
 
 
