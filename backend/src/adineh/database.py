@@ -448,6 +448,59 @@ async def review_requirement_profile(
 
 
 
+async def review_ingredient_use_policy(
+    *, tenant_id: str, actor_user_id: str, policy_id: str, decision: str, review_note: str
+) -> dict[str, Any]:
+    return await _rpc("adineh_review_ingredient_use_policy", {
+        "p_tenant_id": tenant_id,
+        "p_actor_user_id": actor_user_id,
+        "p_policy_id": policy_id,
+        "p_decision": decision,
+        "p_review_note": review_note,
+    })
+
+
+async def fetch_ingredient_use_policy_review_queue() -> list[dict[str, Any]]:
+    """Return draft/reviewed policies and their source/license metadata for platform reviewers."""
+    url, key = _admin_config()
+    params = {
+        "select": (
+            "policy_id,ingredient_id,policy_version,source_version_id,approval_status,scope,"
+            "scope_fingerprint,min_inclusion,max_inclusion,evidence_locator,policy_label,"
+            "source_versions!inner(version_label,sha256,approval_status,"
+            "source_documents!inner(source_id,license_status))"
+        ),
+        "approval_status": "in.(draft,reviewed)",
+        "order": "created_at.asc,policy_id.asc",
+        "limit": "1000",
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/ingredient_use_policies",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Ingredient-use policy review queue is unavailable.")
+    result = []
+    for row in response.json():
+        version = row.get("source_versions") or {}
+        source = version.get("source_documents") or {}
+        result.append({
+            **{key: row.get(key) for key in (
+                "policy_id", "ingredient_id", "policy_version", "source_version_id",
+                "approval_status", "scope", "scope_fingerprint", "min_inclusion",
+                "max_inclusion", "evidence_locator", "policy_label"
+            )},
+            "source_id": source.get("source_id", ""),
+            "source_version": version.get("version_label", ""),
+            "source_hash": version.get("sha256", ""),
+            "source_version_approval_status": version.get("approval_status", "unknown"),
+            "license_status": source.get("license_status", "unknown"),
+        })
+    return result
+
+
 async def fetch_ingredient_use_policies(
     ingredient_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
