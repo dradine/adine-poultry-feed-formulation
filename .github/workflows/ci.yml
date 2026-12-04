@@ -10,62 +10,8 @@ on:
       - develop
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  dependency-locks:
-    if: github.event_name == 'pull_request' && github.head_ref == 'feature/v0.10-foundation'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout development branch
-        uses: actions/checkout@v5
-        with:
-          ref: feature/v0.10-foundation
-          fetch-depth: 0
-
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: "22"
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-
-      - name: Generate npm lockfile
-        working-directory: frontend
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Generate hashed Python dependency lock
-        run: |
-          python -m pip install --upgrade "pip<25.3" "pip-tools==7.5.1"
-          pip-compile --extra dev --generate-hashes --resolver=backtracking \
-            --output-file backend/requirements.lock backend/pyproject.toml
-
-      - name: Verify npm lockfile
-        working-directory: frontend
-        run: |
-          npm ci --no-audit --no-fund
-          npm ls --depth=0
-
-      - name: Verify hashed Python lock
-        run: |
-          python -m pip install --require-hashes -r backend/requirements.lock
-          python -m pip install --no-deps -e ./backend
-          python -m compileall -q backend/src backend/tests backend/reference
-
-      - name: Commit generated lockfiles
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add frontend/package-lock.json backend/requirements.lock
-          if git diff --cached --quiet; then
-            echo "Dependency lockfiles are already current."
-            exit 0
-          fi
-          git commit -m "build: add reproducible npm and Python dependency locks"
-          git push origin HEAD:feature/v0.10-foundation
-
   backend:
     runs-on: ubuntu-latest
     steps:
@@ -74,12 +20,15 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: backend/pyproject.toml
+          cache-dependency-path: |
+            backend/pyproject.toml
+            backend/requirements.lock
       - name: Install backend
         working-directory: backend
         run: |
-          python -m pip install --upgrade pip "setuptools>=84.1.0,<85"
-          pip install -e ".[dev]"
+          python -m pip install --upgrade "pip<25.3" "setuptools>=84.1.0,<85"
+          pip install --require-hashes -r requirements.lock
+          pip install --no-deps -e .
       - name: Audit backend dependencies
         run: |
           python -m pip install pip-audit
@@ -116,7 +65,7 @@ jobs:
           node-version: "22"
       - name: Install frontend
         working-directory: frontend
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Install Chromium for browser tests
         working-directory: frontend
         run: npx playwright install --with-deps chromium
