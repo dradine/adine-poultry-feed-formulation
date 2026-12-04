@@ -137,6 +137,11 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
   return record;
 }
 
+export async function getLocalFormulaDrafts(tenantId: string) {
+  const rows = await localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray();
+  return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export async function getLocalIngredients(tenantId: string) {
   const rows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
