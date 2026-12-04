@@ -12,3 +12,39 @@ test("browser worker loads the cached HiGHS WASM and solves a validated LP", asy
   expect(pageErrors).toEqual([]);
   await expect(page.locator("#result")).toContainText('"status":"CANDIDATE_NOT_APPROVED"');
 });
+
+
+test("production PWA precaches its shell and HiGHS asset and reloads offline", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("http://127.0.0.1:4173/");
+  await page.waitForFunction(async () => {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    return Boolean(registration?.active && navigator.serviceWorker.controller);
+  }, { timeout: 30_000 });
+
+  const cachedPaths = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const cacheName = keys.find((key) => key === "adineh-static-v0.10.2");
+    if (!cacheName) return [];
+    const cache = await caches.open(cacheName);
+    const requests = await cache.keys();
+    return requests.map((request) => new URL(request.url).pathname);
+  });
+
+  expect(cachedPaths).toContain("/index.html");
+  expect(cachedPaths).toContain("/solver-assets/highs.wasm");
+  expect(pageErrors).toEqual([]);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator("#root")).toBeAttached();
+  await expect(page.locator("body")).not.toBeEmpty();
+  expect(pageErrors).toEqual([]);
+
+  await context.setOffline(false);
+  await context.close();
+});
