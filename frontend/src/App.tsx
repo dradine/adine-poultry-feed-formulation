@@ -269,9 +269,12 @@ export default function App() {
 
   async function handleReviewSourceProfile(row: Record<string, any>, decision: "approved" | "blocked") {
     if (!apiBaseUrl || !session?.access_token || workspace?.role !== "owner") return;
+    const reviewNote = window.prompt("یادداشت مستند بازبینی منبع، نسخه و دامنه کاربرد را وارد کنید:");
+    if (!reviewNote?.trim()) { setProfileReviewMessage("برای ثبت بازبینی، یادداشت مستند لازم است."); return; }
+    if (decision === "approved" && sourceLicenseStatus === "unknown") { setProfileReviewMessage("برای تأیید، وضعیت مجوز واقعی منبع را مشخص کنید."); return; }
     const response = await fetch(apiBaseUrl + "/v1/requirements/profiles/" + row.requirement_profile_id + "/review", {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
-      body: JSON.stringify({ decision, license_status: decision === "approved" ? sourceLicenseStatus : null, review_note: "Reviewed by workspace owner" })
+      body: JSON.stringify({ decision, license_status: decision === "approved" ? sourceLicenseStatus : null, review_note: reviewNote.trim() })
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) { setProfileReviewMessage(typeof body.detail === "string" ? body.detail : "تأیید منبع انجام نشد؛ طبقه مجوز و دسترسی مالک را بررسی کنید."); return; }
@@ -286,6 +289,24 @@ export default function App() {
     }));
     setProfileReviewMessage(decision === "approved" ? "پروفایل تأیید شد؛ فقط همین جدول در موتور فعال می‌شود." : "پروفایل مسدود شد.");
   }
+  async function handleSyncNow() {
+    if (!workspace?.tenantId || !session?.access_token || !apiBaseUrl || !online) {
+      setSyncMessage("برای همگام‌سازی، اینترنت، حساب کاربری و API امن لازم است.");
+      return;
+    }
+    try {
+      const summary = await syncPendingOperations(workspace.tenantId, session.access_token);
+      setSyncMessage(`همگام‌سازی: ${summary.applied} موفق، ${summary.conflicts} تعارض، ${summary.failed} خطا، ${summary.pending} در انتظار.`);
+      setCounts(await getLocalCounts(workspace.tenantId));
+      setIngredients(await getLocalIngredientLots(workspace.tenantId));
+      setFormulaDrafts(await getLocalFormulaDrafts(workspace.tenantId));
+      setAnalysisRecords(await getLocalIngredientAnalyses(workspace.tenantId));
+      setConflictOperations(await getConflictOutbox(workspace.tenantId));
+    } catch (error) {
+      setSyncMessage(error instanceof Error ? error.message : "همگام‌سازی ناموفق بود؛ عملیات در صف باقی می‌ماند.");
+    }
+  }
+
   async function handleResolveConflict(operation: OutboxOperation, choice: "server" | "local") {
     if (choice === "server" && !window.confirm("تغییرات محلی این رکورد کنار گذاشته و نسخه سرور جایگزین شود؟")) return;
     if (choice === "local" && !window.confirm("نسخه محلی با نسخه جدید و بر مبنای نسخه فعلی سرور دوباره ارسال شود؟ این کار تغییرات سرور را با نسخه محلی جایگزین می‌کند.")) return;
@@ -429,7 +450,7 @@ export default function App() {
                 <StatCard icon={Boxes} label="مواد اولیه ثبت‌شده" value={counts.ingredients.toLocaleString("fa-IR")} note="ذخیره‌شده روی این دستگاه" />
                 <StatCard icon={Wheat} label="پیش‌نویس جیره‌ها" value={counts.drafts.toLocaleString("fa-IR")} note="فرمول‌های در حال تکمیل" />
                 <StatCard icon={Cloud} label="در صف همگام‌سازی" value={counts.pendingSync.toLocaleString("fa-IR")} note="عملیات منتظر ارسال" />
-                <StatCard icon={Activity} label="موتور محاسباتی" value="آماده‌سازی" note="LP آفلاین در حال یکپارچه‌سازی" />
+                <StatCard icon={Activity} label="موتور محاسباتی" value="گیت علمی" note="هسته LP موجود؛ اجرای Candidate تا تأیید داده‌ها بسته است" />
               </section>
               <section className="content-grid">
                 <div className="panel quick-panel">
@@ -617,6 +638,10 @@ export default function App() {
                 <div><strong>عملیات در صف</strong><strong>{counts.pendingSync.toLocaleString("fa-IR")}</strong></div>
               </div>
               <div className="inline-message"><Cloud size={17} />{syncStatus.detail}</div>
+              <div className="panel-footer">
+                <span className="muted-note">{syncMessage || "همگام‌سازی خودکار هنگام اتصال فعال است."}</span>
+                <button className="primary-button" type="button" onClick={() => void handleSyncNow()} disabled={!workspace || !session || !apiBaseUrl || !online || counts.pendingSync === 0}>همگام‌سازی اکنون</button>
+              </div>
               <div className="inline-message"><CircleHelp size={17} />همگام‌سازی آنلاین برای محموله، قیمت، آنالیز و پیش‌نویس فعال است. آنالیزها پس از ارسال در انتظار بازبینی می‌مانند.</div>
               {conflictOperations.length > 0 && <div className="analysis-review-list"><div className="draft-section-heading"><strong>تعارض‌های همگام‌سازی</strong><span>{conflictOperations.length.toLocaleString("fa-IR")} مورد</span></div>
                 {conflictOperations.map((operation) => <div className="analysis-review-row" key={operation.opId}><div><strong>{operation.entityType} · {operation.entityId.slice(0,8)}</strong><small>{operation.lastError ?? "نسخه سرور با نسخه محلی متفاوت است"}</small><small>نسخه سرور: {operation.serverVersion ?? "نامشخص"}</small></div><div className="row-actions"><button className="tiny-action" disabled={!operation.serverSnapshot} onClick={() => void handleResolveConflict(operation,"server")}>استفاده از نسخه سرور</button><button className="tiny-action danger" onClick={() => void handleResolveConflict(operation,"local")}>ارسال مجدد نسخه محلی</button></div></div>)}
