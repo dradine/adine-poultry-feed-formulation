@@ -66,7 +66,7 @@
 - code commit گواهی‌شده: `c8b50bd9de4153a3cce72af0e73ecec39da4d509`
 - test report: `docs/validation/CI_2026-12-04.md`
 - test report SHA-256 ثبت‌شده در engine_versions: `a1744543e5edd7a68a7c569ca0825ce76a795e90be609b6cd88cd4e152ccc9ba`
-- Backend CI: 195 tests passed؛ Frontend: 9 tests passed؛ typecheck/build/OpenAPI موفق در runهای 47391531857 و 47391521248 روی commit 6a508b9e5b944c80ef6bdea049c2eea74e33ccce.
+- Backend CI: 196 tests passed؛ Frontend: 9 tests passed؛ typecheck/build/OpenAPI موفق در runهای 47391531857 و 47391521248 روی commit 6a508b9e5b944c80ef6bdea049c2eea74e33ccce.
 - engine_runs و formula_candidates هنوز رکورد واقعی ندارند؛ هیچ tenant membership آزمایشی یا run واقعی وجود ندارد.
 - تمام خروجی‌ها candidate-only هستند؛ plant feasibility و feed-mill validation انجام نشده‌اند.
 
@@ -109,3 +109,10 @@
 - code_commit: `d170be0dd8ac210c206c59180e9c5004e0320811`.
 - test_report_hash: `3ecfd2f0f8068890d422f72c8f4d0ed699fc3248a3cffb79b54d4a3219228402`.
 - گزارش: `docs/validation/CI_2026-12-04_v0.10.1.md`.
+
+
+## آخرین CI پس از ثبت migration موتور — 2026-12-04
+- Commit: `43ab000b52134a533ee3c26967165c06c5e9b0fe`.
+- Runهای `47394959551` و `47394948853` هر دو موفق؛ Backend 196 تست، Frontend 10 تست.
+- npm audit: صفر vulnerability؛ pip-audit: بدون vulnerability شناخته‌شده.
+- Migration history: 18/18 و نام/نسخه local/remote تطبیق دارد.
