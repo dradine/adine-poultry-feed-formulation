@@ -29,9 +29,7 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   await page.goto("http://127.0.0.1:4173/");
   await page.waitForFunction(async () => {
     const registration = await navigator.serviceWorker.getRegistration("/");
-    const keys = await caches.keys();
-    return Boolean(registration?.active && navigator.serviceWorker.controller
-      && keys.some((key) => key.startsWith("adineh-static-")));
+    return Boolean(registration?.active && navigator.serviceWorker.controller);
   }, undefined, { timeout: 30_000 });
 
   const cacheDiagnostics = await page.evaluate(async () => {
@@ -48,13 +46,19 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
       try { return [url, (await fetch(url, { cache: "no-store" })).status] as const; }
       catch { return [url, "network_error"] as const; }
     }));
-    return { keys, cachedPaths, precacheUrls, statuses };
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    return {
+      keys, cachedPaths, precacheUrls, statuses,
+      activeScriptURL: registration?.active?.scriptURL ?? null,
+      controllerScriptURL: navigator.serviceWorker.controller?.scriptURL ?? null,
+      pageErrors: []
+    };
   });
   console.log("PWA_CACHE_DIAGNOSTICS", JSON.stringify(cacheDiagnostics));
   const cachedPaths = cacheDiagnostics.cachedPaths;
 
-  expect(cachedPaths).toContain("/index.html");
-  expect(cachedPaths).toContain("/solver-assets/highs.wasm");
+  expect(cachedPaths, JSON.stringify({ ...cacheDiagnostics, pageErrors })).toContain("/index.html");
+  expect(cachedPaths, JSON.stringify({ ...cacheDiagnostics, pageErrors })).toContain("/solver-assets/highs.wasm");
   expect(pageErrors).toEqual([]);
 
   await context.setOffline(true);

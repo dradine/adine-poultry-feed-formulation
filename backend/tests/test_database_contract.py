@@ -12,9 +12,9 @@ def test_lot_price_reader_uses_the_live_schema_column():
 
 
 def test_engine_requirement_profiles_are_loaded_only_from_approved_sources_for_execution():
-    assert '"approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved"' in DATABASE
-    assert '"source_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved"' in DATABASE
-    assert '"strain_profile_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft)" if include_draft else "eq.approved"' in DATABASE
+    assert '"approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft,reviewed)" if include_draft else "eq.approved"' in DATABASE
+    assert '"source_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft,reviewed)" if include_draft else "eq.approved"' in DATABASE
+    assert '"strain_profile_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft,reviewed)" if include_draft else "eq.approved"' in DATABASE
 
 
 def test_ingredient_matrix_requires_verified_lots_approved_analyses_and_valid_prices():

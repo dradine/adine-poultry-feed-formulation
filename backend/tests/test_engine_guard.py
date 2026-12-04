@@ -195,7 +195,7 @@ def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypa
         "requirement_profile_id": "COBB500_DRAFT_PROFILE",
         "evidence_class": "breeder_recommendation", "strain_profile_id": "COBB500",
         "scope": {
-            "strain_profile_ids": ["COBB500"], "sex_basis": ["male"],
+            "strain_profile_ids": ["COBB500"], "sex_basis": "male",
             "age_day_min": 1, "age_day_max": 56, "coverage_status": "complete",
         },
         "strain_profile_versions": {"strain_profile_id": "COBB500", "version_label": "2022-01", "approval_status": "draft"},
@@ -225,5 +225,6 @@ def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypa
         asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
 
     assert exc.value.status_code == 422
+    assert isinstance(exc.value.detail, dict), repr(exc.value.detail)
     assert exc.value.detail["code"] == "SOURCE_PROFILE_NOT_APPROVED"
     assert exc.value.detail["source_ids"] == ["COBB500_GUIDE"]
