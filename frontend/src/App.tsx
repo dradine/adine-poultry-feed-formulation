@@ -30,6 +30,8 @@ const pageTitles: Record<Page, string> = {
 };
 
 
+const formatPersianDate = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+
 const DEFAULT_INGREDIENTS = [
   ["MAIZE_GRAIN","ذرت دانه‌ای","grains"],["WHEAT_GRAIN","گندم","grains"],["BARLEY_GRAIN","جو","grains"],
   ["SORGHUM_GRAIN","سورگوم","grains"],["RICE_BRAN","سبوس برنج","byproducts"],["WHEAT_BRAN","سبوس گندم","byproducts"],
@@ -155,6 +157,29 @@ export default function App() {
       });
     return () => { alive = false; };
   }, [online, session?.access_token, workspace?.tenantId, counts.pendingSync]);
+
+
+  useEffect(() => {
+    if (page !== "reports" || !supabase || !workspace?.tenantId) return;
+    let alive = true;
+    setReportMessage("در حال دریافت سوابق محاسبات...");
+    void supabase.from("engine_runs")
+      .select("engine_run_id,engine_version_id,source_snapshot_hash,output_snapshot_hash,status,result_class,created_at,completed_at,output_snapshot,validation_snapshot,source_manifest,engine_versions(engine_id,semantic_version)")
+      .eq("tenant_id", workspace.tenantId)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) {
+          setReportMessage("دریافت گزارش‌ها ممکن نشد؛ اتصال و مجوز خواندن را بررسی کنید.");
+          setReports([]);
+        } else {
+          setReports((data ?? []) as Array<Record<string, any>>);
+          setReportMessage(data?.length ? "" : "هنوز گزارشی در فضای کاری ذخیره نشده است.");
+        }
+      });
+    return () => { alive = false; };
+  }, [page, workspace?.tenantId]);
 
   const syncStatus = useMemo(() => {
     if (!online) return { label: "حالت آفلاین", detail: "اطلاعات روی همین دستگاه ذخیره می‌شود.", icon: CloudOff };
