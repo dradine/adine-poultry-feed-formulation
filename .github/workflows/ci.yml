@@ -12,7 +12,24 @@ on:
 permissions:
   contents: read
 jobs:
+  archive-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Checkout verified archive extraction
+        uses: actions/checkout@v5
+        with:
+          ref: intake/archive-inspection
+          path: archive-intake
+      - name: Verify v0.9 MVP archive SHA-256 manifest
+        working-directory: archive-intake/intake-source/mvp/Adineh_Codebase_v0_9
+        run: sha256sum -c MANIFEST_SHA256.txt
+      - name: Verify v0.8 continuity archive SHA-256 manifest
+        working-directory: archive-intake/intake-source/continuity/Adineh_RnD_Continuity_v0_8
+        run: sha256sum -c MANIFEST_SHA256.txt
+
   backend:
+    needs: archive-integrity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -55,6 +72,7 @@ jobs:
       - name: Build production API image
         run: docker build --pull -f backend/Dockerfile -t adineh-api:ci backend
   frontend:
+    needs: archive-integrity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
