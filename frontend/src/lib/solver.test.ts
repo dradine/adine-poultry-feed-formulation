@@ -50,3 +50,56 @@ describe("offline solver scientific guards", () => {
     expect(() => buildLpText(request)).toThrow(/صفر فرض نمی‌شود/);
   });
 });
+
+
+describe("offline solver energy-normalized requirements", () => {
+  it("solves and independently validates a digestible amino-acid to AMEn ratio", async () => {
+    const request: OfflineLpRequest = {
+      currency: "IRR",
+      ingredients: [
+        { id: "corn", costPerKg: 100, minInclusion: 0, maxInclusion: 1, nutrients: {
+          SID_LYS: { value: 2, unit: "g/kg", basis: "as_fed", digestibilitySystem: "SID", energySystem: null },
+          AMEn: { value: 3000, unit: "kcal/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: "AMEn" }
+        } },
+        { id: "soy", costPerKg: 200, minInclusion: 0, maxInclusion: 1, nutrients: {
+          SID_LYS: { value: 20, unit: "g/kg", basis: "as_fed", digestibilitySystem: "SID", energySystem: null },
+          AMEn: { value: 2800, unit: "kcal/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: "AMEn" }
+        } }
+      ],
+      requirements: [{
+        nutrientId: "SID_LYS", lower: 5, unit: "g/1000kcal", basis: "as_fed",
+        digestibilitySystem: "SID", energySystem: "AMEn",
+        ratioEnergyNutrientId: "AMEn", ratioNumeratorUnit: "g/kg", ratioDenominatorUnit: "kcal/kg"
+      }]
+    };
+    const lp = buildLpText(request);
+    expect(lp).toContain("n0_SID_LYS_min");
+    expect(lp).toContain("<= 0");
+    const highs = await loadHighs();
+    const raw = highs.solve(lp) as Record<string, unknown>;
+    expect(String(raw.Status ?? raw.status)).toMatch(/optimal/i);
+    const inclusions = extractHighsInclusions(raw, request.ingredients);
+    const validation = validateOfflineResult(request, inclusions);
+    expect(validation.valid, JSON.stringify({ raw, inclusions, validation })).toBe(true);
+    expect(inclusions.soy).toBeGreaterThan(0.68);
+    expect(inclusions.soy).toBeLessThan(0.69);
+  });
+
+  it("rejects ratio denominator metadata that does not match the selected energy system", () => {
+    const request: OfflineLpRequest = {
+      currency: "IRR",
+      ingredients: [{
+        id: "corn", costPerKg: 1, minInclusion: 0, maxInclusion: 1, nutrients: {
+          SID_LYS: { value: 2, unit: "g/kg", basis: "as_fed", digestibilitySystem: "SID", energySystem: null },
+          AMEn: { value: 3000, unit: "kcal/kg", basis: "as_fed", digestibilitySystem: "not_applicable", energySystem: "ME" }
+        }
+      }],
+      requirements: [{
+        nutrientId: "SID_LYS", lower: 5, unit: "g/1000kcal", basis: "as_fed",
+        digestibilitySystem: "SID", energySystem: "AMEn",
+        ratioEnergyNutrientId: "AMEn", ratioNumeratorUnit: "g/kg", ratioDenominatorUnit: "kcal/kg"
+      }]
+    };
+    expect(() => buildLpText(request)).toThrow(/عدم تطابق/);
+  });
+});
