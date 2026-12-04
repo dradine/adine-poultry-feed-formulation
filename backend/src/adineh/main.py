@@ -179,6 +179,7 @@ async def resolve_requirement_set(
             "selection_policy": "breeder_first_then_scoped_nasem",
             "decisions": [asdict(item) for item in result.decisions],
             "missing_nutrients": list(result.missing_nutrients),
+            "ambiguous_nutrients": list(result.ambiguous_nutrients),
             "warnings": warnings,
             "profile_id": result.profile_id,
         }
