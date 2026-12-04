@@ -20,6 +20,7 @@ from .database import (
     review_ingredient_analysis,
     review_lot_coa,
     review_ingredient_lot,
+    review_requirement_profile,
     create_tenant_for_user,
     fetch_requirement_profiles,
     list_engine_runs,
@@ -41,6 +42,7 @@ from .schemas import (
     ReviewDecisionRequest,
     LotReviewRequest,
     CoaReviewRequest,
+    SourceProfileReviewRequest,
 )
 from .security import (
     TenantPrincipal,
@@ -221,6 +223,20 @@ async def register_lot_coa(
         "status": "uploaded_pending_review",
     }
 
+
+
+
+@app.post("/v1/requirements/profiles/{requirement_profile_id}/review", tags=["requirements"])
+async def review_source_profile(
+    requirement_profile_id: UUID,
+    payload: SourceProfileReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await review_requirement_profile(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        requirement_profile_id=str(requirement_profile_id), decision=payload.decision,
+        license_status=payload.license_status, review_note=payload.review_note,
+    )
 
 
 @app.post("/v1/sync/ingredient-analysis", tags=["sync"])
