@@ -17,7 +17,7 @@ self.onmessage = async (event: MessageEvent<OfflineLpRequest>) => {
     const inclusions = extractHighsInclusions(raw, event.data.ingredients);
     const validation = validateOfflineResult(event.data, inclusions);
     if (!validation.valid) throw new Error(`اعتبارسنجی مستقل خروجی ناموفق بود: ${validation.violations.join(", ")}`);
-    const roundedInclusions = roundInclusions(inclusions, event.data.decimals ?? 5);
+    const roundedInclusions = roundInclusionsForRequest(event.data, inclusions, event.data.decimals ?? 5);
     const roundedValidation = validateOfflineResult(event.data, roundedInclusions);
     const objective = event.data.ingredients.reduce((sum, item) => sum + inclusions[item.id] * item.costPerKg, 0);
     const roundedObjective = event.data.ingredients.reduce((sum, item) => sum + roundedInclusions[item.id] * item.costPerKg, 0);
