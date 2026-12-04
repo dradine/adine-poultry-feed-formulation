@@ -141,3 +141,12 @@ def test_global_source_approval_requires_platform_reviewer():
     assert "security definer" in migration
     assert "grant execute on function private.adineh_actor_is_platform_source_reviewer(uuid) to service_role" in migration
     assert "global source approval requires a platform source reviewer" in migration
+
+
+def test_nasem_14_3_lookup_domain_is_distinct_from_unimplemented_regression_domain():
+    migration = (ROOT.parent / "supabase/migrations/20261204193500_nasem14_3_table_scope_exact.sql").read_text(encoding="utf-8").lower()
+    assert "'{bw_g_min}', '0'::jsonb" in migration
+    assert "'{bw_g_max}', '4300'::jsonb" in migration
+    assert '"bw_g_min":108' in migration
+    assert '"bw_g_max":4306' in migration
+    assert "research_only_not_implemented" in migration
