@@ -41,6 +41,7 @@ export interface OfflineLpResult {
   massBalance: number;
   validation: { valid: boolean; violations: string[] };
   roundedInclusions: Record<string, number>;
+  roundedObjective: number;
   roundedValidation: { valid: boolean; violations: string[]; massBalance: number };
 }
 
