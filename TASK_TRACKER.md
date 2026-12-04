@@ -131,3 +131,5 @@
 - [x] capability تشخیص platform source reviewer با RPC service_role-only پیاده شد؛ UI برای owner فاقد مجوز، کنترل‌های تأیید global را مخفی و توضیح می‌دهد.
 - [x] تست‌های Backend به 230 رسید؛ CI run `47419943382` سبز، Frontend 12 و Playwright 2 موفق.
 - [ ] تعیین platform reviewer واقعی فقط پس از تأیید صریح هویت و مجوز؛ allowlist فعلاً خالی است.
+
+- [x] مستندات handoff و معماری اصلاح شدند تا دامنه جدول چاپی 14-3 (0–4,300 g) با دامنه رگرسیون (108–4,306 g؛ غیرفعال) اشتباه نشود.
