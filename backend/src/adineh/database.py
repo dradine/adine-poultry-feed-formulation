@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 import os
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
+from urllib.parse import quote
 
 import httpx
 from fastapi import HTTPException
@@ -220,7 +222,24 @@ async def attach_coa_metadata(
     }
     headers = _admin_headers(key)
     headers["Prefer"] = "return=representation"
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    encoded_path = quote(object_path, safe="/")
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        stored_file = await client.get(
+            f"{url}/storage/v1/object/ingredient-coa/{encoded_path}",
+            headers=_admin_headers(key),
+        )
+        if stored_file.status_code == 404:
+            raise HTTPException(status_code=422, detail="COA object was not found in the private storage bucket")
+        if stored_file.status_code >= 400:
+            raise HTTPException(status_code=503, detail="COA object could not be verified in storage")
+        if len(stored_file.content) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="COA file exceeds the 10 MiB storage limit")
+        actual_sha256 = hashlib.sha256(stored_file.content).hexdigest()
+        if actual_sha256 != sha256.lower():
+            raise HTTPException(status_code=422, detail="COA content hash does not match the uploaded file")
+        stored_mime = stored_file.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if stored_mime != mime_type.lower():
+            raise HTTPException(status_code=422, detail="COA MIME type does not match the stored object")
         response = await client.patch(
             f"{url}/rest/v1/ingredient_lots",
             params=params,
