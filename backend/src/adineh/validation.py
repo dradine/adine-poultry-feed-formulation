@@ -4,7 +4,7 @@ from __future__ import annotations
 
 This module intentionally has no dependency on the optimizer or its matrix builder.
 It recomputes mass balance, ingredient bounds, nutrient/ratio supply and objective
-from the immutable request snapshots.
+from the validated input snapshots without importing optimizer internals.
 """
 
 import math
