@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity, Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp,
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
-  Plus, Settings, ShieldCheck, Sprout, Wheat, X
+  Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
 import { getLocalCounts, localDb, saveIngredientLocal, type LocalIngredient } from "./lib/db";
 import { supabase } from "./lib/supabase";
