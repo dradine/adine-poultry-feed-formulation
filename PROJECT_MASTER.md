@@ -97,3 +97,15 @@
 - CI جدید ناسازگاری FastAPI telemetry با OpenTelemetry API 1.46 را آشکار کرد؛ وابستگی OpenTelemetry به بازه سازگار محدود شد. Regression test امنیتی اضافه شد؛ CI نهایی commit باید پیش از تحویل سبز شود.
 - مهم‌ترین گیت‌های واقعی هنوز بازند: 13/13 profile draft/partial، license status ناشناخته، 432 مشخصه مکمل هنوز به قید مستقل premix در LP وصل نشده، داده lot/COA/price و tenant واقعی صفر، آزمون cross-tenant و دستگاه واقعی انجام نشده است.
 - بنابراین زیرساخت و حفاظت داده بهبود یافته‌اند، اما محصول هنوز برای جیره تجاری/تولیدی مجاز نیست.
+
+
+## ممیزی نهایی انتها‌به‌انتها — 2026-12-04 (آخرین snapshot)
+- آخرین commit شاخه feature/v0.10-foundation: `6a508b9e5b944c80ef6bdea049c2eea74e33ccce`; PR #2 Draft و merge نشده.
+- CI همین commit در دو run موفق است: Backend 195 pytest، compileall و OpenAPI؛ Frontend 9 تست، TypeScript و PWA build.
+- archive inspection: 227 مورد manifest OK؛ هیچ FAIL/ERROR/MISSING در فهرست بررسی‌شده.
+- Supabase: 17 migrations، 26/26 RLS، 35 policy، 6 trigger، Security Advisor بدون finding.
+- کشف و اصلاح privilege escalation از طریق TRUNCATE/MAINTAIN؛ default ACL owner=postgres با probe زنده تأیید شد.
+- صف review منبع owner-only و خروجی metadata-only اضافه شد.
+- NASEM fallback priority-aware شد: 14-1 برای Cobb500 early-developing با priority 10؛ 14-3 فقط برای male pooled Ross/Cobb و weight scope با priority 20؛ ties/overlap به ambiguity block می‌شوند.
+- گیت‌های علمی/حقوقی و premix همچنان بازند: 13 profile draft/partial، license unknown، 432 supplement spec بدون composition واقعی premix برای قید مستقل LP.
+- هیچ داده واقعی tenant، lot، analysis، price یا engine run وجود ندارد؛ بنابراین cross-tenant و end-to-end live هنوز انجام نشده است. Production recommendation ممنوع باقی می‌ماند.
