@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { getLocalCounts, localDb, saveIngredientLocal, type LocalIngredient } from "./lib/db";
+import { getLocalCounts, getLocalIngredients, saveIngredientLocal, type LocalIngredient } from "./lib/db";
 import { supabase } from "./lib/supabase";
 import { useAuthWorkspace } from "./lib/auth";
 
@@ -40,6 +40,7 @@ export default function App() {
   const [ingredientCategory, setIngredientCategory] = useState("غلات و فرآورده‌ها");
   const [ingredientPrice, setIngredientPrice] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
+  const localScopeId = workspace?.tenantId ?? "local-only";
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
@@ -54,8 +55,8 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     const refresh = async () => {
-      const next = await getLocalCounts();
-      const rows = await localDb.ingredients.orderBy("updatedAt").reverse().toArray();
+      const next = await getLocalCounts(localScopeId);
+      const rows = await getLocalIngredients(localScopeId);
       if (alive) {
         setCounts(next);
         setIngredients(rows);
@@ -67,7 +68,7 @@ export default function App() {
       alive = false;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [localScopeId]);
 
 
   const syncStatus = useMemo(() => {
@@ -85,6 +86,7 @@ export default function App() {
       return;
     }
     await saveIngredientLocal({
+      tenantId: localScopeId,
       name: ingredientName.trim(),
       category: ingredientCategory,
       pricePerKg: price,
@@ -97,8 +99,8 @@ export default function App() {
     setIngredientPrice("");
     setShowIngredientForm(false);
     setSaveMessage("ماده اولیه در حافظه محلی ثبت شد؛ ترکیب تغذیه‌ای و منشأ داده هنوز تکمیل نشده است.");
-    setCounts(await getLocalCounts());
-    setIngredients(await localDb.ingredients.orderBy("updatedAt").reverse().toArray());
+    setCounts(await getLocalCounts(localScopeId));
+    setIngredients(await getLocalIngredients(localScopeId));
   }
 
 
@@ -115,7 +117,7 @@ export default function App() {
         </div>
         <div className="workspace-switch">
           <span className="workspace-dot" />
-          <div><small>فضای کاری</small><strong>مرکز تخصصی سلامت طیور آدینه</strong></div>
+          <div><small>فضای کاری</small><strong>{workspace?.name ?? "حافظه محلی این دستگاه"}</strong></div>
           <ChevronLeft size={16} />
         </div>
         <nav className="side-nav" aria-label="منوی اصلی">
