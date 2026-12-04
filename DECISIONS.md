@@ -196,3 +196,8 @@
 ## D-027 — CI green does not equal clinical release approval (2026-12-05)
 - CI 1102 validates code integrity, backend tests, frontend build, OpenAPI, Docker build and container health smoke. It does not validate scientific inclusion limits, license rights, ingredient lot quality, farm economics, or field/device behavior.
 - Keep PR Draft and candidate generation fail-closed until those domain-specific release gates are closed.
+
+
+## D-028 — Final CI acceptance and draft boundary (2026-12-05)
+- CI 1107 passed on the final branch head with 285 backend tests and frontend/archive/container checks green.
+- Implementation PR remains Draft. Do not merge or deploy production while policy registry, review log and platform reviewer allowlist are empty and source/license/real-lot evidence gates remain open.
