@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 from datetime import date
 from uuid import UUID
 import os
@@ -135,9 +135,12 @@ class RationAnalysisRequest(StrictModel):
     ingredients: list[Ingredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
     proxy_declaration: ProxyDeclaration | None = None
+    ingredient_use_policy_manifest: list[dict[str, Any]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_proxy_presence(self):
+        if self.ingredient_use_policy_manifest:
+            raise ValueError("Client-supplied ingredient-use policy manifests are forbidden; policies are resolved server-side.")
         if self.strain_profile_id == "ARIAN" and self.proxy_declaration is None:
             raise ValueError("Arian profile requires an explicit Ross 308 proxy declaration")
         if self.strain_profile_id == "ARIAN":
