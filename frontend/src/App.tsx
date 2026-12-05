@@ -107,6 +107,10 @@ export default function App() {
   const [priceCurrency, setPriceCurrency] = useState("IRR");
   const [coaFile, setCoaFile] = useState<File | null>(null);
   const [ingredientCatalog, setIngredientCatalog] = useState<Array<{ ingredient_id: string; canonical_name: string; ingredient_group: string }>>([]);
+  const [referenceLibrary, setReferenceLibrary] = useState<Record<string, any> | null>(null);
+  const [referenceLoading, setReferenceLoading] = useState(false);
+  const [referenceError, setReferenceError] = useState("");
+  const [referenceIngredientId, setReferenceIngredientId] = useState("MAIZE_GRAIN");
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
   const [sourceReviewAllowed, setSourceReviewAllowed] = useState(false);
   const [supplementSpecCount, setSupplementSpecCount] = useState(0);
@@ -267,6 +271,32 @@ export default function App() {
     void loadCatalog();
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    if (page !== "ingredients" || !online || !session?.access_token || !apiBaseUrl) return;
+    let alive = true;
+    const loadReferenceLibrary = async () => {
+      setReferenceLoading(true);
+      setReferenceError("");
+      try {
+        const response = await fetch(apiBaseUrl + "/v1/ingredients/reference-library", {
+          headers: { Authorization: "Bearer " + session.access_token }
+        });
+        if (!response.ok) throw new Error("دریافت بانک علمی مواد اولیه ناموفق بود.");
+        const data = await response.json();
+        if (!alive) return;
+        setReferenceLibrary(data);
+        const available = Array.from(new Set((data.profiles ?? []).map((item: Record<string, any>) => String(item.ingredient_id))));
+        if (available.length && !available.includes(referenceIngredientId)) setReferenceIngredientId(available[0]);
+      } catch (error) {
+        if (alive) setReferenceError(error instanceof Error ? error.message : "خطا در دریافت بانک علمی.");
+      } finally {
+        if (alive) setReferenceLoading(false);
+      }
+    };
+    void loadReferenceLibrary();
+    return () => { alive = false; };
+  }, [page, online, session?.access_token]);
 
   useEffect(() => {
     setSourceReviewAllowed(false);
@@ -991,6 +1021,60 @@ export default function App() {
           {page === "ingredients" && (
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>بانک مواد اولیه</h3><p>هر ماده اولیه می‌تواند چند محموله و چند آنالیز مستقل داشته باشد.</p></div><div className="panel-actions"><button className="secondary-button" disabled={ingredients.length === 0} onClick={() => setShowAnalysisForm((value) => !value)}><Beaker size={16} /> ثبت آنالیز</button><button className="primary-button" onClick={() => setShowIngredientForm((value) => !value)}><Plus size={17} /> افزودن محموله</button></div></div>
+              <section className="draft-section">
+                <div className="draft-section-heading"><strong><BookOpen size={16} /> بانک علمی ترکیبات و قابلیت هضم مواد اولیه</strong><span>{referenceLibrary ? (referenceLibrary.profiles ?? []).length.toLocaleString("fa-IR") + " پروفایل" : "داده مرجع"}</span></div>
+                <p className="muted-note">مقادیر زیر میانگین‌های منابع علمی یا آنالیز مواد آزمایشی مقالات هستند؛ جایگزین COA و آنالیز محموله واقعی نیستند و فعلاً مستقیماً وارد موتور جیره نمی‌شوند.</p>
+                {!online ? <div className="inline-message">برای دریافت نسخه به‌روز بانک علمی، اتصال اینترنت لازم است. آخرین داده دریافت‌شده در این نشست حفظ می‌شود.</div>
+                  : referenceLoading ? <div className="inline-message">در حال دریافت داده‌های علمی مواد اولیه…</div>
+                  : referenceError ? <div className="field-error">{referenceError}</div>
+                  : !referenceLibrary ? <div className="muted-note">بانک علمی هنوز دریافت نشده است.</div>
+                  : <>
+                    <label className="reference-filter-label">انتخاب ماده اولیه
+                      <select value={referenceIngredientId} onChange={(event) => setReferenceIngredientId(event.target.value)}>
+                        {Array.from(new Set((referenceLibrary.profiles ?? []).map((item: Record<string, any>) => String(item.ingredient_id)))).sort().map((id) => {
+                          const name = (referenceLibrary.profiles ?? []).find((item: Record<string, any>) => item.ingredient_id === id)?.display_name ?? id;
+                          return <option key={id} value={id}>{name} · {id}</option>;
+                        })}
+                      </select>
+                    </label>
+                    {(referenceLibrary.profiles ?? []).filter((profile: Record<string, any>) => profile.ingredient_id === referenceIngredientId).map((profile: Record<string, any>) => {
+                      const source = profile.source_versions?.source_documents;
+                      const statusLabel = profile.profile_status === "missing" ? "داده علمی ثبت نشده" : profile.profile_status === "ambiguous_variant" ? "وابسته به نوع فرآوری" : "داده مرجع ناقص";
+                      return <div className="analysis-review-row" key={profile.profile_code}>
+                        <div className="analysis-review-main">
+                          <strong>{profile.display_name}</strong>
+                          <small>{profile.product_form} · {profile.processing ?? "فرآوری مشخص نشده"} · {statusLabel}</small>
+                          <small>{source?.title ?? "منبع ثبت‌نشده"}{source?.publication_year ? " · " + source.publication_year : ""}</small>
+                          {profile.notes && <small>{profile.notes}</small>}
+                          {profile.values?.length > 0 && <div className="table-wrap"><table><thead><tr><th>شاخص</th><th>میانگین</th><th>SD</th><th>دامنه</th><th>واحد</th><th>مبنا</th><th>n</th></tr></thead><tbody>
+                            {profile.values.map((value: Record<string, any>) => <tr key={value.nutrient_id + value.basis}><td>{value.nutrient_id}</td><td>{Number(value.mean_value).toLocaleString("fa-IR")}</td><td>{value.sd === null ? "—" : Number(value.sd).toLocaleString("fa-IR")}</td><td>{value.min_value === null && value.max_value === null ? "—" : (value.min_value ?? "—") + " تا " + (value.max_value ?? "—")}</td><td>{value.unit}</td><td>{value.basis}</td><td>{value.sample_count ?? "—"}</td></tr>)}
+                          </tbody></table></div>}
+                          {profile.antinutritional_factors && Object.keys(profile.antinutritional_factors).length > 0 && <small>عوامل ضدتغذیه‌ای / کنترل کیفیت: {Object.entries(profile.antinutritional_factors).map(([key, value]) => key + ": " + String(value)).join(" · ")}</small>}
+                        </div>
+                      </div>;
+                    })}
+                    {(referenceLibrary.aa_digestibility ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).length > 0 && <div className="analysis-review-list">
+                      <div className="draft-section-heading"><strong>قابلیت هضم ایلئومی استانداردشده اسیدهای آمینه (SID)</strong><span>داده تجمیعی طیور</span></div>
+                      <div className="table-wrap"><table><thead><tr><th>اسید آمینه</th><th>SID محتوا (g/kg)</th><th>SID (%)</th><th>دامنه</th><th>n</th></tr></thead><tbody>
+                        {(referenceLibrary.aa_digestibility ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <tr key={item.profile_code + item.amino_acid_id}><td>{item.amino_acid_id}</td><td>{Number(item.digestible_content_g_kg).toLocaleString("fa-IR")}</td><td>{Number(item.digestibility_pct).toLocaleString("fa-IR")}</td><td>{item.range_min_pct === null ? "—" : item.range_min_pct + "–" + item.range_max_pct}</td><td>{item.sample_count ?? "—"}</td></tr>)}
+                      </tbody></table></div>
+                    </div>}
+                    {(referenceLibrary.inclusion_guidance ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).length > 0 && <div className="analysis-review-list">
+                      <div className="draft-section-heading"><strong>شواهد میزان مصرف در مطالعات جوجه گوشتی</strong><span>حد ایمن عمومی نیست</span></div>
+                      {(referenceLibrary.inclusion_guidance ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <div className="analysis-review-row" key={item.guidance_id}>
+                        <div><strong>{item.phase_code} · {(Number(item.tested_inclusion_fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}٪ آزمایش‌شده</strong>
+                          <small>{item.interpretation} · شواهد: {item.evidence_grade} · سن {item.age_day_min} تا {item.age_day_max ?? "—"} روز</small>
+                          <small>{item.evidence_summary}</small><small>محدودیت تعمیم: {item.limitations}</small>
+                          <small>{item.source_versions?.source_documents?.title ?? item.source_locator}</small>
+                        </div>
+                      </div>)}
+                    </div>}
+                    {(referenceLibrary.digestibility_summaries ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <div className="inline-message" key={item.summary_id}>
+                      دامنه SID گزارش‌شده در مطالعه: {item.minimum_pct}٪ تا {item.maximum_pct}٪؛ کمترین: {item.minimum_amino_acid_id}، بیشترین: {item.maximum_amino_acid_id}. این دامنه جایگزین ضرایب SID مستقل هر اسید آمینه نیست.
+                    </div>)}
+                    <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>مرز استفاده علمی</strong><p>{referenceLibrary.notice}</p></div></div>
+                  </>}
+              </section>
               {showIngredientForm && (
                 <form className="ingredient-form" onSubmit={handleSaveIngredient}>
                   <label>ماده مرجع<select value={ingredientId} onChange={(event) => setIngredientId(event.target.value)} required>{ingredientCatalog.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}</select></label>
