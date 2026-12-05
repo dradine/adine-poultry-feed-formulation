@@ -109,3 +109,37 @@ The workbook includes a multi-engine architecture: Reference/Provenance Registry
 6. Repair the SciPy lock hash and independently run the full engine test suite.
 7. Build and test the database-to-engine adapter; map nutrient IDs, basis, ingredient IDs, provenance, approval/license gates, and AME/AMEn distinctions.
 8. Only after the bank and adapter are stable, proceed with mathematical specifications, golden tests, farm hold-out validation, and independent professional sign-off.
+
+
+## Follow-up audit snapshot — 2026-12-05 (NASEM and v1.1 engine review)
+
+This is the newest live snapshot and supersedes earlier counts above.
+
+### GitHub / CI
+- Working branch: `feature/v0.10-foundation`.
+- Current branch head after audit-document updates: `1535170b27869c7fc4df7d367dfe13aa76835135`.
+- PR #2 remains open, Draft, unmerged.
+- Latest observed full CI run: #1185 on code commit `429dc2d3480e7e83478861b2ce217d69481dede2`; archive-integrity, backend, and frontend jobs all completed successfully.
+- The later commits `abb00141...` and `1535170b...` update audit documentation only. No CI run was returned for those documentation-only commits; do not describe #1185 as testing those documentation commits.
+
+### Live Supabase bank snapshot
+- Catalogue 48; reference profiles 133; nutrient reference values 483; AA digestibility observations 704; digestibility summaries 7; inclusion guidance 39; quality-marker definitions 57; quality-marker reference observations 7; source documents 46; source versions 52.
+- Profile statuses: 91 partial, 40 missing, 2 ambiguous, 0 complete.
+- 27 active catalogue ingredients. A direct active-ingredient/profile/value join found no numeric reference values for at least: broiler vitamin/mineral premix, DL-methionine, L-lysine HCl, L-threonine, L-tryptophan, L-valine, poultry by-product meal, and generic vegetable oil.
+- Nutrient-reference basis counts: 399 `as_fed`, 84 `as_reported`; no `dry_matter` values in this snapshot. Block `as_reported` values from solver inputs until explicit source-compatible normalization is documented and tested.
+- Security and Health Advisors: no findings. Performance Advisor: 5 unindexed-FK INFO findings and 46 unused-index INFO notices. Review the five missing FK indexes through a versioned migration; do not drop unused indexes without workload evidence.
+
+### NASEM 2026 source boundary
+- NASEM records exist in Supabase; NASEM source license remains `unknown`, source versions are draft.
+- Table 20-2 contains 94 ingredient identity/AAFCO rows, not a complete nutrient matrix; the book points to NANP for numeric composition.
+- The engine review workbook records a 701-page, 13,749,413-byte working PDF named `Nutrient Requirements of Poultry, 10th Edition (Booksvets.com)(1).pdf`, with Booksvets/ConvertAPI metadata and no computed SHA-256. It is not verified as the publisher's official file. The PDF itself was not present in the downloaded CI review artifact, and its Library raw bytes could not be materialized/read. If the separate GitHub NASEM ZIP is a different file, its exact repository path still needs identification before claiming direct page-by-page audit of that archive.
+- Continue to cite official DOI `10.17226/25395`; do not infer redistribution/commercial-use rights from possession of the working PDF.
+
+### v1.1 engine archive audit
+- Main branch contains `Adineh_Internal_Research_Engine_v1_1_Final.zip` (94 entries). CI artifact `engine-v1.1-review.zip` was downloaded and inspected; it is a 28-file review subset, not the full archive.
+- Strict CSV check: 24 of 60 rows in `evonik_2025_global_ingredient_priors.csv` have 17 fields against a 16-field header due to an unquoted comma in the notes column. `csv.DictReader` silently truncates the notes exposed by `evonik_2025_prior()`; numeric columns observed remain aligned. Correct quoting and strict row-width/schema validation are required.
+- The 28-file review subset compiles, but its pytest collection fails because modules such as `adineh.units` and `adineh.safe_form` are absent from that subset. This is not a full-archive test failure. The reported 276-pass/92%-coverage result remains un-reproduced here; CI validates the full ZIP, bundle validator and byte-compilation, not the complete runtime pytest suite.
+- Keep engine integration sequenced after bank audit. Before integration: identify the exact NASEM book archive, repair the Evonik CSV and validator, repair the SciPy lock hash without bypassing hash checking, independently reproduce the full runtime suite, then implement the versioned database adapter.
+
+### Release decision
+The bank remains incomplete, source rights are unresolved, and the v1.1 engine is not integrated or approved for production. PR #2 remains Draft. A green software CI does not establish scientific, legal, farm, or feed-mill validation.
