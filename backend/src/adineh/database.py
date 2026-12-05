@@ -564,14 +564,25 @@ async def fetch_ingredient_reference_library(ingredient_id: str | None = None) -
         guidance_response = await client.get(f"{url}/rest/v1/ingredient_inclusion_guidance", params=guidance_params, headers=headers)
         guidance_response.raise_for_status()
         guidance = guidance_response.json()
+        digestibility_response = await client.get(
+            f"{url}/rest/v1/ingredient_digestibility_summaries",
+            params={
+                "select": "summary_id,ingredient_id,profile_code,digestibility_system,minimum_pct,minimum_amino_acid_id,maximum_pct,maximum_amino_acid_id,age_day,strain_profile_id,sex_basis,sample_size,replicate_count,method,notes,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+                **({"ingredient_id": f"eq.{ingredient_id}"} if ingredient_id else {}),
+                "order": "ingredient_id.asc,digestibility_system.asc",
+            },
+            headers=headers,
+        )
+        digestibility_response.raise_for_status()
+        digestibility = digestibility_response.json()
     by_profile: dict[str, list[dict[str, Any]]] = {}
     for value in values:
         by_profile.setdefault(str(value["profile_id"]), []).append(value)
     for profile in profiles:
         profile["values"] = by_profile.get(str(profile["profile_id"]), [])
         profile["is_formulation_prior_only"] = True
-    return {"profiles": profiles, "inclusion_guidance": guidance,
-            "notice": "Reference literature values are not lot assays. Inclusion levels are study-tested context values, not universal safe maxima."}
+    return {"profiles": profiles, "inclusion_guidance": guidance, "digestibility_summaries": digestibility,
+            "notice": "Reference literature values are not lot assays. Inclusion levels are study-tested context values, not universal safe maxima. SID ranges are summaries across amino acids, not per-AA coefficients."}
 
 
 async def fetch_ingredient_use_policies(
