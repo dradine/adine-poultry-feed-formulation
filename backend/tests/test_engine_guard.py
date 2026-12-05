@@ -17,18 +17,9 @@ def decision(*, license_status="commercial_permitted", coverage_status="complete
     )
 
 
-@pytest.mark.parametrize("license_status", ["commercial_permitted", "public_domain"])
-def test_source_license_gate_accepts_only_cleared_commercial_sources(license_status):
+@pytest.mark.parametrize("license_status", ["commercial_permitted", "public_domain", "unknown", "research_only", "non_commercial"])
+def test_license_metadata_is_not_a_formulation_gate(license_status):
     validate_source_license([decision(license_status=license_status)])
-
-
-@pytest.mark.parametrize("license_status", ["unknown", "research_only", "non_commercial"])
-def test_source_license_gate_blocks_unverified_or_noncommercial_sources(license_status):
-    with pytest.raises(HTTPException) as exc:
-        validate_source_license([decision(license_status=license_status)])
-    assert exc.value.status_code == 422
-    assert exc.value.detail["code"] == "SOURCE_LICENSE_NOT_CLEARED"
-    assert exc.value.detail["license_statuses"] == [license_status]
 
 
 def test_formulation_gate_blocks_partial_source_profiles():
