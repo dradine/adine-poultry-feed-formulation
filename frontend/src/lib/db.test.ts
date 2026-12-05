@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { localDb, markEntityConflict, saveIngredientAnalysisLocal, saveIngredientLotLocal } from "./db";
+import { localDb, markEntityConflict, saveIngredientAnalysisLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal } from "./db";
 
 describe("markEntityConflict", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -64,5 +64,16 @@ describe("local scientific input validation", () => {
     };
     await expect(saveIngredientLotLocal({ ...lot, dryMatterFraction: 1.01 })).rejects.toThrow("کسر ماده خشک");
     await expect(saveIngredientLotLocal({ ...lot, currency: "XXX" })).rejects.toThrow("واحد پول");
+  });
+});
+
+
+describe("local lot price validation", () => {
+  it("rejects zero, negative, non-finite prices and unsupported currencies before database access", async () => {
+    const base = { tenantId: "tenant-1", lotId: "lot-1", pricePerKg: 100, currency: "IRR" };
+    await expect(saveIngredientLotPriceLocal({ ...base, pricePerKg: 0 })).rejects.toThrow("مثبت");
+    await expect(saveIngredientLotPriceLocal({ ...base, pricePerKg: -1 })).rejects.toThrow("مثبت");
+    await expect(saveIngredientLotPriceLocal({ ...base, pricePerKg: Number.POSITIVE_INFINITY })).rejects.toThrow("مثبت");
+    await expect(saveIngredientLotPriceLocal({ ...base, currency: "XXX" })).rejects.toThrow("واحد پول");
   });
 });
