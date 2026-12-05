@@ -471,10 +471,18 @@ async def fetch_approved_lot_inputs(
             evidence_class="laboratory",
             license_status="unknown",
         )
+        # valid_until closes the price window later; it is not part of the immutable quote identity.
+        # Excluding it keeps historical formulation provenance stable when a newer price is recorded.
+        price_snapshot = {
+            key: price.get(key) for key in (
+                "price_id", "tenant_id", "lot_id", "price_per_kg_as_fed",
+                "currency", "valid_from", "price_source", "created_at"
+            )
+        }
         price_provenance = SourceProvenance(
             source_id=str(price.get("price_source") or "INGREDIENT_LOT_PRICE"),
             source_version=str(price["valid_from"]),
-            source_hash=sha256_snapshot(price),
+            source_hash=sha256_snapshot(price_snapshot),
             locator=f"ingredient_lot_prices/{price['price_id']}",
             evidence_class="price_quote",
             license_status="unknown",
