@@ -72,6 +72,14 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (!lot.coaDocumentRef) return "برای ورود محموله به موتور، COA معتبر باید پیوست شود.";
   if (lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
   if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0) return "قیمت معتبر و مثبت برای این محموله ثبت نشده است.";
+  const activeCohort = analyses.filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved");
+  if (activeCohort.some((item) => !item.labName?.trim())) return "نام آزمایشگاه برای همه آنالیزهای تأییدشده باید ثبت شده باشد.";
+  if (new Set(activeCohort.map((item) => item.sampleDate)).size > 1 || new Set(activeCohort.map((item) => item.labName?.trim())).size > 1) {
+    return "آنالیزهای فعال از تاریخ نمونه‌گیری یا آزمایشگاه متفاوت‌اند؛ گروه قبلی باید با تأیید صریح جایگزین شود.";
+  }
+  if (new Set(activeCohort.map((item) => item.nutrientId)).size !== activeCohort.length) {
+    return "برای یک ماده مغذی چند آنالیز فعال وجود دارد؛ رکورد تکراری باید جایگزین یا supersede شود.";
+  }
   if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
   const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
     analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
