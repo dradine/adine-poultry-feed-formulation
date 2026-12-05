@@ -9,7 +9,7 @@ max_rows = 1000
 
 [db]
 port = 54322
-major_version = 15
+major_version = 17
 
 [studio]
 enabled = true
@@ -21,3 +21,9 @@ site_url = "http://127.0.0.1:8000"
 additional_redirect_urls = ["http://localhost:8000"]
 jwt_expiry = 3600
 enable_signup = false
+
+[db.seed]
+sql_paths = [
+  "./seeds/20261204_breeder_profiles.sql",
+  "./seeds/20261204_nasem_scoped_profiles.sql",
+]

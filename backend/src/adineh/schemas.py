@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
+from datetime import date
+from uuid import UUID
+import math
 import os
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Basis = Literal["as_fed", "dry_matter"]
 EnergySystem = Literal["ME", "AME", "AMEn", "NE"]
 DigestibilitySystem = Literal[
-    "total", "AID", "SID", "available", "digestible", "not_applicable"
+    "total", "AID", "SID", "available", "available_classical", "available_cobb_unspecified", "available_hubbard_unspecified", "digestible", "not_applicable"
 ]
 
 
@@ -46,9 +49,10 @@ class NutrientValue(StrictModel):
 
 class Ingredient(StrictModel):
     ingredient_id: str = Field(min_length=1, max_length=100)
+    lot_id: str | None = Field(default=None, max_length=80)
     canonical_name: str = Field(min_length=1, max_length=160)
     nutrients: dict[str, NutrientValue]
-    cost_per_kg: float = Field(ge=0, allow_inf_nan=False)
+    cost_per_kg: float = Field(gt=0, allow_inf_nan=False)
     cost_currency: str = Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     cost_basis: Literal["per_kg_as_fed"] = "per_kg_as_fed"
     min_inclusion: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
@@ -75,6 +79,9 @@ class NutrientRequirement(StrictModel):
     basis: Basis
     digestibility_system: DigestibilitySystem = "not_applicable"
     energy_system: EnergySystem | None = None
+    ratio_energy_nutrient_id: str | None = Field(default=None, max_length=100)
+    ratio_numerator_unit: str | None = Field(default=None, max_length=40)
+    ratio_denominator_unit: str | None = Field(default=None, max_length=40)
     lower: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     upper: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     provenance: SourceProvenance
@@ -85,6 +92,10 @@ class NutrientRequirement(StrictModel):
             raise ValueError("At least one of lower or upper requirement bounds is required")
         if self.lower is not None and self.upper is not None and self.lower > self.upper:
             raise ValueError("lower cannot exceed upper")
+        ratio_fields = (self.ratio_energy_nutrient_id, self.ratio_numerator_unit, self.ratio_denominator_unit)
+        if any(value is not None for value in ratio_fields):
+            if any(value is None for value in ratio_fields) or self.energy_system is None or self.basis != "as_fed":
+                raise ValueError("Energy-normalized requirements need complete ratio metadata, an energy system and as_fed basis")
         if self.provenance.evidence_class not in {
             "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"
         }:
@@ -115,19 +126,23 @@ class RationAnalysisRequest(StrictModel):
     age_day: int = Field(ge=0)
     sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
     target_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-    requirement_policy: Literal["NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
+    live_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    market_class: str | None = Field(default=None, max_length=80)
+    early_developing: bool = False
+    digestibility_preference: Literal["SID", "digestible", "total"] | None = None
+    requirement_policy: Literal["auto", "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
     inclusions: dict[str, float]
     ingredients: list[Ingredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
     proxy_declaration: ProxyDeclaration | None = None
-
     @model_validator(mode="after")
     def validate_proxy_presence(self):
         if self.strain_profile_id == "ARIAN" and self.proxy_declaration is None:
             raise ValueError("Arian profile requires an explicit Ross 308 proxy declaration")
         if self.strain_profile_id == "ARIAN":
-            if self.requirement_policy != "breeder_recommendation":
-                raise ValueError("Arian Ross 308 proxy requires breeder_recommendation policy, not NASEM minimum")
+            if self.requirement_policy not in {"auto", "breeder_recommendation"}:
+                raise ValueError("Arian Ross 308 proxy requires breeder_recommendation or auto policy with explicit source-aware selection")
             if self.profile_provenance.evidence_class != "owner_proxy":
                 raise ValueError("Arian profile provenance must be owner_proxy")
             if (self.profile_provenance.source_hash != self.proxy_declaration.source_hash or
@@ -139,8 +154,13 @@ class RationAnalysisRequest(StrictModel):
             raise ValueError("Profile provenance must identify an approved source class")
         if self.strain_profile_id != "ARIAN" and self.proxy_declaration is not None:
             raise ValueError("Proxy declaration is only valid for Arian profile")
-        if any(r.provenance.evidence_class != self.requirement_policy for r in self.requirements):
-            raise ValueError("Requirement evidence class must match requirement_policy; do not blend standards")
+        allowed_requirement_classes = (
+            {"breeder_recommendation", "NASEM_minimum"}
+            if self.requirement_policy == "auto"
+            else {self.requirement_policy}
+        )
+        if any(r.provenance.evidence_class not in allowed_requirement_classes for r in self.requirements):
+            raise ValueError("Requirement evidence class must match requirement_policy unless policy is auto; do not blend standards outside source-aware selection")
         if self.requirement_policy == "synthetic" and os.getenv("APP_ENV", "development") == "production":
             raise ValueError("Synthetic requirements are forbidden in production")
         return self
@@ -154,20 +174,28 @@ class FormulationRequest(StrictModel):
     age_day: int = Field(ge=0)
     sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
     target_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-    requirement_policy: Literal["NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
+    live_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    market_class: str | None = Field(default=None, max_length=80)
+    early_developing: bool = False
+    digestibility_preference: Literal["SID", "digestible", "total"] | None = None
+    requirement_policy: Literal["auto", "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
     ingredients: list[Ingredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
     currency: str = Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     decimals: int = Field(default=5, ge=2, le=8)
     proxy_declaration: ProxyDeclaration | None = None
+    ingredient_use_policy_manifest: list[dict[str, Any]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_proxy_presence(self):
+        if self.ingredient_use_policy_manifest:
+            raise ValueError("Client-supplied ingredient-use policy manifests are forbidden; policies are resolved server-side.")
         if self.strain_profile_id == "ARIAN" and self.proxy_declaration is None:
             raise ValueError("Arian profile requires an explicit Ross 308 proxy declaration")
         if self.strain_profile_id == "ARIAN":
-            if self.requirement_policy != "breeder_recommendation":
-                raise ValueError("Arian Ross 308 proxy requires breeder_recommendation policy, not NASEM minimum")
+            if self.requirement_policy not in {"auto", "breeder_recommendation"}:
+                raise ValueError("Arian Ross 308 proxy can use only its declared breeder profile or source-aware auto selection")
             if self.profile_provenance.evidence_class != "owner_proxy":
                 raise ValueError("Arian profile provenance must be owner_proxy")
             if (self.profile_provenance.source_hash != self.proxy_declaration.source_hash or
@@ -179,8 +207,13 @@ class FormulationRequest(StrictModel):
             raise ValueError("Profile provenance must identify an approved source class")
         if self.strain_profile_id != "ARIAN" and self.proxy_declaration is not None:
             raise ValueError("Proxy declaration is only valid for Arian profile")
-        if any(r.provenance.evidence_class != self.requirement_policy for r in self.requirements):
-            raise ValueError("Requirement evidence class must match requirement_policy; do not blend standards")
+        allowed_requirement_classes = (
+            {"breeder_recommendation", "NASEM_minimum"}
+            if self.requirement_policy == "auto"
+            else {self.requirement_policy}
+        )
+        if any(r.provenance.evidence_class not in allowed_requirement_classes for r in self.requirements):
+            raise ValueError("Requirement evidence class is incompatible with selected policy; auto permits only source-resolved breeder/NASEM rows")
         if self.requirement_policy == "synthetic" and os.getenv("APP_ENV", "development") == "production":
             raise ValueError("Synthetic requirements are forbidden in production")
         return self
@@ -192,3 +225,148 @@ class EngineResponse(StrictModel):
     source_snapshot_hash: str
     payload: dict
     warnings: list[str] = Field(default_factory=list)
+
+
+class RequirementResolutionRequest(StrictModel):
+    strain_profile_id: str = Field(min_length=1, max_length=100)
+    sex_basis: Literal["male", "female", "as_hatched", "mixed", "unknown"]
+    age_day: int = Field(ge=0, le=70)
+    target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    live_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    market_class: str | None = Field(default=None, max_length=80)
+    early_developing: bool = False
+    allow_nasem_fallback: bool = True
+    proxy_acknowledged: bool = False
+    digestibility_preference: Literal["SID", "digestible", "total"] | None = None
+    required_nutrients: list[str] = Field(min_length=1, max_length=100)
+
+
+class SyncOperationRequest(StrictModel):
+    operation_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
+    entity_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
+    entity_type: Literal["ingredient_lot", "flock", "feed_mill_constraint", "ration_draft"]
+    action: Literal["upsert", "delete"]
+    base_version: int = Field(ge=0)
+    device_id: str | None = Field(default=None, max_length=120)
+    payload: dict
+
+
+class SyncBatchRequest(StrictModel):
+    operations: list[SyncOperationRequest] = Field(min_length=1, max_length=100)
+
+
+class WorkspaceCreateRequest(StrictModel):
+    name: str = Field(min_length=2, max_length=120)
+
+
+class CoaMetadataRequest(StrictModel):
+    object_path: str = Field(min_length=10, max_length=500)
+    sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
+    file_name: str = Field(min_length=1, max_length=180)
+    mime_type: Literal["application/pdf", "image/jpeg", "image/png"]
+
+
+class IngredientAnalysisPayload(StrictModel):
+    lot_id: UUID
+    nutrient_id: str = Field(min_length=1, max_length=100)
+    value: float = Field(ge=0, allow_inf_nan=False)
+    unit: str = Field(min_length=1, max_length=40)
+    basis: Literal["as_fed", "dry_matter"]
+    digestibility_system: DigestibilitySystem
+    energy_system: EnergySystem | None = None
+    method: str = Field(min_length=1, max_length=100)
+    lab_name: str | None = Field(default=None, max_length=160)
+    uncertainty: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    sample_date: date
+    source_version_id: UUID | None = None
+
+
+class IngredientAnalysisSyncRequest(StrictModel):
+    operation_id: UUID
+    analysis_id: UUID
+    base_version: Literal[0] = 0
+    payload: IngredientAnalysisPayload
+
+
+class ReviewDecisionRequest(StrictModel):
+    decision: Literal["approved", "rejected"]
+    replace_existing: bool = False
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+class LotReviewRequest(StrictModel):
+    decision: Literal["verified", "rejected", "provisional"]
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+class CoaReviewRequest(StrictModel):
+    decision: Literal["approved", "rejected"]
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+class SourceProfileReviewRequest(StrictModel):
+    decision: Literal["approved", "blocked"]
+    license_status: Literal["unknown", "research_only", "non_commercial", "commercial_permitted", "public_domain"] | None = None
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+class IngredientUsePolicyReviewRequest(StrictModel):
+    decision: Literal["approved", "blocked"]
+    review_note: str = Field(min_length=5, max_length=2000)
+
+
+class IngredientUsePolicyCreateRequest(StrictModel):
+    ingredient_id: str = Field(min_length=1, max_length=100)
+    policy_version: str = Field(min_length=1, max_length=80)
+    source_version_id: str = Field(pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+    scope: dict[str, Any]
+    min_inclusion: float = Field(ge=0, le=1, allow_inf_nan=False)
+    max_inclusion: float = Field(ge=0, le=1, allow_inf_nan=False)
+    evidence_locator: str = Field(min_length=1, max_length=240)
+    policy_label: str = Field(min_length=1, max_length=240)
+    creation_note: str = Field(min_length=5, max_length=2000)
+    supersedes_policy_id: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+    @model_validator(mode="after")
+    def validate_policy_scope_and_bounds(self):
+        try:
+            UUID(self.source_version_id)
+            if self.supersedes_policy_id:
+                UUID(self.supersedes_policy_id)
+        except ValueError as exc:
+            raise ValueError("Source and superseded policy IDs must be valid UUIDs") from exc
+        if self.min_inclusion > self.max_inclusion:
+            raise ValueError("Ingredient-use policy bounds must satisfy minimum <= maximum")
+        if not self.evidence_locator.strip() or not self.policy_label.strip() or not self.creation_note.strip():
+            raise ValueError("Evidence locator, policy label and creation rationale cannot be blank")
+        if self.scope.get("species") != "chicken" or self.scope.get("production_class") != "broiler":
+            raise ValueError("Current policy authoring supports chicken broilers only")
+        strains = self.scope.get("strain_profile_ids")
+        sexes = self.scope.get("sex_basis")
+        if (not isinstance(strains, list) or not strains
+            or any(not isinstance(item, str) or not item.strip() for item in strains)
+            or len(strains) != len(set(strains))):
+            raise ValueError("At least one exact strain_profile_id is required")
+        if (not isinstance(sexes, list) or not sexes
+            or any(not isinstance(item, str) or item not in {"male", "female", "as_hatched", "mixed", "any"} for item in sexes)
+            or len(sexes) != len(set(sexes))):
+            raise ValueError("sex_basis must contain supported sex categories")
+        age_min, age_max = self.scope.get("age_day_min"), self.scope.get("age_day_max")
+        if (not isinstance(age_min, int) or isinstance(age_min, bool)
+            or not isinstance(age_max, int) or isinstance(age_max, bool)
+            or age_min < 0 or age_max < age_min):
+            raise ValueError("A valid inclusive age_day_min/age_day_max range is required")
+        weight_min = self.scope.get("target_market_weight_min_g")
+        weight_max = self.scope.get("target_market_weight_max_g")
+        for weight in (weight_min, weight_max):
+            if weight is not None and (
+                not isinstance(weight, (int, float)) or isinstance(weight, bool)
+                or not math.isfinite(float(weight)) or weight <= 0
+            ):
+                raise ValueError("Market-weight scope bounds must be finite positive numbers")
+        if weight_min is not None and weight_max is not None and weight_min > weight_max:
+            raise ValueError("Market-weight scope minimum cannot exceed maximum")
+        market_class = self.scope.get("market_class")
+        if market_class is not None and (not isinstance(market_class, str) or not market_class.strip()):
+            raise ValueError("market_class must be a non-empty string when supplied")
+        return self
