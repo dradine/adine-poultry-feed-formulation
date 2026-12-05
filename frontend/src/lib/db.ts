@@ -153,6 +153,16 @@ export async function saveIngredientLotLocal(input: {
   currency: string;
   coaFile?: File | null;
 }) {
+  if (!input.tenantId.trim() || !input.ingredientId.trim() || !input.ingredientName.trim() || !input.lotCode.trim()) {
+    throw new Error("شناسه فضای کاری، ماده اولیه و کد محموله الزامی است.");
+  }
+  if (!["IRR", "USD", "EUR"].includes(input.currency)) {
+    throw new Error("واحد پول محموله پشتیبانی نمی‌شود.");
+  }
+  if (input.dryMatterFraction !== null && input.dryMatterFraction !== undefined
+    && (!Number.isFinite(input.dryMatterFraction) || input.dryMatterFraction <= 0 || input.dryMatterFraction > 1)) {
+    throw new Error("کسر ماده خشک باید بزرگ‌تر از صفر و حداکثر یک باشد.");
+  }
   if (input.pricePerKg !== null && input.pricePerKg !== undefined
     && (!Number.isFinite(input.pricePerKg) || input.pricePerKg <= 0)) {
     throw new Error("قیمت محموله باید عددی متناهی و مثبت باشد؛ قیمت صفر مجاز نیست.");
@@ -276,6 +286,18 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
 }
 
 export async function saveIngredientAnalysisLocal(input: Omit<LocalIngredientAnalysis, "id" | "version" | "createdAt" | "syncState" | "reviewStatus">) {
+  if (!input.tenantId.trim() || !input.lotId.trim() || !input.nutrientId.trim() || !input.unit.trim() || !input.method.trim()) {
+    throw new Error("فضای کاری، محموله، ماده مغذی، واحد و روش آزمایش الزامی است.");
+  }
+  if (!Number.isFinite(input.value) || input.value < 0) {
+    throw new Error("مقدار آنالیز باید عددی متناهی و غیرمنفی باشد.");
+  }
+  if (input.uncertainty !== null && (!Number.isFinite(input.uncertainty) || input.uncertainty < 0)) {
+    throw new Error("عدم‌قطعیت باید عددی متناهی و غیرمنفی باشد.");
+  }
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(input.sampleDate) || Number.isNaN(Date.parse(input.sampleDate))) {
+    throw new Error("تاریخ نمونه‌گیری باید در قالب معتبر سال-ماه-روز باشد.");
+  }
   const now = new Date().toISOString();
   const record: LocalIngredientAnalysis = { ...input, id: crypto.randomUUID(), version: 0, createdAt: now, syncState: "queued", reviewStatus: "pending" };
   const operation: OutboxOperation = {
