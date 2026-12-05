@@ -69,7 +69,8 @@ const DEFAULT_INGREDIENTS = [
 function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>) {
   if (lot.syncState !== "synced") return "ابتدا محموله را با سرور همگام کنید.";
   if (lot.status !== "verified") return "محموله هنوز توسط مسئول مجاز تأیید نشده است.";
-  if (lot.coaDocumentRef && lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
+  if (!lot.coaDocumentRef) return "برای ورود محموله به موتور، COA معتبر باید پیوست شود.";
+  if (lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
   if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0) return "قیمت معتبر و مثبت برای این محموله ثبت نشده است.";
   if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
   const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
@@ -912,8 +913,8 @@ export default function App() {
     event.preventDefault();
     const value = Number(analysisValue);
     const uncertainty = analysisUncertainty.trim() ? Number(analysisUncertainty) : null;
-    if (!analysisLotId || !analysisNutrientId || !Number.isFinite(value) || value < 0 || !analysisUnit.trim() || !analysisMethod.trim() || !analysisSampleDate) {
-      setAnalysisMessage("محموله، ماده مغذی، مقدار، واحد، روش و تاریخ نمونه‌گیری را کامل کنید."); return;
+    if (!analysisLotId || !analysisNutrientId || !Number.isFinite(value) || value < 0 || !analysisUnit.trim() || !analysisMethod.trim() || !analysisLabName.trim() || !analysisSampleDate) {
+      setAnalysisMessage("محموله، ماده مغذی، مقدار، واحد، روش، نام آزمایشگاه و تاریخ نمونه‌گیری را کامل کنید."); return;
     }
     if (uncertainty !== null && (!Number.isFinite(uncertainty) || uncertainty < 0)) {
       setAnalysisMessage("عدم‌قطعیت باید عددی متناهی و غیرمنفی باشد."); return;
@@ -936,13 +937,26 @@ export default function App() {
 
   async function handleReviewAnalysis(item: LocalIngredientAnalysis, decision: "approved" | "rejected") {
     if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !canReviewData) return;
-    const existing = analysisRecords.find((row) => row.id !== item.id && row.lotId === item.lotId && row.nutrientId === item.nutrientId && row.reviewStatus === "approved");
-    const replaceExisting = decision === "approved" && Boolean(existing) && window.confirm("برای این ماده مغذی مقدار تأییدشده قبلی وجود دارد. آیا مقدار قبلی با این آنالیز جایگزین شود؟");
-    if (existing && decision === "approved" && !replaceExisting) return;
+    const activeApproved = analysisRecords.filter((row) => row.id !== item.id && row.lotId === item.lotId && row.reviewStatus === "approved");
+    const existing = activeApproved.find((row) => row.nutrientId === item.nutrientId);
+    const cohortMismatch = activeApproved.some((row) => row.sampleDate !== item.sampleDate || (row.labName ?? "").trim() !== (item.labName ?? "").trim());
+    const requiresReplacement = Boolean(existing || cohortMismatch);
+    const replaceExisting = decision === "approved" && requiresReplacement && window.confirm(
+      cohortMismatch
+        ? "تاریخ نمونه‌گیری یا آزمایشگاه با گروه فعال این محموله متفاوت است. برای حفظ یکپارچگی داده، کل گروه آنالیز تأییدشده قبلی جایگزین شود؟"
+        : "برای این ماده مغذی مقدار تأییدشده قبلی وجود دارد. آیا مقدار قبلی با این آنالیز جایگزین شود؟"
+    );
+    if (requiresReplacement && decision === "approved" && !replaceExisting) return;
     const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.lotId + "/analyses/" + item.id + "/review", { method: "POST", headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }), body: JSON.stringify({ decision, replace_existing: replaceExisting, review_note: null }) });
     if (!response.ok) { setAnalysisMessage("بازبینی آنالیز ناموفق بود؛ ممکن است نسخه قبلی نیاز به جایگزینی صریح داشته باشد."); return; }
     await markAnalysisReviewed(item.id, decision);
-    if (existing && replaceExisting) await markAnalysisReviewed(existing.id, "superseded");
+    if (replaceExisting) {
+      for (const prior of activeApproved) {
+        if (cohortMismatch || prior.nutrientId === item.nutrientId) {
+          await markAnalysisReviewed(prior.id, "superseded");
+        }
+      }
+    }
     setAnalysisRecords(await getLocalIngredientAnalyses(localScopeId));
     setAnalysisMessage(decision === "approved" ? "آنالیز تأیید شد و اکنون برای موتور قابل استفاده است." : "آنالیز رد شد و وارد موتور نخواهد شد.");
   }
@@ -1314,7 +1328,7 @@ export default function App() {
               {saveMessage && <div className="inline-message"><Beaker size={17} />{saveMessage}</div>}
               {ingredients.length === 0 ? <EmptyState icon={Boxes} title="هنوز محموله‌ای ثبت نشده است" text="ماده مرجع را از کاتالوگ انتخاب کنید و برای هر محموله قیمت، ماده خشک و COA مستقل ثبت کنید." /> : (
                 <div className="table-wrap"><table><thead><tr><th>ماده مرجع</th><th>کد محموله</th><th>قیمت / کیلو</th><th>COA</th><th>تأیید محموله</th><th>همگام‌سازی</th><th>اقدام</th></tr></thead><tbody>
-                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong><small>{item.supplierName ?? "تأمین‌کننده ثبت نشده"}</small></td><td>{item.lotCode}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.coaDocumentRef ? item.coaReviewStatus === "approved" ? "تأییدشده" : item.coaReviewStatus === "rejected" ? "ردشده" : "در انتظار" : "ندارد"}</td><td>{item.status === "verified" ? "تأییدشده" : item.status === "rejected" ? "ردشده" : item.status === "provisional" ? "موقت" : "تأییدنشده"}</td><td>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</td><td><div className="row-actions">{workspace && ["owner", "nutritionist", "farm_manager"].includes(workspace.role) && <button className="tiny-action" onClick={() => { setPriceEditLotId(item.id); setPriceEditValue(""); setPriceEditCurrency(item.currency); setPriceMessage(""); }}>قیمت جدید</button>}<button className="tiny-action" disabled={!online || item.syncState !== "synced"} onClick={() => void handleLoadPriceHistory(item)}>تاریخچه قیمت</button>{canReviewData && <>{item.coaDocumentRef && item.coaReviewStatus === "pending" && <button className="tiny-action" onClick={() => void handleReviewCoa(item,"approved")}>تأیید COA</button>}{item.status !== "verified" && item.syncState === "synced" && (!item.coaDocumentRef || item.coaReviewStatus === "approved") && <button className="tiny-action" onClick={() => void handleReviewLot(item,"verified")}>تأیید محموله</button>}{workspace && ["owner", "nutritionist"].includes(workspace.role) && <button className="tiny-action" disabled={Boolean(v11MatrixLoadingLotId) || item.syncState !== "synced"} onClick={() => void handleV11MatrixPreview(item)}>{v11MatrixLoadingLotId === item.id ? "در حال بررسی…" : "ماتریس v1.1"}</button>}</>}</div></td></tr>)}
+                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong><small>{item.supplierName ?? "تأمین‌کننده ثبت نشده"}</small></td><td>{item.lotCode}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.coaDocumentRef ? item.coaReviewStatus === "approved" ? "تأییدشده" : item.coaReviewStatus === "rejected" ? "ردشده" : "در انتظار" : "ندارد"}</td><td>{item.status === "verified" ? "تأییدشده" : item.status === "rejected" ? "ردشده" : item.status === "provisional" ? "موقت" : "تأییدنشده"}</td><td>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</td><td><div className="row-actions">{workspace && ["owner", "nutritionist", "farm_manager"].includes(workspace.role) && <button className="tiny-action" onClick={() => { setPriceEditLotId(item.id); setPriceEditValue(""); setPriceEditCurrency(item.currency); setPriceMessage(""); }}>قیمت جدید</button>}<button className="tiny-action" disabled={!online || item.syncState !== "synced"} onClick={() => void handleLoadPriceHistory(item)}>تاریخچه قیمت</button>{canReviewData && <>{item.coaDocumentRef && item.coaReviewStatus === "pending" && <button className="tiny-action" onClick={() => void handleReviewCoa(item,"approved")}>تأیید COA</button>}{item.status !== "verified" && item.syncState === "synced" && item.coaDocumentRef && item.coaReviewStatus === "approved" && <button className="tiny-action" onClick={() => void handleReviewLot(item,"verified")}>تأیید محموله</button>}{workspace && ["owner", "nutritionist"].includes(workspace.role) && <button className="tiny-action" disabled={Boolean(v11MatrixLoadingLotId) || item.syncState !== "synced"} onClick={() => void handleV11MatrixPreview(item)}>{v11MatrixLoadingLotId === item.id ? "در حال بررسی…" : "ماتریس v1.1"}</button>}</>}</div></td></tr>)}
                 </tbody></table></div>
               )}
               {priceHistoryLotId && (
@@ -1356,7 +1370,7 @@ export default function App() {
                 <label>سیستم قابلیت هضم<select value={analysisDigestibility} onChange={(event) => setAnalysisDigestibility(event.target.value)}>{["not_applicable","total","AID","SID","digestible","available","available_classical","available_cobb_unspecified","available_hubbard_unspecified"].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
                 <label>سیستم انرژی<select value={analysisEnergy} onChange={(event) => setAnalysisEnergy(event.target.value)}><option value="none">ندارد</option><option value="ME">ME</option><option value="AME">AME</option><option value="AMEn">AMEn</option><option value="NE">NE</option></select></label>
                 <label>روش آزمایش<select value={analysisMethod} onChange={(event) => setAnalysisMethod(event.target.value)}><option value="COA">COA</option><option value="wet_chemistry">شیمی تر</option><option value="NIR">NIR</option><option value="calculation">محاسباتی</option><option value="manual_entry">ورود دستی</option></select></label>
-                <label>نام آزمایشگاه<input value={analysisLabName} onChange={(event) => setAnalysisLabName(event.target.value)} maxLength={160} /></label>
+                <label>نام آزمایشگاه<input value={analysisLabName} onChange={(event) => setAnalysisLabName(event.target.value)} maxLength={160} required /></label>
                 <label>عدم قطعیت (اختیاری)<input type="number" min="0" step="any" value={analysisUncertainty} onChange={(event) => setAnalysisUncertainty(event.target.value)} /></label>
                 <PersianDateInput label="تاریخ نمونه‌گیری (شمسی)" value={analysisSampleDate} onChange={setAnalysisSampleDate} />
                 <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowAnalysisForm(false)}>انصراف</button><button type="submit" className="primary-button">ذخیره آنالیز</button></div>
