@@ -310,3 +310,12 @@
 - Added frontend API helper and Persian UI in ingredient workspace; users can select the matrix profile, request preview for synced lots, inspect nutrients/missing analytes/excluded IDs, and see a non-production notice.
 - CI run 47578429688: backend 335 passed, frontend 42 passed, Playwright 2 passed, v1.1 package 279 passed; Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits succeeded.
 - No live Supabase writes. Live state still has zero lot/price/analysis records; all source versions and requirement profiles remain draft. Production NO-GO.
+
+
+## 2026-12-06 — source rights audit
+
+- Read official NANP Feed Composition Database terms; current live database use is non-commercial. Registered metadata-only source record with license_status=non_commercial; no nutrient values and no source version imported.
+- Confirmed source_documents constraint already supports non_commercial; no migration required.
+- Confirmed 3 NASEM 2026 source records remain unknown-license and all 52 source versions remain draft; zero approved source versions.
+- Reviewed a separate 2026 curated feed dataset described as CC BY 4.0, but its actual package/version/hash has not been downloaded and verified. It remains a candidate only.
+- NASEM Table 20-2 source CSV is an ingredient list, not the complete numeric ingredient-composition matrix. No numeric profiles were fabricated or populated from ingredient names.

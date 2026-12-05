@@ -186,3 +186,12 @@ Operational conclusion: schema access controls are present, but there is no real
 Ingredient profile statuses: 91 partial, 40 missing, 2 ambiguous variants, 0 complete. There are 27 active catalogue ingredients.
 
 All 52 source versions and all 13 requirement profiles remain `draft`. There are currently zero live ingredient lots, lot prices, ingredient analyses, formula candidates, engine runs, ingredient-use policies, and ingredient-use-policy reviews. The database schema is synchronized, but the live data needed for an actual formulation is not yet present.
+
+
+## 2026-12-06 source-rights metadata update
+
+- source_documents: 47 (previously 46); one registered NANP Feed Composition Database record has license_status=non_commercial.
+- source_versions: 52; approved source_versions: 0. No NANP source version or nutrient values were imported.
+- Three NASEM 2026 source records remain license_status=unknown. Their source versions remain draft.
+- The NANP record is metadata-only: source_id NANP_FEED_COMPOSITION_DATABASE, source_document_id 276f5300-1668-42e1-9c68-59af2988acc7, canonical URL https://animalnutrition.org/about-feed-comp-database/.
+- No schema migration was needed; existing source_documents license constraint already permits non_commercial. No other live database data was changed.

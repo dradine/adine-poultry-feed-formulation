@@ -259,3 +259,8 @@ The current active branch head is 8885fdfb4b32cf01dcf8eda573c9c259619971be. The 
 ## Implementation checkpoint — 2026-12-05 22:45 UTC
 
 The v1.1 lot-matrix preview is now integrated end-to-end as a read-only research capability. A strict database adapter maps approved same-lot assays to the v1.1 LotAssay contract using the live nutrient ontology, preserves source row IDs/version IDs/hashes, and runs the actual LotMatrixBuilder. A tenant-scoped owner/nutritionist API and Persian ingredient-workspace UI expose the matrix, missing analytes and excluded IDs. The preview does not invoke the optimizer or requirement/policy gates and is never production-eligible. CI run 47578429688 passed (335 backend, 42 frontend, 2 Playwright, 279 independent v1.1 tests; Docker/smoke/OpenAPI/Compose/PWA/offline/audits passed). Supabase was not modified and still has no operational lots, prices or analyses. Production remains NO-GO pending real COAs/lab data/prices, complete approved ingredient/requirement profiles, strain-specific optimizer integration and independent field validation.
+
+
+## 2026-12-06 source-rights checkpoint
+
+The source registry now includes the official NANP Feed Composition Database as non-commercial-only metadata (no data imported). Existing license constraint already supported this status; no migration was needed. Three NASEM 2026 source records remain unknown-license; all 52 source versions are draft and zero are approved. A separate 2026 curated dataset described as CC BY 4.0 is a candidate but has not been downloaded or hash-verified. No numeric ingredient profiles were populated from unverified or non-commercial data. This source-rights work is a release gate, not a reason to bypass provenance or licensing checks.
