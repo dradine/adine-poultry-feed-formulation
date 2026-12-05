@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
-import { tenantAuthHeaders } from "./lib/api";
+import { fetchV11LotMatrixPreview, tenantAuthHeaders } from "./lib/api";
 import { syncPendingOperations } from "./lib/sync";
 import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
@@ -134,6 +134,12 @@ export default function App() {
   const [nasemPreview, setNasemPreview] = useState<Record<string, any> | null>(null);
   const [nasemPreviewLoading, setNasemPreviewLoading] = useState(false);
   const [nasemPreviewError, setNasemPreviewError] = useState("");
+  const [v11MatrixStrain, setV11MatrixStrain] = useState("ARIAN_BROILER");
+  const [v11MatrixPreview, setV11MatrixPreview] = useState<Record<string, any> | null>(null);
+  const [v11MatrixPreviewLotId, setV11MatrixPreviewLotId] = useState("");
+  const [v11MatrixLoadingLotId, setV11MatrixLoadingLotId] = useState("");
+  const [v11MatrixPreviewError, setV11MatrixPreviewError] = useState("");
+
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
   const [sourceReviewAllowed, setSourceReviewAllowed] = useState(false);
   const [supplementSpecCount, setSupplementSpecCount] = useState(0);
@@ -791,6 +797,29 @@ export default function App() {
     }
   }
 
+  async function handleV11MatrixPreview(lot: LocalIngredientLot) {
+    if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+      setV11MatrixPreviewError("برای دریافت ماتریس تأییدشده، اتصال اینترنت، حساب کاربری و API امن لازم است.");
+      setV11MatrixPreview(null);
+      setV11MatrixPreviewLotId(lot.id);
+      return;
+    }
+    setV11MatrixLoadingLotId(lot.id);
+    setV11MatrixPreviewLotId(lot.id);
+    setV11MatrixPreview(null);
+    setV11MatrixPreviewError("");
+    try {
+      const result = await fetchV11LotMatrixPreview(
+        apiBaseUrl, session.access_token, workspace.tenantId, lot.id, v11MatrixStrain
+      );
+      setV11MatrixPreview(result as Record<string, any>);
+    } catch (error) {
+      setV11MatrixPreviewError(error instanceof Error ? error.message : "خطا در پیش‌نمایش ماتریس موتور v1.1.");
+    } finally {
+      setV11MatrixLoadingLotId("");
+    }
+  }
+
   async function handleSyncNow() {
     if (!workspace?.tenantId || !session?.access_token || !apiBaseUrl || !online) {
       setSyncMessage("برای همگام‌سازی، اینترنت، حساب کاربری و API امن لازم است.");
@@ -1093,6 +1122,20 @@ export default function App() {
           {page === "ingredients" && (
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>بانک مواد اولیه</h3><p>هر ماده اولیه می‌تواند چند محموله و چند آنالیز مستقل داشته باشد.</p></div><div className="panel-actions"><button className="secondary-button" disabled={ingredients.length === 0} onClick={() => setShowAnalysisForm((value) => !value)}><Beaker size={16} /> ثبت آنالیز</button><button className="primary-button" onClick={() => setShowIngredientForm((value) => !value)}><Plus size={17} /> افزودن محموله</button></div></div>
+              {workspace && ["owner", "nutritionist"].includes(workspace.role) && (
+                <section className="draft-section">
+                  <div className="draft-section-heading"><strong><FlaskConical size={16} /> پیش‌نمایش ماتریس آزمایشگاهی موتور v1.1</strong><span>فقط خواندنی</span></div>
+                  <label className="reference-filter-label">پروفایل ساختاری موتور
+                    <select value={v11MatrixStrain} onChange={(event) => setV11MatrixStrain(event.target.value)}>
+                      <option value="ARIAN_BROILER">Arian Broiler</option>
+                      <option value="COBB_500">Cobb 500</option>
+                      <option value="ROSS_308">Ross 308</option>
+                      <option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus</option>
+                    </select>
+                  </label>
+                  <p className="muted-note">این انتخاب فقط قالب ماتریس را مشخص می‌کند و به معنی تأیید علمی سویه یا نیازمندی آن نیست. برای هر محموله، آنالیزهای فعال و تأییدشده، COA تأییدشده و قیمت معتبر لازم است.</p>
+                </section>
+              )}
               <section className="draft-section">
                 <div className="draft-section-heading"><strong><BookOpen size={16} /> بانک علمی ترکیبات و قابلیت هضم مواد اولیه</strong><span>{referenceLibrary ? (referenceLibrary.profiles ?? []).length.toLocaleString("fa-IR") + " پروفایل" : "داده مرجع"}</span></div>
                 <p className="muted-note">مقادیر زیر میانگین‌های منابع علمی یا آنالیز مواد آزمایشی مقالات هستند؛ جایگزین COA و آنالیز محموله واقعی نیستند و فعلاً مستقیماً وارد موتور جیره نمی‌شوند. {referenceLibraryCachedAt ? "آخرین دریافت: " + formatPersianDate(referenceLibraryCachedAt) : ""}</p>
@@ -1191,8 +1234,27 @@ export default function App() {
               )}              {saveMessage && <div className="inline-message"><Beaker size={17} />{saveMessage}</div>}
               {ingredients.length === 0 ? <EmptyState icon={Boxes} title="هنوز محموله‌ای ثبت نشده است" text="ماده مرجع را از کاتالوگ انتخاب کنید و برای هر محموله قیمت، ماده خشک و COA مستقل ثبت کنید." /> : (
                 <div className="table-wrap"><table><thead><tr><th>ماده مرجع</th><th>کد محموله</th><th>قیمت / کیلو</th><th>COA</th><th>تأیید محموله</th><th>همگام‌سازی</th><th>اقدام</th></tr></thead><tbody>
-                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong><small>{item.supplierName ?? "تأمین‌کننده ثبت نشده"}</small></td><td>{item.lotCode}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.coaDocumentRef ? item.coaReviewStatus === "approved" ? "تأییدشده" : item.coaReviewStatus === "rejected" ? "ردشده" : "در انتظار" : "ندارد"}</td><td>{item.status === "verified" ? "تأییدشده" : item.status === "rejected" ? "ردشده" : item.status === "provisional" ? "موقت" : "تأییدنشده"}</td><td>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</td><td>{canReviewData && <div className="row-actions">{item.coaDocumentRef && item.coaReviewStatus === "pending" && <button className="tiny-action" onClick={() => void handleReviewCoa(item,"approved")}>تأیید COA</button>}{item.status !== "verified" && item.syncState === "synced" && (!item.coaDocumentRef || item.coaReviewStatus === "approved") && <button className="tiny-action" onClick={() => void handleReviewLot(item,"verified")}>تأیید محموله</button>}</div>}</td></tr>)}
+                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong><small>{item.supplierName ?? "تأمین‌کننده ثبت نشده"}</small></td><td>{item.lotCode}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.coaDocumentRef ? item.coaReviewStatus === "approved" ? "تأییدشده" : item.coaReviewStatus === "rejected" ? "ردشده" : "در انتظار" : "ندارد"}</td><td>{item.status === "verified" ? "تأییدشده" : item.status === "rejected" ? "ردشده" : item.status === "provisional" ? "موقت" : "تأییدنشده"}</td><td>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</td><td>{canReviewData && <div className="row-actions">{item.coaDocumentRef && item.coaReviewStatus === "pending" && <button className="tiny-action" onClick={() => void handleReviewCoa(item,"approved")}>تأیید COA</button>}{item.status !== "verified" && item.syncState === "synced" && (!item.coaDocumentRef || item.coaReviewStatus === "approved") && <button className="tiny-action" onClick={() => void handleReviewLot(item,"verified")}>تأیید محموله</button>}{workspace && ["owner", "nutritionist"].includes(workspace.role) && <button className="tiny-action" disabled={v11MatrixLoadingLotId === item.id} onClick={() => void handleV11MatrixPreview(item)}>{v11MatrixLoadingLotId === item.id ? "در حال بررسی…" : "ماتریس v1.1"}</button>}</div>}</td></tr>)}
                 </tbody></table></div>
+              )}
+              {(v11MatrixPreviewError || v11MatrixPreview) && (
+                <section className="draft-section">
+                  <div className="draft-section-heading"><strong>نتیجه پیش‌نمایش ماتریس v1.1</strong><span>{String(v11MatrixPreview?.status ?? "نیازمند بررسی")}</span></div>
+                  <p className="muted-note">محموله: {ingredients.find((item) => item.id === v11MatrixPreviewLotId)?.lotCode ?? v11MatrixPreviewLotId} · پروفایل ساختاری: {v11MatrixStrain}</p>
+                  {v11MatrixPreviewError && <div className="field-error">{v11MatrixPreviewError}</div>}
+                  {v11MatrixPreview && <>
+                    {v11MatrixPreview.message && <p className="muted-note">{String(v11MatrixPreview.message)}</p>}
+                    {Array.isArray(v11MatrixPreview.missing_analytes) && v11MatrixPreview.missing_analytes.length > 0 && <p className="field-error">آنالیت‌های ناقص: {v11MatrixPreview.missing_analytes.join("، ")}</p>}
+                    {Array.isArray(v11MatrixPreview.excluded_nutrient_ids) && v11MatrixPreview.excluded_nutrient_ids.length > 0 && <p className="muted-note">شناسه‌های خارج از crosswalk: {v11MatrixPreview.excluded_nutrient_ids.join("، ")}</p>}
+                    {Object.keys(v11MatrixPreview.nutrients_per_kg ?? {}).length > 0 && <div className="table-wrap"><table><thead><tr><th>شاخص موتور</th><th>مقدار</th><th>واحد / سیستم</th></tr></thead><tbody>
+                      {Object.entries(v11MatrixPreview.nutrients_per_kg as Record<string, number>).map(([nutrient, value]) => {
+                        const meta = (v11MatrixPreview.nutrient_metadata ?? {})[nutrient] ?? {};
+                        return <tr key={nutrient}><td>{nutrient}</td><td>{Number(value).toLocaleString("fa-IR")}</td><td>{String(meta.unit ?? "—")} · {String(meta.system_id ?? "—")}</td></tr>;
+                      })}
+                    </tbody></table></div>}
+                    <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>صرفاً پیش‌نمایش ماتریس</strong><p>این خروجی به حل‌گر متصل نیست، سیاست مصرف و نیازمندی‌ها را ارزیابی نمی‌کند و مجوز تولید یا توصیه جیره محسوب نمی‌شود.</p></div></div>
+                  </>}
+                </section>
               )}
               {showAnalysisForm && <form className="ingredient-form analysis-form" onSubmit={handleSaveAnalysis}>
                 <div className="panel-heading"><div><h3>ثبت آنالیز آزمایشگاهی محموله</h3><p>مقادیر فقط پس از بازبینی و تأیید متخصص وارد موتور می‌شوند.</p></div></div>

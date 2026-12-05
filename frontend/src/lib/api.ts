@@ -15,3 +15,32 @@ export function tenantAuthHeaders(
     ...(options.json ? { "Content-Type": "application/json" } : {})
   };
 }
+
+
+export async function fetchV11LotMatrixPreview(
+  apiBaseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  lotId: string,
+  strainProductId: string
+): Promise<Record<string, unknown>> {
+  if (!apiBaseUrl.trim()) throw new Error("A secure API URL is required.");
+  const query = new URLSearchParams({ lot_id: lotId, strain_product_id: strainProductId });
+  const base = apiBaseUrl.replace(/\\/+$/, "");
+  const response = await fetch(`${base}/v1/research/v1-1/lot-matrix-preview?${query.toString()}`, {
+    method: "GET",
+    headers: tenantAuthHeaders(accessToken, tenantId)
+  });
+  const body = await response.json().catch(() => ({} as Record<string, unknown>));
+  if (!response.ok) {
+    const detail = body && typeof body === "object" ? (body as Record<string, unknown>).detail : undefined;
+    const message = typeof detail === "string"
+      ? detail
+      : detail && typeof detail === "object"
+        ? [String((detail as Record<string, unknown>).code ?? ""), String((detail as Record<string, unknown>).message ?? "")]
+            .filter(Boolean).join(": ")
+        : "v1.1 lot-matrix preview failed.";
+    throw new Error(message);
+  }
+  return body as Record<string, unknown>;
+}
