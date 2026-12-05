@@ -69,7 +69,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (lot.syncState !== "synced") return "ابتدا محموله را با سرور همگام کنید.";
   if (lot.status !== "verified") return "محموله هنوز توسط مسئول مجاز تأیید نشده است.";
   if (lot.coaDocumentRef && lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
-  if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg < 0) return "قیمت معتبر برای این محموله ثبت نشده است.";
+  if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0) return "قیمت معتبر و مثبت برای این محموله ثبت نشده است.";
   if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
   const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
     analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
@@ -419,7 +419,7 @@ export default function App() {
     if (!selected || !lotCode.trim()) { setSaveMessage("ماده مرجع و کد محموله را وارد کنید."); return; }
     const price = ingredientPrice.trim() ? Number(ingredientPrice) : null;
     const dmPercent = dryMatterPercent.trim() ? Number(dryMatterPercent) : null;
-    if (price !== null && (!Number.isFinite(price) || price < 0)) { setSaveMessage("قیمت باید عددی نامنفی باشد."); return; }
+    if (price !== null && (!Number.isFinite(price) || price <= 0)) { setSaveMessage("قیمت باید عددی مثبت باشد؛ مقدار صفر به‌عنوان قیمت معتبر پذیرفته نمی‌شود."); return; }
     if (dmPercent !== null && (!Number.isFinite(dmPercent) || dmPercent <= 0 || dmPercent > 100)) { setSaveMessage("درصد ماده خشک باید بین صفر و صد باشد."); return; }
     if (coaFile && (coaFile.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(coaFile.type))) { setSaveMessage("فایل COA باید PDF/JPG/PNG و حداکثر ۱۰ مگابایت باشد."); return; }
     await saveIngredientLotLocal({
@@ -539,6 +539,13 @@ export default function App() {
       setCandidateMessage("یک یا چند نیازمندی حد پایین/بالای قابل‌استفاده ندارند؛ این پروفایل هنوز برای LP آماده نیست.");
       return;
     }
+    const invalidPriceLot = selectedCandidateLots.find((lot) =>
+      lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
+    );
+    if (invalidPriceLot) {
+      setCandidateMessage(`قیمت معتبر و مثبت برای محموله ${invalidPriceLot.lotCode} ثبت نشده است؛ قیمت صفر یا خالی به‌عنوان ورودی حل‌گر پذیرفته نمی‌شود.`);
+      return;
+    }
     const isOnlineRun = Boolean(online && apiBaseUrl && session?.access_token);
     if (!isOnlineRun) {
       if (decisions.some((decision) => !["as_fed", "dry_matter"].includes(decision.basis))) {
@@ -563,7 +570,7 @@ export default function App() {
           }
           const policy = getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId);
           if (!policy) throw new Error(`سیاست مصرف تأییدشده برای ${lot.ingredientName} موجود نیست.`);
-          return { id: lot.ingredientId, costPerKg: lot.pricePerKg ?? 0, minInclusion: policy.minInclusion, maxInclusion: policy.maxInclusion, nutrients };
+          return { id: lot.ingredientId, costPerKg: lot.pricePerKg!, minInclusion: policy.minInclusion, maxInclusion: policy.maxInclusion, nutrients };
         }),
         requirements: decisions.map((decision) => ({
           nutrientId: decision.nutrient_id,
@@ -676,7 +683,7 @@ export default function App() {
         lot_id: lot.id,
         canonical_name: lot.ingredientName,
         nutrients: {},
-        cost_per_kg: lot.pricePerKg ?? 0,
+        cost_per_kg: lot.pricePerKg!,
         cost_currency: lot.currency,
         cost_basis: "per_kg_as_fed",
         min_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.minInclusion,

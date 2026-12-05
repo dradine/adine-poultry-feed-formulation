@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 from datetime import datetime, timezone
 from typing import Any
@@ -23,6 +24,22 @@ def _admin_config() -> tuple[str, str]:
             detail="Backend persistence is not configured; SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.",
         )
     return url, key
+
+
+def _validated_price_per_kg(value: Any, lot_id: str) -> float:
+    try:
+        price = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "BLOCKED_INVALID_PRICE", "lot_id": lot_id},
+        ) from exc
+    if not math.isfinite(price) or price <= 0:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "BLOCKED_NONPOSITIVE_PRICE", "lot_id": lot_id},
+        )
+    return price
 
 
 def _admin_headers(key: str) -> dict[str, str]:
@@ -378,6 +395,7 @@ async def fetch_approved_lot_inputs(
         if len(valid_prices) != 1:
             raise HTTPException(status_code=409, detail={"code":"AMBIGUOUS_ACTIVE_PRICE","lot_id":lot_id,"active_price_count":len(valid_prices)})
         price = valid_prices[0]
+        price_per_kg = _validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)
         effective_currency = currency or (result[0].cost_currency if result else price["currency"])
         if price["currency"] != effective_currency:
             raise HTTPException(status_code=422, detail={"code":"PRICE_CURRENCY_MISMATCH","lot_id":lot_id,"expected":effective_currency,"actual":price["currency"]})
@@ -422,7 +440,7 @@ async def fetch_approved_lot_inputs(
             raise HTTPException(status_code=422, detail={"code":"MISSING_INGREDIENT_CATALOG","ingredient_id":lot["ingredient_id"]})
         result.append(Ingredient(
             ingredient_id=lot["ingredient_id"], lot_id=lot_id, canonical_name=canonical_name,
-            nutrients=nutrient_values, cost_per_kg=float(price["price_per_kg_as_fed"]),
+            nutrients=nutrient_values, cost_per_kg=price_per_kg,
             cost_currency=price["currency"], cost_basis="per_kg_as_fed",
             min_inclusion=supplied.min_inclusion, max_inclusion=supplied.max_inclusion,
             provenance=lot_provenance, cost_provenance=price_provenance,

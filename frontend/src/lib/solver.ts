@@ -169,8 +169,8 @@ export function validateOfflineRequest(request: OfflineLpRequest): void {
   let minimumMass = 0;
   let maximumMass = 0;
   for (const item of request.ingredients) {
-    if (!Number.isFinite(item.costPerKg) || item.costPerKg < 0) {
-      throw new Error(`قیمت ماده اولیه ${item.id} باید عدد متناهی و غیرمنفی باشد.`);
+    if (!Number.isFinite(item.costPerKg) || item.costPerKg <= 0) {
+      throw new Error(`قیمت ماده اولیه ${item.id} باید عدد متناهی و مثبت باشد؛ قیمت صفر به معنی داده نامعتبر/ثبت‌نشده است.`);
     }
     if (!Number.isFinite(item.minInclusion) || !Number.isFinite(item.maxInclusion)
       || item.minInclusion < 0 || item.maxInclusion > 1 || item.minInclusion > item.maxInclusion) {

@@ -52,7 +52,7 @@ class Ingredient(StrictModel):
     lot_id: str | None = Field(default=None, max_length=80)
     canonical_name: str = Field(min_length=1, max_length=160)
     nutrients: dict[str, NutrientValue]
-    cost_per_kg: float = Field(ge=0, allow_inf_nan=False)
+    cost_per_kg: float = Field(gt=0, allow_inf_nan=False)
     cost_currency: str = Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     cost_basis: Literal["per_kg_as_fed"] = "per_kg_as_fed"
     min_inclusion: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)

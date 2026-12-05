@@ -138,6 +138,10 @@ describe("offline solver input integrity", () => {
     negativeCost.ingredients[0].costPerKg = -1;
     expect(() => buildLpText(negativeCost)).toThrow(/قیمت ماده اولیه/);
 
+    const zeroCost = validRequest();
+    zeroCost.ingredients[0].costPerKg = 0;
+    expect(() => buildLpText(zeroCost)).toThrow(/قیمت ماده اولیه/);
+
     const negativeNutrient = validRequest();
     negativeNutrient.ingredients[0].nutrients.CP.value = -1;
     expect(() => buildLpText(negativeNutrient)).toThrow(/منفی/);

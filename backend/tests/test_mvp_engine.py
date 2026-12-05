@@ -12,6 +12,8 @@ from adineh.errors import InputValidationError, MissingNutrientError, MetadataMi
 from adineh.main import app
 import adineh.main as main_module
 from adineh.provenance import sha256_snapshot
+from pydantic import ValidationError
+
 from adineh.schemas import (
     FormulationRequest, NutrientRequirement, RationAnalysisRequest
 )
@@ -577,3 +579,10 @@ def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monkeypatch
         ))
     assert exc.value.status_code == 422
     assert exc.value.detail["code"] == "BLOCKED_NO_APPROVED_INGREDIENT_USE_POLICY"
+
+
+def test_formulation_rejects_zero_cost_instead_of_treating_it_as_a_real_price():
+    payload = sample_formulation_payload()
+    payload["ingredients"][0]["cost_per_kg"] = 0
+    with pytest.raises(ValidationError):
+        FormulationRequest.model_validate(payload)

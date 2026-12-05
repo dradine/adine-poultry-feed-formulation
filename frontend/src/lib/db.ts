@@ -153,6 +153,10 @@ export async function saveIngredientLotLocal(input: {
   currency: string;
   coaFile?: File | null;
 }) {
+  if (input.pricePerKg !== null && input.pricePerKg !== undefined
+    && (!Number.isFinite(input.pricePerKg) || input.pricePerKg <= 0)) {
+    throw new Error("قیمت محموله باید عددی متناهی و مثبت باشد؛ قیمت صفر مجاز نیست.");
+  }
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
   const record: LocalIngredientLot = {

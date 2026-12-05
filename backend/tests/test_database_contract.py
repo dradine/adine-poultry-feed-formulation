@@ -1,5 +1,10 @@
 from pathlib import Path
 
+import pytest
+from fastapi import HTTPException
+
+from adineh.database import _validated_price_per_kg
+
 ROOT = Path(__file__).resolve().parents[1]
 DATABASE = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
 SCHEMA = (ROOT / "src/adineh/schemas.py").read_text(encoding="utf-8")
@@ -75,3 +80,15 @@ def test_quality_marker_reference_values_are_returned_with_provenance():
     assert 'quality_marker_reference_values' in DATABASE
     assert 'ingredient_quality_markers!inner' in DATABASE
     assert 'source_documents(source_id,title,publication_year,canonical_url,license_status)' in DATABASE
+
+
+def test_price_per_kg_must_be_finite_and_strictly_positive():
+    assert _validated_price_per_kg(1250.5, "lot-1") == 1250.5
+
+
+@pytest.mark.parametrize("value", [0, -0.01, float("nan"), float("inf"), None, "not-a-price"])
+def test_nonpositive_or_invalid_lot_price_is_blocked(value):
+    with pytest.raises(HTTPException) as exc:
+        _validated_price_per_kg(value, "lot-1")
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] in {"BLOCKED_INVALID_PRICE", "BLOCKED_NONPOSITIVE_PRICE"}
