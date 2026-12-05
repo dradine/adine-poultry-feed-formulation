@@ -39,7 +39,7 @@ def test_maps_cp_g_per_kg_to_v11_percent_without_changing_basis():
 
 
 def test_maps_only_explicit_sid_amino_acid_systems():
-    row = assay("SID_LYSINE", value=1.1, unit="%", digestibility_system="SID")
+    row = assay("LYSINE", value=1.1, unit="%", digestibility_system="SID")
     result = adapt_approved_lot_analyses(lot(), [row])
     assert result["assays"][0]["analyte_id"] == "SID_LYS"
     assert result["assays"][0]["system_id"] == "SID"
@@ -105,3 +105,10 @@ def test_reports_non_v11_analytes_instead_of_silently_using_them():
     result = adapt_approved_lot_analyses(lot(), [assay(), assay("AA_LYS_TOTAL")])
     assert result["excluded_nutrient_ids"] == ["AA_LYS_TOTAL"]
     assert len(result["assays"]) == 1
+
+
+def test_database_lysine_id_requires_explicit_sid_system_and_total_is_not_relabelled():
+    total = assay("LYSINE", value=11.0, unit="g/kg", digestibility_system="total")
+    with pytest.raises(V11AdapterError) as exc:
+        adapt_approved_lot_analyses(lot(), [total])
+    assert exc.value.code == "BLOCKED_NUTRIENT_SYSTEM_MISMATCH"
