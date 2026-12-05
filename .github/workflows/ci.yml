@@ -36,6 +36,7 @@ jobs:
       - name: Verify nested v0.8 handoff and continuity manifests
         run: |
           7z t archive-source/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z
+          7z l archive-source/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z | grep -Ei 'NASEM|poultry|2026|\.pdf' || true
           mkdir -p "$RUNNER_TEMP/adineh-handoff" "$RUNNER_TEMP/adineh-continuity"
           7z x archive-source/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o"$RUNNER_TEMP/adineh-handoff" -y
           unzip -tq "$RUNNER_TEMP/adineh-handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip"
@@ -69,6 +70,8 @@ jobs:
           root="$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
           cd "$GITHUB_WORKSPACE"
           mkdir -p engine-v1.1-review/data/ingredient_priors engine-v1.1-review/data/nasem2026 engine-v1.1-review/docs engine-v1.1-review/src/adineh engine-v1.1-review/tests
+          mkdir -p engine-v1.1-review/source_reference
+          cp "$root"/source_reference/*.xlsx engine-v1.1-review/source_reference/
           cp "$root"/data/ingredient_priors/*.csv engine-v1.1-review/data/ingredient_priors/
           cp "$root"/data/nasem2026/nasem_table20_2_ingredients.csv engine-v1.1-review/data/nasem2026/
           cp "$root"/data/source_register.csv engine-v1.1-review/data/
