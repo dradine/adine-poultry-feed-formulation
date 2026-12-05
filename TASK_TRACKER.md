@@ -335,3 +335,16 @@ Registry currently contains zero approved policy rows; candidate generation corr
 ### Exact asset-path and workflow execution
 - [x] Confirmed canonical NASEM PDF, engine ZIP and continuity 7z paths exist on the active feature branch; removed temporary misspelled archive paths.
 - [ ] Investigate why GitHub Actions records instant failed push runs with zero jobs on the corrected head; obtain a real workflow execution before marking the CI gate passed.
+
+
+## Implementation continuation — 2026-12-05 (live reconciliation and CI repair)
+
+- [x] Rebuilt `.github/workflows/ci.yml` to remove duplicate `backend` and `frontend` job mappings; retained separate archive-integrity, backend and frontend jobs with explicit dependencies.
+- [x] Added a regression test that rejects duplicate YAML mapping keys and verifies the required CI jobs and branch triggers.
+- [x] Reconciled all 74 local migration filenames against the 74 live Supabase migration records. Version and migration-name matching are now 74/74; three historical NASEM migration versions with identical SQL blobs were preserved as separate applied history entries.
+- [x] Rechecked live project state: 36/36 public tables have RLS; security and health advisors have no findings; 50 unused-index INFO notices remain non-blocking.
+- [ ] Wait for full CI on the corrected branch head, including archive integrity, backend, frontend and offline browser checks.
+- [ ] Repair and independently test the v1.1 archive's locked dependencies and malformed CSV before integration.
+- [ ] Implement and test the versioned engine adapter; keep draft/reference values and non-lot priors out of operational optimization.
+- [ ] Complete scientific source/profile review, real supplier/COA/price inputs, reviewer bootstrap, two-user tenant isolation, and device/feed-mill acceptance.
+- [ ] Keep PR #2 Draft and production NO-GO until all release gates are independently verified.

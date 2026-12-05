@@ -223,3 +223,27 @@ The final active branch tree now contains the exact canonical root paths:
 The temporary misspelled archive paths created during the first tree reconciliation were removed. The CI references use the canonical names above. Latest code/assets revision checked: `1f7984087e52fb41356cbdf9d55881181b3fc555`.
 
 GitHub recorded an instant failed push run for that revision with zero jobs and no job logs. This is not a test result. A valid full workflow execution is still required.
+
+
+## Current implementation handoff — 2026-12-05 20:20 UTC
+
+**Repository:** `dradine/adine-poultry-feed-formulation`  
+**Branch:** `feature/v0.10-foundation`  
+**PR:** [#2 — Draft](https://github.com/dradine/adine-poultry-feed-formulation/pull/2)  
+**Latest commit at this handoff:** `10acda7bffe317fc7beeddcd67a7d086ecfa7535`
+
+### Work committed
+- Rebuilt GitHub Actions CI to remove duplicate job keys; split archive integrity, backend tests, and frontend/PWA/offline browser checks into unique jobs.
+- Reconciled the 74 local migration filenames to the 74 live Supabase migration records by exact version and name. The three pairs of historical NASEM Table 14-3 migrations are retained separately; their SQL blobs are identical. No live migration was run.
+- Live RLS verification: 36/36 public tables protected; Security and Health Advisors clean; 50 unused-index INFO notices retained for later workload review.
+- Live data remains research-only: 133 ingredient reference profiles (91 partial, 40 missing, 2 ambiguous, 0 complete), 52/52 source versions draft, 13/13 requirement profiles draft, no real tenant memberships/lots/analyses/prices/policies/runs/candidates.
+- Added a CI workflow contract test to prevent duplicate YAML mapping keys and ensure the three expected jobs and triggers exist.
+
+### Immediate next steps
+1. Verify the current CI run reaches all three jobs and resolves any actual test failures.
+2. Obtain the v1.1 archive contents in a testable environment; repair its SciPy hash and Evonik CSV, run the complete v1.1 test suite, and retain source/provenance metadata.
+3. Implement and independently test the v1.1-to-database adapter. Never conflate AME/AMEn/ME, total AA/SID AA, total/available/digestible P, or `as_reported` with normalized bases.
+4. Close source licensing/approval, requirement profile review, missing additive specifications, real local COAs/prices, reviewer bootstrap and two-user RLS/sync tests.
+5. Keep PR #2 Draft and production NO-GO until scientific, legal, security, field and device gates pass.
+
+**Do not report the product ready for final user acceptance yet.** The current CI run must complete first; software CI alone cannot validate nutritional adequacy or commercial/legal readiness.

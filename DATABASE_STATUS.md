@@ -144,3 +144,20 @@ The current Git branch contains 74 SQL migration files and Supabase reports 74 a
 - Health Advisor: no findings.
 - Performance Advisor: 50 `unused_index` INFO notices. Preserve indexes until query plans and production-like workload justify removal.
 - All 36 public base tables have RLS enabled. None currently has FORCE ROW LEVEL SECURITY; this is recorded for review, not treated as an automatic defect because privileged backend/service access and table ownership must be assessed separately.
+
+
+## Live verification update — 2026-12-05 20:20 UTC
+
+This update supersedes earlier migration/profile/advisor counts above where they differ.
+
+- Supabase project: `rizjpwmyvxvtbyzcnnvr` (dedicated feed-formulation project, ACTIVE_HEALTHY).
+- Migration history: 74 live records. The feature branch now contains 74 migration files with exact version **and name** matches (74/74). Three NASEM Table 14-3 migrations exist as two separately applied historical version sets; their SQL blob contents are identical and both version sets are preserved. No new migration was applied during this reconciliation.
+- Public base tables: 36; RLS enabled: 36/36.
+- Ingredient catalogue: 48; reference profiles: 133 (91 partial, 40 missing, 2 ambiguous_variant, 0 complete).
+- Source documents: 46; source versions: 52 (52 draft).
+- Requirement profiles: 13 (13 draft).
+- Ingredient lots: 0; ingredient analyses: 0; ingredient-use policies: 0; policy reviews: 0; tenant memberships: 0; engine runs: 0; formula candidates: 0.
+- Security Advisor: no findings. Health Advisor: no findings. Performance Advisor: 50 unused-index INFO notices; retain pending representative workload and query-plan evidence.
+- CI workflow had duplicate job mapping keys and was rebuilt. A YAML regression test was added to reject duplicate keys and assert the three required jobs. Full CI is running on the current implementation branch; do not treat an in-progress run as a pass.
+
+Operational conclusion: schema access controls are present, but there is no real tenant/lot/assay/price data and no approved scientific source profile. The solver must remain candidate/research-only and fail closed for production formulation.

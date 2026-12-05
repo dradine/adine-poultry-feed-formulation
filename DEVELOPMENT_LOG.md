@@ -263,3 +263,14 @@
 - Rechecked the actual feature-branch tree after CI wiring. The first asset-tree commit had omitted the letter `h` in the two archive paths; CI correctly referenced the canonical `Adineh_...` names, so the mismatch would have caused missing-file failures.
 - Removed the two temporary misspelled paths and added the exact Git blobs under `Adineh_Internal_Research_Engine_v1_1_Final.zip` and `Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z`. Confirmed both canonical paths and the NASEM PDF exist in the active branch tree.
 - The latest push run for this revision was recorded as failed with zero jobs and no logs. It is not evidence that archive or application tests passed; a valid full CI execution remains open.
+
+
+## 2026-12-05 — CI workflow repair and migration-history reconciliation
+
+- Re-inspected the active feature head and the live dedicated feed Supabase project rather than relying on earlier handoff counts.
+- Found duplicate `backend` and `frontend` job keys in the GitHub Actions workflow. Replaced the workflow with three explicit jobs: archive/scientific asset integrity, backend tests/API image, and frontend/PWA/offline browser tests. The feature branch remains a push trigger; pull requests to main/develop remain enabled.
+- Added `backend/tests/test_ci_workflow_contract.py`, which uses a duplicate-key-rejecting YAML loader and checks job uniqueness, dependencies, and branch triggers.
+- Matched local migration files to live Supabase history by both version and migration name. Final verification: 74 local files, 74 remote records, 74 exact version/name matches. Preserved all six NASEM Table 14-3 migration entries across the two historical version sets; duplicate SQL blobs are byte-identical. No database migration was pushed or applied.
+- Live verification: 36/36 public tables RLS-enabled; 48 catalogue ingredients; 133 ingredient reference profiles (91 partial, 40 missing, 2 ambiguous, none complete); 46 source documents; 52 source versions, all draft; 13 requirement profiles, all draft; no lots, lab analyses, tenant memberships, ingredient-use policies, policy reviews, engine runs or formula candidates.
+- Security and Health Advisors returned no findings; Performance Advisor returned 50 unused-index INFO notices. No indexes were removed.
+- New full CI execution is in progress on the repaired workflow. Software, scientific, licensing, supplier-data and field validation remain separate release gates.
