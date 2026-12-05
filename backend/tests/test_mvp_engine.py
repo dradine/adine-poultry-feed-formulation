@@ -586,3 +586,90 @@ def test_formulation_rejects_zero_cost_instead_of_treating_it_as_a_real_price():
     payload["ingredients"][0]["cost_per_kg"] = 0
     with pytest.raises(ValidationError):
         FormulationRequest.model_validate(payload)
+
+
+def test_lot_price_create_api_enforces_role_and_returns_atomic_record(monkeypatch):
+    tenant_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    user_id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    lot_id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+    operation_id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    calls = []
+
+    async def fake_record(**kwargs):
+        calls.append(kwargs)
+        return {
+            "price_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            "tenant_id": kwargs["tenant_id"],
+            "lot_id": kwargs["lot_id"],
+            "operation_id": kwargs["operation_id"],
+            "price_per_kg_as_fed": kwargs["price_per_kg_as_fed"],
+            "currency": kwargs["currency"],
+            "valid_from": "2026-12-06T10:00:00Z",
+            "valid_until": None,
+        }
+
+    monkeypatch.setattr(main_module, "record_ingredient_lot_price", fake_record)
+    dependency = main_module.require_tenant_context
+    previous = app.dependency_overrides.get(dependency)
+    app.dependency_overrides[dependency] = lambda: SimpleNamespace(
+        role="owner", user_id=user_id, tenant_id=tenant_id
+    )
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                f"/v1/ingredients/lots/{lot_id}/price",
+                json={"operation_id": operation_id, "price_per_kg_as_fed": 12500.5, "currency": "IRR"},
+            )
+        assert response.status_code == 200
+        assert response.json()["price_id"] == "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+        assert calls[0]["tenant_id"] == tenant_id
+        assert calls[0]["actor_user_id"] == user_id
+        assert calls[0]["lot_id"] == lot_id
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
+
+    app.dependency_overrides[dependency] = lambda: SimpleNamespace(
+        role="viewer", user_id=user_id, tenant_id=tenant_id
+    )
+    try:
+        with TestClient(app) as client:
+            denied = client.post(
+                f"/v1/ingredients/lots/{lot_id}/price",
+                json={"operation_id": operation_id, "price_per_kg_as_fed": 12500.5, "currency": "IRR"},
+            )
+        assert denied.status_code == 403
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
+
+
+def test_lot_price_history_api_returns_tenant_scoped_rows(monkeypatch):
+    tenant_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    user_id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    lot_id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+
+    async def fake_history(**kwargs):
+        assert kwargs == {"tenant_id": tenant_id, "lot_id": lot_id}
+        return [{"price_id": "price-1", "price_per_kg_as_fed": 12000, "currency": "IRR"}]
+
+    monkeypatch.setattr(main_module, "fetch_ingredient_lot_price_history", fake_history)
+    dependency = main_module.require_tenant_context
+    previous = app.dependency_overrides.get(dependency)
+    app.dependency_overrides[dependency] = lambda: SimpleNamespace(
+        role="owner", user_id=user_id, tenant_id=tenant_id
+    )
+    try:
+        with TestClient(app) as client:
+            response = client.get(f"/v1/ingredients/lots/{lot_id}/price-history")
+        assert response.status_code == 200
+        assert response.json()["prices"][0]["price_id"] == "price-1"
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
