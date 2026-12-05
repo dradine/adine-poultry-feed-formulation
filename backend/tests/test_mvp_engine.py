@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import os
-from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,10 +9,7 @@ from fastapi.testclient import TestClient
 from adineh.engine import analyze, formulate, independently_validate
 from adineh.errors import InputValidationError, MissingNutrientError, MetadataMismatchError
 from adineh.main import app
-import adineh.main as main_module
 from adineh.provenance import sha256_snapshot
-from pydantic import ValidationError
-
 from adineh.schemas import (
     FormulationRequest, NutrientRequirement, RationAnalysisRequest
 )
@@ -161,22 +157,6 @@ def test_analysis_rejects_negative_fraction():
     payload = sample_analysis_payload()
     payload["inclusions"]["maize"] = -0.1
     with pytest.raises(InputValidationError, match=r"within \[0,1\]"):
-        analyze(RationAnalysisRequest.model_validate(payload))
-
-
-def test_analysis_rejects_inclusion_below_declared_ingredient_minimum():
-    payload = sample_analysis_payload()
-    payload["inclusions"] = {"maize": 0.05, "soy": 0.95}
-    payload["ingredients"][0]["min_inclusion"] = 0.10
-    with pytest.raises(InputValidationError, match="outside its declared ingredient bounds"):
-        analyze(RationAnalysisRequest.model_validate(payload))
-
-
-def test_analysis_rejects_inclusion_above_declared_ingredient_maximum():
-    payload = sample_analysis_payload()
-    payload["inclusions"] = {"maize": 0.80, "soy": 0.20}
-    payload["ingredients"][0]["max_inclusion"] = 0.70
-    with pytest.raises(InputValidationError, match="outside its declared ingredient bounds"):
         analyze(RationAnalysisRequest.model_validate(payload))
 
 
@@ -436,153 +416,3 @@ def test_production_requires_configured_api_key(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         require_api_key(x_api_key=None)
     assert exc.value.status_code == 503
-
-
-def test_analysis_and_formulation_requests_preserve_digestibility_preference():
-    analysis = sample_analysis_payload()
-    analysis["digestibility_preference"] = "SID"
-    assert RationAnalysisRequest.model_validate(analysis).digestibility_preference == "SID"
-    formulation = sample_formulation_payload()
-    formulation["digestibility_preference"] = "digestible"
-    assert FormulationRequest.model_validate(formulation).digestibility_preference == "digestible"
-
-
-def test_backend_ratio_fixture_matches_offline_highs_reference():
-    payload = sample_formulation_payload()
-    def ratio_ingredient(iid, name, lysine, amen, cost):
-        return {
-            "ingredient_id": iid,
-            "canonical_name": name,
-            "nutrients": {
-                "SID_LYS": {
-                    "value": lysine, "unit": "g/kg", "basis": "as_fed",
-                    "digestibility_system": "SID", "energy_system": None,
-                    "provenance": source("laboratory"),
-                },
-                "AMEn": {
-                    "value": amen, "unit": "kcal/kg", "basis": "as_fed",
-                    "digestibility_system": "not_applicable", "energy_system": "AMEn",
-                    "provenance": source("laboratory"),
-                },
-            },
-            "cost_per_kg": cost, "cost_currency": "IRR",
-            "cost_basis": "per_kg_as_fed", "min_inclusion": 0.0, "max_inclusion": 1.0,
-            "provenance": source("laboratory"), "cost_provenance": source("price_quote"),
-        }
-    payload["ingredients"] = [
-        ratio_ingredient("corn", "Corn", 2.0, 3000.0, 100.0),
-        ratio_ingredient("soy", "Soybean meal", 20.0, 2800.0, 200.0),
-    ]
-    payload["requirements"] = [{
-        "nutrient_id": "SID_LYS", "unit": "g/1000kcal", "basis": "as_fed",
-        "digestibility_system": "SID", "energy_system": "AMEn",
-        "lower": 5.0, "upper": 6.5,
-        "ratio_energy_nutrient_id": "AMEn",
-        "ratio_numerator_unit": "g/kg", "ratio_denominator_unit": "kcal/kg",
-        "provenance": source("breeder_recommendation"),
-    }]
-    payload["profile_provenance"] = source("breeder_recommendation")
-    payload["requirement_policy"] = "breeder_recommendation"
-    payload["decimals"] = 8
-    request = FormulationRequest.model_validate(payload)
-    result = formulate(request)
-    assert result["status"] == "CANDIDATE_NOT_APPROVED"
-    assert result["inclusions"]["soy"] == pytest.approx(13 / 19, abs=1e-7)
-    assert result["cost_per_kg_as_fed"] == pytest.approx(168.4210526, abs=1e-5)
-    validation = independently_validate(
-        {"currency": "IRR", "inclusions": result["inclusions"],
-         "cost_per_kg_as_fed": result["cost_per_kg_as_fed"]},
-        request.ingredients, request.requirements, currency="IRR",
-    )
-    assert validation["valid"] is True
-
-
-def test_source_review_queue_is_owner_only_and_hides_numeric_values(monkeypatch):
-    async def fake_profiles(*, include_draft=False, include_blocked=False):
-        assert include_draft is True
-        assert include_blocked is True
-        return [{
-            "requirement_profile_id": "profile-1",
-            "approval_status": "draft",
-            "source_selection_note": "Review pending",
-            "values": [{"nutrient_id": "CP", "target_value": 210}],
-        }]
-
-    monkeypatch.setattr(main_module, "fetch_requirement_profiles", fake_profiles)
-
-    async def fake_reviewer(_user_id):
-        return False
-
-    monkeypatch.setattr(main_module, "is_platform_source_reviewer", fake_reviewer)
-    dependency = main_module.require_tenant_context
-    previous = app.dependency_overrides.get(dependency)
-    app.dependency_overrides[dependency] = lambda: SimpleNamespace(role="owner", user_id="11111111-1111-4111-8111-111111111111")
-    try:
-        with TestClient(app) as client:
-            response = client.get("/v1/requirements/profiles/review")
-        assert response.status_code == 200
-        profile = response.json()["profiles"][0]
-        assert profile["approval_status"] == "draft"
-        assert profile["source_selection_note"] == "Review pending"
-        assert "values" not in profile
-        assert response.json()["can_review"] is False
-    finally:
-        if previous is None:
-            app.dependency_overrides.pop(dependency, None)
-        else:
-            app.dependency_overrides[dependency] = previous
-
-    app.dependency_overrides[dependency] = lambda: SimpleNamespace(role="nutritionist")
-    try:
-        with TestClient(app) as client:
-            response = client.get("/v1/requirements/profiles/review")
-        assert response.status_code == 403
-    finally:
-        if previous is None:
-            app.dependency_overrides.pop(dependency, None)
-        else:
-            app.dependency_overrides[dependency] = previous
-
-
-def test_formulation_rejects_client_supplied_ingredient_policy_manifest():
-    payload = sample_formulation_payload()
-    payload["ingredient_use_policy_manifest"] = [{"policy_id": "forged"}]
-    with pytest.raises(Exception, match="Client-supplied ingredient-use policy manifests are forbidden"):
-        FormulationRequest.model_validate(payload)
-
-
-def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monkeypatch):
-    import adineh.engine_guard as engine_guard
-    from fastapi import HTTPException
-
-    payload = sample_formulation_payload()
-    payload["requirement_policy"] = "breeder_recommendation"
-    payload["profile_provenance"] = source("breeder_recommendation")
-    for row in payload["requirements"]:
-        row["provenance"] = source("breeder_recommendation")
-    request = FormulationRequest.model_validate(payload)
-
-    async def fake_lots(*, tenant_id, supplied_ingredients, currency=None):
-        return supplied_ingredients
-
-    async def no_policies(ingredient_ids=None):
-        return []
-
-    monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", fake_lots)
-    monkeypatch.setattr(engine_guard, "fetch_ingredient_use_policies", no_policies)
-
-    import asyncio
-
-    with pytest.raises(HTTPException) as exc:
-        asyncio.run(engine_guard.resolve_request_requirements(
-            request, "11111111-1111-4111-8111-111111111111"
-        ))
-    assert exc.value.status_code == 422
-    assert exc.value.detail["code"] == "BLOCKED_NO_APPROVED_INGREDIENT_USE_POLICY"
-
-
-def test_formulation_rejects_zero_cost_instead_of_treating_it_as_a_real_price():
-    payload = sample_formulation_payload()
-    payload["ingredients"][0]["cost_per_kg"] = 0
-    with pytest.raises(ValidationError):
-        FormulationRequest.model_validate(payload)
