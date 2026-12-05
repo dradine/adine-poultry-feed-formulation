@@ -524,6 +524,56 @@ async def fetch_ingredient_use_policy_review_queue() -> list[dict[str, Any]]:
     return result
 
 
+async def fetch_ingredient_reference_library(ingredient_id: str | None = None) -> dict[str, Any]:
+    """Return scientific ingredient reference profiles and trial-based inclusion evidence.
+
+    These are literature/database priors, never substitutes for lot-specific laboratory
+    analyses, verified product identity, or an approved formulation matrix.
+    """
+    url, key = _admin_config()
+    headers = _admin_headers(key)
+    profile_params: dict[str, str] = {
+        "select": "profile_id,ingredient_id,profile_code,display_name,product_form,processing,species_scope,production_scope,region_scope,basis,evidence_type,profile_status,observation_count,antinutritional_factors,notes,source_version_id,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+        "order": "ingredient_id.asc,profile_code.asc",
+    }
+    guidance_params: dict[str, str] = {
+        "select": "guidance_id,ingredient_id,product_form,processing,phase_code,strain_profile_ids,sex_basis,age_day_min,age_day_max,tested_inclusion_fraction,interpretation,evidence_grade,source_locator,evidence_summary,limitations,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+        "order": "ingredient_id.asc,phase_code.asc,tested_inclusion_fraction.asc",
+    }
+    if ingredient_id:
+        profile_params["ingredient_id"] = f"eq.{ingredient_id}"
+        guidance_params["ingredient_id"] = f"eq.{ingredient_id}"
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        profiles_response = await client.get(f"{url}/rest/v1/ingredient_reference_profiles", params=profile_params, headers=headers)
+        profiles_response.raise_for_status()
+        profiles = profiles_response.json()
+        profile_ids = [str(row["profile_id"]) for row in profiles]
+        values: list[dict[str, Any]] = []
+        if profile_ids:
+            values_response = await client.get(
+                f"{url}/rest/v1/ingredient_reference_values",
+                params={
+                    "select": "reference_value_id,profile_id,nutrient_id,mean_value,sd,min_value,max_value,unit,basis,sample_count,method,source_locator,notes",
+                    "profile_id": "in.(" + ",".join(profile_ids) + ")",
+                    "order": "profile_id.asc,nutrient_id.asc",
+                },
+                headers=headers,
+            )
+            values_response.raise_for_status()
+            values = values_response.json()
+        guidance_response = await client.get(f"{url}/rest/v1/ingredient_inclusion_guidance", params=guidance_params, headers=headers)
+        guidance_response.raise_for_status()
+        guidance = guidance_response.json()
+    by_profile: dict[str, list[dict[str, Any]]] = {}
+    for value in values:
+        by_profile.setdefault(str(value["profile_id"]), []).append(value)
+    for profile in profiles:
+        profile["values"] = by_profile.get(str(profile["profile_id"]), [])
+        profile["is_formulation_prior_only"] = True
+    return {"profiles": profiles, "inclusion_guidance": guidance,
+            "notice": "Reference literature values are not lot assays. Inclusion levels are study-tested context values, not universal safe maxima."}
+
+
 async def fetch_ingredient_use_policies(
     ingredient_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
