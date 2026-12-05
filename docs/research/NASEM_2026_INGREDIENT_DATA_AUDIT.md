@@ -182,3 +182,8 @@ The review bundle includes `Adineh_NASEM2026_Reference_v0_5_5_ArchitectureReady.
 - The archive CI job verifies the complete ZIP, bundle validator and byte-compilation, but the complete runtime pytest suite has not been independently reproduced in this environment. The reported 276-pass/92%-coverage result remains a package-reported result until the full archive can be installed with a corrected hash-locked dependency file and retested.
 
 **Required before engine integration:** repair the Evonik CSV quoting, make the bundle validator reject malformed CSV width/schema, obtain/identify the exact NASEM book archive, and independently reproduce the full v1.1 runtime tests. Keep all literature priors outside operational solver inputs.
+
+
+### Source-license and requirement approval snapshot — 2026-12-05
+
+A fresh live query found 46 source documents: 5 marked `public_domain`, 2 marked `research_only`, and **39 marked `unknown`**. All **52/52 source versions are `draft`**. All **13/13 requirement profiles are `draft`**. Thus, even where individual records contain numeric data, no source version or requirement profile is currently approved for operational use. The five `public_domain` labels still require source-specific scope checks; they do not automatically approve every extracted value or downstream derivative.
