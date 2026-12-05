@@ -192,7 +192,7 @@ jobs:
               "setuptools==82.0.1",
               ""
           ]), encoding="utf-8")
-          subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "pip-tools==7.5.1"], check=True)
+          subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "pip==25.3", "pip-tools==7.5.1"], check=True)
           subprocess.run([
               "pip-compile", "--generate-hashes", "--allow-unsafe", "--resolver=backtracking",
               "--output-file", "requirements-hashes.lock", "requirements.in"
