@@ -45,6 +45,20 @@ def test_maps_only_explicit_sid_amino_acid_systems():
     assert result["assays"][0]["system_id"] == "SID"
 
 
+def test_maps_generic_digestible_amino_acid_only_to_v11_unspecified_digestible_class():
+    row = assay("LYSINE", value=1.1, unit="%", digestibility_system="digestible")
+    result = adapt_approved_lot_analyses(lot(), [row])
+    assert result["assays"][0]["analyte_id"] == "DIG_LYS"
+    assert result["assays"][0]["system_id"] == "DIGESTIBLE_UNSPECIFIED"
+
+
+def test_maps_linoleic_acid_as_total_not_as_digestible_amino_acid():
+    row = assay("LINOLEIC_ACID", value=1.2, unit="%", digestibility_system="total")
+    result = adapt_approved_lot_analyses(lot(), [row])
+    assert result["assays"][0]["analyte_id"] == "LINOLEIC_ACID"
+    assert result["assays"][0]["system_id"] == "TOTAL"
+
+
 def test_total_lysine_is_not_relabelled_as_sid():
     row = assay("AA_LYS_TOTAL", value=11.0, unit="g/kg")
     result = adapt_approved_lot_analyses(lot(), [row])

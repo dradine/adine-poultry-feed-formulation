@@ -18,6 +18,18 @@ class V11AdapterError(ValueError):
 
 # Canonical database nutrient IDs -> (v1.1 analyte ID, value kind, accepted system map).
 # Aliases are intentionally not guessed. Add a new ID only after the DB ontology is reviewed.
+_DIGESTIBLE_ANALYTE_BY_NUTRIENT = {
+    "LYSINE": "DIG_LYS",
+    "METHIONINE": "DIG_MET",
+    "MET_CYS": "DIG_MET_CYS",
+    "THREONINE": "DIG_THR",
+    "VALINE": "DIG_VAL",
+    "ISOLEUCINE": "DIG_ILE",
+    "ARGININE": "DIG_ARG",
+    "TRYPTOPHAN": "DIG_TRP",
+    "LEUCINE": "DIG_LEU",
+}
+
 _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
     "CRUDE_PROTEIN": ("CP", "percent", {"not_applicable": "NA"}),
     "LYSINE": ("SID_LYS", "percent", {"SID": "SID"}),
@@ -37,6 +49,7 @@ _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
     "SODIUM": ("NA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "CHLORIDE": ("CL", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "POTASSIUM": ("K", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "LINOLEIC_ACID": ("LINOLEIC_ACID", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "AMEn": ("AMEn", "energy", {"not_applicable": "AMEn"}),
     "ME": ("ME", "energy", {"not_applicable": "ME_UNSPECIFIED"}),
 }
@@ -135,11 +148,15 @@ def adapt_approved_lot_analyses(
             excluded.add(nutrient_id)
             continue
         analyte_id, value_kind, systems = mapping
+        digestibility = row.get("digestibility_system")
+        if digestibility == "digestible" and nutrient_id in _DIGESTIBLE_ANALYTE_BY_NUTRIENT:
+            analyte_id = _DIGESTIBLE_ANALYTE_BY_NUTRIENT[nutrient_id]
+            expected_system = "DIGESTIBLE_UNSPECIFIED"
+        else:
+            expected_system = systems.get(digestibility)
         if analyte_id in seen_analytes:
             raise V11AdapterError("BLOCKED_DUPLICATE_ANALYTE", f"Multiple database IDs map to {analyte_id}.")
-        digestibility = row.get("digestibility_system")
         energy_system = row.get("energy_system")
-        expected_system = systems.get(digestibility)
         if expected_system is None:
             raise V11AdapterError(
                 "BLOCKED_NUTRIENT_SYSTEM_MISMATCH",
