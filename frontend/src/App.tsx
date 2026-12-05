@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
+import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { fetchV11LotMatrixPreview, tenantAuthHeaders } from "./lib/api";
 import { syncPendingOperations } from "./lib/sync";
@@ -122,6 +122,13 @@ export default function App() {
   const [dryMatterPercent, setDryMatterPercent] = useState("88");
   const [ingredientPrice, setIngredientPrice] = useState("");
   const [priceCurrency, setPriceCurrency] = useState("IRR");
+  const [priceEditLotId, setPriceEditLotId] = useState("");
+  const [priceEditValue, setPriceEditValue] = useState("");
+  const [priceEditCurrency, setPriceEditCurrency] = useState("IRR");
+  const [priceHistoryLotId, setPriceHistoryLotId] = useState("");
+  const [priceHistoryRows, setPriceHistoryRows] = useState<Array<Record<string, any>>>([]);
+  const [priceHistoryLoading, setPriceHistoryLoading] = useState(false);
+  const [priceMessage, setPriceMessage] = useState("");
   const [coaFile, setCoaFile] = useState<File | null>(null);
   const [ingredientCatalog, setIngredientCatalog] = useState<Array<{ ingredient_id: string; canonical_name: string; ingredient_group: string }>>([]);
   const [referenceLibrary, setReferenceLibrary] = useState<Record<string, any> | null>(null);
@@ -850,6 +857,53 @@ export default function App() {
       setCounts(await getLocalCounts(localScopeId));
     } catch { setSyncMessage("حل تعارض انجام نشد؛ نسخه سرور یا وضعیت محلی را بررسی کنید."); }
   }
+  async function handleSaveLotPrice(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const price = Number(priceEditValue);
+    if (!priceEditLotId || !Number.isFinite(price) || price <= 0) {
+      setPriceMessage("قیمت باید عددی متناهی و بزرگ‌تر از صفر باشد.");
+      return;
+    }
+    try {
+      await saveIngredientLotPriceLocal({
+        tenantId: localScopeId,
+        lotId: priceEditLotId,
+        pricePerKg: price,
+        currency: priceEditCurrency
+      });
+      setIngredients(await getLocalIngredientLots(localScopeId));
+      setCounts(await getLocalCounts(localScopeId));
+      setPriceEditLotId("");
+      setPriceEditValue("");
+      setPriceMessage("قیمت جدید به‌صورت نسخه مستقل ثبت شد؛ پس از همگام‌سازی بازه قیمت قبلی بسته می‌شود و سوابق قبلی باقی می‌مانند.");
+    } catch (error) {
+      setPriceMessage(error instanceof Error ? error.message : "ثبت قیمت جدید ناموفق بود.");
+    }
+  }
+
+  async function handleLoadPriceHistory(lot: LocalIngredientLot) {
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !online || lot.syncState !== "synced") {
+      setPriceMessage("برای مشاهده تاریخچه قیمت، اتصال آنلاین و محموله همگام‌شده لازم است.");
+      return;
+    }
+    setPriceHistoryLotId(lot.id);
+    setPriceHistoryLoading(true);
+    setPriceHistoryRows([]);
+    setPriceMessage("");
+    try {
+      const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + lot.id + "/price-history", {
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId)
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "دریافت تاریخچه قیمت ناموفق بود.");
+      setPriceHistoryRows(Array.isArray(body.prices) ? body.prices : []);
+    } catch (error) {
+      setPriceMessage(error instanceof Error ? error.message : "دریافت تاریخچه قیمت ناموفق بود.");
+    } finally {
+      setPriceHistoryLoading(false);
+    }
+  }
+
   async function handleSaveAnalysis(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = Number(analysisValue);
@@ -1231,11 +1285,30 @@ export default function App() {
                   {coaFile && <small className="muted-note">{coaFile.name} · {(coaFile.size / 1024).toFixed(0)} KB · پس از اتصال، در فضای خصوصی بارگذاری می‌شود.</small>}
                   <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowIngredientForm(false)}>انصراف</button><button type="submit" className="primary-button">ذخیره محموله</button></div>
                 </form>
-              )}              {saveMessage && <div className="inline-message"><Beaker size={17} />{saveMessage}</div>}
+              )}              {priceEditLotId && (
+                <form className="ingredient-form" onSubmit={handleSaveLotPrice}>
+                  <div className="panel-heading"><div><h3>ثبت قیمت جدید محموله</h3><p>قیمت جدید یک نسخه مستقل است؛ قیمت‌های قبلی و گزارش‌های محاسبه‌شده تغییر نمی‌کنند.</p></div></div>
+                  <label>قیمت هر کیلوگرم<input inputMode="decimal" value={priceEditValue} onChange={(event) => setPriceEditValue(event.target.value)} required /></label>
+                  <label>واحد پول<select value={priceEditCurrency} onChange={(event) => setPriceEditCurrency(event.target.value)}><option value="IRR">ریال (IRR)</option><option value="USD">دلار (USD)</option><option value="EUR">یورو (EUR)</option></select></label>
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setPriceEditLotId("")}>انصراف</button><button type="submit" className="primary-button">ثبت نسخه قیمت</button></div>
+                </form>
+              )}
+              {priceMessage && <div className="inline-message"><Beaker size={17} />{priceMessage}</div>}
+              {saveMessage && <div className="inline-message"><Beaker size={17} />{saveMessage}</div>}
               {ingredients.length === 0 ? <EmptyState icon={Boxes} title="هنوز محموله‌ای ثبت نشده است" text="ماده مرجع را از کاتالوگ انتخاب کنید و برای هر محموله قیمت، ماده خشک و COA مستقل ثبت کنید." /> : (
                 <div className="table-wrap"><table><thead><tr><th>ماده مرجع</th><th>کد محموله</th><th>قیمت / کیلو</th><th>COA</th><th>تأیید محموله</th><th>همگام‌سازی</th><th>اقدام</th></tr></thead><tbody>
-                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong><small>{item.supplierName ?? "تأمین‌کننده ثبت نشده"}</small></td><td>{item.lotCode}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.coaDocumentRef ? item.coaReviewStatus === "approved" ? "تأییدشده" : item.coaReviewStatus === "rejected" ? "ردشده" : "در انتظار" : "ندارد"}</td><td>{item.status === "verified" ? "تأییدشده" : item.status === "rejected" ? "ردشده" : item.status === "provisional" ? "موقت" : "تأییدنشده"}</td><td>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</td><td>{canReviewData && <div className="row-actions">{item.coaDocumentRef && item.coaReviewStatus === "pending" && <button className="tiny-action" onClick={() => void handleReviewCoa(item,"approved")}>تأیید COA</button>}{item.status !== "verified" && item.syncState === "synced" && (!item.coaDocumentRef || item.coaReviewStatus === "approved") && <button className="tiny-action" onClick={() => void handleReviewLot(item,"verified")}>تأیید محموله</button>}{workspace && ["owner", "nutritionist"].includes(workspace.role) && <button className="tiny-action" disabled={Boolean(v11MatrixLoadingLotId) || item.syncState !== "synced"} onClick={() => void handleV11MatrixPreview(item)}>{v11MatrixLoadingLotId === item.id ? "در حال بررسی…" : "ماتریس v1.1"}</button>}</div>}</td></tr>)}
+                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong><small>{item.supplierName ?? "تأمین‌کننده ثبت نشده"}</small></td><td>{item.lotCode}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.coaDocumentRef ? item.coaReviewStatus === "approved" ? "تأییدشده" : item.coaReviewStatus === "rejected" ? "ردشده" : "در انتظار" : "ندارد"}</td><td>{item.status === "verified" ? "تأییدشده" : item.status === "rejected" ? "ردشده" : item.status === "provisional" ? "موقت" : "تأییدنشده"}</td><td>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</td><td>{<div className="row-actions">{workspace && ["owner", "nutritionist", "farm_manager"].includes(workspace.role) && <button className="tiny-action" onClick={() => { setPriceEditLotId(item.id); setPriceEditValue(""); setPriceEditCurrency(item.currency); setPriceMessage(""); }}>قیمت جدید</button>}<button className="tiny-action" disabled={!online || item.syncState !== "synced"} onClick={() => void handleLoadPriceHistory(item)}>تاریخچه قیمت</button>{canReviewData && <>{item.coaDocumentRef && item.coaReviewStatus === "pending" && <button className="tiny-action" onClick={() => void handleReviewCoa(item,"approved")}>تأیید COA</button>}{item.status !== "verified" && item.syncState === "synced" && (!item.coaDocumentRef || item.coaReviewStatus === "approved") && <button className="tiny-action" onClick={() => void handleReviewLot(item,"verified")}>تأیید محموله</button>}{workspace && ["owner", "nutritionist"].includes(workspace.role) && <button className="tiny-action" disabled={Boolean(v11MatrixLoadingLotId) || item.syncState !== "synced"} onClick={() => void handleV11MatrixPreview(item)}>{v11MatrixLoadingLotId === item.id ? "در حال بررسی…" : "ماتریس v1.1"}</button>}</>}</div>}</td></tr>)}
                 </tbody></table></div>
+              )}
+              {priceHistoryLotId && (
+                <section className="draft-section">
+                  <div className="draft-section-heading"><strong>تاریخچه قیمت · {ingredients.find((lot) => lot.id === priceHistoryLotId)?.lotCode ?? ""}</strong><button className="tiny-action" onClick={() => { setPriceHistoryLotId(""); setPriceHistoryRows([]); }}>بستن</button></div>
+                  {priceHistoryLoading ? <p className="muted-note">در حال دریافت تاریخچه…</p>
+                    : priceHistoryRows.length === 0 ? <p className="muted-note">برای این محموله سابقه قیمت ثبت‌شده‌ای یافت نشد.</p>
+                    : <div className="table-wrap"><table><thead><tr><th>قیمت / کیلو</th><th>واحد</th><th>شروع اعتبار</th><th>پایان اعتبار</th><th>منبع ثبت</th></tr></thead><tbody>
+                      {priceHistoryRows.map((row) => <tr key={String(row.price_id)}><td>{Number(row.price_per_kg_as_fed).toLocaleString("fa-IR")}</td><td>{String(row.currency)}</td><td>{formatPersianDate(String(row.valid_from))}</td><td>{row.valid_until ? formatPersianDate(String(row.valid_until)) : "قیمت جاری"}</td><td>{String(row.price_source ?? "—")}</td></tr>)}
+                    </tbody></table></div>}
+                </section>
               )}
               {(v11MatrixPreviewError || v11MatrixPreview) && (
                 <section className="draft-section">
