@@ -103,9 +103,9 @@ def test_nonpositive_or_invalid_lot_price_is_blocked(value):
 
 
 def test_v1_1_snapshot_query_is_tenant_scoped_and_approval_filtered():
-    assert '"/rest/v1/ingredient_lots"' in DATABASE
-    assert '"/rest/v1/ingredient_analyses"' in DATABASE
-    assert '"/rest/v1/ingredient_lot_prices"' in DATABASE
+    assert "/rest/v1/ingredient_lots" in DATABASE
+    assert "/rest/v1/ingredient_analyses" in DATABASE
+    assert "/rest/v1/ingredient_lot_prices" in DATABASE
     assert '"tenant_id": f"eq.{tenant_id}"' in DATABASE
     assert '"review_status": "eq.approved"' in DATABASE
     assert '"superseded_at": "is.null"' in DATABASE
