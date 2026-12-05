@@ -5,7 +5,7 @@ import pytest
 from fastapi import HTTPException
 
 from adineh import database
-from adineh.database import _validated_price_per_kg, fetch_v1_1_lot_matrix_snapshot
+from adineh.database import _validated_price_per_kg, fetch_v1_1_lot_matrix_snapshot, record_ingredient_lot_price, fetch_ingredient_lot_price_history
 
 ROOT = Path(__file__).resolve().parents[1]
 DATABASE = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
