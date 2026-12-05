@@ -342,8 +342,8 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
 }
 
 export async function saveIngredientAnalysisLocal(input: Omit<LocalIngredientAnalysis, "id" | "version" | "createdAt" | "syncState" | "reviewStatus">) {
-  if (!input.tenantId.trim() || !input.lotId.trim() || !input.nutrientId.trim() || !input.unit.trim() || !input.method.trim()) {
-    throw new Error("فضای کاری، محموله، ماده مغذی، واحد و روش آزمایش الزامی است.");
+  if (!input.tenantId.trim() || !input.lotId.trim() || !input.nutrientId.trim() || !input.unit.trim() || !input.method.trim() || !input.labName?.trim()) {
+    throw new Error("فضای کاری، محموله، ماده مغذی، واحد، روش و نام آزمایشگاه الزامی است.");
   }
   if (!Number.isFinite(input.value) || input.value < 0) {
     throw new Error("مقدار آنالیز باید عددی متناهی و غیرمنفی باشد.");
