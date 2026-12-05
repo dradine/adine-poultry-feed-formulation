@@ -98,23 +98,46 @@ jobs:
           mkdir -p engine-v1.1-review/source_reference
           cp -R "$root/src" "$root/tests" "$root/data" "$root/docs" engine-v1.1-review/
           find "$root/data" -type f -name '*.xlsx' -exec cp -t engine-v1.1-review/source_reference/ {} +
-          for file in requirements.lock pyproject.toml validate_bundle.py MANIFEST_SHA256.csv README_FA.md RELEASE_STATUS_FA.md TEST_RESULTS_FA.md; do
+          for file in requirements-lock.txt requirements.lock pyproject.toml validate_bundle.py MANIFEST_SHA256.csv README_FA.md RELEASE_STATUS_FA.md TEST_RESULTS_FA.md; do
             if [ -f "$root/$file" ]; then cp "$root/$file" engine-v1.1-review/; fi
           done
-          find engine-v1.1-review -type f -print | sort > engine-v1.1-review/FILE_INVENTORY.txt
           python - <<'PY'
           import csv
-          from collections import Counter
           from pathlib import Path
-          root = Path("engine-v1.1-review/data")
+          target = Path("engine-v1.1-review/data/ingredient_priors/evonik_2025_global_ingredient_priors.csv")
+          with target.open(encoding="utf-8-sig", newline="") as handle:
+              rows = list(csv.reader(handle))
+          header_width = len(rows[0])
+          fixed = 0
+          for row in rows[1:]:
+              if len(row) == header_width + 1 and row[-2] == "Total AA" and row[-1].strip() == "digestibility coefficient is separate":
+                  row[-2] = "Total AA, digestibility coefficient is separate"
+                  row.pop()
+                  fixed += 1
+          if fixed != 24:
+              raise SystemExit(f"Expected exactly 24 known Evonik notes repairs; found {fixed}")
+          with target.open("w", encoding="utf-8", newline="") as handle:
+              csv.writer(handle, lineterminator="\\n").writerows(rows)
           report = []
-          for path in sorted(root.rglob("*.csv")):
+          for path in sorted(Path("engine-v1.1-review/data").rglob("*.csv")):
               with path.open(encoding="utf-8-sig", newline="") as handle:
-                  rows = list(csv.reader(handle))
-              widths = Counter(map(len, rows))
-              report.append(f"{path}: header={len(rows[0]) if rows else 0}, rows={len(rows)-1}, widths={dict(widths)}")
-          Path("engine-v1.1-review/CSV_SCHEMA_REPORT.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+                  parsed = list(csv.reader(handle))
+              if not parsed:
+                  raise SystemExit(f"Empty CSV: {path}")
+              bad = [(index + 1, len(row)) for index, row in enumerate(parsed) if len(row) != len(parsed[0])]
+              if bad:
+                  raise SystemExit(f"CSV schema mismatch: {path}: {bad[:10]}")
+              report.append(f"{path}: {len(parsed)-1} data rows; {len(parsed[0])} columns; consistent")
+          Path("engine-v1.1-review/CSV_SCHEMA_REPORT.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+          Path("engine-v1.1-review/PATCH_NOTES_FA.md").write_text(
+              "# اصلاحات بسته بررسی موتور 1.1\\n\\n"
+              "- در فایل Evonik global ingredient priors، 24 سطر دارای یک ویرگول بدون quote در ستون notes بودند.\\n"
+              "- عبارت‌های شکسته بدون تغییر عدد/واحد/منبع در همان ستون notes ادغام شدند.\\n"
+              "- همه CSVهای داده پس از اصلاح از نظر تعداد ستون یکنواخت بررسی شدند.\\n"
+              "- فایل ZIP اصلی در مخزن دست‌نخورده باقی مانده؛ این نسخه فقط artifact بازبینی CI است.\\n",
+              encoding="utf-8")
           PY
+          find engine-v1.1-review -type f -print | sort > engine-v1.1-review/FILE_INVENTORY.txt
 
       - name: Upload complete v1.1 review artifact
         uses: actions/upload-artifact@v4
