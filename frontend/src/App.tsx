@@ -337,7 +337,7 @@ export default function App() {
       if (profiles === null) {
         setSourceReviewAllowed(false);
         const { data } = await client.from("requirement_profiles")
-          .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))")
+          .select("requirement_profile_id,evidence_class,approval_status,policy_label,source_selection_note,scope,priority,market_class,market_weight_min_g,market_weight_max_g,strain_profile_versions(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url))")
           .order("policy_label");
         profiles = (data ?? []) as Array<Record<string, any>>;
       }
@@ -1146,7 +1146,7 @@ export default function App() {
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>هر نیاز تغذیه‌ای با منبع، نسخه، دامنه و مبنای تغذیه‌ای مستقل نگهداری می‌شود.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
               {profileReviewMessage && <div className="inline-message"><ShieldCheck size={17} />{profileReviewMessage}</div>}
-              {workspace?.role === "owner" && !sourceReviewAllowed && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>مجوز بازبینی منبع سراسری</strong><p>تأیید علمی منابع سراسری فقط برای حسابی فعال است که به‌طور رسمی در فهرست Platform Source Reviewer ثبت شده باشد؛ مالک Workspace به‌تنهایی این اختیار را ندارد.</p></div></div>}
+              {workspace?.role === "owner" && !sourceReviewAllowed && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>دسترسی بازبینی منبع سراسری</strong><p>تأیید علمی منابع سراسری فقط برای حسابی فعال است که به‌طور رسمی در فهرست Platform Source Reviewer ثبت شده باشد؛ مالک Workspace به‌تنهایی این اختیار را ندارد.</p></div></div>}
               {profileSources.length === 0 ? <EmptyState icon={BookOpen} title="پروفایل منبع ثبت نشده" text="منابع عددی پس از ثبت نسخه، دامنه سویه و تأیید علمی قابل استفاده خواهند شد." /> : (
                 <div className="profile-list">
                   {profileSources.map((row) => {
@@ -1155,8 +1155,6 @@ export default function App() {
                     const strainVersion = Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions;
                     const evidence = row.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : row.evidence_class === "NASEM_minimum" ? "حداقل مرجع NASEM" : row.evidence_class;
                     const market = row.market_weight_min_g || row.market_weight_max_g ? `${row.market_weight_min_g ?? "—"} تا ${row.market_weight_max_g ?? "—"} گرم` : (row.market_class ?? "دامنه عمومی منبع");
-                    const license = doc?.license_status ?? "unknown";
-                    const licenseLabel = license === "commercial_permitted" ? "مجوز تجاری" : license === "public_domain" ? "مالکیت عمومی" : license === "research_only" ? "پژوهشی" : license === "non_commercial" ? "غیرتجاری" : "مجوز نامشخص";
                     const approved = row.approval_status === "approved" && version?.approval_status === "approved" && strainVersion?.approval_status === "approved";
                     return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small><small>{row.source_selection_note}</small><small>وضعیت علمی: {approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "در انتظار بازبینی"}</small>{version?.locator && <a href={version.locator} target="_blank" rel="noreferrer">مشاهده نسخه دقیق منبع</a>}{doc?.canonical_url && doc.canonical_url !== version?.locator && <a href={doc.canonical_url} target="_blank" rel="noreferrer">صفحه رسمی ناشر</a>}{workspace?.role === "owner" && sourceReviewAllowed && row.approval_status !== "approved" && row.approval_status !== "blocked" && <div className="row-actions"><button className="tiny-action" onClick={() => void handleReviewSourceProfile(row,"approved")}>تأیید این جدول</button><button className="tiny-action danger" onClick={() => void handleReviewSourceProfile(row,"blocked")}>مسدودکردن</button></div>}</div><span className="profile-status">{approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "پیش‌نویس"}</span></div>;
                   })}
