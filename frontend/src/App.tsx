@@ -37,7 +37,7 @@ const formatPersianDate = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca
 const referenceNutrientLabels: Record<string, string> = {
   DRY_MATTER: "ماده خشک", CRUDE_PROTEIN: "پروتئین خام", CRUDE_FIBRE: "فیبر خام",
   ETHER_EXTRACT: "چربی خام", ASH: "خاکستر", NDF: "NDF", ADF: "ADF", LIGNIN: "لیگنین",
-  STARCH: "نشاسته", CALCIUM_TOTAL: "کلسیم کل", PHOSPHORUS_TOTAL: "فسفر کل",
+  STARCH: "نشاسته", SUGAR: "قند", CALCIUM_TOTAL: "کلسیم کل", PHOSPHORUS_TOTAL: "فسفر کل", SODIUM: "سدیم", POTASSIUM: "پتاسیم", MAGNESIUM: "منیزیم", CHLORIDE: "کلر", FLUORIDE: "فلوراید", SULFUR: "گوگرد", IRON: "آهن", COPPER: "مس", MANGANESE: "منگنز", ZINC: "روی",
   PHYTATE_PHOSPHORUS: "فسفر فیتاتی", GROSS_ENERGY: "انرژی ناخالص",
   AME: "انرژی متابولیزه ظاهری (AME)", AMEn: "انرژی متابولیزه ظاهری تصحیح‌شده ازت (AMEn)", ME: "انرژی متابولیزه (ME)", AMEN_BROILER: "AMEn جوجه گوشتی", AVAILABLE_P_BROILER: "فسفر قابل استفاده طیور",
   AA_ARG_TOTAL: "آرژینین کل", AA_HIS_TOTAL: "هیستیدین کل", AA_ILE_TOTAL: "ایزولوسین کل",
