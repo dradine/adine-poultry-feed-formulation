@@ -281,7 +281,7 @@ class IngredientAnalysisPayload(StrictModel):
     digestibility_system: DigestibilitySystem
     energy_system: EnergySystem | None = None
     method: str = Field(min_length=1, max_length=100)
-    lab_name: str | None = Field(default=None, max_length=160)
+    lab_name: str = Field(min_length=1, max_length=160)
     uncertainty: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     sample_date: date
     source_version_id: UUID | None = None
