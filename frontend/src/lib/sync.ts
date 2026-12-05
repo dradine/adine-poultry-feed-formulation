@@ -6,6 +6,7 @@ import {
   markDraftSynced,
   markAnalysisSynced,
   markLotPriceSynced,
+  markLotPricePending,
   markEntityConflict,
   markLotSynced,
   updateOutboxStatus,
@@ -194,9 +195,11 @@ export async function syncPendingOperations(
       const message = error instanceof Error ? error.message : "Unknown sync error";
       if (syncFailureStatus(error) === "conflict") {
         await updateOutboxStatus(operation.opId, "conflict", message);
+        if (operation.entityType === "ingredient_lot_price") await markLotPricePending(operation.entityId, true);
         summary.conflicts += 1;
       } else {
         await updateOutboxStatus(operation.opId, "pending", message);
+        if (operation.entityType === "ingredient_lot_price") await markLotPricePending(operation.entityId);
         summary.failed += 1;
       }
     }
