@@ -455,6 +455,14 @@ export async function resolveConflictUseServer(opId: string) {
     } else if (operation.entityType === "ingredient_analysis") {
       const current = await localDb.ingredientAnalyses.get(operation.entityId);
       if (current) await localDb.ingredientAnalyses.put({ ...current, reviewStatus: (row.review_status as LocalIngredientAnalysis["reviewStatus"]) ?? current.reviewStatus, syncState: "synced" });
+    } else if (operation.entityType === "ingredient_lot_price") {
+      const current = await localDb.ingredientLots.get(operation.entityId);
+      if (current) await localDb.ingredientLots.put({
+        ...current,
+        pricePerKg: Number(row.price_per_kg_as_fed ?? current.pricePerKg),
+        currency: String(row.currency ?? current.currency),
+        syncState: "synced"
+      });
     }
     await localDb.outbox.update(opId, { status: "resolved_server", lastError: undefined });
   });
@@ -480,6 +488,9 @@ export async function resolveConflictKeepLocal(opId: string) {
         await localDb.ingredientAnalyses.add({ ...current, id: newId, version: 0, createdAt: new Date().toISOString(), syncState: "queued", reviewStatus: "pending" });
         nextOperation = { ...nextOperation, entityId: newId };
       }
+    } else if (operation.entityType === "ingredient_lot_price") {
+      const current = await localDb.ingredientLots.get(operation.entityId);
+      if (current) await localDb.ingredientLots.update(operation.entityId, { syncState: "queued" });
     }
     await localDb.outbox.add(nextOperation);
     await localDb.outbox.update(opId, { status: "resolved_local", lastError: "Local version explicitly re-submitted after conflict." });
