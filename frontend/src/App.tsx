@@ -1069,6 +1069,19 @@ export default function App() {
                         </div>
                       </div>)}
                     </div>}
+                    {(referenceLibrary.quality_markers ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).length > 0 && <div className="analysis-review-list">
+                      <div className="draft-section-heading"><strong>آزمایش‌های کنترل کیفیت پیشنهادی</strong><span>برای محموله واقعی</span></div>
+                      {(referenceLibrary.quality_markers ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <div className="analysis-review-row" key={item.marker_id}>
+                        <div className="analysis-review-main">
+                          <strong>{item.marker_name} <span className="muted-note">· {item.test_priority === "critical" ? "ضروری" : item.test_priority === "high" ? "اولویت بالا" : "اولویت متوسط"}</span></strong>
+                          <small>{item.marker_category} · {item.unit ?? "واحد وابسته به روش"}</small>
+                          <small>روش پیشنهادی: {item.recommended_method}</small>
+                          <small>{item.purpose}</small>
+                          {item.notes && <small>{item.notes}</small>}
+                          <small>{item.threshold_status === "not_set" ? "حد پذیرش عمومی در بانک ثبت نشده؛ باید با مشخصات محصول، مقررات و آزمون معتبر تعیین شود." : "حد پذیرش منبع‌محور است؛ قبل از اعمال در فرمول باید دامنه آن بررسی شود."}</small>
+                        </div>
+                      </div>)}
+                    </div>}
                     {(referenceLibrary.digestibility_summaries ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <div className="inline-message" key={item.summary_id}>
                       دامنه SID گزارش‌شده در مطالعه: {item.minimum_pct}٪ تا {item.maximum_pct}٪؛ کمترین: {item.minimum_amino_acid_id}، بیشترین: {item.maximum_amino_acid_id}. این دامنه جایگزین ضرایب SID مستقل هر اسید آمینه نیست.
                     </div>)}
