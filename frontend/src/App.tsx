@@ -346,7 +346,7 @@ export default function App() {
       if (workspace?.role === "owner" && workspace.tenantId && session?.access_token && apiBaseUrl) {
         try {
           const response = await fetch(apiBaseUrl + "/v1/requirements/profiles/review", {
-            headers: { Authorization: "Bearer " + session.access_token }
+            headers: tenantAuthHeaders(session.access_token, workspace.tenantId)
           });
           if (response.ok) {
             const body = await response.json();
@@ -707,7 +707,7 @@ export default function App() {
     try {
       const response = await fetch(apiBaseUrl + "/v1/rations/formulate", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
         body: JSON.stringify(payload)
       });
       const body = await response.json().catch(() => ({}));
@@ -745,7 +745,7 @@ export default function App() {
     const reviewNote = window.prompt("یادداشت مستند بازبینی منبع، نسخه و دامنه کاربرد را وارد کنید:");
     if (!reviewNote?.trim()) { setProfileReviewMessage("برای ثبت بازبینی، یادداشت مستند لازم است."); return; }
     const response = await fetch(apiBaseUrl + "/v1/requirements/profiles/" + row.requirement_profile_id + "/review", {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      method: "POST", headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
       body: JSON.stringify({ decision, review_note: reviewNote.trim() })
     });
     const body = await response.json().catch(() => ({}));
@@ -839,7 +839,7 @@ export default function App() {
     const existing = analysisRecords.find((row) => row.id !== item.id && row.lotId === item.lotId && row.nutrientId === item.nutrientId && row.reviewStatus === "approved");
     const replaceExisting = decision === "approved" && Boolean(existing) && window.confirm("برای این ماده مغذی مقدار تأییدشده قبلی وجود دارد. آیا مقدار قبلی با این آنالیز جایگزین شود؟");
     if (existing && decision === "approved" && !replaceExisting) return;
-    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.lotId + "/analyses/" + item.id + "/review", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ decision, replace_existing: replaceExisting, review_note: null }) });
+    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.lotId + "/analyses/" + item.id + "/review", { method: "POST", headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }), body: JSON.stringify({ decision, replace_existing: replaceExisting, review_note: null }) });
     if (!response.ok) { setAnalysisMessage("بازبینی آنالیز ناموفق بود؛ ممکن است نسخه قبلی نیاز به جایگزینی صریح داشته باشد."); return; }
     await markAnalysisReviewed(item.id, decision);
     if (existing && replaceExisting) await markAnalysisReviewed(existing.id, "superseded");
@@ -848,16 +848,16 @@ export default function App() {
   }
 
   async function handleReviewCoa(item: LocalIngredientLot, decision: "approved" | "rejected") {
-    if (!apiBaseUrl || !session?.access_token || !canReviewData) return;
-    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/coa/review", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ decision, review_note: null }) });
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !canReviewData) return;
+    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/coa/review", { method: "POST", headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }), body: JSON.stringify({ decision, review_note: null }) });
     if (!response.ok) { setAnalysisMessage("بازبینی COA ناموفق بود."); return; }
     setIngredients(await getLocalIngredientLots(localScopeId).then((rows) => rows.map((row) => row.id === item.id ? { ...row, coaReviewStatus: decision } : row)));
     setAnalysisMessage(decision === "approved" ? "COA تأیید شد." : "COA رد شد.");
   }
 
   async function handleReviewLot(item: LocalIngredientLot, decision: "verified" | "rejected" | "provisional") {
-    if (!apiBaseUrl || !session?.access_token || !canReviewData) return;
-    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/review", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ decision, review_note: null }) });
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !canReviewData) return;
+    const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/review", { method: "POST", headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }), body: JSON.stringify({ decision, review_note: null }) });
     if (!response.ok) { setAnalysisMessage("تأیید محموله ناموفق بود؛ ابتدا COA پیوست‌شده را تأیید کنید."); return; }
     setIngredients(await getLocalIngredientLots(localScopeId).then((rows) => rows.map((row) => row.id === item.id ? { ...row, status: decision } : row)));
     setAnalysisMessage(decision === "verified" ? "محموله تأیید شد؛ استفاده از آن همچنان به آنالیزهای تأییدشده و قیمت معتبر وابسته است." : "وضعیت محموله به‌روزرسانی شد.");
