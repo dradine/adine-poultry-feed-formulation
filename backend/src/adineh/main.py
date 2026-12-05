@@ -176,19 +176,15 @@ async def resolve_requirement_set(
             warnings.append(proxy_warning)
         preview_pending = any(d.approval_status != "approved" or d.source_version_approval_status != "approved" or d.strain_profile_approval_status != "approved" for d in result.decisions)
         incomplete_coverage = any(d.coverage_status != "complete" for d in result.decisions)
-        license_blocked = any(d.license_status not in {"commercial_permitted", "public_domain"} for d in result.decisions)
         resolved_status = result.status
         if result.status.startswith("READY") and preview_pending:
             resolved_status = "DRAFT_SOURCE_MATCH"
-        elif result.status.startswith("READY") and license_blocked:
-            resolved_status = "LICENSE_NOT_CLEARED"
         elif result.status.startswith("READY") and incomplete_coverage:
             resolved_status = "PARTIAL_PROFILE_NOT_RUNNABLE"
         source_gates_passed = (
             result.status.startswith("READY")
             and not preview_pending
             and not incomplete_coverage
-            and not license_blocked
         )
         ingredient_use_policies = await preview_ingredient_use_policies(context)
         decision_payloads = []
