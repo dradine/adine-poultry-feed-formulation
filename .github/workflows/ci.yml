@@ -83,14 +83,16 @@ jobs:
 
       - name: Stage complete v1.1 source for independent integration review
         run: |
+          set -euxo pipefail
           root="$RUNNER_TEMP/adine-engine/Adineh_Internal_Research_Engine_v1_1_Final"
+          printf 'Engine root: %s\n' "$root"
           test -d "$root/src"
           test -d "$root/tests"
           test -d "$root/data"
-          mkdir -p engine-v1.1-review
-          cp -R "$root/src" "$root/tests" "$root/data" "$root/docs" engine-v1.1-review/
+          test -d "$root/docs"
           mkdir -p engine-v1.1-review/source_reference
-          cp "$root"/data/source_reference/*.xlsx engine-v1.1-review/source_reference/
+          cp -R "$root/src" "$root/tests" "$root/data" "$root/docs" engine-v1.1-review/
+          find "$root/data" -type f -name '*.xlsx' -exec cp -t engine-v1.1-review/source_reference/ {} +
           for file in requirements.lock pyproject.toml validate_bundle.py MANIFEST_SHA256.csv README_FA.md RELEASE_STATUS_FA.md TEST_RESULTS_FA.md; do
             if [ -f "$root/$file" ]; then cp "$root/$file" engine-v1.1-review/; fi
           done
