@@ -82,12 +82,11 @@ BEGIN
             UPDATE public.ingredient_analyses
             SET review_status = 'superseded',
                 superseded_at = now(),
-                reviewed_by = p_actor_user_id,
-                reviewed_at = now(),
-                review_note = CASE
+                -- Preserve the original approval actor/time; the audit event below records who superseded it.
+                review_note = concat_ws(E'\\n', NULLIF(review_note, ''), CASE
                     WHEN v_cohort_mismatch THEN 'Superseded by new lot assay cohort analysis ' || p_analysis_id::text
                     ELSE 'Superseded by replacement analysis ' || p_analysis_id::text
-                END
+                END)
             WHERE tenant_id = p_tenant_id
               AND lot_id = p_lot_id
               AND review_status = 'approved'
