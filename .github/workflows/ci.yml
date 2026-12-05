@@ -56,7 +56,18 @@ jobs:
           test -s "$GITHUB_WORKSPACE/NASEM2026_user_provided_working_copy.pdf"
           test -s "$GITHUB_WORKSPACE/Adineh_Internal_Research_Engine_v1_1_Final.zip"
           test -s "$GITHUB_WORKSPACE/Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z"
-          pdfinfo "$GITHUB_WORKSPACE/NASEM2026_user_provided_working_copy.pdf" | grep -Eq '^Pages:[[:space:]]+701
+          pdfinfo "$GITHUB_WORKSPACE/NASEM2026_user_provided_working_copy.pdf" | grep -Eq '^Pages:[[:space:]]+701$'
+          7z t "$GITHUB_WORKSPACE/Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z"
+      - name: Verify and test internal research-engine v1.1 bundle from PR revision
+        run: |
+          unzip -tq "$GITHUB_WORKSPACE/Adineh_Internal_Research_Engine_v1_1_Final.zip"
+          mkdir -p "$RUNNER_TEMP/adineh-engine"
+          unzip -q "$GITHUB_WORKSPACE/Adineh_Internal_Research_Engine_v1_1_Final.zip" -d "$RUNNER_TEMP/adineh-engine"
+          cd "$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
+          # Runtime dependency installation and pytest are deferred until the v1.1 lockfile is repaired.
+          # The current bundle lock omits a required SHA-256 for scipy==1.17.0.
+          python validate_bundle.py
+          python -m compileall -q src tests
       - name: Stage engine v1.1 source tables and review files
         run: |
           root="$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
