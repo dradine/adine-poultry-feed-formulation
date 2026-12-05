@@ -143,3 +143,11 @@ This is the newest live snapshot and supersedes earlier counts above.
 
 ### Release decision
 The bank remains incomplete, source rights are unresolved, and the v1.1 engine is not integrated or approved for production. PR #2 remains Draft. A green software CI does not establish scientific, legal, farm, or feed-mill validation.
+
+
+### Current source approval counts — 2026-12-05
+
+- Source documents: 46 total — 5 `public_domain`, 2 `research_only`, 39 `unknown`.
+- Source versions: 52 total — all 52 are `draft`.
+- Requirement profiles: 13 total — all 13 are `draft`.
+- Consequently, no current requirement profile/source version is approved for operational formulation. Even `public_domain` source labels need source-specific scope and extraction review before use.
