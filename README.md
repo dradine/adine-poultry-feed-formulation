@@ -92,3 +92,13 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 **مرجع اصلی علمی پروژه: NASEM 2026، نسخه کاری ۷۰۱ صفحه‌ای BooksVets/ConvertAPI.** ابتدا این کتاب بررسی می‌شود؛ تنها در صورت نبود پوشش/جزئیات کافی یا عدم انطباق دامنه، از مقالات داوری‌شده معتبر Elsevier، ScienceDirect، Springer، PubMed و کتاب‌های دانشگاهی معتبر تغذیه و بیماری‌های طیور استفاده می‌شود. منبع و محل دقیق هر داده باید ثبت شود. این سیاست برای همه توسعه‌دهندگان و عامل‌های هوش مصنوعی پروژه لازم‌الاتباع است.
 
 سند کامل: [سیاست مرجعیت علمی پروژه](docs/SCIENCE_REFERENCE_POLICY.md) — همچنین در [HANDOFF](HANDOFF.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [DECISIONS](DECISIONS.md) ثبت شده است.
+
+
+## Current audit and handoff
+
+- Architecture, engine integration, live Supabase and migration-history audit: [docs/audit/ARCHITECTURE_AND_ENGINE_AUDIT_2026-12-05.md](docs/audit/ARCHITECTURE_AND_ENGINE_AUDIT_2026-12-05.md)
+- v1.1 engine/database contract gaps: [docs/research/ENGINE_V1_1_INTEGRATION_GAP_ANALYSIS.md](docs/research/ENGINE_V1_1_INTEGRATION_GAP_ANALYSIS.md)
+- Live database status: [DATABASE_STATUS.md](DATABASE_STATUS.md)
+- Handoff: [HANDOFF.md](HANDOFF.md)
+
+Release remains research/candidate-only. Do not apply migrations until the 24 local/remote migration version mismatches are reconciled, and do not treat solver candidates as approved feed instructions.

@@ -323,3 +323,10 @@ Registry currently contains zero approved policy rows; candidate generation corr
 
 ### Current gate
 - [ ] PR #2 remains Draft. Research/candidate-only. No commercial or production feed instruction is authorized.
+
+
+### Final verification tasks after audit fixes
+- [x] Correct the PWA service-worker cache key to retain the stable HiGHS WASM URL and add an offline fetch assertion.
+- [x] Repair the CI workflow's malformed PDF page-count check and make the active feature branch eligible for push CI.
+- [ ] Obtain a fresh full CI result on the corrected workflow head; confirm the PDF page-count check, v1.1 ZIP integrity/validator, backend, frontend and offline Playwright test all pass.
+- [ ] If CI reports any further issue, fix it and rerun before considering the implementation branch stable.

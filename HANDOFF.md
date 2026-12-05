@@ -6,7 +6,7 @@ Last updated: 2026-12-05
 
 - GitHub repository: `dradine/adine-poultry-feed-formulation`
 - Working branch: `feature/v0.10-foundation`
-- Current branch head at last verification: `478987ad5306060955aafa938b7766732225d0b4`
+- Latest code/CI workflow revision at this audit: `5ba4832120fe8c015cdeefdfd54bf122d29f4457` (documentation snapshot follows)
 - Pull request: #2, draft, open, not merged
 - Supabase project: `rizjpwmyvxvtbyzcnnvr`
 - No credentials, service-role keys, or secrets are recorded in this document.
@@ -202,3 +202,12 @@ This addendum supersedes older snapshots in this file where counts or branch sta
 - Source versions: 52/52 draft. Ingredient-use policies/review rows: 0/0. Tenant/membership/lot/analysis/price/run/candidate rows: all zero.
 - Security and Health Advisors have no findings; Performance Advisor reports 50 unused-index INFO notices.
 - PR #2 remains Draft/open/unmerged. Do not merge or deploy production until migration drift, scientific evidence, real lot data, reviewer workflow, tenant isolation and offline/device acceptance gates are closed.
+
+
+## CI status after the independent audit
+
+- Previous completed full PR run on asset-sync commit `5a4f3b84f1b23be306ed6947b1097e6f2f5da823`: backend passed; frontend failed in the offline PWA test because the stable `/solver-assets/highs.wasm` cache key was absent while the fingerprinted asset was cached.
+- The service-worker cache-key behavior and Playwright offline assertion were corrected in code commit `c057b5a68046dc57c3d7ab0f752c3421d8f26ec7`.
+- A subsequent CI workflow-edit commit had malformed YAML due shell-regex quoting; that workflow block was repaired in `5ba4832120fe8c015cdeefdfd54bf122d29f4457`.
+- No completed CI run is yet available for the corrected workflow/code head. Do not report the PWA fix or new branch-asset verification as CI-passed until the corrected workflow executes successfully.
+- The current workflow checks the exact PR-branch NASEM PDF, engine ZIP and continuity archive; the feature branch is included in push triggers.

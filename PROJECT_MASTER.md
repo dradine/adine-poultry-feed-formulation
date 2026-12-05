@@ -227,3 +227,16 @@
 این سیاست تصمیم‌های محدود و اختصاصی D-009 و D-010 درباره منابع رسمی سویه/شرکت را لغو نمی‌کند؛ آن‌ها فقط در دامنه دقیق و منطبق خود اعمال می‌شوند. تمام داده‌ها باید با منبع، نسخه، صفحه/جدول یا DOI/PMID، گونه/لاین/سن/جنس، واحد و مبنای گزارش ثبت شوند. داده ناقص، نامنطبق یا تأییدنشده نباید خودکار وارد solver یا توصیه تولیدی شود.
 
 سند الزام‌آور و تفصیلی: [docs/SCIENCE_REFERENCE_POLICY.md](docs/SCIENCE_REFERENCE_POLICY.md).
+
+
+## Independent technical audit — 2026-12-05
+
+The current branch includes the NASEM 2026 working PDF, v1.1 internal research-engine archive and R&D continuity archive. CI was changed to validate those assets from the exact branch revision rather than checking out the engine archive from `main`.
+
+A separate audit report is maintained at `docs/audit/ARCHITECTURE_AND_ENGINE_AUDIT_2026-12-05.md`. It records the current architecture, the v1.1 integration contract, live Supabase counts and release gates.
+
+**Important live findings:** 74 remote migration records and 74 local migration files exist, but only 50 version identifiers match exactly; 24 timestamps differ despite matching migration names. No migration push is allowed until exact SQL/version reconciliation. The database has 36 public tables with RLS and 42 policies, but all 52 source versions are draft, the ingredient-use-policy/review tables are empty, and there are no tenants, memberships, real lots, analyses, prices, engine runs or formula candidates.
+
+The PWA offline WASM cache-key defect found by a fresh Playwright run has been corrected in source, and the CI workflow syntax has been repaired. A new full CI run on the corrected head is still pending; no pass is claimed.
+
+**Release status remains NO-GO / research-candidate only.**

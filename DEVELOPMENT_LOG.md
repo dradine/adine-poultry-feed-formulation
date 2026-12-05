@@ -248,3 +248,11 @@
 - Kept the stable request URL as an explicit cache key and also cached the final redirected URL. Extended the offline browser test to fetch the stable WASM URL after network disconnection and verify a non-empty response before reload.
 - The first rerun was on the previous workflow definition; the feature branch was not included in the push trigger. Added `feature/v0.10-foundation` to CI push branches so subsequent branch updates execute the current workflow.
 - This is a functional offline fix, not merely a test relaxation. Awaiting the new workflow result on the corrected commit.
+
+
+## 2026-12-05 — CI follow-up and verification boundary
+
+- Full PR run `47559104097` on `5a4f3b84f1b23be306ed6947b1097e6f2f5da823`: archive-integrity and backend jobs passed; frontend job failed only in the PWA offline test because `/solver-assets/highs.wasm` was not present under its stable cache key.
+- Added a service-worker change to cache the explicit absolute request URL and the final response URL, and extended Playwright to fetch the stable WASM URL after going offline.
+- The first CI workflow rewrite had a malformed grep line caused by replacement-string quoting; this was corrected by reconstructing the full YAML step in commit `5ba4832120fe8c015cdeefdfd54bf122d29f4457`.
+- The corrected workflow has not yet produced a completed run. The previous zero-job/instant-failure push runs are not valid test evidence. Keep the PWA and exact-branch archive checks pending until a new full run completes.
