@@ -157,3 +157,28 @@ The v1.1 engine remains unintegrated. Its explicit database adapter must preserv
 - Performance Advisor: 5 unindexed-FK INFO findings and 46 unused-index INFO notices. The five missing FK indexes should be reviewed and added through a versioned migration; unused indexes should not be removed without production workload evidence.
 
 **Release boundary:** the bank remains incomplete and the engine is not yet integrated or approved for production. A green CI run does not establish scientific completeness, source licensing, feed-mill feasibility, or biological validation.
+
+
+## Engine review-bundle findings — 2026-12-05
+
+The CI artifact `engine-v1.1-review.zip` (artifact SHA-256 `01036d604b4c5c029130c26737694ea79acb8ddf7ba6c1d029eabd5f4f3c0106`) was downloaded and inspected locally. It contains a selected review subset (28 files), not the complete 94-entry engine archive.
+
+### Verified CSV defect
+
+A strict CSV-width audit found that `data/ingredient_priors/evonik_2025_global_ingredient_priors.csv` has 60 data rows, of which **24 rows contain 17 fields against a 16-field header**. The unquoted comma in the notes text splits the final field. Numeric columns remain aligned in the observed rows, but Python `csv.DictReader` places the trailing note fragment under the `None` key and the engine's `evonik_2025_prior()` returns only the truncated note (for example, `MAIZE_GRAIN/MET` returns `notes='Total AA'`, omitting `digestibility coefficient is separate`). This is a confirmed provenance/documentation defect, not evidence that the numeric observations are wrong. Correct quoting and exact row-width/schema validation are required before relying on this file.
+
+### NASEM Table 20-2 interpretation
+
+The CSV has 98 physical rows: 3 metadata rows, 1 header row, and **94 ingredient identity rows**. It records printed ingredient names, AAFCO identifiers and page locators. It is not a nutrient composition matrix; the source notes direct users to NANP for numeric composition. Do not populate missing ingredient values from the AAFCO identity list. Several catalogue items also require exact processing/form resolution before a safe crosswalk (for example, mechanical vs solvent extraction, defatted vs full-fat, or unspecified oil type).
+
+### Workbook and original book file access
+
+The review bundle includes `Adineh_NASEM2026_Reference_v0_5_5_ArchitectureReady.xlsx` (71 worksheets; no embedded page images). Its source manifest identifies a 701-page, 13,749,413-byte working PDF named `Nutrient Requirements of Poultry, 10th Edition (Booksvets.com)(1).pdf`, with Booksvets/ConvertAPI metadata and no computed SHA-256. The PDF is not included in the downloaded 28-file review artifact, and its Library raw-byte reference is not currently accessible through the available file surface. The official DOI remains the citation anchor; the working copy is internal-review-only until publisher-copy identity and rights are verified. If a separate NASEM ZIP exists in GitHub, its exact repository path still needs to be identified before claiming direct page-by-page verification of that archive.
+
+### Reproducibility boundary
+
+- `compileall` passed for all Python source and test files present in the 28-file review artifact.
+- Running pytest against this selected artifact subset failed collection because required modules (`adineh.units`, `adineh.safe_form`) are not included in the subset. This is an incomplete-artifact limitation, not a demonstrated failure of the full 94-entry archive.
+- The archive CI job verifies the complete ZIP, bundle validator and byte-compilation, but the complete runtime pytest suite has not been independently reproduced in this environment. The reported 276-pass/92%-coverage result remains a package-reported result until the full archive can be installed with a corrected hash-locked dependency file and retested.
+
+**Required before engine integration:** repair the Evonik CSV quoting, make the bundle validator reject malformed CSV width/schema, obtain/identify the exact NASEM book archive, and independently reproduce the full v1.1 runtime tests. Keep all literature priors outside operational solver inputs.
