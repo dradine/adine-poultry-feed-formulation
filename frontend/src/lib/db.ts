@@ -242,6 +242,55 @@ export async function saveIngredientLotLocal(input: {
   return record;
 }
 
+export async function saveIngredientLotPriceLocal(input: {
+  tenantId: string;
+  lotId: string;
+  pricePerKg: number;
+  currency: string;
+}) {
+  if (!input.tenantId.trim() || !input.lotId.trim()) throw new Error("فضای کاری و محموله الزامی است.");
+  if (!Number.isFinite(input.pricePerKg) || input.pricePerKg <= 0) throw new Error("قیمت باید عددی متناهی و مثبت باشد.");
+  if (!["IRR", "USD", "EUR"].includes(input.currency)) throw new Error("واحد پول پشتیبانی نمی‌شود.");
+  const lot = await localDb.ingredientLots.get(input.lotId);
+  if (!lot || lot.tenantId !== input.tenantId) throw new Error("محموله در فضای کاری جاری یافت نشد.");
+  const now = new Date().toISOString();
+  const operation: OutboxOperation = {
+    opId: crypto.randomUUID(),
+    tenantId: input.tenantId,
+    entityType: "ingredient_lot_price",
+    entityId: input.lotId,
+    action: "upsert",
+    payload: {
+      price_per_kg_as_fed: input.pricePerKg,
+      currency: input.currency,
+      price_source: "user_entered"
+    },
+    baseVersion: 0,
+    createdAt: now,
+    status: "pending"
+  };
+  const updated: LocalIngredientLot = {
+    ...lot,
+    pricePerKg: input.pricePerKg,
+    currency: input.currency,
+    syncState: "queued",
+    updatedAt: now
+  };
+  await localDb.transaction("rw", localDb.ingredientLots, localDb.outbox, async () => {
+    await localDb.ingredientLots.put(updated);
+    await localDb.outbox.add(operation);
+  });
+  return updated;
+}
+
+export async function markLotPriceSynced(lotId: string) {
+  const lot = await localDb.ingredientLots.get(lotId);
+  if (!lot) return;
+  const pending = await localDb.outbox.where("entityId").equals(lotId)
+    .and((operation) => operation.entityType === "ingredient_lot_price" && operation.status === "pending").count();
+  if (pending === 0) await localDb.ingredientLots.update(lotId, { syncState: "synced" });
+}
+
 export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" | "version" | "createdAt" | "updatedAt" | "syncState">) {
   const now = new Date().toISOString();
   const record: LocalFormulaDraft = {
