@@ -67,6 +67,42 @@ async def _rpc(function_name: str, payload: dict[str, Any]) -> Any:
     return response.json()
 
 
+async def record_ingredient_lot_price(
+    *, tenant_id: str, actor_user_id: str, lot_id: str, operation_id: str,
+    price_per_kg_as_fed: float, currency: str,
+) -> dict[str, Any]:
+    price = _validated_price_per_kg(price_per_kg_as_fed, lot_id)
+    if currency not in {"IRR", "USD", "EUR"}:
+        raise HTTPException(status_code=422, detail={"code": "BLOCKED_INVALID_CURRENCY", "lot_id": lot_id})
+    result = await _rpc("adineh_record_lot_price", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_lot_id": str(UUID(lot_id)),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_price_per_kg_as_fed": price,
+        "p_currency": currency,
+    })
+    if not isinstance(result, dict) or result.get("price_id") is None:
+        raise HTTPException(status_code=503, detail="Lot price was not durably recorded.")
+    return result
+
+
+async def fetch_ingredient_lot_price_history(*, tenant_id: str, lot_id: str) -> list[dict[str, Any]]:
+    url, key = _admin_config()
+    params = {
+        "select": "price_id,tenant_id,lot_id,operation_id,price_per_kg_as_fed,currency,valid_from,valid_until,price_source,created_by,created_at",
+        "tenant_id": f"eq.{str(UUID(tenant_id))}",
+        "lot_id": f"eq.{str(UUID(lot_id))}",
+        "order": "valid_from.desc,created_at.desc",
+        "limit": "200",
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(f"{url}/rest/v1/ingredient_lot_prices", params=params, headers=_admin_headers(key))
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Ingredient lot price history could not be loaded.")
+    return response.json()
+
+
 async def create_tenant_for_user(user_id: str, tenant_name: str) -> str:
     try:
         user_uuid = str(UUID(user_id))
