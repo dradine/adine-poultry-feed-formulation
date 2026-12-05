@@ -240,3 +240,11 @@
 - Added the NASEM 2026 working PDF, internal v1.1 research engine ZIP and R&D continuity archive to the active feature branch by reusing the exact Git blobs already on main.
 - Updated the GitHub Actions archive job to test the v1.1 engine archive and NASEM PDF from the PR revision itself, avoiding an untested-main-asset dependency. Runtime v1.1 pytest remains deferred until the missing SciPy lock hash and malformed CSV are repaired.
 - Product status remains research/candidate-only; no tenant or real-lot data exists and no source versions have been approved.
+
+
+## 2026-12-05 — PWA offline cache regression found and corrected
+
+- A fresh Playwright run exposed a real cache-key mismatch: the generated service worker precache list included `/solver-assets/highs.wasm`, but the browser Cache API held the redirected, fingerprinted `/assets/highs-*.wasm` URL and not the stable URL requested by the solver worker.
+- Kept the stable request URL as an explicit cache key and also cached the final redirected URL. Extended the offline browser test to fetch the stable WASM URL after network disconnection and verify a non-empty response before reload.
+- The first rerun was on the previous workflow definition; the feature branch was not included in the push trigger. Added `feature/v0.10-foundation` to CI push branches so subsequent branch updates execute the current workflow.
+- This is a functional offline fix, not merely a test relaxation. Awaiting the new workflow result on the corrected commit.
