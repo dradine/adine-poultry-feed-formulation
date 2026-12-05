@@ -323,3 +323,8 @@ NASEM 2026 source records remain license_status=unknown and source versions draf
 ## 2026-12-06 optimizer parity note
 
 The v1.1 package's own solver currently lacks the backend's energy-normalized requirement support (g/1000kcal_ME). The active backend solver supports this through explicit numerator/denominator nutrient metadata and has a dedicated test proving weighted nutrient/weighted energy calculation and independent-validator agreement. Do not replace the active solver with v1.1 until the v1.1 EnergyRatioConstraint extension and golden tests are complete. Current architecture uses v1.1 LotMatrixBuilder for strict lot matrix preview, and the backend solver for candidate least-cost optimization. No silent conversion from g/1000kcal to g/kg is allowed.
+
+
+## Active solver cohort gate — 2026-12-06
+
+The shared v1.1 cohort validator is now called by both the v1.1 matrix preview adapter and database.fetch_approved_lot_inputs, so it is enforced before active optimizer inputs are constructed. It requires verified non-deleted lot, approved/accepted COA, tenant and lot identity on every row, active approved non-superseded analyses, nutrient/analysis IDs, reviewer and review timestamp, method, sample date, lab name, review date not before sample date, and one common sample date and lab for the entire lot cohort. The operational query explicitly selects superseded_at. This intentionally blocks mixing assays from different sample dates/labs and blocks lots without reviewed COA. Latest full CI head 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed: backend 337, frontend 42, Playwright 2; Docker image/smoke, OpenAPI, Compose, PWA/offline and dependency audits passed.

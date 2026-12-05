@@ -431,3 +431,12 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] Record decision: retain backend v0.10.2 optimizer for candidate solving; use v1.1 LotMatrixBuilder for strict matrix preview/validation.
 - [ ] Add an explicit EnergyRatioConstraint to v1.1 and golden tests before replacing the active backend optimizer.
 - [ ] Integrate v1.1 matrix validation into the approved formulation path without blocking valid systems that v1.1 currently cannot represent (e.g. ME_UNSPECIFIED vs ME_WPSA).
+
+
+## 2026-12-06 — shared assay cohort validation
+
+- [x] Use the v1.1 cohort validator in the active solver's fetch_approved_lot_inputs path, not only in the preview API.
+- [x] Require verified non-deleted lot, approved/accepted COA, tenant/lot identity, active approved non-superseded rows, reviewer/time, method, sample date and lab.
+- [x] Block mixed sample dates and mixed labs across all rows, including analytes outside the v1.1 crosswalk.
+- [x] Select superseded_at explicitly and revalidate it in application code.
+- [x] CI head 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7: backend 337, frontend 42, Playwright 2; production Docker image/smoke, OpenAPI, Compose, PWA/offline and audits passed.

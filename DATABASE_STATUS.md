@@ -195,3 +195,10 @@ All 52 source versions and all 13 requirement profiles remain `draft`. There are
 - Three NASEM 2026 source records remain license_status=unknown. Their source versions remain draft.
 - The NANP record is metadata-only: source_id NANP_FEED_COMPOSITION_DATABASE, source_document_id 276f5300-1668-42e1-9c68-59af2988acc7, canonical URL https://animalnutrition.org/about-feed-comp-database/.
 - No schema migration was needed; existing source_documents license constraint already permits non_commercial. No other live database data was changed.
+
+
+## 2026-12-06 operational assay-cohort gate
+
+No schema or migration changes were made. The active optimizer now shares the v1.1 assay-cohort validator: only verified lots with approved/accepted COA and active approved analyses with reviewer/time, method, sample date and lab can be used. All analyses for a lot must belong to one sample date and one lab; superseded_at is explicitly selected and checked. This prevents cross-date/cross-lab nutrient mixing before solver input construction.
+
+Source registry remains: 47 source_documents (1 non_commercial NANP metadata record), 52 source_versions (all draft, 0 approved), 13 requirement_profiles (all draft). No operational lots, prices or laboratory analyses exist. Migration set remains unchanged at 75/75 and RLS remains 36/36.
