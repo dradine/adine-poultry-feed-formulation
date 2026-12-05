@@ -291,11 +291,13 @@ export default function App() {
   useEffect(() => {
     if (page !== "ingredients") return;
     let alive = true;
+    let hasCached = false;
     const loadReferenceLibrary = async () => {
       try {
         const cached = await localDb.settings.get("ingredientReferenceLibrary");
         const cachedValue = cached?.value as { data?: Record<string, any>; savedAt?: string } | undefined;
         if (alive && cachedValue?.data) {
+          hasCached = true;
           setReferenceLibrary(cachedValue.data);
           setReferenceLibraryCachedAt(cachedValue.savedAt ?? null);
         }
@@ -317,9 +319,9 @@ export default function App() {
         setReferenceLibraryCachedAt(savedAt);
         const available: string[] = Array.from(new Set<string>((data.profiles ?? []).map((item: Record<string, any>) => String(item.ingredient_id))));
         if (available.length && !available.includes(referenceIngredientId)) setReferenceIngredientId(available[0]);
-        await localDb.settings.put({ key: "ingredientReferenceLibrary", value: { data, savedAt } });
+        try { await localDb.settings.put({ key: "ingredientReferenceLibrary", value: { data, savedAt } }); } catch { /* Keep the live snapshot in memory if IndexedDB is unavailable. */ }
       } catch (error) {
-        if (alive && !referenceLibrary) setReferenceError(error instanceof Error ? error.message : "خطا در دریافت بانک علمی.");
+        if (alive && !hasCached) setReferenceError(error instanceof Error ? error.message : "خطا در دریافت بانک علمی.");
       } finally {
         if (alive) setReferenceLoading(false);
       }
