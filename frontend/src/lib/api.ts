@@ -26,7 +26,8 @@ export async function fetchV11LotMatrixPreview(
 ): Promise<Record<string, unknown>> {
   if (!apiBaseUrl.trim()) throw new Error("A secure API URL is required.");
   const query = new URLSearchParams({ lot_id: lotId, strain_product_id: strainProductId });
-  const base = apiBaseUrl.replace(/\\/+$/, "");
+  let base = apiBaseUrl;
+  while (base.endsWith("/")) base = base.slice(0, -1);
   const response = await fetch(`${base}/v1/research/v1-1/lot-matrix-preview?${query.toString()}`, {
     method: "GET",
     headers: tenantAuthHeaders(accessToken, tenantId)
