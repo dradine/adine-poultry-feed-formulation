@@ -51,12 +51,14 @@ Table 20-2 lists 94 ingredient identities and AAFCO identifiers. It is an identi
 Migrations:
 - `20261205183000_nasem2026_reference_data_seed.sql`
 - `20261205190000_nasem2026_table31_profile_links.sql`
+- `20261205200000_nasem2026_table6_1_mineral_values.sql`
+- `20261205210000_evonik_2025_reference_priors_and_quality.sql`
 
 Changes:
 - Added a distinct `AME` nutrient definition; kept it separate from `AMEn`.
 - Added `as_reported` as a reference-data basis so unspecified basis is not mislabeled as as-fed or dry matter.
 - Added `sd_pct` to ingredient amino-acid digestibility records.
-- Added seven inactive catalogue identities needed by the audited NASEM ingredient set: feather meal, field peas, meat and bone meal, soybean meal 44% CP, rye grain, generic solvent-extracted soybean meal, and poultry fat. They remain inactive because their full formulation matrices are incomplete.
+- Added eight inactive catalogue identities needed by the NASEM/Evonik reference set: feather meal, field peas, meat and bone meal, soybean meal 44% CP, rye grain, generic solvent-extracted soybean meal, poultry fat, and corn germ meal. They remain inactive because their full formulation matrices are incomplete.
 - Added 14 partial Table 3-1 digestibility profiles and 24 partial Table C-3 method-specific energy profiles.
 - Added two SHA-256 normalized-extract source versions. Both remain draft under the source document whose license status is unknown.
 
@@ -64,14 +66,25 @@ Changes:
 
 | Table | Count |
 |---|---:|
-| ingredient_catalog | 47 |
-| ingredient_reference_profiles | 125 |
-| ingredient_reference_values | 423 |
+| ingredient_catalog | 48 |
+| ingredient_reference_profiles | 129 |
+| ingredient_reference_values | 483 |
 | ingredient_aa_digestibility | 704 |
-| source_documents | 38 |
-| source_versions | 44 |
+| ingredient_quality_marker_reference_values | 7 |
+| source_documents | 41 |
+| source_versions | 47 |
 
-Profile status: 40 missing, 83 partial, 2 ambiguous variants. The increase in partial profiles reflects additional evidence with explicit limitations; it does not mean the bank is complete.
+Profile status: 40 missing, 87 partial, 2 ambiguous variants. The increase in partial profiles reflects additional evidence with explicit limitations; it does not mean the bank is complete.
+
+## Evonik 2025 and Feedipedia evidence from engine v1.1
+
+- Evonik Tables 2-3 contributed 60 total-composition reference values across maize grain, soybean meal 46% CP, DDGS, and corn germ meal. Four partial profiles were added.
+- The Evonik source basis is described as “as-fed standardized to 88% DM”. It is not a true lot-specific as-fed or dry-matter assay, so the values are stored as `as_reported`, not silently converted. The report marks these priors `solver_eligible=false`.
+- Seven Evonik quality observations were added to the separate `ingredient_quality_marker_reference_values` table: KOH protein solubility, trypsin-inhibitor activity (mg/g), reactive lysine (%), and reactive-lysine/total-lysine ratio (%), for soybean meal 46% CP and DDGS. These are quality priors, not nutrient values; the mg/g trypsin-inhibitor result is not interchangeable with TIU/mg assays.
+- The Evonik global-prior CSV had an unquoted comma in its notes field. Fifty rows parsed as 17 fields against a 16-field header. The import rejoined the trailing note tokens without changing numeric observations; the original archive CSV remains defective and its validator needs strict CSV-width checks.
+- Evonik licensing remains unknown and its source version is draft. All imported Evonik values remain reference-only and non-solver-eligible.
+- Feedipedia maize and soybean source records were registered with `license_status=research_only`; their numeric values were not imported because the source register limits use to non-commercial research pending permission.
+- The Evonik digestibility-coefficient file was not assigned to ingredients: it has no ingredient-specific identity and labels the digestibility system as unspecified. It was not relabelled AID or SID.
 
 ## New research-engine archive found
 
