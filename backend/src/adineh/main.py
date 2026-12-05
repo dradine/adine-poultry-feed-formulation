@@ -33,6 +33,8 @@ from .database import (
     list_engine_runs,
     persist_engine_run,
     fetch_v1_1_lot_matrix_snapshot,
+    record_ingredient_lot_price,
+    fetch_ingredient_lot_price_history,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -60,6 +62,7 @@ from .schemas import (
     SourceProfileReviewRequest,
     IngredientUsePolicyReviewRequest,
     IngredientUsePolicyCreateRequest,
+    IngredientLotPriceCreateRequest,
 )
 from .security import (
     TenantPrincipal,
@@ -353,6 +356,38 @@ _ALLOWED_SYNC_FIELDS = {
     },
 }
 
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/price", tags=["ingredients"])
+async def create_lot_price(
+    lot_id: UUID,
+    payload: IngredientLotPriceCreateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or principal.role not in {"owner", "nutritionist", "farm_manager"}:
+        raise HTTPException(status_code=403, detail="Role cannot record ingredient lot prices")
+    return await record_ingredient_lot_price(
+        tenant_id=principal.tenant_id,
+        actor_user_id=principal.user_id,
+        lot_id=str(lot_id),
+        operation_id=str(payload.operation_id),
+        price_per_kg_as_fed=payload.price_per_kg_as_fed,
+        currency=payload.currency,
+    )
+
+
+@app.get("/v1/ingredients/lots/{lot_id}/price-history", tags=["ingredients"])
+async def lot_price_history(
+    lot_id: UUID,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return {
+        "tenant_id": principal.tenant_id,
+        "lot_id": str(lot_id),
+        "prices": await fetch_ingredient_lot_price_history(
+            tenant_id=principal.tenant_id, lot_id=str(lot_id)
+        ),
+    }
 
 
 @app.post("/v1/ingredients/lots/{lot_id}/coa", tags=["ingredients"])
