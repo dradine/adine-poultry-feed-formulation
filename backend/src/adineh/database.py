@@ -575,13 +575,24 @@ async def fetch_ingredient_reference_library(ingredient_id: str | None = None) -
         )
         digestibility_response.raise_for_status()
         digestibility = digestibility_response.json()
+        aa_digestibility_response = await client.get(
+            f"{url}/rest/v1/ingredient_aa_digestibility",
+            params={
+                "select": "digestibility_id,ingredient_id,profile_code,amino_acid_id,digestibility_system,species_scope,production_scope,digestible_content_g_kg,digestibility_pct,range_min_pct,range_max_pct,sample_count,source_locator,method,notes,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+                **({"ingredient_id": f"eq.{ingredient_id}"} if ingredient_id else {}),
+                "order": "ingredient_id.asc,profile_code.asc,amino_acid_id.asc",
+            },
+            headers=headers,
+        )
+        aa_digestibility_response.raise_for_status()
+        aa_digestibility = aa_digestibility_response.json()
     by_profile: dict[str, list[dict[str, Any]]] = {}
     for value in values:
         by_profile.setdefault(str(value["profile_id"]), []).append(value)
     for profile in profiles:
         profile["values"] = by_profile.get(str(profile["profile_id"]), [])
         profile["is_formulation_prior_only"] = True
-    return {"profiles": profiles, "inclusion_guidance": guidance, "digestibility_summaries": digestibility,
+    return {"profiles": profiles, "inclusion_guidance": guidance, "digestibility_summaries": digestibility, "aa_digestibility": aa_digestibility,
             "notice": "Reference literature values are not lot assays. Inclusion levels are study-tested context values, not universal safe maxima. SID ranges are summaries across amino acids, not per-AA coefficients."}
 
 
