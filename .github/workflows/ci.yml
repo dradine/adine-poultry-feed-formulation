@@ -95,16 +95,16 @@ jobs:
           test -d "$root/tests"
           test -d "$root/data"
           test -d "$root/docs"
-          mkdir -p engine-v1.1-review/source_reference
-          cp -R "$root/src" "$root/tests" "$root/data" "$root/docs" engine-v1.1-review/
-          find "$root/data" -type f -name '*.xlsx' -exec cp -t engine-v1.1-review/source_reference/ {} +
-          for file in requirements-lock.txt requirements.lock pyproject.toml validate_bundle.py MANIFEST_SHA256.csv README_FA.md RELEASE_STATUS_FA.md TEST_RESULTS_FA.md; do
-            if [ -f "$root/$file" ]; then cp "$root/$file" engine-v1.1-review/; fi
-          done
+          mkdir -p engine-v1.1-review engine-v1.1-review-metadata
+          cp -R "$root"/. engine-v1.1-review/
           python - <<'PY'
           import csv
+          import hashlib
+          import subprocess
+          import sys
           from pathlib import Path
-          target = Path("engine-v1.1-review/data/ingredient_priors/evonik_2025_global_ingredient_priors.csv")
+          package = Path("engine-v1.1-review")
+          target = package / "data/ingredient_priors/evonik_2025_global_ingredient_priors.csv"
           with target.open(encoding="utf-8-sig", newline="") as handle:
               rows = list(csv.reader(handle))
           header_width = len(rows[0])
@@ -117,9 +117,25 @@ jobs:
           if fixed != 24:
               raise SystemExit(f"Expected exactly 24 known Evonik notes repairs; found {fixed}")
           with target.open("w", encoding="utf-8", newline="") as handle:
-              csv.writer(handle, lineterminator="\n").writerows(rows)
+              csv.writer(handle, lineterminator=chr(10)).writerows(rows)
+          manifest = package / "MANIFEST_SHA256.csv"
+          with manifest.open(encoding="utf-8-sig", newline="") as handle:
+              entries = list(csv.DictReader(handle))
+          rel = "data/ingredient_priors/evonik_2025_global_ingredient_priors.csv"
+          digest = hashlib.sha256(target.read_bytes()).hexdigest()
+          found = 0
+          for entry in entries:
+              if entry["path"] == rel:
+                  entry["sha256"] = digest
+                  found += 1
+          if found != 1:
+              raise SystemExit(f"Expected one manifest row for {rel}; found {found}")
+          with manifest.open("w", encoding="utf-8", newline="") as handle:
+              writer = csv.DictWriter(handle, fieldnames=["path", "sha256"], lineterminator=chr(10))
+              writer.writeheader()
+              writer.writerows(entries)
           report = []
-          for path in sorted(Path("engine-v1.1-review/data").rglob("*.csv")):
+          for path in sorted((package / "data").rglob("*.csv")):
               with path.open(encoding="utf-8-sig", newline="") as handle:
                   parsed = list(csv.reader(handle))
               if not parsed:
@@ -127,17 +143,25 @@ jobs:
               bad = [(index + 1, len(row)) for index, row in enumerate(parsed) if len(row) != len(parsed[0])]
               if bad:
                   raise SystemExit(f"CSV schema mismatch: {path}: {bad[:10]}")
-              report.append(f"{path}: {len(parsed)-1} data rows; {len(parsed[0])} columns; consistent")
-          Path("engine-v1.1-review/CSV_SCHEMA_REPORT.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
-          Path("engine-v1.1-review/PATCH_NOTES_FA.md").write_text(
-              "# اصلاحات بسته بررسی موتور 1.1\n\n"
-              "- در فایل Evonik global ingredient priors، 24 سطر دارای یک ویرگول بدون quote در ستون notes بودند.\n"
-              "- عبارت‌های شکسته بدون تغییر عدد/واحد/منبع در همان ستون notes ادغام شدند.\n"
-              "- همه CSVهای داده پس از اصلاح از نظر تعداد ستون یکنواخت بررسی شدند.\n"
-              "- فایل ZIP اصلی در مخزن دست‌نخورده باقی مانده؛ این نسخه فقط artifact بازبینی CI است.\n",
-              encoding="utf-8")
+              report.append(f"{path.relative_to(package)}: {len(parsed)-1} data rows; {len(parsed[0])} columns; consistent")
+          (Path("engine-v1.1-review-metadata")).mkdir(exist_ok=True)
+          meta = Path("engine-v1.1-review-metadata")
+          (meta / "CSV_SCHEMA_REPORT.txt").write_text(chr(10).join(report) + chr(10), encoding="utf-8")
+          (meta / "PATCH_NOTES_FA.md").write_text(chr(10).join([
+              "# اصلاحات بسته بررسی موتور 1.1",
+              "",
+              "- در فایل Evonik global ingredient priors، 24 سطر دارای یک ویرگول بدون quote در ستون notes بودند.",
+              "- عبارت‌های شکسته بدون تغییر عدد، واحد یا منبع در همان ستون notes ادغام شدند.",
+              "- hash همان فایل در MANIFEST_SHA256.csv بازسازی شد و validator مجدداً اجرا شد.",
+              "- همه CSVهای داده از نظر تعداد ستون یکنواخت بررسی شدند.",
+              "- ZIP اصلی در مخزن دست‌نخورده باقی مانده؛ این نسخه فقط artifact بازبینی CI است.",
+              ""
+          ]), encoding="utf-8")
+          subprocess.run([sys.executable, "validate_bundle.py"], cwd=package, check=True)
+          inventory = sorted(path.relative_to(package).as_posix() for path in package.rglob("*") if path.is_file())
+          (meta / "FILE_INVENTORY.txt").write_text(chr(10).join(inventory) + chr(10), encoding="utf-8")
           PY
-          find engine-v1.1-review -type f -print | sort > engine-v1.1-review/FILE_INVENTORY.txt
+          zip -qr engine-v1.1-review-patched.zip engine-v1.1-review
 
       - name: Upload complete v1.1 review artifact
         uses: actions/upload-artifact@v4
