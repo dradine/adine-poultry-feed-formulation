@@ -299,3 +299,27 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] CI 1107 passed all three jobs on the final head; Backend 285 passed, frontend build and archive integrity passed, production Docker health smoke passed.
 - [x] Close temporary QA PR #3; keep implementation PR #2 open as Draft.
 - [ ] Scientific/legal source clearance, policy population, verified reviewer bootstrap, real lot/COA/price data, device/offline acceptance and production deployment remain open.
+
+
+## Independent audit and branch reconciliation — 2026-12-05
+
+### Completed in this pass
+- [x] Re-identified the dedicated feed Supabase project; no vaccine/health project was used.
+- [x] Re-queried live database counts, RLS coverage, policy counts, source-version approval states and advisor findings.
+- [x] Copied the NASEM 2026 working PDF, v1.1 research-engine archive and R&D continuity archive from `main` into the active feature branch without changing their binary contents.
+- [x] Corrected CI so the v1.1 archive is tested from the exact PR revision rather than checked out from `main`.
+- [x] Added CI checks for the 701-page NASEM PDF and the direct continuity archive.
+
+### Blocking work — do not bypass
+- [ ] Reconcile 24 migration timestamp/version mismatches between the 74 local files and 74 remote migration records; compare exact SQL content and history before renaming or pushing anything.
+- [ ] Repair the v1.1 engine lockfile hash for SciPy 1.17.0 and independently run its locked runtime test suite.
+- [ ] Repair the malformed Evonik CSV (50 rows currently parse to 17 fields against a 16-field header) and strengthen archive CSV schema validation.
+- [ ] Build a typed, provenance-preserving v1.1-to-database adapter for nutrient IDs, units, energy/digestibility systems, basis, ingredient aliases and evidence states.
+- [ ] Keep `as_reported`, unknown, research-only, draft, ambiguous and non-lot reference observations out of operational solver inputs.
+- [ ] Complete source/profile scientific review and populate ingredient-use policies only from evidence-backed scope; current policy and review tables are empty.
+- [ ] Verify missing active ingredient composition (premix, synthetic amino acids, vegetable oil and other uncovered items) from product specifications or lot COAs; do not insert generic assumed values.
+- [ ] Restore/test tenant membership with two independent users, then exercise RLS, API bypass, sync idempotency, conflicts and offline recovery.
+- [ ] Test iOS/Safari and Android devices, feed-mill constraints, biological performance and load/monitoring before release.
+
+### Current gate
+- [ ] PR #2 remains Draft. Research/candidate-only. No commercial or production feed instruction is authorized.

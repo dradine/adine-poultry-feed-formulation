@@ -105,3 +105,42 @@ The archive lockfile omits a SHA-256 hash for `scipy==1.17.0`; full runtime pyte
 ## Release state
 
 Research/reference stage only. No production formulation release is authorized. Required before release: source licensing, local lot assays, current Iranian regulatory rules, independent engine tests, golden calculations, farm hold-out backtesting, feed-manufacturing feasibility review, external validation, and qualified human sign-off.
+
+
+## Independent live reconciliation — 2026-12-05 (supersedes earlier counts)
+
+Directly re-queried the connected project `rizjpwmyvxvtbyzcnnvr` after the latest reference-data migrations.
+
+| Object | Live count |
+|---|---:|
+| Applied migration records | 74 |
+| Public base tables | 36 |
+| Public tables with RLS enabled | 36/36 |
+| Public RLS policies | 42 |
+| Ingredient catalogue | 48 |
+| Ingredient reference profiles | 133 |
+| Ingredient reference values | 483 |
+| Ingredient AA digestibility observations | 704 |
+| Digestibility summaries | 7 |
+| Ingredient inclusion guidance rows | 39 |
+| Quality-marker definitions | 57 |
+| Quality-marker reference observations | 7 |
+| Source documents | 46 |
+| Source versions | 52 |
+
+Profile status: 91 partial, 40 missing placeholders, 2 ambiguous variants, 0 complete.
+
+Source-version status: all 52 versions are still `draft`. Their source-document license metadata currently groups as 45 `unknown`, 2 `research_only`, and 5 `public_domain` versions. A public-domain classification does not itself approve the version or its scientific applicability.
+
+The ingredient-use-policy registry and review log each contain zero rows. The live tenant, membership, ingredient-lot, lot-analysis, lot-price, engine-run and formula-candidate tables also each contain zero rows. Thus the backend correctly has no approved inclusion-policy evidence or real tenant/lot data to support an operational formulation.
+
+### Migration-history reconciliation warning
+
+The current Git branch contains 74 SQL migration files and Supabase reports 74 applied migration records. However, only 50 version identifiers match exactly; 24 local filenames use different timestamps from the corresponding remote version records. Migration names align, but timestamp/version alignment does not. Do **not** describe the histories as 74/74 exact matches, run `supabase db push`, or apply any migration until each version/name/content pair has been reconciled. This audit deliberately made no database schema or data changes.
+
+### Security and advisor snapshot
+
+- Security Advisor: no findings.
+- Health Advisor: no findings.
+- Performance Advisor: 50 `unused_index` INFO notices. Preserve indexes until query plans and production-like workload justify removal.
+- All 36 public base tables have RLS enabled. None currently has FORCE ROW LEVEL SECURITY; this is recorded for review, not treated as an automatic defect because privileged backend/service access and table ownership must be assessed separately.

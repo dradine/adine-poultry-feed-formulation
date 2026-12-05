@@ -141,3 +141,12 @@ The workbook's NASEM broiler tables are not universal strain requirements:
 10. Require external professional review and local farm validation before production use.
 
 No production release is authorized by this gap analysis.
+
+
+## Branch asset and CI reconciliation — 2026-12-05
+
+The exact `Adineh_Internal_Research_Engine_v1_1_Final.zip` binary, the NASEM 2026 working PDF and the R&D continuity archive are now present on `feature/v0.10-foundation`, copied by Git blob identity from the repository's `main` branch. The archive is still a research input, not an integrated or production engine.
+
+CI now validates the v1.1 ZIP from the exact PR revision. It still runs `validate_bundle.py` and byte-compilation only; full locked installation and pytest are intentionally blocked until the missing SciPy 1.17.0 SHA-256 is repaired. The malformed Evonik CSV and complete row-schema validation remain open.
+
+The live database also confirms that all 52 source versions are draft and the ingredient-use-policy/review tables are empty. Therefore, the adapter must remain fail-closed. No numeric source values or ingredient-use policies are to be promoted automatically during integration.

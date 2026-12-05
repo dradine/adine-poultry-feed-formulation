@@ -229,3 +229,14 @@
 ## Final-head CI 1107 — 2026-12-05
 - CI 1107 passed all three jobs on the final branch head: 285 backend tests passed; frontend build, archive integrity, OpenAPI, Compose, production image and hardened container smoke test passed.
 - This closes the software/CI verification phase. It does not close scientific/legal data gates; no policy or reviewer rows were fabricated.
+
+
+## 2026-12-05 — live project audit and reference-asset reconciliation
+
+- Rechecked the dedicated Supabase project directly. Current live state: 74 migration records, 36 public tables with RLS, 42 policies, 48 ingredient catalogue rows, 133 ingredient reference profiles, 483 nutrient reference values, 704 AA digestibility observations, 46 source documents and 52 source versions.
+- Verified 91 partial, 40 missing, 2 ambiguous and zero complete ingredient reference profiles. All 52 source versions remain draft. The ingredient-use-policy registry/review log are empty, as are tenant/membership/lot/analysis/price/engine-run/formula-candidate records.
+- Security and Health Advisors returned no findings; Performance Advisor returned 50 unused-index INFO notices. No database writes were made during this audit.
+- Found migration history is not version-exact: 74 local migration files vs 74 remote records, with 24 version/timestamp mismatches despite matching migration names. This is now a hard stop for any migration push until exact SQL/history reconciliation.
+- Added the NASEM 2026 working PDF, internal v1.1 research engine ZIP and R&D continuity archive to the active feature branch by reusing the exact Git blobs already on main.
+- Updated the GitHub Actions archive job to test the v1.1 engine archive and NASEM PDF from the PR revision itself, avoiding an untested-main-asset dependency. Runtime v1.1 pytest remains deferred until the missing SciPy lock hash and malformed CSV are repaired.
+- Product status remains research/candidate-only; no tenant or real-lot data exists and no source versions have been approved.

@@ -188,3 +188,17 @@ NASEM 2026 is the default primary reference for poultry nutrient requirements an
 Existing narrowly scoped breeder/company recommendations recorded in D-009/D-010 remain applicable only when their strain/sex/age/weight scope exactly matches; they do not make those recommendations universal. Preserve provenance, page/table/DOI/PMID, species/strain/sex/age, units and reporting basis. Do not silently normalize unknown bases or promote draft/partial/unvalidated data to solver inputs.
 
 This owner authorization concerns use within this project; it is not a blanket statement that the complete book file may be redistributed publicly. See [SCIENCE_REFERENCE_POLICY.md](docs/SCIENCE_REFERENCE_POLICY.md) for the binding full policy.
+
+
+## Live reconciliation addendum — 2026-12-05
+
+This addendum supersedes older snapshots in this file where counts or branch state differ.
+
+- Latest asset-reconciliation commit before this documentation/CI follow-up: `5a4f3b84f1b23be306ed6947b1097e6f2f5da823`.
+- The active feature branch now contains the same three reference assets already present on `main`: `NASEM2026_user_provided_working_copy.pdf`, `Adineh_Internal_Research_Engine_v1_1_Final.zip`, and `Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z`.
+- CI was changed so the NASEM PDF and v1.1 engine ZIP are checked out of the exact PR revision being tested, not silently taken from `main`. The 701-page PDF and direct continuity archive are also checked for basic file/archive integrity.
+- Supabase live counts: 74 migration records; 36/36 public tables with RLS; 42 policies; 48 catalog items; 133 reference profiles; 483 nutrient values; 704 AA digestibility observations; 46 source documents; 52 source versions.
+- Migration version drift is open: 74 local migration files and 74 remote records, but only 50 version identifiers match; 24 timestamps differ although migration names align. Do not push/apply migrations until reconciled by exact version, name and SQL content.
+- Source versions: 52/52 draft. Ingredient-use policies/review rows: 0/0. Tenant/membership/lot/analysis/price/run/candidate rows: all zero.
+- Security and Health Advisors have no findings; Performance Advisor reports 50 unused-index INFO notices.
+- PR #2 remains Draft/open/unmerged. Do not merge or deploy production until migration drift, scientific evidence, real lot data, reviewer workflow, tenant isolation and offline/device acceptance gates are closed.
