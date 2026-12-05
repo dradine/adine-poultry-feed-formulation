@@ -272,8 +272,6 @@ jobs:
           (metadata / "FILE_INVENTORY.txt").write_text(chr(10).join(inventory) + chr(10), encoding="utf-8")
           PY
           zip -qr engine-v1.1-review-patched.zip engine-v1.1-review
-          PY
-          zip -qr engine-v1.1-review-patched.zip engine-v1.1-review
 
       - name: Upload complete v1.1 review artifact
         uses: actions/upload-artifact@v4
