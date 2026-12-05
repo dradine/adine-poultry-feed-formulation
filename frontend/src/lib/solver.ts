@@ -7,6 +7,8 @@ export interface ApprovedIngredientUsePolicy {
   sourceVersionId: string;
   evidenceLocator: string;
   scopeFingerprint: string;
+  /** Informational provenance only; licensing is not an inclusion-policy execution gate. */
+  licenseStatus: string;
 }
 
 export function getApprovedIngredientUsePolicy(policyRows: unknown, ingredientId: string): ApprovedIngredientUsePolicy | null {
@@ -18,9 +20,7 @@ export function getApprovedIngredientUsePolicy(policyRows: unknown, ingredientId
   const row = matches[0];
   const min = row.min_inclusion;
   const max = row.max_inclusion;
-  const license = row.license_status;
   if (row.approval_status !== "approved"
-    || !["commercial_permitted", "public_domain"].includes(String(license))
     || row.scope_match !== true
     || typeof row.policy_id !== "string" || !row.policy_id.trim()
     || typeof row.policy_version !== "string" || !row.policy_version.trim()
@@ -38,7 +38,10 @@ export function getApprovedIngredientUsePolicy(policyRows: unknown, ingredientId
     maxInclusion: max,
     sourceVersionId: row.source_version_id,
     evidenceLocator: row.evidence_locator,
-    scopeFingerprint: row.scope_fingerprint
+    scopeFingerprint: row.scope_fingerprint,
+    licenseStatus: typeof row.license_status === "string" && row.license_status.trim()
+      ? row.license_status
+      : "unknown"
   };
 }
 

@@ -242,7 +242,7 @@ describe("approved ingredient-use policy gate", () => {
     scope_fingerprint: "sha256:scope"
   };
 
-  it("accepts exactly one approved, licensed, scope-matched policy with evidence", () => {
+  it("accepts exactly one approved, scope-matched policy with evidence", () => {
     expect(getApprovedIngredientUsePolicy([validPolicy], "MAIZE_GRAIN")).toEqual({
       policyId: "BROILER_MAIZE_V1",
       policyVersion: "1.0.0",
@@ -250,15 +250,30 @@ describe("approved ingredient-use policy gate", () => {
       maxInclusion: 0.65,
       sourceVersionId: "source-version-1",
       evidenceLocator: "Table 4, page 18",
-      scopeFingerprint: "sha256:scope"
+      scopeFingerprint: "sha256:scope",
+      licenseStatus: "commercial_permitted"
     });
     expect(hasApprovedIngredientUsePolicies(["MAIZE_GRAIN"], [validPolicy])).toBe(true);
   });
 
+  it.each(["unknown", "research_only", "non_commercial", "commercial_permitted", "public_domain"])(
+    "preserves %s license metadata without treating it as an inclusion-policy gate",
+    (licenseStatus) => {
+      const policy = getApprovedIngredientUsePolicy(
+        [{ ...validPolicy, license_status: licenseStatus }],
+        "MAIZE_GRAIN"
+      );
+      expect(policy?.licenseStatus).toBe(licenseStatus);
+      expect(hasApprovedIngredientUsePolicies(
+        ["MAIZE_GRAIN"],
+        [{ ...validPolicy, license_status: licenseStatus }]
+      )).toBe(true);
+    }
+  );
+
   it.each([
     ["missing policy", []],
     ["draft policy", [{ ...validPolicy, approval_status: "draft" }]],
-    ["unknown license", [{ ...validPolicy, license_status: "unknown" }]],
     ["non-matching scope", [{ ...validPolicy, scope_match: false }]],
     ["missing source version", [{ ...validPolicy, source_version_id: "" }]],
     ["missing evidence locator", [{ ...validPolicy, evidence_locator: "" }]],

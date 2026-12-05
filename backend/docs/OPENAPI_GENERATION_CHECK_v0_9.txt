@@ -1,4 +1,0 @@
-Command: python scripts/export_openapi.py
-Result: PASS
-Generated: openapi.json
-Verified paths: /health, /v1/rations/analyze, /v1/rations/formulate
