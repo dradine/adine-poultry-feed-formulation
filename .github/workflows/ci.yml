@@ -177,6 +177,12 @@ jobs:
           if "numpy==2.3.5" not in snapshot_text:
               snapshot.write_text("numpy==2.3.5" + chr(10) + snapshot_text, encoding="utf-8")
           requirements_in = package / "requirements.in"
+          readme = package / "README_FA.md"
+          readme.write_text(
+              readme.read_text(encoding="utf-8") + chr(10) + chr(10)
+              + "برای نصب بازتولیدپذیر، از فایل requirements-hashes.lock با گزینه pip install --require-hashes استفاده کنید؛ requirements-lock.txt فقط snapshot نسخه‌های محیط آزمون است." + chr(10),
+              encoding="utf-8"
+          )
           requirements_in.write_text(chr(10).join([
               "numpy==2.3.5",
               "scipy==1.17.0",
@@ -203,7 +209,7 @@ jobs:
           (metadata / "V1_1_TEST_OUTPUT.txt").write_text(test_run.stdout + test_run.stderr, encoding="utf-8")
           if test_run.returncode:
               raise SystemExit(test_run.stdout + test_run.stderr)
-          match = re.search(r"(\\d+) passed", test_run.stdout)
+          match = re.search(r"(\d+) passed", test_run.stdout)
           if not match:
               raise SystemExit("Could not parse pytest pass count from v1.1 test output")
           test_count = int(match.group(1))
