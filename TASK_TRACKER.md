@@ -330,3 +330,8 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] Repair the CI workflow's malformed PDF page-count check and make the active feature branch eligible for push CI.
 - [ ] Obtain a fresh full CI result on the corrected workflow head; confirm the PDF page-count check, v1.1 ZIP integrity/validator, backend, frontend and offline Playwright test all pass.
 - [ ] If CI reports any further issue, fix it and rerun before considering the implementation branch stable.
+
+
+### Exact asset-path and workflow execution
+- [x] Confirmed canonical NASEM PDF, engine ZIP and continuity 7z paths exist on the active feature branch; removed temporary misspelled archive paths.
+- [ ] Investigate why GitHub Actions records instant failed push runs with zero jobs on the corrected head; obtain a real workflow execution before marking the CI gate passed.

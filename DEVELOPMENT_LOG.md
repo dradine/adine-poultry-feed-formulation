@@ -256,3 +256,10 @@
 - Added a service-worker change to cache the explicit absolute request URL and the final response URL, and extended Playwright to fetch the stable WASM URL after going offline.
 - The first CI workflow rewrite had a malformed grep line caused by replacement-string quoting; this was corrected by reconstructing the full YAML step in commit `5ba4832120fe8c015cdeefdfd54bf122d29f4457`.
 - The corrected workflow has not yet produced a completed run. The previous zero-job/instant-failure push runs are not valid test evidence. Keep the PWA and exact-branch archive checks pending until a new full run completes.
+
+
+## 2026-12-05 — canonical archive path correction
+
+- Rechecked the actual feature-branch tree after CI wiring. The first asset-tree commit had omitted the letter `h` in the two archive paths; CI correctly referenced the canonical `Adineh_...` names, so the mismatch would have caused missing-file failures.
+- Removed the two temporary misspelled paths and added the exact Git blobs under `Adineh_Internal_Research_Engine_v1_1_Final.zip` and `Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z`. Confirmed both canonical paths and the NASEM PDF exist in the active branch tree.
+- The latest push run for this revision was recorded as failed with zero jobs and no logs. It is not evidence that archive or application tests passed; a valid full CI execution remains open.

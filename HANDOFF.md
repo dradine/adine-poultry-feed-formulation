@@ -211,3 +211,15 @@ This addendum supersedes older snapshots in this file where counts or branch sta
 - A subsequent CI workflow-edit commit had malformed YAML due shell-regex quoting; that workflow block was repaired in `5ba4832120fe8c015cdeefdfd54bf122d29f4457`.
 - No completed CI run is yet available for the corrected workflow/code head. Do not report the PWA fix or new branch-asset verification as CI-passed until the corrected workflow executes successfully.
 - The current workflow checks the exact PR-branch NASEM PDF, engine ZIP and continuity archive; the feature branch is included in push triggers.
+
+
+## Canonical archive-path verification — 2026-12-05
+
+The final active branch tree now contains the exact canonical root paths:
+- `NASEM2026_user_provided_working_copy.pdf`
+- `Adineh_Internal_Research_Engine_v1_1_Final.zip`
+- `Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z`
+
+The temporary misspelled archive paths created during the first tree reconciliation were removed. The CI references use the canonical names above. Latest code/assets revision checked: `1f7984087e52fb41356cbdf9d55881181b3fc555`.
+
+GitHub recorded an instant failed push run for that revision with zero jobs and no job logs. This is not a test result. A valid full workflow execution is still required.
