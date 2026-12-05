@@ -231,3 +231,96 @@ def test_operational_lot_fetch_reuses_v1_1_assay_cohort_validator():
     assert "validate_approved_lot_assay_cohort(lot, rows, tenant_id=tenant_id)" in DATABASE
     assert "reviewed_by,reviewed_at,superseded_at,created_at" in DATABASE
     assert "BLOCKED_MISSING_COA" in DATABASE or "validate_approved_lot_assay_cohort" in DATABASE
+
+
+def test_lot_price_recording_uses_atomic_rpc_and_tenant_actor_context(monkeypatch):
+    calls = []
+
+    async def fake_rpc(name, payload):
+        calls.append((name, payload))
+        return {
+            "price_id": "price-1",
+            "tenant_id": payload["p_tenant_id"],
+            "lot_id": payload["p_lot_id"],
+            "price_per_kg_as_fed": payload["p_price_per_kg_as_fed"],
+            "currency": payload["p_currency"],
+        }
+
+    monkeypatch.setattr(database, "_rpc", fake_rpc)
+    result = asyncio.run(record_ingredient_lot_price(
+        tenant_id="11111111-1111-4111-8111-111111111111",
+        actor_user_id="22222222-2222-4222-8222-222222222222",
+        lot_id="33333333-3333-4333-8333-333333333333",
+        operation_id="44444444-4444-4444-8444-444444444444",
+        price_per_kg_as_fed=12500.5,
+        currency="IRR",
+    ))
+    assert result["price_id"] == "price-1"
+    assert calls[0][0] == "adineh_record_lot_price"
+    assert calls[0][1]["p_actor_user_id"] == "22222222-2222-4222-8222-222222222222"
+    assert calls[0][1]["p_price_per_kg_as_fed"] == 12500.5
+
+
+@pytest.mark.parametrize("price,currency", [(0, "IRR"), (-1, "IRR"), (float("nan"), "IRR"), (100, "XXX")])
+def test_lot_price_recording_rejects_invalid_values_before_rpc(monkeypatch, price, currency):
+    async def unexpected_rpc(*_args, **_kwargs):
+        raise AssertionError("Invalid price must not reach the database RPC")
+
+    monkeypatch.setattr(database, "_rpc", unexpected_rpc)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(record_ingredient_lot_price(
+            tenant_id="11111111-1111-4111-8111-111111111111",
+            actor_user_id="22222222-2222-4222-8222-222222222222",
+            lot_id="33333333-3333-4333-8333-333333333333",
+            operation_id="44444444-4444-4444-8444-444444444444",
+            price_per_kg_as_fed=price,
+            currency=currency,
+        ))
+    assert exc.value.status_code == 422
+
+
+def test_lot_price_history_is_tenant_and_lot_scoped(monkeypatch):
+    calls = []
+
+    class Response:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [{"price_id": "price-1", "price_per_kg_as_fed": 12500, "currency": "IRR"}]
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get(self, url, *, params, headers):
+            calls.append((url, params, headers))
+            return Response()
+
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
+    rows = asyncio.run(fetch_ingredient_lot_price_history(
+        tenant_id="11111111-1111-4111-8111-111111111111",
+        lot_id="33333333-3333-4333-8333-333333333333",
+    ))
+    assert rows[0]["price_id"] == "price-1"
+    assert calls[0][1]["tenant_id"] == "eq.11111111-1111-4111-8111-111111111111"
+    assert calls[0][1]["lot_id"] == "eq.33333333-3333-4333-8333-333333333333"
+    assert calls[0][1]["order"] == "valid_from.desc,created_at.desc"
+
+
+def test_atomic_price_migration_closes_old_window_and_restricts_rpc_execution():
+    migration = (ROOT.parent / "supabase/migrations/20261206110000_atomic_lot_price_recording.sql").read_text(encoding="utf-8")
+    assert "SECURITY INVOKER" in migration
+    assert "membership.user_id = p_actor_user_id" in migration
+    assert "membership.is_active = true" in migration
+    assert "membership.role IN ('owner', 'nutritionist', 'farm_manager')" in migration
+    assert "SET valid_until = v_valid_from" in migration
+    assert "operation_id = p_operation_id" in migration
+    assert "GRANT EXECUTE" in migration and "TO service_role" in migration
+    assert "TO anon, authenticated" in migration
