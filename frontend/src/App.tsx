@@ -131,7 +131,6 @@ export default function App() {
   const [sourceReviewAllowed, setSourceReviewAllowed] = useState(false);
   const [supplementSpecCount, setSupplementSpecCount] = useState(0);
   const [supplementSpecs, setSupplementSpecs] = useState<Array<Record<string, any>>>([]);
-  const [sourceLicenseStatus, setSourceLicenseStatus] = useState("unknown");
   const [profileReviewMessage, setProfileReviewMessage] = useState("");
   const [reports, setReports] = useState<Array<Record<string, any>>>([]);
   const [reportMessage, setReportMessage] = useState("");
@@ -463,7 +462,7 @@ export default function App() {
 
   async function handleRunCandidate() {
     if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
-      setCandidateMessage("گیت منبع، مجوز، سیاست علمی مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
+      setCandidateMessage("گیت تأیید علمی منبع، سیاست مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
@@ -477,7 +476,6 @@ export default function App() {
       source_hash: decision.source_hash,
       locator: decision.source_locator,
       evidence_class: decision.evidence_class,
-      license_status: decision.license_status ?? "unknown"
     });
     const firstDecision = decisions[0];
     const profileVersionMatch = profileSources.map((row) => {
@@ -506,7 +504,6 @@ export default function App() {
       source_hash: profileVersionMatch.version.sha256,
       locator: profileVersionMatch.version.locator ?? firstDecision.source_locator,
       evidence_class: draftStrain === "ARIAN" ? "owner_proxy" : firstDecision.evidence_class,
-      license_status: profileVersionMatch.source.license_status ?? "unknown"
     };
     const requirements = decisions.map((decision) => ({
       nutrient_id: decision.nutrient_id,
@@ -717,21 +714,19 @@ export default function App() {
     if (!apiBaseUrl || !session?.access_token || workspace?.role !== "owner" || !sourceReviewAllowed) return;
     const reviewNote = window.prompt("یادداشت مستند بازبینی منبع، نسخه و دامنه کاربرد را وارد کنید:");
     if (!reviewNote?.trim()) { setProfileReviewMessage("برای ثبت بازبینی، یادداشت مستند لازم است."); return; }
-    if (decision === "approved" && sourceLicenseStatus === "unknown") { setProfileReviewMessage("برای تأیید، وضعیت مجوز واقعی منبع را مشخص کنید."); return; }
     const response = await fetch(apiBaseUrl + "/v1/requirements/profiles/" + row.requirement_profile_id + "/review", {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
-      body: JSON.stringify({ decision, license_status: decision === "approved" ? sourceLicenseStatus : null, review_note: reviewNote.trim() })
+      body: JSON.stringify({ decision, review_note: reviewNote.trim() })
     });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) { setProfileReviewMessage(typeof body.detail === "string" ? body.detail : "تأیید منبع انجام نشد؛ طبقه مجوز و دسترسی مالک را بررسی کنید."); return; }
+    if (!response.ok) { setProfileReviewMessage(typeof body.detail === "string" ? body.detail : "تأیید علمی منبع انجام نشد؛ دسترسی بازبین را بررسی کنید."); return; }
     setProfileSources((rows) => rows.map((item) => {
       if (item.requirement_profile_id !== row.requirement_profile_id) return item;
       const version = Array.isArray(item.source_versions) ? item.source_versions[0] : item.source_versions;
       const nextVersion = { ...version, approval_status: body.source_version?.approval_status ?? (decision === "approved" ? "approved" : version?.approval_status) };
-      const nextDoc = { ...(version?.source_documents ?? {}), license_status: body.source_document?.license_status ?? version?.source_documents?.license_status };
       const strainProfileVersion = Array.isArray(item.strain_profile_versions) ? item.strain_profile_versions[0] : item.strain_profile_versions;
       const nextStrainVersion = { ...strainProfileVersion, approval_status: body.strain_profile_version?.approval_status ?? (decision === "approved" ? "approved" : strainProfileVersion?.approval_status) };
-      return { ...item, strain_profile_versions: Array.isArray(item.strain_profile_versions) ? [nextStrainVersion] : nextStrainVersion, approval_status: body.requirement_profile?.approval_status ?? (decision === "approved" ? "approved" : "blocked"), source_versions: Array.isArray(item.source_versions) ? [{ ...nextVersion, source_documents: nextDoc }] : { ...nextVersion, source_documents: nextDoc } };
+      return { ...item, strain_profile_versions: Array.isArray(item.strain_profile_versions) ? [nextStrainVersion] : nextStrainVersion, approval_status: body.requirement_profile?.approval_status ?? (decision === "approved" ? "approved" : "blocked"), source_versions: Array.isArray(item.source_versions) ? [nextVersion] : nextVersion };
     }));
     setProfileReviewMessage(decision === "approved" ? "پروفایل تأیید شد؛ فقط همین جدول در موتور فعال می‌شود." : "پروفایل مسدود شد.");
   }
@@ -946,7 +941,7 @@ export default function App() {
                   {requirementPreview.detail && <p className="muted-note">{typeof requirementPreview.detail === "string" ? requirementPreview.detail : JSON.stringify(requirementPreview.detail)}</p>}
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
                   {requirementPreview.ambiguous_nutrients?.length > 0 && <p className="muted-note">برای این مواد مغذی بیش از یک منبع هم‌اولویت منطبق وجود دارد: {requirementPreview.ambiguous_nutrients.join("، ")}. تا تعیین اولویت معتبر، موتور اجازه انتخاب خودکار نمی‌دهد.</p>}
-                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "گیت‌های منبع، پوشش و مجوز تأیید شده‌اند؛ آمادگی نهایی هنوز به lot تأییدشده، آنالیز معتبر، قیمت جاری و اعتبارسنجی موتور وابسته است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</p>}
+                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "تأیید علمی منبع و پوشش نیازمندی‌ها کامل است؛ آمادگی نهایی هنوز به lot تأییدشده، آنالیز معتبر، قیمت جاری و اعتبارسنجی موتور وابسته است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</p>}
                   {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت نسخه و منبع از آن زمان قابل بازبینی زنده نیست.</p>}
                   {requirementPreview.source_gates_passed && !sourceSnapshotFresh && <p className="field-error">Snapshot تأیید منبع بیش از ۷ روز عمر دارد یا تاریخ آن نامعتبر است؛ پیش از اجرا دوباره آنلاین منبع را بررسی کنید.</p>}
                   {requirementPreview.server_enforced_inclusion_policy !== true && <p className="field-error">سیاست نسخه‌دار و تأییدشده محدودیت مصرف مواد اولیه هنوز در سرور پیاده‌سازی و تأیید نشده است. تا آن زمان بهینه‌سازی جیره مسدود است؛ حدهای ۰ تا ۱ صرفاً مقدار پیش‌فرض نرم‌افزاری‌اند و حد ایمن علمی محسوب نمی‌شوند.</p>}
@@ -955,14 +950,14 @@ export default function App() {
                     <strong>{decision.nutrient_id}</strong>
                     <span>{decision.evidence_class === "breeder_recommendation" ? "توصیه شرکت اصلاح‌کننده" : "NASEM با دامنه محدود"}</span>
                     {decision.value_redacted ? (
-                      <small>مقادیر عددی تا تأیید علمی نسخه منبع و مجوز تجاری نمایش داده نمی‌شوند.</small>
+                      <small>مقادیر عددی تا تأیید علمی نسخه منبع و تکمیل پوشش دامنه نمایش داده نمی‌شوند.</small>
                     ) : (
                       <>
                         <small>مقدار: {decision.value?.toLocaleString("fa-IR")} {decision.unit} · مبنا: {decision.basis} · قابلیت هضم: {decision.digestibility_system}</small>
                         <small>حد پایین: {decision.lower_value ?? "—"} · هدف: {decision.target_value ?? "—"} · حد بالا: {decision.upper_value ?? "—"} · نقش: {decision.constraint_role}</small>
                       </>
                     )}
-                    <small>{decision.source_id} · نسخه {decision.source_version} · مجوز: {decision.license_status ?? "نامشخص"} · پوشش: {decision.coverage_status}</small>
+                    <small>{decision.source_id} · نسخه {decision.source_version} · پوشش: {decision.coverage_status}</small>
                     <small>{decision.source_locator}</small>
                     <small>وضعیت: {decision.approval_status === "approved" && decision.source_version_approval_status === "approved" && decision.strain_profile_approval_status === "approved" ? "تأیید علمی" : "پیش‌نویس / نیازمند بازبینی"}</small>
                   </div>)}
@@ -994,7 +989,7 @@ export default function App() {
                     {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
-                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
+                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
                       <button type="button" className="primary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate()}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای بهینه‌سازی آنلاین" : "محاسبه آفلاین Candidate"}</button>
                     </div>
                     {candidateResult && (
@@ -1151,16 +1146,8 @@ export default function App() {
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>هر نیاز تغذیه‌ای با منبع، نسخه، دامنه و مبنای تغذیه‌ای مستقل نگهداری می‌شود.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
               {profileReviewMessage && <div className="inline-message"><ShieldCheck size={17} />{profileReviewMessage}</div>}
-              {workspace?.role === "owner" && !sourceReviewAllowed && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>مجوز بازبینی منبع سراسری</strong><p>مالک Workspace به‌تنهایی مجاز به تأیید منبع و مجوز آن نیست. این عملیات فقط برای حسابی فعال است که به‌طور رسمی در فهرست Platform Source Reviewer ثبت شده باشد؛ این حساب در حال حاضر چنین مجوزی ندارد.</p></div></div>}
-              {workspace?.role === "owner" && sourceReviewAllowed && <div className="license-review-panel">
-                <label>طبقه مجوز منبع برای تأیید
-                  <select value={sourceLicenseStatus} onChange={(event) => setSourceLicenseStatus(event.target.value)}>
-                    <option value="unknown">نامشخص</option><option value="research_only">فقط پژوهشی</option><option value="non_commercial">غیرتجاری</option><option value="commercial_permitted">استفاده تجاری مجاز</option><option value="public_domain">مالکیت عمومی</option>
-                  </select>
-                </label>
-                <p>این طبقه‌بندی باید بر اساس مجوز واقعی منبع و حق استفاده از داده در نرم‌افزار انتخاب شود؛ هیچ منبعی به‌صورت خودکار مجوز تجاری دریافت نمی‌کند.</p>
-              </div>}
-              {profileSources.length === 0 ? <EmptyState icon={BookOpen} title="پروفایل منبع ثبت نشده" text="منابع عددی پس از ثبت نسخه، دامنه سویه، طبقه مجوز و تأیید علمی قابل استفاده خواهند شد." /> : (
+              {workspace?.role === "owner" && !sourceReviewAllowed && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>مجوز بازبینی منبع سراسری</strong><p>تأیید علمی منابع سراسری فقط برای حسابی فعال است که به‌طور رسمی در فهرست Platform Source Reviewer ثبت شده باشد؛ مالک Workspace به‌تنهایی این اختیار را ندارد.</p></div></div>}
+              {profileSources.length === 0 ? <EmptyState icon={BookOpen} title="پروفایل منبع ثبت نشده" text="منابع عددی پس از ثبت نسخه، دامنه سویه و تأیید علمی قابل استفاده خواهند شد." /> : (
                 <div className="profile-list">
                   {profileSources.map((row) => {
                     const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
@@ -1171,13 +1158,13 @@ export default function App() {
                     const license = doc?.license_status ?? "unknown";
                     const licenseLabel = license === "commercial_permitted" ? "مجوز تجاری" : license === "public_domain" ? "مالکیت عمومی" : license === "research_only" ? "پژوهشی" : license === "non_commercial" ? "غیرتجاری" : "مجوز نامشخص";
                     const approved = row.approval_status === "approved" && version?.approval_status === "approved" && strainVersion?.approval_status === "approved";
-                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small><small>{row.source_selection_note}</small><small>وضعیت مجوز: {licenseLabel} · وضعیت علمی: {approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "در انتظار بازبینی"}</small>{version?.locator && <a href={version.locator} target="_blank" rel="noreferrer">مشاهده نسخه دقیق منبع</a>}{doc?.canonical_url && doc.canonical_url !== version?.locator && <a href={doc.canonical_url} target="_blank" rel="noreferrer">صفحه رسمی ناشر</a>}{workspace?.role === "owner" && sourceReviewAllowed && row.approval_status !== "approved" && row.approval_status !== "blocked" && <div className="row-actions"><button className="tiny-action" onClick={() => void handleReviewSourceProfile(row,"approved")}>تأیید این جدول</button><button className="tiny-action danger" onClick={() => void handleReviewSourceProfile(row,"blocked")}>مسدودکردن</button></div>}</div><span className="profile-status">{approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "پیش‌نویس"}</span></div>;
+                    return <div className="profile-row" key={row.requirement_profile_id}><span className="profile-symbol"><FlaskConical size={18} /></span><div><strong>{doc?.title ?? row.policy_label}</strong><small>{evidence} · {version?.version_label ?? "نسخه نامشخص"} · {market}</small><small>{row.source_selection_note}</small><small>وضعیت علمی: {approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "در انتظار بازبینی"}</small>{version?.locator && <a href={version.locator} target="_blank" rel="noreferrer">مشاهده نسخه دقیق منبع</a>}{doc?.canonical_url && doc.canonical_url !== version?.locator && <a href={doc.canonical_url} target="_blank" rel="noreferrer">صفحه رسمی ناشر</a>}{workspace?.role === "owner" && sourceReviewAllowed && row.approval_status !== "approved" && row.approval_status !== "blocked" && <div className="row-actions"><button className="tiny-action" onClick={() => void handleReviewSourceProfile(row,"approved")}>تأیید این جدول</button><button className="tiny-action danger" onClick={() => void handleReviewSourceProfile(row,"blocked")}>مسدودکردن</button></div>}</div><span className="profile-status">{approved ? "تأییدشده" : row.approval_status === "blocked" ? "مسدود" : "پیش‌نویس"}</span></div>;
                   })}
                 </div>
               )}
               <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنیِ ثبت‌شده و دارای منبع قابل‌ردیابی قابل‌نمایش است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
               <div className="supplement-spec-list"><div className="draft-section-heading"><strong>افزودنی‌های تأییدشده شرکت اصلاح‌کننده</strong><span>{supplementSpecCount.toLocaleString("fa-IR")} مشخصه</span></div>
-                {supplementSpecCount === 0 && <p className="muted-note">در حال حاضر مشخصه عددیِ دارای تأیید علمی و مجوز انتشار برای نمایش وجود ندارد.</p>}
+                {supplementSpecCount === 0 && <p className="muted-note">در حال حاضر مشخصه عددیِ دارای تأیید علمی برای نمایش وجود ندارد.</p>}
                 {supplementGroups.map((group) => <details className="supplement-group" key={group.strain + group.table}>
                   <summary>{group.strain} · جدول {group.table} · وزن بازار {group.min ?? "—"} تا {group.max ?? "—"} گرم · {group.items.length.toLocaleString("fa-IR")} ردیف</summary>
                   <div className="supplement-items">{group.items.map((item) => <div className="supplement-item" key={item.supplement_spec_id}><strong>{item.nutrient_id}</strong><span>{Number(item.value).toLocaleString("fa-IR")} {item.unit}</span><small>{item.scope?.phase_code ?? "مرحله نامشخص"} · {item.source_locator} · {item.approval_status === "approved" ? "تأییدشده" : "پیش‌نویس"}</small></div>)}</div>
@@ -1196,7 +1183,7 @@ export default function App() {
                 <div className="draft-section-heading"><strong>آخرین Candidate آفلاین این نشست</strong><span>فقط محلی · نیازمند بازاعتبارسنجی آنلاین</span></div>
                 <p>هزینه محلی هر کیلو: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>
                 {Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => <div className="candidate-result-row" key={ingredientId}><span>{ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>)}
-                <p className="muted-note">این محاسبه در سوابق سرور ثبت نشده و قیمت/مجوز منبع در حالت آفلاین قابل بازبینی زنده نیست.</p>
+                <p className="muted-note">این محاسبه در سوابق سرور ثبت نشده و قیمت محموله در حالت آفلاین قابل بازبینی زنده نیست.</p>
               </div>}
               {reports.length === 0 && !candidateResult?.offline && <EmptyState icon={FileChartColumn} title="هنوز گزارشی ثبت نشده" text="پس از اجرای آنلاین Candidate یا تحلیل معتبر، سوابق محاسبات در این بخش نمایش داده می‌شوند." />}
               {reports.length > 0 && <div className="report-list">{reports.map((report) => {
