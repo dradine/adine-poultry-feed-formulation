@@ -319,3 +319,8 @@
 - Confirmed 3 NASEM 2026 source records remain unknown-license and all 52 source versions remain draft; zero approved source versions.
 - Reviewed a separate 2026 curated feed dataset described as CC BY 4.0, but its actual package/version/hash has not been downloaded and verified. It remains a candidate only.
 - NASEM Table 20-2 source CSV is an ingredient list, not the complete numeric ingredient-composition matrix. No numeric profiles were fabricated or populated from ingredient names.
+
+
+## 2026-12-06 — v1.1 optimizer parity review
+
+Reviewed the v1.1 package solver against the active backend optimizer. The v1.1 RatioConstraint contract currently requires matching numerator/denominator units and systems; it does not represent energy-normalized constraints such as g/1000kcal_ME. The backend v0.10.2 solver supports this with explicit ratio_energy_nutrient_id and numerator/denominator units; test_ratio_requirements.py validates the weighted nutrient/energy calculation and independent-validator agreement. Decision: retain the active backend solver for candidate least-cost formulation, use v1.1 LotMatrixBuilder for strict lot-matrix preview/validation, and do not replace the solver until v1.1 EnergyRatioConstraint parity is implemented and golden-tested. No fixed g/kg approximation is allowed.

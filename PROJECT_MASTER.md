@@ -264,3 +264,8 @@ The v1.1 lot-matrix preview is now integrated end-to-end as a read-only research
 ## 2026-12-06 source-rights checkpoint
 
 The source registry now includes the official NANP Feed Composition Database as non-commercial-only metadata (no data imported). Existing license constraint already supported this status; no migration was needed. Three NASEM 2026 source records remain unknown-license; all 52 source versions are draft and zero are approved. A separate 2026 curated dataset described as CC BY 4.0 is a candidate but has not been downloaded or hash-verified. No numeric ingredient profiles were populated from unverified or non-commercial data. This source-rights work is a release gate, not a reason to bypass provenance or licensing checks.
+
+
+## 2026-12-06 optimizer architecture decision
+
+The active backend optimizer is intentionally retained for candidate least-cost solving because it supports energy-normalized nutrient requirements (g/1000kcal_ME) with explicit numerator/denominator metadata and independent validation. The v1.1 package's current RatioConstraint does not cover that contract. v1.1 is integrated as the lot-matrix validation/preview engine; its solver will replace the active backend only after an EnergyRatioConstraint extension and golden tests establish parity. This avoids silently weakening a key poultry formulation constraint.
