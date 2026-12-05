@@ -81,6 +81,11 @@ jobs:
           python validate_bundle.py
           python -m compileall -q src tests
 
+      - name: Set up pinned v1.1 test runtime
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13.5"
+
       - name: Stage complete v1.1 source for independent integration review
         run: |
           set -euxo pipefail
@@ -100,10 +105,16 @@ jobs:
           python - <<'PY'
           import csv
           import hashlib
+          import re
           import subprocess
           import sys
           from pathlib import Path
+
           package = Path("engine-v1.1-review")
+          metadata = Path("engine-v1.1-review-metadata")
+          metadata.mkdir(exist_ok=True)
+
+          # Repair only the known Evonik notes-column delimiter defect; do not alter any numeric data.
           target = package / "data/ingredient_priors/evonik_2025_global_ingredient_priors.csv"
           with target.open(encoding="utf-8-sig", newline="") as handle:
               rows = list(csv.reader(handle))
@@ -118,22 +129,117 @@ jobs:
               raise SystemExit(f"Expected exactly 24 known Evonik notes repairs; found {fixed}")
           with target.open("w", encoding="utf-8", newline="") as handle:
               csv.writer(handle, lineterminator=chr(10)).writerows(rows)
+
+          # Enforce positive, real prices in every v1.1 formulation matrix path.
+          replacements = {
+              "src/adineh/formulation.py": ("ing.cost_per_kg < 0", "ing.cost_per_kg <= 0", 1),
+              "src/adineh/lot_matrix.py": ("cost_per_kg < 0", "cost_per_kg <= 0", 1),
+              "src/adineh/ingredient_matrix.py": ("cost_per_kg < 0", "cost_per_kg <= 0", 2),
+          }
+          for rel, (old, new, expected) in replacements.items():
+              path = package / rel
+              content = path.read_text(encoding="utf-8")
+              count = content.count(old)
+              if count != expected:
+                  raise SystemExit(f"Unexpected zero-price guard count in {rel}: {count} != {expected}")
+              path.write_text(content.replace(old, new), encoding="utf-8")
+
+          # Regression tests: operational lots, LP inputs, and scenario matrices all reject price=0.
+          lot_test = package / "tests/test_lot_matrix.py"
+          content = lot_test.read_text(encoding="utf-8")
+          content += chr(10) + chr(10) + "def test_zero_price_blocks_even_with_complete_lot_assays():" + chr(10)
+          content += "    result = LotMatrixBuilder().build(assays(), 0, cost_currency=\"IRR\")" + chr(10)
+          content += "    assert result.status == \"BLOCKED_INVALID_INPUT\"" + chr(10)
+          lot_test.write_text(content, encoding="utf-8")
+
+          lp_test = package / "tests/test_optimizer_validator_safety.py"
+          content = lp_test.read_text(encoding="utf-8")
+          if "from dataclasses import replace" not in content:
+              content = "from dataclasses import replace" + chr(10) + content
+          content += chr(10) + chr(10) + "def test_solver_rejects_zero_cost_as_missing_price():" + chr(10)
+          content += "    ingredients = sample()" + chr(10)
+          content += "    ingredients[0] = replace(ingredients[0], cost_per_kg=0)" + chr(10)
+          content += "    with pytest.raises(FormulationError, match=\"invalid cost_per_kg\"):" + chr(10)
+          content += "        solve_least_cost(ingredients, [cp_constraint()])" + chr(10)
+          lp_test.write_text(content, encoding="utf-8")
+
+          evidence_test = package / "tests/test_ingredient_evidence.py"
+          content = evidence_test.read_text(encoding="utf-8")
+          content += chr(10) + chr(10) + "def test_manual_and_literature_scenario_builders_reject_zero_price():" + chr(10)
+          content += "    entry = ManualNutrientEntry(\"CORN\", \"CP\", 85, \"g/kg\", \"as-fed\", \"NA\", \"FEEDIPEDIA\", \"2025\", \"row-1\", \"system-import\")" + chr(10)
+          content += "    assert ManualScenarioMatrixBuilder().build([entry], 0, \"IRR\").status == \"BLOCKED_INVALID_INPUT\"" + chr(10)
+          content += "    assert LiteratureScenarioMatrixBuilder().build([entry], 0, \"IRR\").status == \"BLOCKED_INVALID_INPUT\"" + chr(10)
+          evidence_test.write_text(content, encoding="utf-8")
+
+          # Keep the tested environment snapshot complete and generate a real hash-locked install set.
+          snapshot = package / "requirements-lock.txt"
+          snapshot_text = snapshot.read_text(encoding="utf-8")
+          if "numpy==2.3.5" not in snapshot_text:
+              snapshot.write_text("numpy==2.3.5" + chr(10) + snapshot_text, encoding="utf-8")
+          requirements_in = package / "requirements.in"
+          requirements_in.write_text(chr(10).join([
+              "numpy==2.3.5",
+              "scipy==1.17.0",
+              "pytest==9.0.2",
+              "openpyxl==3.1.5",
+              "coverage==7.13.3",
+              "setuptools==82.0.1",
+              ""
+          ]), encoding="utf-8")
+          subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "pip-tools==7.5.1"], check=True)
+          subprocess.run([
+              "pip-compile", "--generate-hashes", "--resolver=backtracking",
+              "--output-file", "requirements-hashes.lock", "requirements.in"
+          ], cwd=package, check=True)
+          subprocess.run([
+              sys.executable, "-m", "pip", "install", "--require-hashes", "-r", "requirements-hashes.lock"
+          ], cwd=package, check=True)
+
+          # Record the independently executed test count and preserve the original release boundary.
+          test_run = subprocess.run(
+              [sys.executable, "-m", "pytest", "-q"],
+              cwd=package, text=True, capture_output=True
+          )
+          (metadata / "V1_1_TEST_OUTPUT.txt").write_text(test_run.stdout + test_run.stderr, encoding="utf-8")
+          if test_run.returncode:
+              raise SystemExit(test_run.stdout + test_run.stderr)
+          match = re.search(r"(\\d+) passed", test_run.stdout)
+          if not match:
+              raise SystemExit("Could not parse pytest pass count from v1.1 test output")
+          test_count = int(match.group(1))
+          results = package / "TEST_RESULTS_FA.md"
+          results.write_text(
+              results.read_text(encoding="utf-8") + chr(10) + chr(10)
+              + "## Independent package revalidation — 2026-12-05" + chr(10) + chr(10)
+              + f"- {test_count} tests passed after CSV schema repair and positive-price regression tests." + chr(10)
+              + "- Dependency installation used the generated requirements-hashes.lock with pip --require-hashes." + chr(10)
+              + "- This is an independent research-package test; it is not feed-mill or field validation." + chr(10),
+              encoding="utf-8"
+          )
+
+          # Regenerate the complete manifest for the patched review copy, then run the source validator.
           manifest = package / "MANIFEST_SHA256.csv"
-          with manifest.open(encoding="utf-8-sig", newline="") as handle:
-              entries = list(csv.DictReader(handle))
-          rel = "data/ingredient_priors/evonik_2025_global_ingredient_priors.csv"
-          digest = hashlib.sha256(target.read_bytes()).hexdigest()
-          found = 0
-          for entry in entries:
-              if entry["path"] == rel:
-                  entry["sha256"] = digest
-                  found += 1
-          if found != 1:
-              raise SystemExit(f"Expected one manifest row for {rel}; found {found}")
+          files = []
+          for path in package.rglob("*"):
+              if not path.is_file() or path == manifest:
+                  continue
+              parts = path.relative_to(package).parts
+              if any(part in {"__pycache__", ".pytest_cache", ".ruff_cache", ".git"} for part in parts):
+                  continue
+              if path.name in {".coverage"} or path.suffix in {".pyc", ".pyo"}:
+                  continue
+              files.append(path)
           with manifest.open("w", encoding="utf-8", newline="") as handle:
               writer = csv.DictWriter(handle, fieldnames=["path", "sha256"], lineterminator=chr(10))
               writer.writeheader()
-              writer.writerows(entries)
+              for path in sorted(files):
+                  writer.writerow({
+                      "path": path.relative_to(package).as_posix(),
+                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                  })
+          subprocess.run([sys.executable, "validate_bundle.py"], cwd=package, check=True)
+
+          # Validate every CSV structurally and export an audit inventory outside the package manifest.
           report = []
           for path in sorted((package / "data").rglob("*.csv")):
               with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -144,22 +250,22 @@ jobs:
               if bad:
                   raise SystemExit(f"CSV schema mismatch: {path}: {bad[:10]}")
               report.append(f"{path.relative_to(package)}: {len(parsed)-1} data rows; {len(parsed[0])} columns; consistent")
-          (Path("engine-v1.1-review-metadata")).mkdir(exist_ok=True)
-          meta = Path("engine-v1.1-review-metadata")
-          (meta / "CSV_SCHEMA_REPORT.txt").write_text(chr(10).join(report) + chr(10), encoding="utf-8")
-          (meta / "PATCH_NOTES_FA.md").write_text(chr(10).join([
+          (metadata / "CSV_SCHEMA_REPORT.txt").write_text(chr(10).join(report) + chr(10), encoding="utf-8")
+          (metadata / "PATCH_NOTES_FA.md").write_text(chr(10).join([
               "# اصلاحات بسته بررسی موتور 1.1",
               "",
-              "- در فایل Evonik global ingredient priors، 24 سطر دارای یک ویرگول بدون quote در ستون notes بودند.",
-              "- عبارت‌های شکسته بدون تغییر عدد، واحد یا منبع در همان ستون notes ادغام شدند.",
-              "- hash همان فایل در MANIFEST_SHA256.csv بازسازی شد و validator مجدداً اجرا شد.",
-              "- همه CSVهای داده از نظر تعداد ستون یکنواخت بررسی شدند.",
-              "- ZIP اصلی در مخزن دست‌نخورده باقی مانده؛ این نسخه فقط artifact بازبینی CI است.",
+              "- 24 سطر دارای ویرگول بدون quote در ستون notes فایل Evonik اصلاح شد؛ هیچ مقدار عددی یا منبع تغییر نکرد.",
+              "- چهار مسیر ماتریس/حل‌گر اکنون قیمت صفر و منفی را رد می‌کنند.",
+              "- سه آزمون بازگشتی برای قیمت صفر افزوده شد.",
+              "- requirements-lock.txt با NumPy نسخه آزموده‌شده تکمیل و requirements-hashes.lock با hashهای PyPI تولید شد.",
+              "- manifest کامل بازسازی و validate_bundle.py دوباره اجرا شد.",
+              "- ZIP اصلی مخزن دست‌نخورده باقی مانده؛ این نسخه patched فقط artifact بازبینی CI است.",
               ""
           ]), encoding="utf-8")
-          subprocess.run([sys.executable, "validate_bundle.py"], cwd=package, check=True)
           inventory = sorted(path.relative_to(package).as_posix() for path in package.rglob("*") if path.is_file())
-          (meta / "FILE_INVENTORY.txt").write_text(chr(10).join(inventory) + chr(10), encoding="utf-8")
+          (metadata / "FILE_INVENTORY.txt").write_text(chr(10).join(inventory) + chr(10), encoding="utf-8")
+          PY
+          zip -qr engine-v1.1-review-patched.zip engine-v1.1-review
           PY
           zip -qr engine-v1.1-review-patched.zip engine-v1.1-review
 
