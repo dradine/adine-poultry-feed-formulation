@@ -85,9 +85,9 @@ def stub_resolution(monkeypatch, item: RequirementDecision) -> None:
 
 @pytest.mark.parametrize(
     ("approved", "license_status"),
-    [(False, "unknown"), (True, "research_only"), (True, "non_commercial")],
+    [(False, "unknown"), (True, "unknown"), (True, "research_only"), (True, "non_commercial")],
 )
-def test_draft_or_unlicensed_numeric_source_values_are_redacted(monkeypatch, approved, license_status):
+def test_draft_numeric_source_values_are_redacted_but_license_metadata_is_not_a_gate(monkeypatch, approved, license_status):
     stub_resolution(monkeypatch, decision(approved=approved, license_status=license_status))
     result = asyncio.run(main.resolve_requirement_set(payload(), principal()))
 
@@ -99,8 +99,8 @@ def test_draft_or_unlicensed_numeric_source_values_are_redacted(monkeypatch, app
     assert result["decisions"][0]["upper_value"] is None
 
 
-@pytest.mark.parametrize("license_status", ["commercial_permitted", "public_domain"])
-def test_approved_and_cleared_numeric_source_values_remain_available(monkeypatch, license_status):
+@pytest.mark.parametrize("license_status", ["commercial_permitted", "public_domain", "unknown", "research_only", "non_commercial"])
+def test_approved_numeric_source_values_remain_available_regardless_of_license_metadata(monkeypatch, license_status):
     stub_resolution(monkeypatch, decision(approved=True, license_status=license_status))
     result = asyncio.run(main.resolve_requirement_set(payload(), principal()))
 
