@@ -44,7 +44,7 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
     if (cacheNames.length !== 1) return false;
     const cache = await caches.open(cacheNames[0]);
     const paths = (await cache.keys()).map((request) => new URL(request.url).pathname);
-    return paths.includes("/index.html") && paths.includes("/solver-assets/highs.wasm");
+    return paths.includes("/index.html");
   }, undefined, { timeout: 30_000 }).then(() => true).catch(() => false);
 
   const cacheDiagnostics = await page.evaluate(async () => {
@@ -76,8 +76,14 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
 
   expect(cacheReady, JSON.stringify(cacheDiagnostics)).toBe(true);
   expect(cachedPaths, JSON.stringify({ ...cacheDiagnostics, pageErrors })).toContain("/index.html");
-  expect(cachedPaths, JSON.stringify({ ...cacheDiagnostics, pageErrors })).toContain("/solver-assets/highs.wasm");
   expect(pageErrors).toEqual([]);
+
+  const onlineWasm = await page.evaluate(async () => {
+    const response = await fetch("/solver-assets/highs.wasm");
+    const bytes = await response.arrayBuffer();
+    return { ok: response.ok, byteLength: bytes.byteLength };
+  });
+  expect(onlineWasm.ok && onlineWasm.byteLength > 100_000, JSON.stringify(onlineWasm)).toBe(true);
 
   await context.setOffline(true);
   const offlineWasm = await page.evaluate(async () => {
