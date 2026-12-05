@@ -294,9 +294,10 @@ export default function App() {
     const loadReferenceLibrary = async () => {
       try {
         const cached = await localDb.settings.get("ingredientReferenceLibrary");
-        if (alive && cached?.value) {
-          setReferenceLibrary(cached.value as Record<string, any>);
-          setReferenceLibraryCachedAt(cached.savedAt ?? null);
+        const cachedValue = cached?.value as { data?: Record<string, any>; savedAt?: string } | undefined;
+        if (alive && cachedValue?.data) {
+          setReferenceLibrary(cachedValue.data);
+          setReferenceLibraryCachedAt(cachedValue.savedAt ?? null);
         }
       } catch {
         // IndexedDB may be unavailable in private or restricted browser contexts.
@@ -314,9 +315,9 @@ export default function App() {
         const savedAt = new Date().toISOString();
         setReferenceLibrary(data);
         setReferenceLibraryCachedAt(savedAt);
-        const available = Array.from(new Set((data.profiles ?? []).map((item: Record<string, any>) => String(item.ingredient_id))));
+        const available: string[] = Array.from(new Set<string>((data.profiles ?? []).map((item: Record<string, any>) => String(item.ingredient_id))));
         if (available.length && !available.includes(referenceIngredientId)) setReferenceIngredientId(available[0]);
-        await localDb.settings.put({ key: "ingredientReferenceLibrary", value: data, savedAt });
+        await localDb.settings.put({ key: "ingredientReferenceLibrary", value: { data, savedAt } });
       } catch (error) {
         if (alive && !referenceLibrary) setReferenceError(error instanceof Error ? error.message : "خطا در دریافت بانک علمی.");
       } finally {
@@ -1056,8 +1057,8 @@ export default function App() {
                   : <>
                     <label className="reference-filter-label">انتخاب ماده اولیه
                       <select value={referenceIngredientId} onChange={(event) => setReferenceIngredientId(event.target.value)}>
-                        {Array.from(new Set((referenceLibrary.profiles ?? []).map((item: Record<string, any>) => String(item.ingredient_id)))).sort().map((id) => {
-                          const name = (referenceLibrary.profiles ?? []).find((item: Record<string, any>) => item.ingredient_id === id)?.display_name ?? id;
+                        {Array.from(new Set<string>((referenceLibrary.profiles ?? []).map((item: Record<string, any>) => String(item.ingredient_id)))).sort().map((id: string) => {
+                          const name = String((referenceLibrary.profiles ?? []).find((item: Record<string, any>) => item.ingredient_id === id)?.display_name ?? id);
                           return <option key={id} value={id}>{name} · {id}</option>;
                         })}
                       </select>
