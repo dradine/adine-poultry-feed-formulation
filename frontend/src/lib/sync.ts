@@ -5,6 +5,7 @@ import {
   localDb,
   markDraftSynced,
   markAnalysisSynced,
+  markLotPriceSynced,
   markEntityConflict,
   markLotSynced,
   updateOutboxStatus,
@@ -98,35 +99,33 @@ async function attachCoaMetadata(
   if (!response.ok) throw new Error(`COA metadata registration failed: ${response.status}`);
 }
 
-async function syncPrice(operation: OutboxOperation, tenantId: string) {
-  if (!supabase) throw new Error("Supabase client is not configured");
-  const { error } = await supabase.from("ingredient_lot_prices").insert({
-    tenant_id: tenantId,
-    lot_id: operation.entityId,
-    operation_id: operation.opId,
-    price_per_kg_as_fed: operation.payload.price_per_kg_as_fed,
-    currency: operation.payload.currency,
-    valid_from: operation.payload.valid_from,
-    price_source: operation.payload.price_source ?? "user_entered"
+async function syncPrice(operation: OutboxOperation, tenantId: string, accessToken: string) {
+  if (!apiBaseUrl) throw new Error("VITE_API_BASE_URL is not configured");
+  const response = await fetch(`${apiBaseUrl}/v1/ingredients/lots/${operation.entityId}/price`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      "X-Tenant-ID": tenantId
+    },
+    body: JSON.stringify({
+      operation_id: operation.opId,
+      price_per_kg_as_fed: operation.payload.price_per_kg_as_fed,
+      currency: operation.payload.currency
+    })
   });
-  if (error && error.code !== "23505") throw new Error(`Price sync failed: ${error.message}`);
-  if (error?.code === "23505") {
-    const { data, error: lookupError } = await supabase
-      .from("ingredient_lot_prices")
-      .select("price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,price_source")
-      .eq("operation_id", operation.opId)
-      .maybeSingle();
-    const expectedValidFrom = new Date(String(operation.payload.valid_from)).getTime();
-    const actualValidFrom = data?.valid_from ? new Date(String(data.valid_from)).getTime() : Number.NaN;
-    const matches = data !== null
-      && data.tenant_id === tenantId
-      && data.lot_id === operation.entityId
-      && Number(data.price_per_kg_as_fed) === Number(operation.payload.price_per_kg_as_fed)
-      && data.currency === operation.payload.currency
-      && actualValidFrom === expectedValidFrom
-      && data.price_source === (operation.payload.price_source ?? "user_entered");
-    if (lookupError) throw new Error("Price idempotency lookup failed: " + lookupError.message);
-    if (!matches) throw new SyncConflictError("Price operation idempotency key exists with a different payload");
+  const body = await response.json().catch(() => ({} as Record<string, unknown>));
+  if (!response.ok) {
+    const detail = body && typeof body === "object" ? (body as Record<string, unknown>).detail : undefined;
+    throw new Error(typeof detail === "string" ? detail : `Price sync API returned ${response.status}`);
+  }
+  const price = body as Record<string, unknown>;
+  if (!price.price_id
+    || Number(price.price_per_kg_as_fed) !== Number(operation.payload.price_per_kg_as_fed)
+    || price.currency !== operation.payload.currency
+    || price.lot_id !== operation.entityId
+    || price.tenant_id !== tenantId) {
+    throw new SyncConflictError("Price API returned a record that does not match the queued operation");
   }
 }
 
@@ -148,12 +147,13 @@ export async function syncPendingOperations(
     try {
       if (operation.entityType === "ingredient_lot_price") {
         const lot = await localDb.ingredientLots.get(operation.entityId);
-        if (!lot || lot.tenantId !== tenantId || lot.syncState !== "synced") {
+        if (!lot || lot.tenantId !== tenantId || lot.version < 1) {
           summary.pending += 1;
           continue;
         }
-        await syncPrice(operation, tenantId);
+        await syncPrice(operation, tenantId, accessToken);
         await updateOutboxStatus(operation.opId, "sent");
+        await markLotPriceSynced(operation.entityId);
         summary.applied += 1;
         continue;
       }
