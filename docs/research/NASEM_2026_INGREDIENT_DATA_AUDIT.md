@@ -187,3 +187,8 @@ The review bundle includes `Adineh_NASEM2026_Reference_v0_5_5_ArchitectureReady.
 ### Source-license and requirement approval snapshot — 2026-12-05
 
 A fresh live query found 46 source documents: 5 marked `public_domain`, 2 marked `research_only`, and **39 marked `unknown`**. All **52/52 source versions are `draft`**. All **13/13 requirement profiles are `draft`**. Thus, even where individual records contain numeric data, no source version or requirement profile is currently approved for operational use. The five `public_domain` labels still require source-specific scope checks; they do not automatically approve every extracted value or downstream derivative.
+
+
+### Database performance follow-up — 2026-12-05
+
+The five missing foreign-key indexes identified by the Performance Advisor were added in Supabase migration `20261205181454_index_reference_specification_foreign_keys`; the matching SQL file is committed at `supabase/migrations/20261205181454_index_reference_specification_foreign_keys.sql`. A fresh advisor check now reports no unindexed-FK finding. Security and Health Advisors remain clear. The Performance Advisor still reports unused-index INFO notices (51 after adding the five new indexes); this is expected without representative production workload and is not a reason to remove indexes. Live migration history is now 73 versions.
