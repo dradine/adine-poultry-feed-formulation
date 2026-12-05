@@ -27,6 +27,16 @@ def _admin_config() -> tuple[str, str]:
     return url, key
 
 
+def _immutable_assay_snapshot(row: dict[str, Any]) -> dict[str, Any]:
+    """Hash assay identity and approved measurement metadata, excluding mutable lifecycle state."""
+    fields = (
+        "analysis_id", "tenant_id", "lot_id", "nutrient_id", "value", "unit", "basis",
+        "digestibility_system", "energy_system", "method", "lab_name", "uncertainty",
+        "sample_date", "source_version_id", "reviewed_by", "reviewed_at", "created_at",
+    )
+    return {field: row.get(field) for field in fields}
+
+
 def _validated_price_per_kg(value: Any, lot_id: str) -> float:
     try:
         price = float(value)
@@ -445,11 +455,11 @@ async def fetch_approved_lot_inputs(
             raise HTTPException(status_code=422, detail={"code":"PRICE_CURRENCY_MISMATCH","lot_id":lot_id,"expected":effective_currency,"actual":price["currency"]})
 
         nutrient_values: dict[str, NutrientValue] = {}
-        matrix_hash = sha256_snapshot(sorted(rows, key=lambda x: (x["nutrient_id"],x["analysis_id"])))
+        matrix_hash = sha256_snapshot(sorted((_immutable_assay_snapshot(row) for row in rows), key=lambda x: (x["nutrient_id"], x["analysis_id"])))
         for row in rows:
             if row.get("value") is None:
                 raise HTTPException(status_code=422, detail={"code":"NULL_ANALYSIS_VALUE","lot_id":lot_id,"nutrient_id":row["nutrient_id"]})
-            row_hash = sha256_snapshot(row)
+            row_hash = sha256_snapshot(_immutable_assay_snapshot(row))
             provenance = SourceProvenance(
                 source_id=row.get("lab_name") or "APPROVED_LAB_ANALYSIS",
                 source_version=str(row.get("sample_date") or row.get("created_at")),
