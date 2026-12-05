@@ -921,7 +921,7 @@ export default function App() {
     event.preventDefault();
     const value = Number(analysisValue);
     const uncertainty = analysisUncertainty.trim() ? Number(analysisUncertainty) : null;
-    if (!analysisLotId || !analysisNutrientId || !Number.isFinite(value) || value < 0 || !analysisUnit.trim() || !analysisMethod.trim() || !analysisLabName.trim() || !analysisSampleDate) {
+    if (!analysisLotId || !analysisNutrientId || !analysisValue.trim() || !Number.isFinite(value) || value < 0 || !analysisUnit.trim() || !analysisMethod.trim() || !analysisLabName.trim() || !analysisSampleDate) {
       setAnalysisMessage("محموله، ماده مغذی، مقدار، واحد، روش، نام آزمایشگاه و تاریخ نمونه‌گیری را کامل کنید."); return;
     }
     if (uncertainty !== null && (!Number.isFinite(uncertainty) || uncertainty < 0)) {
