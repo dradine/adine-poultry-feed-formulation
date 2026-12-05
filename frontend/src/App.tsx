@@ -126,6 +126,7 @@ export default function App() {
   const [referenceLibrary, setReferenceLibrary] = useState<Record<string, any> | null>(null);
   const [referenceLoading, setReferenceLoading] = useState(false);
   const [referenceError, setReferenceError] = useState("");
+  const [referenceLibraryCachedAt, setReferenceLibraryCachedAt] = useState<string | null>(null);
   const [referenceIngredientId, setReferenceIngredientId] = useState("MAIZE_GRAIN");
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
   const [sourceReviewAllowed, setSourceReviewAllowed] = useState(false);
@@ -288,9 +289,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (page !== "ingredients" || !online || !session?.access_token || !apiBaseUrl) return;
+    if (page !== "ingredients") return;
     let alive = true;
     const loadReferenceLibrary = async () => {
+      try {
+        const cached = await localDb.settings.get("ingredientReferenceLibrary");
+        if (alive && cached?.value) {
+          setReferenceLibrary(cached.value as Record<string, any>);
+          setReferenceLibraryCachedAt(cached.savedAt ?? null);
+        }
+      } catch {
+        // IndexedDB may be unavailable in private or restricted browser contexts.
+      }
+      if (!online || !session?.access_token || !apiBaseUrl) return;
       setReferenceLoading(true);
       setReferenceError("");
       try {
@@ -300,11 +311,14 @@ export default function App() {
         if (!response.ok) throw new Error("دریافت بانک علمی مواد اولیه ناموفق بود.");
         const data = await response.json();
         if (!alive) return;
+        const savedAt = new Date().toISOString();
         setReferenceLibrary(data);
+        setReferenceLibraryCachedAt(savedAt);
         const available = Array.from(new Set((data.profiles ?? []).map((item: Record<string, any>) => String(item.ingredient_id))));
         if (available.length && !available.includes(referenceIngredientId)) setReferenceIngredientId(available[0]);
+        await localDb.settings.put({ key: "ingredientReferenceLibrary", value: data, savedAt });
       } catch (error) {
-        if (alive) setReferenceError(error instanceof Error ? error.message : "خطا در دریافت بانک علمی.");
+        if (alive && !referenceLibrary) setReferenceError(error instanceof Error ? error.message : "خطا در دریافت بانک علمی.");
       } finally {
         if (alive) setReferenceLoading(false);
       }
@@ -1034,8 +1048,8 @@ export default function App() {
               <div className="panel-heading"><div><h3>بانک مواد اولیه</h3><p>هر ماده اولیه می‌تواند چند محموله و چند آنالیز مستقل داشته باشد.</p></div><div className="panel-actions"><button className="secondary-button" disabled={ingredients.length === 0} onClick={() => setShowAnalysisForm((value) => !value)}><Beaker size={16} /> ثبت آنالیز</button><button className="primary-button" onClick={() => setShowIngredientForm((value) => !value)}><Plus size={17} /> افزودن محموله</button></div></div>
               <section className="draft-section">
                 <div className="draft-section-heading"><strong><BookOpen size={16} /> بانک علمی ترکیبات و قابلیت هضم مواد اولیه</strong><span>{referenceLibrary ? (referenceLibrary.profiles ?? []).length.toLocaleString("fa-IR") + " پروفایل" : "داده مرجع"}</span></div>
-                <p className="muted-note">مقادیر زیر میانگین‌های منابع علمی یا آنالیز مواد آزمایشی مقالات هستند؛ جایگزین COA و آنالیز محموله واقعی نیستند و فعلاً مستقیماً وارد موتور جیره نمی‌شوند.</p>
-                {!online ? <div className="inline-message">برای دریافت نسخه به‌روز بانک علمی، اتصال اینترنت لازم است. آخرین داده دریافت‌شده در این نشست حفظ می‌شود.</div>
+                <p className="muted-note">مقادیر زیر میانگین‌های منابع علمی یا آنالیز مواد آزمایشی مقالات هستند؛ جایگزین COA و آنالیز محموله واقعی نیستند و فعلاً مستقیماً وارد موتور جیره نمی‌شوند. {referenceLibraryCachedAt ? "آخرین دریافت: " + formatPersianDate(referenceLibraryCachedAt) : ""}</p>
+                {!online && !referenceLibrary ? <div className="inline-message">برای دریافت نخستین نسخه بانک علمی، اتصال اینترنت لازم است.</div>
                   : referenceLoading ? <div className="inline-message">در حال دریافت داده‌های علمی مواد اولیه…</div>
                   : referenceError ? <div className="field-error">{referenceError}</div>
                   : !referenceLibrary ? <div className="muted-note">بانک علمی هنوز دریافت نشده است.</div>
