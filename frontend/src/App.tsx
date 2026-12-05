@@ -1070,7 +1070,7 @@ export default function App() {
                         <div className="analysis-review-main">
                           <strong>{profile.display_name}</strong>
                           <small>{profile.product_form} · {profile.processing ?? "فرآوری مشخص نشده"} · {statusLabel} · {profile.evidence_type}</small>
-                          <small>{source?.title ?? "منبع ثبت‌نشده"}{source?.publication_year ? " · " + source.publication_year : ""}</small>
+                          <small>{source?.title ?? "منبع ثبت‌نشده"}{source?.publication_year ? " · " + source.publication_year : ""} {source?.canonical_url && <a href={source.canonical_url} target="_blank" rel="noreferrer">مشاهده منبع</a>}</small>
                           {profile.notes && <small>{profile.notes}</small>}
                           {profile.values?.length > 0 && <div className="table-wrap"><table><thead><tr><th>شاخص</th><th>میانگین</th><th>SD</th><th>دامنه</th><th>واحد</th><th>مبنا</th><th>n</th></tr></thead><tbody>
                             {profile.values.map((value: Record<string, any>) => <tr key={value.nutrient_id + value.basis}><td>{referenceNutrientLabel(value.nutrient_id)}</td><td>{Number(value.mean_value).toLocaleString("fa-IR")}</td><td>{value.sd === null ? "—" : Number(value.sd).toLocaleString("fa-IR")}</td><td>{value.min_value === null && value.max_value === null ? "—" : (value.min_value ?? "—") + " تا " + (value.max_value ?? "—")}</td><td>{value.unit}</td><td>{value.basis === "as_fed" ? "ماده اولیه" : "ماده خشک"}</td><td>{value.sample_count ?? "—"}</td></tr>)}
@@ -1091,7 +1091,7 @@ export default function App() {
                         <div><strong>{item.phase_code} · {(Number(item.tested_inclusion_fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}٪ آزمایش‌شده</strong>
                           <small>{item.interpretation} · شواهد: {item.evidence_grade} · سن {item.age_day_min} تا {item.age_day_max ?? "—"} روز</small>
                           <small>{item.evidence_summary}</small><small>محدودیت تعمیم: {item.limitations}</small>
-                          <small>{item.source_versions?.source_documents?.title ?? item.source_locator}</small>
+                          <small>{item.source_versions?.source_documents?.title ?? item.source_locator} <a href={item.source_versions?.source_documents?.canonical_url ?? item.source_locator} target="_blank" rel="noreferrer">مشاهده مقاله</a></small>
                         </div>
                       </div>)}
                     </div>}
@@ -1103,7 +1103,7 @@ export default function App() {
                           <small>{item.marker_category} · {item.unit ?? "واحد وابسته به روش"}</small>
                           <small>روش پیشنهادی: {item.recommended_method}</small>
                           <small>{item.purpose}</small>
-                          {item.notes && <small>{item.notes}</small>}
+                          {item.notes && <small>{item.notes}</small> <a href={item.source_locator} target="_blank" rel="noreferrer">مشاهده جدول مرجع</a>}
                           <small>{item.threshold_status === "not_set" ? "حد پذیرش عمومی در بانک ثبت نشده؛ باید با مشخصات محصول، مقررات و آزمون معتبر تعیین شود." : "حد پذیرش منبع‌محور است؛ قبل از اعمال در فرمول باید دامنه آن بررسی شود."}</small>
                         </div>
                       </div>)}
