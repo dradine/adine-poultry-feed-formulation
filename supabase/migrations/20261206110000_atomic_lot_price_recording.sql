@@ -12,7 +12,7 @@ CREATE OR REPLACE FUNCTION public.adineh_record_lot_price(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY INVOKER
-SET search_path = public, private, pg_temp
+SET search_path = pg_catalog
 AS $function$
 DECLARE
     v_existing public.ingredient_lot_prices%ROWTYPE;
