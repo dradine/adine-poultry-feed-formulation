@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -17,7 +16,7 @@ function adinehOfflineShell(): Plugin {
         "/icons/icon.svg",
         "/solver-assets/highs.wasm",
       ]));
-      const cacheFingerprint = createHash("sha256").update(JSON.stringify(precacheUrls)).digest("hex").slice(0, 12);
+      const cacheFingerprint = JSON.stringify(precacheUrls).split("").reduce((hash, character) => Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16).padStart(8, "0");
       const worker = `const CACHE_NAME = "adineh-static-v0.10.2-${cacheFingerprint}";
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
 
