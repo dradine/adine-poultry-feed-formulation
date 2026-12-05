@@ -68,3 +68,10 @@ def test_ingredient_reference_library_exposes_digestibility_sd_and_source_licens
     assert 'sample_count,sd_pct,source_locator' in DATABASE
     assert 'source_documents(source_id,title,publication_year,canonical_url,license_status)' in DATABASE
     assert 'source_versions(version_label,sha256,locator,approval_status' in DATABASE
+
+
+def test_quality_marker_reference_values_are_returned_with_provenance():
+    assert 'ingredient_quality_marker_reference_values' in DATABASE
+    assert 'quality_marker_reference_values' in DATABASE
+    assert 'ingredient_quality_markers!inner' in DATABASE
+    assert 'source_documents(source_id,title,publication_year,canonical_url,license_status)' in DATABASE
