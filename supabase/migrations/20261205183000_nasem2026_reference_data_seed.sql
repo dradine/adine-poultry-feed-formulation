@@ -1204,7 +1204,7 @@ from (values
 ('WHEAT_MIDDLINGS','NASEM2026_TABLE3_1_WHEAT_MIDDLINGS','AA_TYR_TOTAL','SID',76.6,1,NULL,'80','Tyrosine')
 ) as x(ingredient_id,profile_code,amino_acid_id,digestibility_system,mean_value,sample_count,sd_pct,pdf_page,analyte)
 cross join lateral (select sv.source_version_id from public.source_versions sv join public.source_documents d using(source_document_id)
-                    where d.source_id='NASEM_2026_POULTRY' and sv.version_label='NASEM 2026 Table 3-1 visual-audited normalized extract' order by sv.created_at desc limit 1) sv
+                    where d.source_id='NASEM_2026_POULTRY' and sv.version_label='NASEM 2026 Table 3-1 visual-audited normalized extract' limit 1) sv
 on conflict (ingredient_id,profile_code,amino_acid_id,digestibility_system,source_version_id)
 do update set digestibility_pct=excluded.digestibility_pct,sample_count=excluded.sample_count,sd_pct=excluded.sd_pct,
               source_locator=excluded.source_locator,method=excluded.method,notes=excluded.notes;
@@ -1241,7 +1241,7 @@ from (values
 ('POULTRY_FAT','NASEM2026_C3_C3d_AMEN_SUBSTITUTION_POULTRY_FAT','Poultry fat','AMEN_SUBSTITUTION',1)
 ) as x(ingredient_id,profile_code,display_name,product_form,processing,observation_count)
 cross join lateral (select sv.source_version_id from public.source_versions sv join public.source_documents d using(source_document_id)
-                    where d.source_id='NASEM_2026_POULTRY' and sv.version_label='NASEM 2026 Appendix C Table C-3 normal-font normalized extract' order by sv.created_at desc limit 1) sv
+                    where d.source_id='NASEM_2026_POULTRY' and sv.version_label='NASEM 2026 Appendix C Table C-3 normal-font normalized extract' limit 1) sv
 on conflict (ingredient_id,profile_code) do update
 set display_name=excluded.display_name,product_form=excluded.product_form,processing=excluded.processing,
     source_version_id=excluded.source_version_id,evidence_type=excluded.evidence_type,profile_status='partial',
