@@ -388,6 +388,14 @@ export async function markAnalysisSynced(analysisId: string) {
   await localDb.ingredientAnalyses.update(analysisId, { syncState: "synced", reviewStatus: "pending" });
 }
 
+export async function markLotCoaReviewed(lotId: string, reviewStatus: LocalIngredientLot["coaReviewStatus"]) {
+  await localDb.ingredientLots.update(lotId, { coaReviewStatus: reviewStatus });
+}
+
+export async function markLotReviewed(lotId: string, status: LocalIngredientLot["status"]) {
+  await localDb.ingredientLots.update(lotId, { status });
+}
+
 export async function markAnalysisReviewed(analysisId: string, reviewStatus: LocalIngredientAnalysis["reviewStatus"]) {
   await localDb.ingredientAnalyses.update(analysisId, { reviewStatus });
 }
