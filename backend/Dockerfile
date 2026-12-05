@@ -2,7 +2,7 @@ FROM python:3.11-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app/src
+    PYTHONPATH=/app/src:/app/vendor/engine-v1.1-review/src
 
 WORKDIR /app
 
@@ -15,6 +15,12 @@ RUN python -m pip install --no-cache-dir --upgrade "pip==26.3" \
     && python -m pip install --no-cache-dir --require-hashes -r requirements-prod.lock
 
 COPY src ./src
+COPY vendor/README.md ./vendor/README.md
+COPY vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip ./vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip
+
+RUN python -m adineh.v1_1_vendor \
+    --archive vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip \
+    --vendor-dir vendor
 
 RUN groupadd --system app \
     && useradd --system --gid app --home-dir /app app \

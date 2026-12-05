@@ -38,6 +38,12 @@ from .engine_guard import preview_ingredient_use_policies, resolve_request_requi
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
+from .nasem2026_preview import (
+    preview_table14_1,
+    preview_table14_2,
+    preview_table14_3,
+    preview_table14_5,
+)
 from .schemas import (
     FormulationRequest,
     RationAnalysisRequest,
@@ -215,6 +221,59 @@ async def resolve_requirement_set(
     except Exception as exc:
         logger.exception("Requirement resolution failed")
         raise HTTPException(status_code=422, detail="Requirement profile resolution failed safely") from exc
+
+
+def _run_nasem_preview(preview_fn, *args, **kwargs):
+    try:
+        return preview_fn(*args, **kwargs)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        logger.exception("NASEM 2026 research preview engine unavailable")
+        raise HTTPException(
+            status_code=503,
+            detail="NASEM 2026 research preview is unavailable; no optimizer action was performed.",
+        ) from exc
+
+
+@app.get("/v1/research/nasem2026/table14-1", tags=["research"])
+def nasem2026_table14_1_preview(
+    age_day: int,
+    sex: str,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Cobb 500 early-developing daily source record; research preview only."""
+    return _run_nasem_preview(preview_table14_1, age_day, sex)
+
+
+@app.get("/v1/research/nasem2026/table14-2", tags=["research"])
+def nasem2026_table14_2_preview(
+    amino_acid: str,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Source-reported SID amino-acid ratio; research preview only."""
+    return _run_nasem_preview(preview_table14_2, amino_acid)
+
+
+@app.get("/v1/research/nasem2026/table14-3", tags=["research"])
+def nasem2026_table14_3_preview(
+    amino_acid: str,
+    body_weight_g: float,
+    sex: str = "male",
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Male Ross/Cobb research-dataset amino-acid value; no interpolation."""
+    return _run_nasem_preview(preview_table14_3, amino_acid, body_weight_g, sex)
+
+
+@app.get("/v1/research/nasem2026/table14-5", tags=["research"])
+def nasem2026_table14_5_preview(
+    nutrient: str,
+    body_weight_g: int,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Empirical-minimum vitamin/mineral cells only; NRC guidance excluded."""
+    return _run_nasem_preview(preview_table14_5, nutrient, body_weight_g)
 
 
 _ROLE_MATRIX = {
