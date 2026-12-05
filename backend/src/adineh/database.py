@@ -90,7 +90,7 @@ async def record_ingredient_lot_price(
 async def fetch_ingredient_lot_price_history(*, tenant_id: str, lot_id: str) -> list[dict[str, Any]]:
     url, key = _admin_config()
     params = {
-        "select": "price_id,tenant_id,lot_id,operation_id,price_per_kg_as_fed,currency,valid_from,valid_until,price_source,created_by,created_at",
+        "select": "price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,valid_until,price_source,created_at",
         "tenant_id": f"eq.{str(UUID(tenant_id))}",
         "lot_id": f"eq.{str(UUID(lot_id))}",
         "order": "valid_from.desc,created_at.desc",
