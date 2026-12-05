@@ -1,41 +1,376 @@
-# پیگیری کارها
+# پیگیری توسعه — 2026-12-04 / v0.10
 
-## انجام‌شده
-- [x] تأیید مخزن GitHub مستقل `dradine/adine-poultry-feed-formulation`.
-- [x] ثبت الزامات قطعی: آفلاین از پایه، فارسی/شمسی، اتصال‌پذیری به سامانه‌های دیگر.
-- [x] ایجاد اسناد مرجع برای انتقال کار بین گفتگوها.
+## وضعیت شش محور اصلی
 
-## در حال انتظار
-- [ ] دریافت فایل ZIP پروژه (حدود ۳۷ مگابایت).
-- [ ] استخراج ساختار و بررسی سورس، وابستگی‌ها، build، تست و امنیت.
-- [ ] شناسایی لوگو و دارایی‌های برند از فایل‌های پروژه.
-- [ ] انتخاب معماری و فناوری نهایی بر اساس سورس واقعی.
-- [ ] انتخاب حساب و سازمان Supabase مستقل؛ بررسی هزینه قبل از ایجاد.
-- [ ] طراحی و پیاده‌سازی لایه آفلاین، صف همگام‌سازی و مدیریت تعارض.
-- [ ] پیاده‌سازی فارسی‌سازی کامل و تقویم شمسی و ساعت محلی.
-- [ ] طراحی API نسخه‌دار و قراردادهای اتصال به برنامه واکسیناسیون و پرورشی.
-- [ ] بازبینی علمی بانک مواد اولیه، نیازهای تغذیه‌ای و موتور بهینه‌سازی.
-- [ ] ایجاد CI، تست خودکار، نسخه آزمایشی و فرایند انتشار.
+### 1) Sync، تعارض و جداسازی tenant
+- [x] Backend batch sync در مسیر `POST /v1/sync/batch` با operation ID، actor/tenant معتبر، role matrix، allow-list و idempotency.
+- [x] Outbox محلی، وضعیت pending/sent/conflict و resolve conflict.
+- [x] Sync عملیات lot، analysis و draft؛ قیمت با Supabase authenticated client و operation ID.
+- [x] کنترل tenant قبل از ارسال عملیات وابسته به lot.
+- [x] least-privilege grants؛ حذف TRUNCATE/MAINTAIN و دسترسی‌های اضافی client که RLS را دور می‌زنند.
+- [x] کنترل workspace cache بر اساس user_id و tenant_id.
+- [x] دکمه همگام‌سازی دستی و وضعیت sync در UI.
+- [ ] آزمون واقعی دو حساب/دو tenant با read/write isolation و retry پس از قطع اینترنت.
 
-## اولویت‌ها
-1. دریافت ZIP و ممیزی فنی/علمی.
-2. تثبیت معماری با حداقل تغییر غیرضروری.
-3. پیاده‌سازی آفلاین و مدل داده پایدار.
-4. صحت علمی موتور جیره و آزمون‌های مرجع.
-5. همگام‌سازی امن و API اتصال‌پذیر.
-6. UI فارسی/شمسی، گزارش‌ها و انتشار.
+### 2) بانک مواد اولیه، lot، COA و قیمت
+- [x] Ingredient catalog پایه (27 قلم).
+- [x] Lotهای مستقل از catalog، قیمت با بازه اعتبار و ارز، ثبت/بارگذاری COA.
+- [x] ثبت آنالیز، بازبینی مسئول مجاز، supersession و audit.
+- [x] Backend فقط آنالیز approved و lot verified و قیمت معتبر را می‌پذیرد.
+- [x] اصلاح query قیمت: ستون صحیح `price_source`.
+- [ ] ورود COA/آنالیز واقعی از آزمایشگاه و تأیید مسئول فنی.
+- [ ] تست end-to-end با lot واقعی و قیمت منقضی/معتبر.
 
-## کارهای افزوده‌شده برای خانواده محصولات
-- [ ] استخراج مرز هسته مشترک از سورس واقعی پس از دریافت ZIP.
-- [ ] طراحی قرارداد Nutrition Domain Pack و registry گونه/لاین/مرحله.
-- [ ] جداسازی کامل داده نیازهای تغذیه‌ای و قیود هر گونه با provenance و versioning.
-- [ ] آزمون مرجع و regression برای محصولات گوشتی، پولت، تخم‌گذار، مادر و شترمرغ.
-- [ ] طراحی نسخه‌بندی packageها و سازگاری محصولات مستقل.
-- [ ] طراحی قرارداد API/event و mapping شناسه‌های بین برنامه‌ای.
+### 3) رجیستری منابع و نسخه‌بندی علمی
+- [x] 6 سند منبع، 6 نسخه، 7 سویه، 13 پروفایل نیازمندی، 1,362 مقدار و 432 مشخصه مکمل ثبت شده‌اند.
+- [x] hash نسخه extract، locator، evidence class، license status و approval status نگهداری می‌شود.
+- [x] رابط نمایش منبع، نسخه، شواهد، محدوده، مجوز و وضعیت تأیید.
+- [x] Migration و API بازبینی owner-only برای پروفایل منبع و license review.
+- [x] صف بازبینی owner-only با metadata کامل؛ مقادیر خام عددی در این endpoint افشا نمی‌شوند.
+- [x] مسیر بازبینی منبع با یادداشت مستند و کنترل owner.
+- [ ] بازبینی محتوایی هر سند و تطبیق مقدار/واحد/صفحه با فایل اصلی.
+- [ ] تعیین license status بر اساس شرایط واقعی استفاده و ثبت تصمیم مستند.
+- [ ] coverage کامل و integration مشخصات ویتامین/مینرال/پرمیکس با مدل تغذیه‌ای؛ تا آن زمان profileها partial می‌مانند.
 
-## اصلاح مسیر معماری
-- [ ] طراحی استاندارد سبک ارتباط بین نرم‌افزارهای مستقل (API + JSON Schema/OpenAPI).
-- [ ] تعریف UUID و external_id/source_system برای شناسه‌های قابل تبادل.
-- [ ] طراحی import/export آفلاین و صف تبادل برای اینترنت ناپایدار.
-- [ ] تعریف مجوزها، حداقل‌سازی داده و audit برای ارتباط بین محصولات.
-- [ ] اطمینان از استقلال کامل هر محصول از نظر اجرا و استقرار.
+### 4) Resolver توصیه شرکت و NASEM
+- [x] اولویت با توصیه تأییدشده شرکت برای strain/sex/age/target weight/market class و basis دقیق.
+- [x] fallback فقط برای nutrient فاقد مقدار شرکت و فقط در scope مجاز NASEM.
+- [x] NASEM 14-1 محدود به Cobb500 early-developing و scope جدول.
+- [x] NASEM 14-3 محدود به male pooled Ross/Cobb و بازه live BW مندرج در منبع.
+- [x] اولویت صریح NASEM 14-1 (priority 10) نسبت به NASEM 14-3 (priority 20) فقط هنگام انطباق هم‌زمان؛ تساوی priority/هم‌پوشانی به BLOCKED_AMBIGUOUS_SOURCE می‌رسد.
+- [x] اعمال عددی باندهای market weight برای Ross 308 AP، Arbor Acres Plus و Hubbard.
+- [x] آزمون اولویت breeder، fallback per-nutrient، مرز وزن و digestibility preference.
+- [ ] بازبینی علمی مقادیر seed و approval توسط متخصص مسئول؛ هیچ پروفایل seed خودکار approved نیست.
+
+### 5) موتور محاسباتی، persistence و گزارش
+- [x] Backend LP candidate engine، validator مستقل، rounding gate و ratio constraints.
+- [x] ذخیره engine run، source manifest و snapshot immutable از ورودی/خروجی.
+- [x] API اجرای candidate و صفحه گزارش‌های cloud.
+- [x] engine versions با وضعیت test_passed و hash گزارش CI ثبت شدند؛ این approval تغذیه‌ای نیست.
+- [x] حل‌گر HiGHS WASM در Worker برای محاسبه آفلاین Candidate؛ نسبت SID amino acid به AMEn در solver و validator پشتیبانی و با fixture سمت Backend تطبیق داده شد.
+- [x] Candidate آفلاین در IndexedDB ذخیره می‌شود؛ source snapshot فقط در صورت approved و license-cleared cache می‌شود و پس از 7 روز منقضی می‌شود.
+- [ ] آزمون live persistence با tenant و lot واقعی.
+- [ ] feed-mill constraints، batch feasibility و approval انسانی؛ فعلاً NOT_ASSESSED.
+
+### 6) رابط کاربری، تقویم و تجربه استفاده
+- [x] PWA فارسی RTL و ساختار صفحات ساده و دسته‌بندی‌شده.
+- [x] Persian date input با تبدیل شمسی و تست.
+- [x] فرم پیش‌نویس جیره، نمایش تصمیم منبع و مقادیر نیازمندی.
+- [x] انتخاب lotهای قابل استفاده با کنترل وضعیت، COA، قیمت و آنالیز.
+- [x] Candidate آنلاین و محاسبه آفلاین candidate-only.
+- [x] نمایش خروجی و هشدارهای محدودیت؛ گزارش cloud برای engine runs.
+- [ ] تست واقعی موبایل، Safari/iOS، دستگاه کم‌حافظه و PWA offline reload.
+- [ ] بهبود گزارش نهایی پس از ورود داده واقعی و validation فارم.
+
+## CI / build
+- [x] Backend compileall، 189 pytest، و OpenAPI export در آخرین baseline سبز.
+- [x] رفع ناسازگاری dependency FastAPI/OpenTelemetry که در CI جدید آشکار شد؛ OpenTelemetry API به بازه سازگار محدود شد.
+- [x] CI آخرین commit `43ab000b52134a533ee3c26967165c06c5e9b0fe` سبز است: backend 196 تست، frontend 10 تست، typecheck/build و OpenAPI export موفق.
+- [x] Frontend TypeScript، Vite PWA production build و 9 Vitest.
+- [x] CI نهایی فعلی موفق در runهای `47394959551` و `47394948853` روی commit `43ab000b52134a533ee3c26967165c06c5e9b0fe`.
+- [x] گزارش CI و SHA-256 آن در `docs/validation/CI_2026-12-04.md` و engine_versions ثبت شد.
+- [ ] آزمون‌های واقعی دو tenant، lot/COA/analysis و اجرای زنده هنوز باز است.
+- [ ] integration واقعی 432 added_supplement_specs با مشخصات premix و قیدهای LP؛ تا ثبت ترکیب محصول premix و مجوز منبع، ادغام مستقیم ممنوع است.
+
+## موانع انتشار / NO-GO
+- [ ] 13 requirement profile هنوز draft و partial هستند.
+- [ ] license status اسناد هنوز unknown است.
+- [ ] added supplement specs هنوز به‌عنوان قید مستقل premix در LP نهایی وارد نشده‌اند.
+- [ ] داده واقعی lot/COA/analysis/price وجود ندارد.
+- [ ] cross-tenant واقعی با دو حساب انجام نشده است.
+- [ ] هیچ جیره‌ای نباید به‌عنوان توصیه تجاری/تولیدی یا نسخه نهایی عرضه شود.
+
+
+## ممیزی تکمیلی 2026-12-04
+- [x] رفع ناسازگاری FastAPI/OpenTelemetry که در CI آشکار شد.
+- [x] Regression test برای source review queue owner-only و عدم بازگشت مقادیر عددی.
+- [x] Regression test برای اولویت NASEM 14-1/14-3 و توقف در priority tie.
+- [x] CI سبز روی آخرین commit با 196 backend tests و 10 frontend tests.
+- [x] تست زنده default privileges برای جدول جدید تحت owner=postgres؛ client TRUNCATE/MAINTAIN اعطا نمی‌شود.
+- [ ] تغییر default ACL پلتفرمی supabase_admin از نقش پروژه ممکن نیست؛ فعلاً هیچ جدول public پروژه با آن owner ساخته نشده و migrations با postgres owner هستند.
+
+
+## ثبت موتور و اسکن امنیتی نهایی — 2026-12-04
+- [x] نسخه backend/frontend/engine به 0.10.1 هم‌تراز شد.
+- [x] engine_versions برای ration_analysis و ration_lp نسخه 0.10.1 با status=test_passed و hash گزارش CI ثبت شد.
+- [x] pip-audit: no known vulnerabilities؛ npm audit: 0 vulnerabilities.
+- [x] PWA بدون Workbox build می‌شود؛ sw.js و manifest و مسیرهای app shell/HiGHS بررسی می‌شوند.
+- [ ] تست اجرای واقعی HiGHS WASM در مرورگر واقعی و نصب/به‌روزرسانی PWA روی iOS/Android باقی است.
+
+
+## CI پس از migration engine registry
+- [x] Run `47394959551` و `47394948853` موفق روی commit `43ab000b52134a533ee3c26967165c06c5e9b0fe`: Backend 196، Frontend 10.
+- [x] 18 migration محلی و remote هم‌تراز.
+
+
+## باقی‌مانده‌های مهندسی پیش از production
+- [ ] Commit کردن lockfile قطعی برای frontend و backend؛ فعلاً direct dependencyهای frontend pin شده‌اند و CI audit را اجرا می‌کند، اما dependency resolution ترانزیتی هنوز کاملاً reproducible نیست.
+- [ ] اجرای smoke test واقعی HiGHS WASM در مرورگر و PWA offline/update روی دستگاه.
+- [ ] ساخت دو حساب/tenant واقعی برای آزمون cross-tenant و اجرای end-to-end با lot/COA/price واقعی.
+
+
+## بازبینی تکمیلی و تطبیق زنده — 2026-12-04
+- [x] هر دو archive ورودی و ZIPهای تو‌در‌تو از شاخه intake بررسی شدند؛ manifest: 227 OK، صفر FAIL/ERROR/MISSING.
+- [x] تطبیق migration history: 34 فایل محلی و 33 نسخه remote با نام و version دقیق؛ هیچ migration pending یا remote-only باقی نمانده است.
+- [x] NASEM 14-3: دامنه جدول چاپی 0–4,300 g از دامنه رگرسیون SID-Lys (108–4,306 g) جدا شده؛ رگرسیون فعال نیست.
+- [x] آزمون صریح عدم تعمیم NASEM 14-3 به Ross 308 AP، Arbor Acres Plus، Hubbard Efficiency Plus و Arian افزوده شد.
+- [x] پیش‌نمایش منبع از آمادگی کامل جیره تفکیک شد؛ API اکنون `source_gates_passed` را گزارش می‌کند و UI صریحاً lot، آنالیز، قیمت و اعتبارسنجی موتور را پیش‌نیاز اجرای واقعی می‌داند.
+- [x] Supabase live: 26/26 RLS، 32 policy، 6 trigger؛ پروژه ACTIVE_HEALTHY؛ Security checks کامل و بدون finding امنیتی.
+- [x] CI قبلی کامل: Backend 223، Vitest 12، Playwright 2؛ HiGHS WASM smoke و PWA offline reload موفق.
+- [ ] CI نهایی روی آخرین commit بعد از تغییرات اخیر باید سبز شود.
+- [ ] allowlist پلتفرمی source reviewer خالی است؛ تعیین هویت reviewer مجاز نیازمند تأیید مالک پروژه است.
+- [ ] بازبینی علمی و حقوقی 13 پروفایل، کامل‌کردن coverage و license status.
+- [ ] ادغام امن 432 added_supplement_specs پس از ثبت ترکیب واقعی premix، غلظت، واحد/basis و COA.
+- [ ] ساخت دو حساب/tenant آزمایشی و تست زنده isolation، idempotency، retry و conflict پس از قطع اینترنت.
+- [ ] ثبت lot/COA/analysis/price واقعی و تست end-to-end موتور.
+- [ ] تست Safari/iOS و Android واقعی؛ lockfileهای frontend/backend هنوز باید به‌صورت reproducible تولید و commit شوند.
+
+
+## گیت‌های تکمیل‌شده در آخرین بازبینی
+- [x] migrationهای GitHub و Supabase به 34/34 دقیقاً هم‌تراز شدند؛ هیچ pending یا remote-only باقی نمانده است.
+- [x] capability تشخیص platform source reviewer با RPC service_role-only پیاده شد؛ UI برای owner فاقد مجوز، کنترل‌های تأیید global را مخفی و توضیح می‌دهد.
+- [x] تست‌های Backend به 230 رسید؛ CI run `47419943382` سبز، Frontend 12 و Playwright 2 موفق.
+- [ ] تعیین platform reviewer واقعی فقط پس از تأیید صریح هویت و مجوز؛ allowlist فعلاً خالی است.
+
+- [x] مستندات handoff و معماری اصلاح شدند تا دامنه جدول چاپی 14-3 (0–4,300 g) با دامنه رگرسیون (108–4,306 g؛ غیرفعال) اشتباه نشود.
+
+
+## وضعیت نهایی بازبینی — 2026-12-05
+
+### تکمیل‌شده
+- [x] بررسی ZIP/7zهای اصلی با CRC و SHA-256؛ 192 ورودی manifest تأیید شد.
+- [x] Backend independent validator و آزمون‌های مستقل آن.
+- [x] پشتیبانی قید upper-only بدون ساختن حداقل فرضی.
+- [x] اعتبارسنجی ورودی Offline HiGHS و اصلاح گردکردن mass balance با رعایت bounds.
+- [x] redaction مقادیر عددی source preview تا approval/license؛ پیام UI مشخص.
+- [x] RLS read policy برای requirement profiles/values و added supplements به approval و license تجاری/public-domain وابسته شد؛ migration زنده و role probe موفق.
+- [x] engine registry برای 0.10.2 با status=test_passed و hash گزارش ثبت شد.
+- [x] lockهای dev و production، frontend lock و Dockerfile hashed runtime تکمیل شدند.
+- [x] CI نهایی run 47426024296: Backend 248، Vitest 19، Playwright 2؛ pip-audit و npm audit پاک؛ Docker smoke، HiGHS WASM و PWA offline موفق.
+- [x] migrationهای GitHub/Supabase: 36/36 دقیقاً هم‌تراز.
+
+### گیت‌های باز و مسدودکننده انتشار
+- [ ] احراز هویت و افزودن platform reviewer واقعی با تأیید مالک؛ allowlist فعلاً خالی.
+- [ ] بازبینی علمی/حقوقی و license status برای 6 source docs و 13 requirement profiles.
+- [ ] تعیین semantics و تأیید 432 added-supplement specs؛ ثبت ترکیب واقعی premix و COA؛ عدم استفاده به‌عنوان total requirement.
+- [ ] ثبت lot/COA/analysis/price واقعی برای مواد اولیه.
+- [ ] دو حساب و tenant واقعی برای آزمون cross-tenant RLS، idempotency، retry و conflict.
+- [ ] آزمون offline sync واقعی پس از قطع/وصل شبکه و پذیرش روی دستگاه.
+- [ ] آزمون Safari/iOS و Android واقعی.
+- [ ] feed-mill constraints، feasibility، pellet/mixer validation و validation زیستی مستقل.
+- [ ] طراحی و پیاده‌سازی خانواده‌های layer/breeder/turkey/quail با داده و موتور مستقل.
+- [ ] استقرار production، load test، observability و پذیرش نهایی مالک.
+
+**وضعیت انتشار: NO-GO / Candidate-only.** سبز بودن CI به معنی تأیید علمی جیره یا آمادگی تولید نیست.
+
+
+## Follow-up branch integration CI — 2026-12-05
+- After the engine registry migration, report-hash test and documentation commit, branch head `c2eb067a97f6c0f7920d0dd06170cb32c84b7556` passed GitHub Actions run `47426688781`.
+- This integration run includes the registry/report SHA-256 assertion: Backend **249 passed**, Frontend **19 passed**, Playwright **2 passed**; archive integrity 192 entries, pip-audit, npm audit, Docker build and hardened container health smoke all passed.
+- The engine registry evidence remains anchored to engine source commit `1402b2316772ae3bd4147d16ada014417dc96125` and report hash `f199264918566747866e0bab17a811ef58a4325c5e7c840a5776307d07325697`; the later commit adds registry/report integration and documentation, not engine logic.
+
+
+## Full audit follow-up — 2026-12-05
+
+### Implemented; CI pending
+- [x] Correct both stale UI version labels from 0.10.0 to 0.10.2.
+- [x] Enforce declared ingredient min/max bounds in analysis calculations.
+- [x] Add regression tests for below-minimum and above-maximum analysis inclusions.
+- [x] Add CI comparison between the checked-in v0.9 SHA manifest and the manifest extracted from the original archive.
+
+### Critical open work before any release
+- [ ] Design and implement source-backed, approval/license-gated ingredient-use policies (species, production class, strain, sex, age, inclusion bounds, evidence and source provenance); enforce server-side and block absent/ambiguous policy.
+- [ ] Add ingredient-use policy provenance to engine input snapshots and source manifests.
+- [ ] Complete scientific/technical review of all 13 requirement profiles and 432 added-supplement rows; resolve source licenses and coverage. Do not activate draft data.
+- [ ] Expand ingredient catalog beyond 27 entries and validate premix nutrient composition, inclusion rates, amino acid/mineral/vitamin matrices, anti-nutritional factors and local supplier variation.
+- [ ] Build and verify a source-to-archive crosswalk for every file in both historical ZIP/7z packages. Current CI verifies archive CRC/SHA manifests and the v0.9 manifest copy, but does not prove semantic equivalence to current code.
+- [ ] Benchmark LP behavior against WUFFDA/UffdAu on identical ingredient matrix, nutrient bounds, prices and known optimum cases; document model scope differences and nonlinear limitations.
+- [ ] Add real two-account/two-tenant RLS integration tests, offline retry/conflict/network interruption acceptance, iOS Safari/Android device testing, feed-mill feasibility and biological validation.
+- [ ] Wait for current GitHub Actions run to complete; only mark the code hardening and archive-manifest check verified after green CI.
+
+### External scientific references for the benchmark
+- NASEM 2026: https://doi.org/10.17226/25395
+- Ross 308 nutrition specifications 2022: https://eu.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf
+- Cobb500 2022 supplement: https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf
+- Hubbard Efficiency Plus guide: https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf
+- WUFFDA (University of Georgia): https://fieldreport.caes.uga.edu/publications/RB438-EN/wuffda-english/
+- UffdAu paper: https://doi.org/10.1016/j.psj.2024.103636
+- UffdAu workbook: https://www.poultryhub.org/research/resources-for-researchers/uffdau
+
+- [ ] Preserve the NASEM 2026 Table 14-1 male/female body-weight-by-age series in a separate reference-data structure; it is present in the checked-in CSV but absent from current `requirement_values` (which stores four other series per sex/day). Keep it reference-only, not an LP nutrient or hard weight filter.
+
+
+## Reproducibility/data audit follow-up — 2026-12-05
+
+- [x] Correct NASEM 14-3 first BW band to 0–600 g in both source JSON and SQL seed; profile table scope 0–4,300 g; preserve 108–4,306 g regression domain as research-only metadata.
+- [x] Refresh NASEM14_3 normalized-extract hash; live NASEM seed dry-run returns zero new rows.
+- [x] Add source-value tests for all 56 NASEM14_1 days (both sexes, four normalized series) and all 55 NASEM14_3 rows (165 normalized values).
+- [x] Add reproducible breeder seed and configure seed order; align local Postgres 17 with live.
+- [x] Make breeder seed idempotent by reconstructing profile/table scope and enforcing unique source-row identity; live dry-run returns zero inserted rows.
+- [x] Apply and reconcile migrations; 39/39 GitHub/Supabase versions match.
+- [ ] Store NASEM14_1 body-weight-by-age values as a separate reference series; do not make them LP constraints.
+- [ ] Implement source-backed, approved, license-cleared ingredient-use limits and server-side enforcement; current client bounds 0..1 are not safety limits.
+- [ ] Resolve all source licenses, scientific approvals, complete premix matrix, real lots/COAs/lab/prices, tenant and device/offline acceptance, feed-mill and biological validation.
+- [ ] Complete semantic crosswalk of every historical ZIP/7z file to current modules.
+
+Latest full CI: [47432724820](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47432724820) — backend 258, frontend 19, Playwright 2; 192 archive entries verified. PR #2 remains Draft/NO-GO.
+
+- [x] Classify price idempotency mismatches and mismatched content-addressed COA objects as outbox conflicts rather than endless pending retries; add unit tests for conflict vs retryable classification.
+- [ ] Complete full offline sync acceptance on actual devices: network interruption/reconnect, duplicate replay, server version conflict, conflict resolution, COA upload retries and tenant boundaries.
+
+Latest CI: [47433489232](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47433489232) — backend 258, Vitest 21, Playwright 2; 192 archive entries verified.
+
+
+## Ingredient inclusion policy safety guard — 2026-12-05
+- [x] Add frontend parser requiring exactly one approved, license-cleared, scope-matched ingredient-use policy with source/version/evidence provenance and finite min/max bounds.
+- [x] Block online and offline Candidate unless the preview explicitly asserts server enforcement and provides a valid policy for every selected ingredient.
+- [x] Replace hard-coded 0..1 candidate bounds with the approved policy bounds in the UI request construction.
+- [x] Add unit tests for accepted and rejected policy states, duplicate policies and missing per-ingredient coverage.
+- [ ] Implement the authoritative versioned policy table and server-side resolver/enforcement in Backend + Supabase. Ignore/reject client-supplied bounds; resolve policy against tenant, species, production class, strain/variant, sex, age and ingredient. Missing/ambiguous policy must block.
+- [ ] Add policy IDs/version/hash/scope/source provenance to immutable engine snapshots and source manifests.
+- [ ] Add backend regression tests proving direct API calls cannot bypass the policy gate; do not rely on the frontend flag.
+- [ ] Re-run CI and verify all workflows after this patch.
+- [ ] Only enable server_enforced_inclusion_policy=true after the server-side enforcement is implemented and independently tested.
+
+**Important:** this patch intentionally fails closed in the UI. It does not claim the backend gate exists. Production remains NO-GO.
+
+
+## Authoritative inclusion-policy gate — implementation update 2026-12-05
+- [x] Create versioned global ingredient-use policy table with source-version FK, scope, SHA-256 scope fingerprint, min/max fractions, evidence locator and supersession reference.
+- [x] Enable RLS; deny anon/authenticated; grant service_role SELECT only; add FK indexes and verify live grants.
+- [x] Implement backend fetch restricted to approved policy + approved source version + commercial_permitted/public_domain license.
+- [x] Implement exact scope matching for chicken/broiler, strain, sex, age and optional market class/target market weight; reject missing/ambiguous/invalid policy.
+- [x] Override client inclusion bounds with server-resolved bounds before LP and include policy manifest in immutable request snapshot.
+- [x] Expose scope-matched policy preview and server-enforcement capability flag.
+- [x] Frontend online/offline candidate gate now requires policy coverage and stores policy provenance with offline results.
+- [x] Add backend and frontend regression tests for policy validity and fail-closed behavior.
+- [ ] Obtain scientifically reviewed, license-cleared policies for each ingredient and exact poultry scope; do not infer generic safe maxima.
+- [ ] Implement controlled platform-reviewer approval/rejection workflow for ingredient-use policies; current platform reviewer allowlist remains empty.
+- [ ] Run fresh full GitHub CI on latest branch head; last run 47436668671 failed five preview tests because the new registry call was not mocked. The tests have been updated, but fresh CI is pending.
+- [ ] Add two-tenant integration acceptance and test direct API bypass attempts against live service.
+
+Registry currently contains zero approved policy rows; candidate generation correctly remains blocked.
+
+
+## Reviewer workflow implementation — 2026-12-05
+- [x] Add draft policy authoring RPC/API with server-generated scope fingerprint and rationale.
+- [x] Add reviewer-only review queue and approve/block API; require verified platform reviewer plus active workspace-owner membership in API and database.
+- [x] Add immutable review log and audit events; record creator, reviewer, approval timestamp and rationale.
+- [x] Require exact ingredient + identical scope fingerprint when superseding an approved policy; supersession and approval occur atomically.
+- [x] Add schema validation and workflow documentation.
+- [ ] Bootstrap a real, verified platform reviewer only after identity and owner membership are confirmed; current allowlist is empty.
+- [ ] Fresh full CI for authoring/reviewer workflow and final migrations.
+- [ ] Populate policy registry only after source license clearance and poultry-specialist evidence review.
+
+
+## Final verification correction — 2026-12-05
+- Live database now has 46 migrations, 28/28 public tables RLS-enabled, 38 unused-index INFO notices, and no Security/Health Advisor findings.
+- Policy and review tables are read-only to service_role via SELECT grants; RPC execute is service_role-only. anon/authenticated have no table grants or RPC execute.
+- Reviewer allowlist, policy registry and review log all remain empty. Reviewer bootstrap and evidence-backed policy population remain external release gates.
+- Fresh CI is required after the latest authoring/reviewer endpoint and test changes; CI 1052 predates these changes.
+
+
+## Policy workflow final hardening — 2026-12-05
+- [x] Constrain policy table to chicken/broiler and validate nonempty scope arrays, integer age intervals and market-weight bounds in PostgreSQL.
+- [x] Add trigger enforcing same-ingredient, identical-scope supersession.
+- [x] Paginate approved-policy and review-queue reads to avoid PostgREST 1000-row truncation.
+- [x] Add regression coverage for invalid market-weight scope and reviewer-only API routes.
+- [ ] Fresh full CI for latest branch head after the scope-constraint migration and review API changes.
+
+
+## Audit metadata integrity — 2026-12-05
+- [x] Require policy creator identity and creation rationale; enforce consistent reviewed/approved actor/timestamp/status combinations in PostgreSQL.
+- [x] Add latest migration `20261204223256`; remote history now 48 versions.
+- [ ] Wait for CI 1094 production image build and hardened container smoke test; then verify the final documentation-only commit.
+
+
+## Canonical strain ID enforcement — 2026-12-05
+- [x] Add database trigger to reject policy scopes containing strain_profile_ids absent from `public.strain_profiles`.
+- [x] Verify canonical strain IDs directly against Supabase.
+- [ ] Run fresh full CI including migration `20261204223551`.
+
+
+## CI acceptance — 2026-12-05
+- [x] Latest CI run 1102 passed all 3 jobs on the 49-migration code head; Backend 284 passed, frontend build passed, archive integrity passed, production Docker health smoke passed.
+- [ ] Scientific/legal source clearance, policy population, verified reviewer bootstrap, real lot/COA/price data, device/offline acceptance and production deployment remain open.
+
+
+## Latest CI and handoff — 2026-12-05
+- [x] CI 1107 passed all three jobs on the final head; Backend 285 passed, frontend build and archive integrity passed, production Docker health smoke passed.
+- [x] Close temporary QA PR #3; keep implementation PR #2 open as Draft.
+- [ ] Scientific/legal source clearance, policy population, verified reviewer bootstrap, real lot/COA/price data, device/offline acceptance and production deployment remain open.
+
+
+## Independent audit and branch reconciliation — 2026-12-05
+
+### Completed in this pass
+- [x] Re-identified the dedicated feed Supabase project; no vaccine/health project was used.
+- [x] Re-queried live database counts, RLS coverage, policy counts, source-version approval states and advisor findings.
+- [x] Copied the NASEM 2026 working PDF, v1.1 research-engine archive and R&D continuity archive from `main` into the active feature branch without changing their binary contents.
+- [x] Corrected CI so the v1.1 archive is tested from the exact PR revision rather than checked out from `main`.
+- [x] Added CI checks for the 701-page NASEM PDF and the direct continuity archive.
+
+### Blocking work — do not bypass
+- [ ] Reconcile 24 migration timestamp/version mismatches between the 74 local files and 74 remote migration records; compare exact SQL content and history before renaming or pushing anything.
+- [ ] Repair the v1.1 engine lockfile hash for SciPy 1.17.0 and independently run its locked runtime test suite.
+- [ ] Repair the malformed Evonik CSV (50 rows currently parse to 17 fields against a 16-field header) and strengthen archive CSV schema validation.
+- [ ] Build a typed, provenance-preserving v1.1-to-database adapter for nutrient IDs, units, energy/digestibility systems, basis, ingredient aliases and evidence states.
+- [ ] Keep `as_reported`, unknown, research-only, draft, ambiguous and non-lot reference observations out of operational solver inputs.
+- [ ] Complete source/profile scientific review and populate ingredient-use policies only from evidence-backed scope; current policy and review tables are empty.
+- [ ] Verify missing active ingredient composition (premix, synthetic amino acids, vegetable oil and other uncovered items) from product specifications or lot COAs; do not insert generic assumed values.
+- [ ] Restore/test tenant membership with two independent users, then exercise RLS, API bypass, sync idempotency, conflicts and offline recovery.
+- [ ] Test iOS/Safari and Android devices, feed-mill constraints, biological performance and load/monitoring before release.
+
+### Current gate
+- [ ] PR #2 remains Draft. Research/candidate-only. No commercial or production feed instruction is authorized.
+
+
+### Final verification tasks after audit fixes
+- [x] Correct the PWA service-worker cache key to retain the stable HiGHS WASM URL and add an offline fetch assertion.
+- [x] Repair the CI workflow's malformed PDF page-count check and make the active feature branch eligible for push CI.
+- [ ] Obtain a fresh full CI result on the corrected workflow head; confirm the PDF page-count check, v1.1 ZIP integrity/validator, backend, frontend and offline Playwright test all pass.
+- [ ] If CI reports any further issue, fix it and rerun before considering the implementation branch stable.
+
+
+### Exact asset-path and workflow execution
+- [x] Confirmed canonical NASEM PDF, engine ZIP and continuity 7z paths exist on the active feature branch; removed temporary misspelled archive paths.
+- [ ] Investigate why GitHub Actions records instant failed push runs with zero jobs on the corrected head; obtain a real workflow execution before marking the CI gate passed.
+
+
+## Implementation continuation — 2026-12-05 (live reconciliation and CI repair)
+
+- [x] Rebuilt `.github/workflows/ci.yml` to remove duplicate `backend` and `frontend` job mappings; retained separate archive-integrity, backend and frontend jobs with explicit dependencies.
+- [x] Added a regression test that rejects duplicate YAML mapping keys and verifies the required CI jobs and branch triggers.
+- [x] Reconciled all 74 local migration filenames against the 74 live Supabase migration records. Version and migration-name matching are now 74/74; three historical NASEM migration versions with identical SQL blobs were preserved as separate applied history entries.
+- [x] Rechecked live project state: 36/36 public tables have RLS; security and health advisors have no findings; 50 unused-index INFO notices remain non-blocking.
+- [ ] Wait for full CI on the corrected branch head, including archive integrity, backend, frontend and offline browser checks.
+- [ ] Repair and independently test the v1.1 archive's locked dependencies and malformed CSV before integration.
+- [ ] Implement and test the versioned engine adapter; keep draft/reference values and non-lot priors out of operational optimization.
+- [ ] Complete scientific source/profile review, real supplier/COA/price inputs, reviewer bootstrap, two-user tenant isolation, and device/feed-mill acceptance.
+- [ ] Keep PR #2 Draft and production NO-GO until all release gates are independently verified.
+
+
+## 2026-12-05 — اجرای واقعی کد و اتصال موتور مرجع
+
+### تکمیل‌شده و آزمون‌شده
+- [x] موتور تحقیقاتی v1.1 از ZIP استخراج و با محیط hash-locked مستقل اجرا شد؛ 279 آزمون موفق.
+- [x] خطای 24 ردیف CSV توضیحات Evonik در نسخه اصلاح‌شده برطرف شد؛ مقادیر عددی دست‌نخورده ماندند.
+- [x] بسته اصلاح‌شده در `backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip` ثبت شد؛ ZIP اصلی کاربر بدون تغییر باقی ماند.
+- [x] Docker backend بسته v1.1 را با SHA-256 بررسی و موتور NASEM را در build بارگذاری می‌کند.
+- [x] APIهای preview برای NASEM Table 14-1/14-2/14-3/14-5 اضافه شدند؛ فقط owner/nutritionist، فقط preview، بدون اتصال به optimizer.
+- [x] رابط صفحه منابع، پیش‌نمایش Table 14-1 را برای Cobb 500 early-developing نشان می‌دهد و آن را از مسیر حل‌گر جدا نگه می‌دارد.
+- [x] همه APIهای احراز هویت‌شده فرانت‌اند هدر `X-Tenant-ID` را با helper مشترک و fail-closed ارسال می‌کنند.
+- [x] PWA برای فایل 3,985,864 بایتی HiGHS از IndexedDB استفاده می‌کند؛ آزمون قطع شبکه و reload موفق است.
+- [x] قید قیمت مثبت در DB و backend/frontend/engine اعمال شد؛ قیمت صفر یا منفی قابل استفاده نیست.
+- [x] تطبیق migrationها: 75 فایل محلی و 75 نسخه remote، تطبیق دقیق 75/75؛ RLS برای 36/36 جدول public فعال است.
+- [x] CI روی push و PR موفق: Backend 305، Frontend 36، Playwright 2، موتور v1.1 تعداد 279 تست؛ Docker/Compose/OpenAPI/smoke نیز موفق.
+
+### باقی‌مانده‌های مسدودکننده انتشار
+- [ ] تکمیل علمی 133 پروفایل مواد اولیه؛ اکنون 91 partial، 40 missing، 2 ambiguous و صفر complete.
+- [ ] تأیید محتوایی و مجوز استفاده از 52 نسخه منبع؛ همه draft هستند.
+- [ ] ورود lot، قیمت، COA و نتایج آزمایشگاهی واقعی؛ جداول اجرایی هنوز خالی‌اند.
+- [ ] تکمیل adapter کامل بانک داده به موتور v1.1 و اتصال کنترل‌شده به optimizer؛ فعلاً preview جدا از solver است.
+- [ ] تست واقعی دو tenant/دو حساب، Safari/iOS، مزرعه واقعی، محدودیت‌های کارخانه خوراک و بازبینی مستقل متخصص تغذیه.
+- [ ] تأیید مقررات ایران و امضای انسانی قبل از هر توصیه تولیدی.
+
+**وضعیت فعلی: Research / Candidate-only — NO-GO برای تولید.** PR #2 همچنان Draft بماند.

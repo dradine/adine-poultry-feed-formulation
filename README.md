@@ -1,22 +1,118 @@
-# سامانه جیره‌نویسی طیور آدینه
+# آدینه | سامانه تخصصی تحلیل و فرمولاسیون جیره طیور
 
-سامانه تحت وب طراحی، تنظیم، ارزیابی و بهینه‌سازی جیره‌های طیور، متعلق به **مرکز تخصصی سلامت طیور آدینه**.
+نسخه توسعه فعلی: **0.10.2**  
+شاخه توسعه: `feature/v0.10-foundation`  
+وضعیت: **Research / Candidate-only — غیرمجاز برای توصیه تولیدی**
 
-## اصول غیرقابل‌چشم‌پوشی
-- طراحی Offline-first؛ ثبت و مشاهده داده‌های محلی و محاسبات اصلی بدون اینترنت.
-- رابط کاربری کاملاً فارسی، راست‌چین و مبتنی بر تقویم شمسی و ساعت ۲۴ ساعته.
-- ذخیره زمان‌ها در قالب استاندارد قابل‌تبادل (UTC/ISO 8601) و نمایش بر اساس منطقه زمانی تنظیم‌شده.
-- معماری توسعه‌پذیر با API نسخه‌دار برای اتصال آتی به سامانه واکسیناسیون و سامانه پرورشی.
-- صحت علمی و قابلیت ردیابی منابع داده تغذیه‌ای و استانداردها.
-- عدم ثبت هرگونه رمز، کلید خصوصی یا داده محرمانه در مخزن عمومی.
+این مخزن شامل API پایتون، موتور تحلیل و بهینه‌سازی جیره، رابط فارسی PWA با قابلیت آفلاین، مدل داده Supabase و رجیستری منابع علمی است. دامنه اجرایی فعلی MVP روی جیره گوشتی متمرکز است؛ سایر خانواده‌های طیور تا زمان تکمیل مدل و داده اختصاصی فعال نیستند.
 
-## اسناد راهبری پروژه
-- [PROJECT_MASTER.md](PROJECT_MASTER.md): دامنه، معماری و اصول پروژه
-- [HANDOFF.md](HANDOFF.md): انتقال کار بین گفتگوها
-- [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md): تاریخچه توسعه
-- [DATABASE_STATUS.md](DATABASE_STATUS.md): وضعیت پایگاه داده و همگام‌سازی
-- [TASK_TRACKER.md](TASK_TRACKER.md): کارهای باز و اولویت‌ها
-- [DECISIONS.md](DECISIONS.md): تصمیم‌های ثبت‌شده
+## معماری
 
-## وضعیت فعلی
-مخزن تازه ایجاد شده و هنوز سورس ZIP پروژه دریافت و بررسی نشده است. انتخاب فناوری نهایی، طراحی دیتابیس اجرایی و هرگونه مهاجرت داده تا پس از بررسی سورس انجام نمی‌شود.
+- `backend/`: FastAPI، resolver نیاز غذایی، SciPy/HiGHS، اعتبارسنج مستقل و کنترل provenance.
+- `frontend/`: رابط RTL فارسی، PWA، صف آفلاین و HiGHS WebAssembly در Worker.
+- `supabase/`: migrationها، RLS، جدول‌های منبع، مواد اولیه، محموله و گزارش.
+- `backend/reference/`: کدهای مرجع و آزمون‌های مقایسه‌ای؛ مرجع تاریخی جایگزین موتور فعال نیست.
+- `docs/`: معماری، تصمیم‌ها، handoff، وضعیت دیتابیس و گزارش‌های آزمون.
+
+## نصب و اجرای توسعه
+
+Backend از ریشه مخزن:
+
+```bash
+python -m venv backend/.venv
+source backend/.venv/bin/activate
+python -m pip install --upgrade "pip==26.3" "setuptools>=84.1.0,<85"
+python -m pip install --require-hashes -r backend/requirements.lock
+python -m pip install --no-deps -e ./backend
+cd backend
+pytest -q
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm ci
+npm run build
+npm run test
+```
+
+فایل‌های lock مرجع نصب هستند: `backend/requirements.lock` برای توسعه/آزمون، `backend/requirements-prod.lock` برای runtime و `frontend/package-lock.json` برای وب.
+
+## راه‌اندازی دیتابیس محلی
+
+نسخه PostgreSQL محلی با پروژه زنده روی 17 تنظیم شده است. پس از نصب Supabase CLI و Docker، برای ساخت محیط محلی تازه:
+
+```bash
+supabase start
+supabase db reset
+supabase migration list
+```
+
+`db reset` تمام migrationها را روی دیتابیس محلی تازه اعمال می‌کند و دو seed ثبت‌شده در `supabase/config.toml` را به ترتیب بارگذاری می‌کند: پروفایل‌های breeder و سپس NASEM. این دستور دیتابیس محلی را بازسازی می‌کند؛ روی پروژه Remote اجرا نکنید.
+
+## Docker
+
+از ریشه مخزن:
+
+```bash
+cp .env.example .env
+docker compose --env-file .env -f backend/docker-compose.yml config
+docker compose --env-file .env -f backend/docker-compose.yml up --build -d
+```
+
+تصویر production از Python 3.11 و lock تولیدی دارای hash استفاده می‌کند. سرویس non-root، read-only و با capabilityهای حذف‌شده اجرا می‌شود. کلید service-role فقط در backend قرار می‌گیرد و هرگز نباید به frontend منتقل یا در Git commit شود.
+
+## کنترل کیفیت آخرین نسخه
+
+گزارش کامل: [CI v0.10.2 final](docs/validation/CI_2026-12-05_final.md)
+
+- Backend: 305 تست موفق.
+- Frontend: 36 تست Vitest و 2 تست Playwright موفق.
+- pip-audit بدون آسیب‌پذیری شناخته‌شده و npm audit با صفر آسیب‌پذیری.
+- آزمون HiGHS WASM، بارگذاری PWA آفلاین، ساخت Docker و smoke test کانتینر موفق.
+- 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند؛ manifest نسخه 0.9 در مخزن با نسخه داخل ZIP اصلی byte-for-byte تطبیق دارد.
+- 39/39 migration در GitHub و Supabase همسان‌اند؛ seedهای breeder/NASEM در اجرای تراکنشی مجدد صفر ردیف جدید ایجاد کردند.
+
+## محدودیت‌های علمی و انتشار
+
+- تمام 13 پروفایل نیاز غذایی هنوز draft/partial هستند و مجوز هر شش سند منبع unknown است؛ هیچ داده عددی برای استفاده تجاری تأیید نشده است.
+- مقادیر عددی منبع تا تأیید علمی، تأیید نسخه منبع و مجوز تجاری یا public-domain نمایش داده نمی‌شوند.
+- 432 مشخصه افزودنی از نیاز کل جیره جدا هستند؛ تا تعیین semantics، ترکیب واقعی premix، COA و تأیید منبع وارد قید LP نمی‌شوند.
+- 27 ماده اولیه پایه به معنی وجود داده محموله نیست؛ در حال حاضر lot، COA، آنالیز آزمایشگاهی و قیمت واقعی ثبت نشده است.
+- حدود inclusion فعلی از ورودی کاربر می‌آیند (در UI فعلاً 0 تا 1) و policy علمیِ منبع‌دار و تأییدشده برای سقف/کف مصرف هر ماده در سرور وجود ندارد؛ این مانع جدی انتشار است.
+- سری وزن بدن روزانه در جدول NASEM 14-1 در CSV مرجع وجود دارد، اما هنوز به‌صورت داده reference جداگانه در Supabase ذخیره نشده است.
+- خروجی موتور فقط Candidate است. امکان‌پذیری کارخانه، اعتبارسنجی زیستی، داده واقعی فارم و تأیید متخصص هنوز لازم‌اند.
+
+اسناد مرجع ادامه کار: [HANDOFF](HANDOFF.md)، [TASK TRACKER](TASK_TRACKER.md)، [DATABASE STATUS](DATABASE_STATUS.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [Architecture v0.10](docs/project/ARCHITECTURE_v0.10.md).
+
+
+## سیاست مرجع علمی
+
+**مرجع اصلی علمی پروژه: NASEM 2026، نسخه کاری ۷۰۱ صفحه‌ای BooksVets/ConvertAPI.** ابتدا این کتاب بررسی می‌شود؛ تنها در صورت نبود پوشش/جزئیات کافی یا عدم انطباق دامنه، از مقالات داوری‌شده معتبر Elsevier، ScienceDirect، Springer، PubMed و کتاب‌های دانشگاهی معتبر تغذیه و بیماری‌های طیور استفاده می‌شود. منبع و محل دقیق هر داده باید ثبت شود. این سیاست برای همه توسعه‌دهندگان و عامل‌های هوش مصنوعی پروژه لازم‌الاتباع است.
+
+سند کامل: [سیاست مرجعیت علمی پروژه](docs/SCIENCE_REFERENCE_POLICY.md) — همچنین در [HANDOFF](HANDOFF.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [DECISIONS](DECISIONS.md) ثبت شده است.
+
+
+## Current audit and handoff
+
+- Architecture, engine integration, live Supabase and migration-history audit: [docs/audit/ARCHITECTURE_AND_ENGINE_AUDIT_2026-12-05.md](docs/audit/ARCHITECTURE_AND_ENGINE_AUDIT_2026-12-05.md)
+- v1.1 engine/database contract gaps: [docs/research/ENGINE_V1_1_INTEGRATION_GAP_ANALYSIS.md](docs/research/ENGINE_V1_1_INTEGRATION_GAP_ANALYSIS.md)
+- Live database status: [DATABASE_STATUS.md](DATABASE_STATUS.md)
+- Handoff: [HANDOFF.md](HANDOFF.md)
+
+Release remains research/candidate-only. Do not apply migrations until the 24 local/remote migration version mismatches are reconciled, and do not treat solver candidates as approved feed instructions.
+
+
+## Latest implementation checkpoint — 2026-12-05
+
+Latest fully tested code baseline: `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e`; PR #2 remains Draft. [Green push CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569848253) and [green PR CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569853483).
+
+- Backend: 305 tests passed. Frontend: 36 Vitest tests and 2 Playwright tests passed. The independently tested v1.1 research bundle: 279 tests passed.
+- Production Docker build and container smoke test, OpenAPI export, Compose validation, archive integrity, dependency audits, and offline PWA reload all passed.
+- The patched v1.1 review bundle is at [backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip](backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip); SHA-256: `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`. Original ZIP preserved unchanged.
+- NASEM 2026 Tables 14-1/14-2/14-3/14-5 have authenticated, owner/nutritionist-only research preview endpoints. These outputs are draft, license-unknown, preview-only and are not used by the optimizer.
+- Authenticated frontend requests now include `X-Tenant-ID`; zero/negative ingredient prices are rejected by the database and application.
+- Supabase: 75/75 migration versions match, 36/36 public tables have RLS, and the positive-price CHECK is validated.
+
+The application remains Research / Candidate-only. Live data still contains 0 complete ingredient profiles, 52 draft source versions, 13 draft requirement profiles, and no real lots, prices, analyses, formula candidates or engine runs. The v1.1 package is bundled for preview/research but its full database adapter and optimizer integration remain unfinished. **Do not use the system for production feeding recommendations.**

@@ -1,0 +1,680 @@
+from __future__ import annotations
+
+import logging
+import os
+import re
+import unicodedata
+from dataclasses import asdict, replace
+from typing import Any
+from pathlib import PurePosixPath
+from uuid import UUID
+
+import scipy
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import __version__
+from .database import (
+    apply_sync_batch,
+    attach_coa_metadata,
+    apply_ingredient_analysis_operation,
+    review_ingredient_analysis,
+    review_lot_coa,
+    review_ingredient_lot,
+    review_requirement_profile,
+    review_ingredient_use_policy,
+    create_ingredient_use_policy,
+    fetch_ingredient_use_policy_review_queue,
+    is_platform_source_reviewer,
+    create_tenant_for_user,
+    fetch_requirement_profiles,
+    fetch_ingredient_reference_library,
+    list_engine_runs,
+    persist_engine_run,
+)
+from .engine import analyze, formulate, request_snapshot_hash
+from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
+from .errors import AdinehError
+from .provenance import sha256_snapshot
+from .requirements import RequirementContext, resolve_requirements
+from .nasem2026_preview import (
+    preview_table14_1,
+    preview_table14_2,
+    preview_table14_3,
+    preview_table14_5,
+)
+from .schemas import (
+    FormulationRequest,
+    RationAnalysisRequest,
+    RequirementResolutionRequest,
+    SyncBatchRequest,
+    WorkspaceCreateRequest,
+    CoaMetadataRequest,
+    IngredientAnalysisSyncRequest,
+    ReviewDecisionRequest,
+    LotReviewRequest,
+    CoaReviewRequest,
+    SourceProfileReviewRequest,
+    IngredientUsePolicyReviewRequest,
+    IngredientUsePolicyCreateRequest,
+)
+from .security import (
+    TenantPrincipal,
+    require_tenant_context,
+    verify_supabase_access_token,
+)
+
+def _safe_coa_file_name(name: str) -> str:
+    normalized = unicodedata.normalize("NFKD", name)
+    return re.sub(r"[^a-zA-Z0-9._-]+", "_", normalized)[-120:] or "coa.pdf"
+
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+logger = logging.getLogger("adineh.api")
+
+app = FastAPI(
+    title="Adineh Broiler Ration API",
+    version=__version__,
+    description=(
+        "Source-aware ration analysis and continuous LP candidate generation. "
+        "All saved runs are immutable; formula outputs remain candidate-only."
+    ),
+)
+
+_allowed_origins = [
+    item.strip() for item in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    if item.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Tenant-ID", "X-API-Key", "apikey"],
+)
+
+
+@app.get("/health", tags=["system"])
+def health():
+    return {"status": "ok", "service": "adineh-ration-api", "version": __version__}
+
+
+@app.get("/v1/session/context", tags=["session"])
+def session_context(principal: TenantPrincipal = Depends(require_tenant_context)):
+    return {
+        "user_id": principal.user_id,
+        "tenant_id": principal.tenant_id,
+        "role": principal.role,
+        "auth_mode": principal.auth_mode,
+    }
+
+
+@app.post("/v1/workspaces", tags=["workspace"])
+async def create_workspace(
+    payload: WorkspaceCreateRequest,
+    authorization: str | None = Header(default=None, alias="Authorization"),
+):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Bearer access token is required")
+    claims = verify_supabase_access_token(authorization[7:].strip())
+    tenant_id = await create_tenant_for_user(str(claims["sub"]), payload.name)
+    return {"tenant_id": tenant_id, "tenant_name": payload.name, "role": "owner"}
+
+
+@app.get("/v1/requirements/profiles/review", tags=["requirements"])
+async def list_source_profiles_for_review(
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if principal.role != "owner":
+        raise HTTPException(status_code=403, detail="Only workspace owners may inspect the source review queue")
+    profiles = await fetch_requirement_profiles(include_draft=True, include_blocked=True)
+    visible = []
+    for profile in profiles:
+        visible.append({
+            key: value for key, value in profile.items()
+            if key != "values"
+        })
+    return {"profiles": visible, "can_review": await is_platform_source_reviewer(principal.user_id)}
+
+
+@app.post("/v1/requirements/resolve", tags=["requirements"])
+async def resolve_requirement_set(
+    payload: RequirementResolutionRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    try:
+        context = RequirementContext(
+            strain_profile_id=payload.strain_profile_id,
+            sex_basis=payload.sex_basis,
+            age_day=payload.age_day,
+            target_market_weight_g=payload.target_market_weight_g,
+            live_weight_g=payload.live_weight_g,
+            market_class=payload.market_class,
+            early_developing=payload.early_developing,
+            allow_nasem_fallback=payload.allow_nasem_fallback,
+            proxy_acknowledged=payload.proxy_acknowledged,
+            digestibility_preference=payload.digestibility_preference or (
+                "SID" if payload.strain_profile_id in {"ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"}
+                else "digestible" if payload.strain_profile_id in {"COBB500", "HUBBARD_EFFICIENCY_PLUS"}
+                else None
+            ),
+        )
+        proxy_warning = None
+        if payload.strain_profile_id == "ARIAN" and payload.proxy_acknowledged:
+            context = replace(context, strain_profile_id="ROSS_308", allow_nasem_fallback=False)
+            proxy_warning = (
+                "ARIAN_PROXY_WARNING: no approved Arian-specific numeric profile was selected; "
+                "the result uses an explicitly acknowledged Ross 308 proxy, not Arian-specific evidence."
+            )
+
+        profiles = await fetch_requirement_profiles(include_draft=True)
+        breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
+        nasem_profiles = [] if payload.strain_profile_id == "ARIAN" else [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
+        result = resolve_requirements(
+            context=context,
+            required_nutrients=payload.required_nutrients,
+            breeder_profiles=breeder_profiles,
+            nasem_profiles=nasem_profiles,
+        )
+        warnings = list(result.warnings)
+        if proxy_warning:
+            warnings.append(proxy_warning)
+        preview_pending = any(d.approval_status != "approved" or d.source_version_approval_status != "approved" or d.strain_profile_approval_status != "approved" for d in result.decisions)
+        incomplete_coverage = any(d.coverage_status != "complete" for d in result.decisions)
+        resolved_status = result.status
+        if result.status.startswith("READY") and preview_pending:
+            resolved_status = "DRAFT_SOURCE_MATCH"
+        elif result.status.startswith("READY") and incomplete_coverage:
+            resolved_status = "PARTIAL_PROFILE_NOT_RUNNABLE"
+        source_gates_passed = (
+            result.status.startswith("READY")
+            and not preview_pending
+            and not incomplete_coverage
+        )
+        ingredient_use_policies = await preview_ingredient_use_policies(context)
+        decision_payloads = []
+        for item in result.decisions:
+            decision = asdict(item)
+            decision["value_redacted"] = not source_gates_passed
+            if not source_gates_passed:
+                for numeric_field in ("value", "lower_value", "target_value", "upper_value"):
+                    decision[numeric_field] = None
+            decision_payloads.append(decision)
+        return {
+            "status": resolved_status,
+            "preview_only": True,
+            "source_gates_passed": source_gates_passed,
+            "server_enforced_inclusion_policy": True,
+            "ingredient_use_policies": ingredient_use_policies,
+            "requested_strain_profile_id": payload.strain_profile_id,
+            "resolved_strain_profile_id": context.strain_profile_id,
+            "selection_policy": "breeder_first_then_scoped_nasem",
+            "decisions": decision_payloads,
+            "missing_nutrients": list(result.missing_nutrients),
+            "ambiguous_nutrients": list(result.ambiguous_nutrients),
+            "warnings": warnings,
+            "profile_id": result.profile_id,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Requirement resolution failed")
+        raise HTTPException(status_code=422, detail="Requirement profile resolution failed safely") from exc
+
+
+def _run_nasem_preview(principal: TenantPrincipal, preview_fn, *args, **kwargs):
+    if principal.role not in {"owner", "nutritionist"} and principal.auth_mode != "development_api_key":
+        raise HTTPException(
+            status_code=403,
+            detail="NASEM source previews are restricted to workspace owners and nutritionists.",
+        )
+    try:
+        return preview_fn(*args, **kwargs)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        logger.exception("NASEM 2026 research preview engine unavailable")
+        raise HTTPException(
+            status_code=503,
+            detail="NASEM 2026 research preview is unavailable; no optimizer action was performed.",
+        ) from exc
+
+
+@app.get("/v1/research/nasem2026/table14-1", tags=["research"])
+def nasem2026_table14_1_preview(
+    age_day: int,
+    sex: str,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Cobb 500 early-developing daily source record; research preview only."""
+    return _run_nasem_preview(principal, preview_table14_1, age_day, sex)
+
+
+@app.get("/v1/research/nasem2026/table14-2", tags=["research"])
+def nasem2026_table14_2_preview(
+    amino_acid: str,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Source-reported SID amino-acid ratio; research preview only."""
+    return _run_nasem_preview(principal, preview_table14_2, amino_acid)
+
+
+@app.get("/v1/research/nasem2026/table14-3", tags=["research"])
+def nasem2026_table14_3_preview(
+    amino_acid: str,
+    body_weight_g: float,
+    sex: str = "male",
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Male Ross/Cobb research-dataset amino-acid value; no interpolation."""
+    return _run_nasem_preview(principal, preview_table14_3, amino_acid, body_weight_g, sex)
+
+
+@app.get("/v1/research/nasem2026/table14-5", tags=["research"])
+def nasem2026_table14_5_preview(
+    nutrient: str,
+    body_weight_g: int,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Empirical-minimum vitamin/mineral cells only; NRC guidance excluded."""
+    return _run_nasem_preview(principal, preview_table14_5, nutrient, body_weight_g)
+
+
+_ROLE_MATRIX = {
+    "ingredient_lot": {"owner", "nutritionist", "lab_technician"},
+    "flock": {"owner", "nutritionist", "farm_manager"},
+    "feed_mill_constraint": {"owner", "nutritionist", "farm_manager"},
+    "ration_draft": {"owner", "nutritionist"},
+}
+_ALLOWED_SYNC_FIELDS = {
+    "ingredient_lot": {
+        "ingredient_id", "supplier_name", "supplier_item_code", "lot_code",
+        "origin_country", "sample_id", "dry_matter_fraction", "coa_document_ref",
+    },
+    "flock": {
+        "profile_version_id", "flock_name", "placement_date", "sex_basis",
+        "target_market_weight_g", "status",
+    },
+    "feed_mill_constraint": {
+        "mill_name", "batch_size_kg", "min_inclusion_pct", "max_inclusion_pct",
+        "max_ingredients", "constraint_version",
+    },
+    "ration_draft": {
+        "draft_name", "strain_profile_id", "profile_version_id", "age_day",
+        "sex_basis", "phase_code", "target_market_weight_g", "payload",
+    },
+}
+
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/coa", tags=["ingredients"])
+async def register_lot_coa(
+    lot_id: UUID,
+    payload: CoaMetadataRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=401, detail="A verified workspace is required")
+    if principal.role not in {"owner", "nutritionist", "lab_technician"}:
+        raise HTTPException(status_code=403, detail="Role cannot register a COA")
+    file_name = PurePosixPath(payload.file_name).name
+    expected_path = f"{principal.tenant_id}/{lot_id}/{payload.sha256.lower()}_{_safe_coa_file_name(file_name)}"
+    if (
+        file_name != payload.file_name
+        or "\\" in payload.file_name
+        or payload.object_path != expected_path
+    ):
+        raise HTTPException(status_code=422, detail="COA object path must match tenant/lot/content-hash/file scope")
+    row = await attach_coa_metadata(
+        principal.tenant_id, principal.user_id, str(lot_id), payload.object_path,
+        payload.sha256, payload.file_name, payload.mime_type,
+    )
+    return {
+        "lot_id": str(lot_id),
+        "coa_document_ref": row["coa_document_ref"],
+        "sha256": row["coa_sha256"],
+        "review_status": row["coa_review_status"],
+        "status": "uploaded_pending_review",
+    }
+
+
+
+
+@app.get("/v1/ingredients/reference-library", tags=["ingredients"])
+async def ingredient_reference_library(
+    ingredient_id: str | None = None,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Authenticated read access to global ingredient composition and literature inclusion data."""
+    if ingredient_id is not None and not re.fullmatch(r"[A-Z0-9_]{2,64}", ingredient_id):
+        raise HTTPException(status_code=422, detail="Invalid ingredient_id.")
+    return await fetch_ingredient_reference_library(ingredient_id)
+
+
+@app.post("/v1/ingredients/use-policies", tags=["ingredients"])
+async def create_ingredient_use_policy_route(
+    payload: IngredientUsePolicyCreateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or principal.role != "owner" or not await is_platform_source_reviewer(principal.user_id):
+        raise HTTPException(status_code=403, detail="Platform source reviewer with active owner membership is required.")
+    return await create_ingredient_use_policy(
+        tenant_id=principal.tenant_id,
+        actor_user_id=principal.user_id,
+        ingredient_id=payload.ingredient_id,
+        policy_version=payload.policy_version,
+        source_version_id=str(payload.source_version_id),
+        scope=payload.scope,
+        min_inclusion=payload.min_inclusion,
+        max_inclusion=payload.max_inclusion,
+        evidence_locator=payload.evidence_locator,
+        policy_label=payload.policy_label,
+        creation_note=payload.creation_note,
+        supersedes_policy_id=str(payload.supersedes_policy_id) if payload.supersedes_policy_id else None,
+    )
+
+
+@app.get("/v1/ingredients/use-policies/review-queue", tags=["ingredients"])
+async def ingredient_use_policy_review_queue(
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or principal.role != "owner" or not await is_platform_source_reviewer(principal.user_id):
+        raise HTTPException(status_code=403, detail="Platform source reviewer with active owner membership is required.")
+    return {"items": await fetch_ingredient_use_policy_review_queue()}
+
+
+@app.post("/v1/ingredients/use-policies/{policy_id}/review", tags=["ingredients"])
+async def review_ingredient_use_policy_route(
+    policy_id: UUID,
+    payload: IngredientUsePolicyReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or principal.role != "owner" or not await is_platform_source_reviewer(principal.user_id):
+        raise HTTPException(status_code=403, detail="Platform source reviewer with active owner membership is required.")
+    return await review_ingredient_use_policy(
+        tenant_id=principal.tenant_id,
+        actor_user_id=principal.user_id,
+        policy_id=str(policy_id),
+        decision=payload.decision,
+        review_note=payload.review_note,
+    )
+
+
+@app.post("/v1/requirements/profiles/{requirement_profile_id}/review", tags=["requirements"])
+async def review_source_profile(
+    requirement_profile_id: UUID,
+    payload: SourceProfileReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await review_requirement_profile(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        requirement_profile_id=str(requirement_profile_id), decision=payload.decision,
+        license_status=payload.license_status, review_note=payload.review_note,
+    )
+
+
+@app.post("/v1/sync/ingredient-analysis", tags=["sync"])
+async def sync_ingredient_analysis(
+    payload: IngredientAnalysisSyncRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await apply_ingredient_analysis_operation(
+        tenant_id=principal.tenant_id,
+        actor_user_id=principal.user_id,
+        operation_id=str(payload.operation_id),
+        analysis_id=str(payload.analysis_id),
+        base_version=payload.base_version,
+        payload=payload.payload.model_dump(mode="json"),
+    )
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/analyses/{analysis_id}/review", tags=["ingredients"])
+async def review_analysis(
+    lot_id: UUID,
+    analysis_id: UUID,
+    payload: ReviewDecisionRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await review_ingredient_analysis(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        lot_id=str(lot_id), analysis_id=str(analysis_id), decision=payload.decision,
+        replace_existing=payload.replace_existing, review_note=payload.review_note,
+    )
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/coa/review", tags=["ingredients"])
+async def review_coa(
+    lot_id: UUID,
+    payload: CoaReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await review_lot_coa(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        lot_id=str(lot_id), decision=payload.decision, review_note=payload.review_note,
+    )
+
+
+@app.post("/v1/ingredients/lots/{lot_id}/review", tags=["ingredients"])
+async def review_lot(
+    lot_id: UUID,
+    payload: LotReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    return await review_ingredient_lot(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        lot_id=str(lot_id), decision=payload.decision, review_note=payload.review_note,
+    )
+
+
+@app.post("/v1/sync/batch", tags=["sync"])
+async def sync_batch(
+    payload: SyncBatchRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.user_id or not principal.tenant_id:
+        raise HTTPException(status_code=401, detail="A verified user and workspace are required for cloud sync")
+    prepared: list[dict[str, Any]] = []
+    for operation in payload.operations:
+        if operation.entity_type not in _ROLE_MATRIX or principal.role not in _ROLE_MATRIX[operation.entity_type]:
+            raise HTTPException(status_code=403, detail=f"Role cannot write {operation.entity_type}")
+        fields = set(operation.payload)
+        unknown = fields - _ALLOWED_SYNC_FIELDS[operation.entity_type]
+        if unknown:
+            raise HTTPException(status_code=422, detail=f"Unsupported sync fields: {sorted(unknown)}")
+        if operation.action == "delete":
+            if operation.base_version < 1 or fields:
+                raise HTTPException(status_code=422, detail="Delete requires a positive base_version and an empty payload")
+        elif operation.base_version == 0:
+            required = {
+                "ingredient_lot": {"ingredient_id", "lot_code"},
+                "flock": {"profile_version_id", "flock_name", "sex_basis"},
+                "feed_mill_constraint": {"mill_name", "constraint_version"},
+                "ration_draft": {"draft_name", "strain_profile_id", "age_day", "sex_basis", "phase_code"},
+            }[operation.entity_type]
+            if not required.issubset(fields):
+                raise HTTPException(status_code=422, detail=f"Missing required fields: {sorted(required - fields)}")
+        if operation.entity_type == "ingredient_lot" and "coa_document_ref" in operation.payload:
+            ref = str(operation.payload["coa_document_ref"])
+            if not ref.startswith(f"{principal.tenant_id}/"):
+                raise HTTPException(status_code=422, detail="COA object path must be scoped to this workspace")
+        prepared.append(operation.model_dump(mode="json"))
+    try:
+        result = await apply_sync_batch(principal.tenant_id, principal.user_id, prepared)
+        return {"tenant_id": principal.tenant_id, "results": result}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Sync batch failed")
+        raise HTTPException(status_code=503, detail="Sync batch failed; local operations remain pending") from exc
+
+
+def _source_manifest(request: Any) -> list[dict[str, Any]]:
+    sources: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+
+    def add(source: Any):
+        if source is None:
+            return
+        item = source.model_dump(mode="json") if hasattr(source, "model_dump") else source
+        key = (
+            str(item.get("source_id", "")),
+            str(item.get("source_version", "")),
+            str(item.get("source_hash", "")),
+            str(item.get("locator", "")),
+        )
+        sources[key] = item
+
+    add(request.profile_provenance)
+    for requirement in request.requirements:
+        add(requirement.provenance)
+    for ingredient in request.ingredients:
+        add(ingredient.provenance)
+        add(ingredient.cost_provenance)
+        for nutrient in ingredient.nutrients.values():
+            add(nutrient.provenance)
+    return list(sources.values())
+
+
+async def _persist_response(
+    request: Any,
+    result: dict[str, Any],
+    principal: TenantPrincipal,
+    *,
+    engine_id: str,
+    result_class: str,
+):
+    if not principal.user_id or not principal.tenant_id:
+        result["persistence"] = {"persisted": False, "reason": "development_or_local_only"}
+        return result
+
+    candidate_payload = None
+    if (
+        result_class == "candidate_only"
+        and result.get("status") == "CANDIDATE_NOT_APPROVED"
+        and result.get("independent_validation", {}).get("valid") is True
+        and result.get("rounded_validation", {}).get("valid") is True
+    ):
+        lines = []
+        for ingredient in request.ingredients:
+            fraction = result["inclusions"].get(ingredient.ingredient_id)
+            if fraction is None:
+                continue
+            lines.append({
+                "ingredient_id": ingredient.ingredient_id,
+                "lot_id": ingredient.lot_id,
+                "inclusion_fraction": fraction,
+            })
+        candidate_core = {
+            "source_snapshot_hash": request_snapshot_hash(request),
+            "inclusions": result["inclusions"],
+            "lines": lines,
+        }
+        candidate_payload = {
+            "formula_name": f"{request.strain_profile_id} / {request.phase_code} / {request.age_day}d",
+            "cost_currency": result["currency"],
+            "cost_per_kg_as_fed": result["cost_per_kg_as_fed"],
+            "candidate_hash": sha256_snapshot(candidate_core),
+            "validation_status": "valid",
+            "validation_report": {
+                "independent": result.get("independent_validation"),
+                "rounded": result.get("rounded_validation"),
+                "warnings": result.get("warnings", []),
+            },
+            "release_blockers": [
+                "Nutritionist approval is required.",
+                "Feed-mill feasibility is not assessed.",
+                "Local regulations and ingredient-lot verification must be checked.",
+            ],
+            "lines": lines,
+        }
+
+    validation_snapshot = {
+        "independent": result.get("independent_validation"),
+        "rounded": result.get("rounded_validation"),
+        "warnings": result.get("warnings", []),
+        "status": result.get("status"),
+    }
+    try:
+        persisted = await persist_engine_run(
+            tenant_id=principal.tenant_id,
+            actor_user_id=principal.user_id,
+            engine_id=engine_id,
+            semantic_version=__version__,
+            source_snapshot_hash=request_snapshot_hash(request),
+            input_snapshot=request.model_dump(mode="json"),
+            output_snapshot=result,
+            result_class=result_class,
+            source_manifest=_source_manifest(request),
+            validation_snapshot=validation_snapshot,
+            solver_name=result.get("solver"),
+            solver_version=scipy.__version__ if result.get("solver") else None,
+            candidate=candidate_payload,
+        )
+        result["persistence"] = persisted
+        return result
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Engine run persistence failed")
+        raise HTTPException(status_code=503, detail="Engine result was not saved; no durable result was released") from exc
+
+
+@app.post("/v1/rations/analyze", tags=["ration"])
+async def analyze_ration(
+    payload: RationAnalysisRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    try:
+        requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
+        result = analyze(payload)
+        result["requirement_resolution"] = requirement_resolution
+        result.update({
+            "source_snapshot_hash": request_snapshot_hash(payload),
+            "engine_version": __version__,
+            "tenant_id": principal.tenant_id,
+        })
+        return await _persist_response(payload, result, principal, engine_id="ration_analysis", result_class="analysis")
+    except AdinehError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Unexpected analysis error")
+        raise HTTPException(status_code=500, detail="Internal engine error") from exc
+
+
+@app.post("/v1/rations/formulate", tags=["ration"])
+async def formulate_ration(
+    payload: FormulationRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    try:
+        requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
+        result = formulate(payload)
+        result["requirement_resolution"] = requirement_resolution
+        result.update({
+            "source_snapshot_hash": request_snapshot_hash(payload),
+            "engine_version": __version__,
+            "tenant_id": principal.tenant_id,
+        })
+        return await _persist_response(payload, result, principal, engine_id="ration_lp", result_class="candidate_only")
+    except AdinehError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Unexpected formulation error")
+        raise HTTPException(status_code=500, detail="Internal engine error") from exc
+
+
+@app.get("/v1/reports", tags=["reports"])
+async def get_reports(principal: TenantPrincipal = Depends(require_tenant_context)):
+    if not principal.tenant_id:
+        return {"reports": [], "persistence": "local_only"}
+    return {"reports": await list_engine_runs(principal.tenant_id)}
+
+
+@app.exception_handler(Exception)
+async def unexpected_exception_handler(request, exc):
+    logger.exception("Unhandled request exception", exc_info=exc)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
