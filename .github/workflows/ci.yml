@@ -117,7 +117,7 @@ jobs:
           if fixed != 24:
               raise SystemExit(f"Expected exactly 24 known Evonik notes repairs; found {fixed}")
           with target.open("w", encoding="utf-8", newline="") as handle:
-              csv.writer(handle, lineterminator="\\n").writerows(rows)
+              csv.writer(handle, lineterminator="\n").writerows(rows)
           report = []
           for path in sorted(Path("engine-v1.1-review/data").rglob("*.csv")):
               with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -128,13 +128,13 @@ jobs:
               if bad:
                   raise SystemExit(f"CSV schema mismatch: {path}: {bad[:10]}")
               report.append(f"{path}: {len(parsed)-1} data rows; {len(parsed[0])} columns; consistent")
-          Path("engine-v1.1-review/CSV_SCHEMA_REPORT.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+          Path("engine-v1.1-review/CSV_SCHEMA_REPORT.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
           Path("engine-v1.1-review/PATCH_NOTES_FA.md").write_text(
-              "# اصلاحات بسته بررسی موتور 1.1\\n\\n"
-              "- در فایل Evonik global ingredient priors، 24 سطر دارای یک ویرگول بدون quote در ستون notes بودند.\\n"
-              "- عبارت‌های شکسته بدون تغییر عدد/واحد/منبع در همان ستون notes ادغام شدند.\\n"
-              "- همه CSVهای داده پس از اصلاح از نظر تعداد ستون یکنواخت بررسی شدند.\\n"
-              "- فایل ZIP اصلی در مخزن دست‌نخورده باقی مانده؛ این نسخه فقط artifact بازبینی CI است.\\n",
+              "# اصلاحات بسته بررسی موتور 1.1\n\n"
+              "- در فایل Evonik global ingredient priors، 24 سطر دارای یک ویرگول بدون quote در ستون notes بودند.\n"
+              "- عبارت‌های شکسته بدون تغییر عدد/واحد/منبع در همان ستون notes ادغام شدند.\n"
+              "- همه CSVهای داده پس از اصلاح از نظر تعداد ستون یکنواخت بررسی شدند.\n"
+              "- فایل ZIP اصلی در مخزن دست‌نخورده باقی مانده؛ این نسخه فقط artifact بازبینی CI است.\n",
               encoding="utf-8")
           PY
           find engine-v1.1-review -type f -print | sort > engine-v1.1-review/FILE_INVENTORY.txt
