@@ -68,18 +68,18 @@ jobs:
         run: |
           root="$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
           cd "$GITHUB_WORKSPACE"
-          mkdir -p .engine-v1.1-review/data/ingredient_priors .engine-v1.1-review/data/nasem2026 .engine-v1.1-review/docs .engine-v1.1-review/src/adineh .engine-v1.1-review/tests
-          cp "$root"/data/ingredient_priors/*.csv .engine-v1.1-review/data/ingredient_priors/
-          cp "$root"/data/nasem2026/nasem_table20_2_ingredients.csv .engine-v1.1-review/data/nasem2026/
-          cp "$root"/data/source_register.csv .engine-v1.1-review/data/
-          cp "$root"/docs/SCIENCE_AND_ENGINE_AUDIT_FA.md "$root"/docs/LICENSES_AND_SOURCE_USE_FA.md "$root"/README_FA.md "$root"/RELEASE_STATUS_FA.md "$root"/TEST_RESULTS_FA.md .engine-v1.1-review/docs/
-          cp "$root"/src/adineh/ingredient_matrix.py "$root"/src/adineh/lot_matrix.py "$root"/src/adineh/resolver.py "$root"/src/adineh/requirements.py "$root"/src/adineh/energy.py "$root"/src/adineh/energy_requirement.py "$root"/src/adineh/factorial_aa.py "$root"/src/adineh/formulation.py "$root"/src/adineh/validator.py .engine-v1.1-review/src/adineh/
-          cp "$root"/tests/test_ingredient_evidence.py "$root"/tests/test_optimizer_validator_safety.py "$root"/tests/test_ingredients_units.py "$root"/tests/test_requirements.py .engine-v1.1-review/tests/
+          mkdir -p engine-v1.1-review/data/ingredient_priors engine-v1.1-review/data/nasem2026 engine-v1.1-review/docs engine-v1.1-review/src/adineh engine-v1.1-review/tests
+          cp "$root"/data/ingredient_priors/*.csv engine-v1.1-review/data/ingredient_priors/
+          cp "$root"/data/nasem2026/nasem_table20_2_ingredients.csv engine-v1.1-review/data/nasem2026/
+          cp "$root"/data/source_register.csv engine-v1.1-review/data/
+          cp "$root"/docs/SCIENCE_AND_ENGINE_AUDIT_FA.md "$root"/docs/LICENSES_AND_SOURCE_USE_FA.md "$root"/README_FA.md "$root"/RELEASE_STATUS_FA.md "$root"/TEST_RESULTS_FA.md engine-v1.1-review/docs/
+          cp "$root"/src/adineh/ingredient_matrix.py "$root"/src/adineh/lot_matrix.py "$root"/src/adineh/resolver.py "$root"/src/adineh/requirements.py "$root"/src/adineh/energy.py "$root"/src/adineh/energy_requirement.py "$root"/src/adineh/factorial_aa.py "$root"/src/adineh/formulation.py "$root"/src/adineh/validator.py engine-v1.1-review/src/adineh/
+          cp "$root"/tests/test_ingredient_evidence.py "$root"/tests/test_optimizer_validator_safety.py "$root"/tests/test_ingredients_units.py "$root"/tests/test_requirements.py engine-v1.1-review/tests/
       - name: Upload engine v1.1 review bundle
         uses: actions/upload-artifact@v4
         with:
           name: engine-v1.1-review
-          path: .engine-v1.1-review/
+          path: engine-v1.1-review/
           if-no-files-found: error
           retention-days: 7
 
