@@ -177,3 +177,14 @@ The bank remains incomplete, source rights are unresolved, and the v1.1 engine i
 - Live Supabase migration count is 73 and the latest FK-index migration is present.
 - The five missing-FK-index advisor findings are resolved. Security and Health Advisors have no findings; 51 unused-index INFO notices remain and must be assessed only after representative workload exists.
 - Do not claim CI #1191 tested the later documentation-only commits; it tested the code/migration state before those two documentation commits.
+
+
+## Authoritative scientific-reference policy — 2026-12-05
+
+**This section supersedes the earlier NASEM working-copy limitation wording in the original handoff section above.** The project owner has explicitly approved use of the 701-page NASEM 2026 working copy identified as **BooksVets/ConvertAPI** as the project's primary scientific reference. Its use for internal project research, extraction, development, and testing is authorized by the owner's instruction; the former uncertainty must not be used to block such project work.
+
+NASEM 2026 is the default primary reference for poultry nutrient requirements and related nutrition data. Use reputable peer-reviewed research (including Elsevier, ScienceDirect, Springer and PubMed-indexed literature) and authoritative academic books on poultry nutrition and poultry diseases only where NASEM does not cover the question, does not provide sufficient implementation detail, or its scope does not match the target population/production context. Record the reason for using a supplement and the exact source locator.
+
+Existing narrowly scoped breeder/company recommendations recorded in D-009/D-010 remain applicable only when their strain/sex/age/weight scope exactly matches; they do not make those recommendations universal. Preserve provenance, page/table/DOI/PMID, species/strain/sex/age, units and reporting basis. Do not silently normalize unknown bases or promote draft/partial/unvalidated data to solver inputs.
+
+This owner authorization concerns use within this project; it is not a blanket statement that the complete book file may be redistributed publicly. See [SCIENCE_REFERENCE_POLICY.md](docs/SCIENCE_REFERENCE_POLICY.md) for the binding full policy.
