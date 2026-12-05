@@ -159,3 +159,11 @@ The bank remains incomplete, source rights are unresolved, and the v1.1 engine i
 - Live migration history: 73 versions; the new version is present and the checked-in migration matches the applied DDL.
 - A fresh Performance Advisor check no longer reports unindexed foreign keys. It reports 51 unused-index INFO notices, including the five new FK indexes; retain them pending real workload evidence.
 - Security and Health Advisors: no findings.
+
+
+### Reference-bank structural checks — 2026-12-05
+
+- 483 reference nutrient values: no null means, negative means, invalid bases, duplicate profile/nutrient/method groups, or orphan profile references. Sample count is unreported in 245 rows; SD is absent in 322; min/max range absent in 314. Do not impute these metadata.
+- 704 AA digestibility observations: no percentage outside 0–100, negative digestible content, missing source-version link, or duplicate ingredient/profile/AA/system group.
+- 39 inclusion-guidance rows: all fractions and age scopes are structurally valid and all have source-version links. These are tested-evidence records, not universal maximum inclusion limits.
+- Live tenant memberships, ingredient lots, lab analyses, lot prices, ingredient-use policies/reviews, formula candidates and engine runs remain zero; real-lot and farm validation cannot yet be performed.
