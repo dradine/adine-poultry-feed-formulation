@@ -29,6 +29,7 @@ from .database import (
     is_platform_source_reviewer,
     create_tenant_for_user,
     fetch_requirement_profiles,
+    fetch_ingredient_reference_library,
     list_engine_runs,
     persist_engine_run,
 )
@@ -278,6 +279,17 @@ async def register_lot_coa(
     }
 
 
+
+
+@app.get("/v1/ingredients/reference-library", tags=["ingredients"])
+async def ingredient_reference_library(
+    ingredient_id: str | None = None,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Authenticated read access to global ingredient composition and literature inclusion data."""
+    if ingredient_id is not None and not re.fullmatch(r"[A-Z0-9_]{2,64}", ingredient_id):
+        raise HTTPException(status_code=422, detail="Invalid ingredient_id.")
+    return await fetch_ingredient_reference_library(ingredient_id)
 
 
 @app.post("/v1/ingredients/use-policies", tags=["ingredients"])
