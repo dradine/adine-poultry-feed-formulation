@@ -69,8 +69,6 @@ jobs:
           root="$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
           mkdir -p .engine-v1.1-review/data/ingredient_priors .engine-v1.1-review/data/nasem2026 .engine-v1.1-review/docs .engine-v1.1-review/src/adineh .engine-v1.1-review/tests
           cp "$root"/data/ingredient_priors/*.csv .engine-v1.1-review/data/ingredient_priors/
-          cp "$root"/data/nasem2026/nasem_table6_1_mineral_sources.csv .engine-v1.1-review/data/nasem2026/
-          cp "$root"/data/nasem2026/nasem_table3_1_digestibility_priors.csv .engine-v1.1-review/data/nasem2026/
           cp "$root"/data/nasem2026/nasem_table20_2_ingredients.csv .engine-v1.1-review/data/nasem2026/
           cp "$root"/data/source_register.csv .engine-v1.1-review/data/
           cp "$root"/docs/SCIENCE_AND_ENGINE_AUDIT_FA.md "$root"/docs/LICENSES_AND_SOURCE_USE_FA.md "$root"/docs/RELEASE_STATUS_FA.md .engine-v1.1-review/docs/
