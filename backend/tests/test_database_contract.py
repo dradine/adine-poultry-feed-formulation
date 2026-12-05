@@ -1,9 +1,11 @@
+import asyncio
 from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
 
-from adineh.database import _validated_price_per_kg
+from adineh import database
+from adineh.database import _validated_price_per_kg, fetch_v1_1_lot_matrix_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 DATABASE = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
@@ -114,3 +116,112 @@ def test_v1_1_snapshot_requires_unique_current_positive_price():
     assert '"code": "BLOCKED_NO_VALID_PRICE"' in DATABASE
     assert '"code": "AMBIGUOUS_ACTIVE_PRICE"' in DATABASE
     assert '_validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)' in DATABASE
+
+
+def test_v1_1_lot_snapshot_reads_only_tenant_scoped_verified_source_rows(monkeypatch):
+    calls = []
+
+    class Response:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.rows
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get(self, url, *, headers, params):
+            calls.append((url, params))
+            if url.endswith("/ingredient_lots"):
+                return Response([{
+                    "lot_id": "lot-1", "tenant_id": "tenant-1", "ingredient_id": "MAIZE_GRAIN",
+                    "status": "verified", "deleted_at": None, "coa_document_ref": "coa/private.pdf",
+                    "coa_review_status": "approved",
+                }])
+            if url.endswith("/ingredient_analyses"):
+                return Response([{
+                    "analysis_id": "analysis-1", "tenant_id": "tenant-1", "lot_id": "lot-1",
+                    "nutrient_id": "CRUDE_PROTEIN", "review_status": "approved",
+                    "reviewed_by": "reviewer-1", "reviewed_at": "2026-11-03T10:00:00Z",
+                    "superseded_at": None,
+                }])
+            if url.endswith("/ingredient_lot_prices"):
+                return Response([{
+                    "price_id": "price-1", "tenant_id": "tenant-1", "lot_id": "lot-1",
+                    "price_per_kg_as_fed": 12500, "currency": "IRR",
+                    "valid_from": "2020-01-01T00:00:00Z", "valid_until": None,
+                    "price_source": "supplier_quote",
+                }])
+            raise AssertionError(url)
+
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
+    result = asyncio.run(fetch_v1_1_lot_matrix_snapshot(tenant_id="tenant-1", lot_id="lot-1"))
+    assert result["cost_per_kg"] == 12500
+    assert result["cost_currency"] == "IRR"
+    assert result["lot"]["tenant_id"] == "tenant-1"
+    assert len(result["analyses"]) == 1
+    assert len(calls) == 3
+    for _url, params in calls:
+        assert params["tenant_id"] == "eq.tenant-1"
+        assert params["lot_id"] == "eq.lot-1"
+    analysis_params = next(params for url, params in calls if url.endswith("/ingredient_analyses"))
+    assert analysis_params["review_status"] == "eq.approved"
+    assert analysis_params["superseded_at"] == "is.null"
+
+
+def test_v1_1_lot_snapshot_rejects_missing_or_ambiguous_prices(monkeypatch):
+    class Response:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.rows
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def get(self, url, *, headers, params):
+            if url.endswith("/ingredient_lots"):
+                return Response([{"lot_id": "lot-1"}])
+            if url.endswith("/ingredient_analyses"):
+                return Response([])
+            if url.endswith("/ingredient_lot_prices"):
+                if self.ambiguous:
+                    return Response([
+                        {"price_id":"p1","price_per_kg_as_fed":100,"currency":"IRR","valid_from":"2020-01-01T00:00:00Z"},
+                        {"price_id":"p2","price_per_kg_as_fed":200,"currency":"IRR","valid_from":"2020-01-01T00:00:00Z"},
+                    ])
+                return Response([])
+            raise AssertionError(url)
+
+        def __init__(self, ambiguous):
+            self.ambiguous = ambiguous
+
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client(False))
+    with pytest.raises(HTTPException) as missing:
+        asyncio.run(fetch_v1_1_lot_matrix_snapshot(tenant_id="tenant-1", lot_id="lot-1"))
+    assert missing.value.status_code == 422
+    assert missing.value.detail["code"] == "BLOCKED_NO_VALID_PRICE"
+
+    monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client(True))
+    with pytest.raises(HTTPException) as ambiguous:
+        asyncio.run(fetch_v1_1_lot_matrix_snapshot(tenant_id="tenant-1", lot_id="lot-1"))
+    assert ambiguous.value.status_code == 409
+    assert ambiguous.value.detail["code"] == "AMBIGUOUS_ACTIVE_PRICE"
