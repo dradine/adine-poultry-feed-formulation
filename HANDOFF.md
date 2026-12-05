@@ -167,3 +167,13 @@ The bank remains incomplete, source rights are unresolved, and the v1.1 engine i
 - 704 AA digestibility observations: no percentage outside 0–100, negative digestible content, missing source-version link, or duplicate ingredient/profile/AA/system group.
 - 39 inclusion-guidance rows: all fractions and age scopes are structurally valid and all have source-version links. These are tested-evidence records, not universal maximum inclusion limits.
 - Live tenant memberships, ingredient lots, lab analyses, lot prices, ingredient-use policies/reviews, formula candidates and engine runs remain zero; real-lot and farm validation cannot yet be performed.
+
+
+### Final verification after FK-index migration — 2026-12-05
+
+- Latest branch head at this handoff update: `72744d73876afa56267ab7f4c84c7c2d91287f89`.
+- PR #2 remains Draft/open/unmerged.
+- CI run #1191 completed successfully on commit `dadf9c2af0435ec8d25bb4ffd3cd1d5ee81dd4bf`: archive-integrity, backend, and frontend jobs all completed successfully. This run includes the FK-index migration and migration SQL file. Later commits `2718d22...` and `72744d7...` only update audit/handoff documentation.
+- Live Supabase migration count is 73 and the latest FK-index migration is present.
+- The five missing-FK-index advisor findings are resolved. Security and Health Advisors have no findings; 51 unused-index INFO notices remain and must be assessed only after representative workload exists.
+- Do not claim CI #1191 tested the later documentation-only commits; it tested the code/migration state before those two documentation commits.
