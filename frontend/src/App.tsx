@@ -441,16 +441,20 @@ export default function App() {
     if (price !== null && (!Number.isFinite(price) || price <= 0)) { setSaveMessage("قیمت باید عددی مثبت باشد؛ مقدار صفر به‌عنوان قیمت معتبر پذیرفته نمی‌شود."); return; }
     if (dmPercent !== null && (!Number.isFinite(dmPercent) || dmPercent <= 0 || dmPercent > 100)) { setSaveMessage("درصد ماده خشک باید بین صفر و صد باشد."); return; }
     if (coaFile && (coaFile.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(coaFile.type))) { setSaveMessage("فایل COA باید PDF/JPG/PNG و حداکثر ۱۰ مگابایت باشد."); return; }
-    await saveIngredientLotLocal({
-      tenantId: localScopeId, ingredientId, ingredientName: selected.canonical_name, lotCode: lotCode.trim(),
-      supplierName, originCountry, sampleId, dryMatterFraction: dmPercent === null ? null : dmPercent / 100,
-      pricePerKg: price, currency: priceCurrency, coaFile
-    });
-    setLotCode(""); setSupplierName(""); setOriginCountry(""); setSampleId(""); setIngredientPrice(""); setCoaFile(null);
-    setShowIngredientForm(false);
-    setSaveMessage("محموله در حافظه محلی ثبت شد؛ تا دریافت آنالیز معتبر و بررسی COA، تأییدنشده است.");
-    setCounts(await getLocalCounts(localScopeId));
-    setIngredients(await getLocalIngredientLots(localScopeId));
+    try {
+      await saveIngredientLotLocal({
+        tenantId: localScopeId, ingredientId, ingredientName: selected.canonical_name, lotCode: lotCode.trim(),
+        supplierName, originCountry, sampleId, dryMatterFraction: dmPercent === null ? null : dmPercent / 100,
+        pricePerKg: price, currency: priceCurrency, coaFile
+      });
+      setLotCode(""); setSupplierName(""); setOriginCountry(""); setSampleId(""); setIngredientPrice(""); setCoaFile(null);
+      setShowIngredientForm(false);
+      setSaveMessage("محموله در حافظه محلی ثبت شد؛ تا دریافت آنالیز معتبر و بررسی COA، تأییدنشده است.");
+      setCounts(await getLocalCounts(localScopeId));
+      setIngredients(await getLocalIngredientLots(localScopeId));
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : "ذخیره محموله انجام نشد.");
+    }
   }
 
   async function handleResolveRequirements() {
@@ -907,14 +911,27 @@ export default function App() {
   async function handleSaveAnalysis(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = Number(analysisValue);
+    const uncertainty = analysisUncertainty.trim() ? Number(analysisUncertainty) : null;
     if (!analysisLotId || !analysisNutrientId || !Number.isFinite(value) || value < 0 || !analysisUnit.trim() || !analysisMethod.trim() || !analysisSampleDate) {
       setAnalysisMessage("محموله، ماده مغذی، مقدار، واحد، روش و تاریخ نمونه‌گیری را کامل کنید."); return;
     }
-    await saveIngredientAnalysisLocal({ tenantId: localScopeId, lotId: analysisLotId, nutrientId: analysisNutrientId, value, unit: analysisUnit, basis: analysisBasis, digestibilitySystem: analysisDigestibility, energySystem: analysisEnergy === "none" ? null : analysisEnergy, method: analysisMethod, labName: analysisLabName || null, uncertainty: analysisUncertainty ? Number(analysisUncertainty) : null, sampleDate: analysisSampleDate });
-    setAnalysisValue(""); setShowAnalysisForm(false);
-    setAnalysisMessage("آنالیز در دستگاه ثبت شد و پس از همگام‌سازی در وضعیت «در انتظار بازبینی» قرار می‌گیرد؛ تا تأیید متخصص وارد موتور نمی‌شود.");
-    setAnalysisRecords(await getLocalIngredientAnalyses(localScopeId));
-    setCounts(await getLocalCounts(localScopeId));
+    if (uncertainty !== null && (!Number.isFinite(uncertainty) || uncertainty < 0)) {
+      setAnalysisMessage("عدم‌قطعیت باید عددی متناهی و غیرمنفی باشد."); return;
+    }
+    try {
+      await saveIngredientAnalysisLocal({
+        tenantId: localScopeId, lotId: analysisLotId, nutrientId: analysisNutrientId, value,
+        unit: analysisUnit, basis: analysisBasis, digestibilitySystem: analysisDigestibility,
+        energySystem: analysisEnergy === "none" ? null : analysisEnergy, method: analysisMethod,
+        labName: analysisLabName || null, uncertainty, sampleDate: analysisSampleDate
+      });
+      setAnalysisValue(""); setShowAnalysisForm(false);
+      setAnalysisMessage("آنالیز در دستگاه ثبت شد و پس از همگام‌سازی در وضعیت «در انتظار بازبینی» قرار می‌گیرد؛ تا تأیید متخصص وارد موتور نمی‌شود.");
+      setAnalysisRecords(await getLocalIngredientAnalyses(localScopeId));
+      setCounts(await getLocalCounts(localScopeId));
+    } catch (error) {
+      setAnalysisMessage(error instanceof Error ? error.message : "ذخیره آنالیز انجام نشد.");
+    }
   }
 
   async function handleReviewAnalysis(item: LocalIngredientAnalysis, decision: "approved" | "rejected") {
