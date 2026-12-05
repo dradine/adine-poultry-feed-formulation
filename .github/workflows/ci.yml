@@ -1,4 +1,5 @@
 name: Adineh CI
+
 on:
   push:
     branches:
@@ -10,19 +11,34 @@ on:
       - main
       - develop
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: adineh-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   archive-integrity:
+    name: Archive and scientific asset integrity
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout current revision
+        uses: actions/checkout@v5
+
       - name: Checkout pinned v0.8/v0.9 archive source revision
         uses: actions/checkout@v5
         with:
           ref: 8f3bdc31f3fae3765c09d08ec21d87eeafdd050d
           path: archive-source
-      - name: Verify original v0.9 ZIP CRC and SHA-256 manifest
+
+      - name: Install archive and PDF utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full poppler-utils
+
+      - name: Verify original v0.9 ZIP and manifest
         run: |
           unzip -tq archive-source/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip
           mkdir -p "$RUNNER_TEMP/adineh-mvp"
@@ -30,14 +46,10 @@ jobs:
           cd "$RUNNER_TEMP/adineh-mvp/Adineh_Codebase_v0_9"
           cmp MANIFEST_SHA256.txt "$GITHUB_WORKSPACE/backend/MANIFEST_SHA256.txt"
           sha256sum -c MANIFEST_SHA256.txt
-      - name: Install 7-Zip for the v0.8 handoff archive
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full poppler-utils
+
       - name: Verify nested v0.8 handoff and continuity manifests
         run: |
           7z t archive-source/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z
-          7z l archive-source/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z | grep -Ei 'NASEM|poultry|2026|\.pdf' || true
           mkdir -p "$RUNNER_TEMP/adineh-handoff" "$RUNNER_TEMP/adineh-continuity"
           7z x archive-source/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o"$RUNNER_TEMP/adineh-handoff" -y
           unzip -tq "$RUNNER_TEMP/adineh-handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip"
@@ -51,29 +63,28 @@ jobs:
           test -n "$manifest"
           cd "$(dirname "$manifest")"
           sha256sum -c MANIFEST_SHA256.txt
-      - name: Verify research assets from the exact PR revision
+
+      - name: Verify canonical research assets
         run: |
           test -s "$GITHUB_WORKSPACE/NASEM2026_user_provided_working_copy.pdf"
           test -s "$GITHUB_WORKSPACE/Adineh_Internal_Research_Engine_v1_1_Final.zip"
           test -s "$GITHUB_WORKSPACE/Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z"
           pdfinfo "$GITHUB_WORKSPACE/NASEM2026_user_provided_working_copy.pdf" | grep -Eq '^Pages:[[:space:]]+701$'
           7z t "$GITHUB_WORKSPACE/Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z"
-      - name: Verify and test internal research-engine v1.1 bundle from PR revision
+
+      - name: Validate and compile internal research engine v1.1
         run: |
           unzip -tq "$GITHUB_WORKSPACE/Adineh_Internal_Research_Engine_v1_1_Final.zip"
           mkdir -p "$RUNNER_TEMP/adineh-engine"
           unzip -q "$GITHUB_WORKSPACE/Adineh_Internal_Research_Engine_v1_1_Final.zip" -d "$RUNNER_TEMP/adineh-engine"
           cd "$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
-          # Runtime dependency installation and pytest are deferred until the v1.1 lockfile is repaired.
-          # The current bundle lock omits a required SHA-256 for scipy==1.17.0.
           python validate_bundle.py
           python -m compileall -q src tests
-      - name: Stage engine v1.1 source tables and review files
+
+      - name: Stage bounded v1.1 review artifact
         run: |
           root="$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
-          cd "$GITHUB_WORKSPACE"
-          mkdir -p engine-v1.1-review/data/ingredient_priors engine-v1.1-review/data/nasem2026 engine-v1.1-review/docs engine-v1.1-review/src/adineh engine-v1.1-review/tests
-          mkdir -p engine-v1.1-review/source_reference
+          mkdir -p engine-v1.1-review/data/ingredient_priors engine-v1.1-review/data/nasem2026 engine-v1.1-review/docs engine-v1.1-review/src/adineh engine-v1.1-review/tests engine-v1.1-review/source_reference
           cp "$root"/data/source_reference/*.xlsx engine-v1.1-review/source_reference/
           cp "$root"/data/ingredient_priors/*.csv engine-v1.1-review/data/ingredient_priors/
           cp "$root"/data/nasem2026/nasem_table20_2_ingredients.csv engine-v1.1-review/data/nasem2026/
@@ -81,7 +92,8 @@ jobs:
           cp "$root"/docs/SCIENCE_AND_ENGINE_AUDIT_FA.md "$root"/docs/LICENSES_AND_SOURCE_USE_FA.md "$root"/README_FA.md "$root"/RELEASE_STATUS_FA.md "$root"/TEST_RESULTS_FA.md engine-v1.1-review/docs/
           cp "$root"/src/adineh/ingredient_matrix.py "$root"/src/adineh/lot_matrix.py "$root"/src/adineh/resolver.py "$root"/src/adineh/requirements.py "$root"/src/adineh/energy.py "$root"/src/adineh/energy_requirement.py "$root"/src/adineh/factorial_aa.py "$root"/src/adineh/formulation.py "$root"/src/adineh/validator.py engine-v1.1-review/src/adineh/
           cp "$root"/tests/test_ingredient_evidence.py "$root"/tests/test_optimizer_validator_safety.py "$root"/tests/test_ingredients_units.py "$root"/tests/test_requirements.py engine-v1.1-review/tests/
-      - name: Upload engine v1.1 review bundle
+
+      - name: Upload v1.1 review artifact
         uses: actions/upload-artifact@v4
         with:
           name: engine-v1.1-review
@@ -90,6 +102,7 @@ jobs:
           retention-days: 7
 
   backend:
+    name: Backend tests and API image
     needs: archive-integrity
     runs-on: ubuntu-latest
     steps:
@@ -101,24 +114,24 @@ jobs:
           cache-dependency-path: |
             backend/pyproject.toml
             backend/requirements.lock
-      - name: Install backend
+      - name: Install hash-locked backend
         working-directory: backend
         run: |
           python -m pip install --upgrade "pip==26.3" "setuptools>=84.1.0,<85"
           pip install --require-hashes -r requirements.lock
           pip install --no-deps -e .
-      - name: Audit backend dependencies
+      - name: Audit dependencies
         run: pip-audit --skip-editable
       - name: Compile backend
         working-directory: backend
         run: python -m compileall -q src tests reference
-      - name: Test backend
+      - name: Run backend tests
         working-directory: backend
         run: pytest -q
-      - name: Export OpenAPI
+      - name: Export and verify OpenAPI
         working-directory: backend
         run: python scripts/export_openapi.py
-      - name: Validate production Compose configuration
+      - name: Validate Compose configuration
         run: |
           cat > "$GITHUB_WORKSPACE/.env" <<'EOF'
           APP_ENV=production
@@ -132,29 +145,24 @@ jobs:
           rm -f "$GITHUB_WORKSPACE/.env"
       - name: Build production API image
         run: docker build --pull -f backend/Dockerfile -t adineh-api:ci backend
-      - name: Smoke test hardened production API container
+      - name: Smoke test hardened API container
         run: |
-          docker run -d --name adineh-api-ci \
-            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
-            -p 127.0.0.1:8000:8000 \
+          docker run -d --name adineh-api-ci --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8000:8000 \
             -e SUPABASE_URL=https://example.supabase.co \
             -e SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_only \
             -e SUPABASE_SERVICE_ROLE_KEY=ci-only-not-a-secret \
             -e SUPABASE_JWT_SECRET=ci-only-jwt-secret-not-used-by-health \
-            -e API_KEY=ci-only-unused \
-            -e CORS_ORIGINS=http://localhost:5173 \
-            adineh-api:ci
+            -e API_KEY=ci-only-unused -e CORS_ORIGINS=http://localhost:5173 adineh-api:ci
           for attempt in {1..20}; do
-            if curl -fsS http://127.0.0.1:8000/health; then
-              docker rm -f adineh-api-ci
-              exit 0
-            fi
+            if curl -fsS http://127.0.0.1:8000/health; then docker rm -f adineh-api-ci; exit 0; fi
             sleep 1
           done
           docker logs adineh-api-ci
           docker rm -f adineh-api-ci
           exit 1
+
   frontend:
+    name: Frontend, PWA and offline browser tests
     needs: archive-integrity
     runs-on: ubuntu-latest
     steps:
@@ -162,148 +170,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Install frontend
         working-directory: frontend
         run: npm ci --no-audit --no-fund
-      - name: Install Chromium for browser tests
+      - name: Install Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
-      - name: Audit frontend dependencies
+      - name: Audit dependencies
         working-directory: frontend
         run: |
           npm ls --depth=0
           npm audit --audit-level=moderate
-      - name: Typecheck and build PWA
-        working-directory: frontend
-        run: |
-          npm run build
-          test -f dist/sw.js
-          test -f dist/manifest.webmanifest
-          grep -q "storage" dist/sw.js
-          grep -q "index.html" dist/sw.js
-          grep -q "highs" dist/sw.js
-          npm run verify:pwa
-          npm run smoke:solver
-          npm run test
-          npm run e2e:worker
-
-          7z t "$GITHUB_WORKSPACE/Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z"
-      - name: Verify and test internal research-engine v1.1 bundle from PR revision
-        run: |
-          unzip -tq "$GITHUB_WORKSPACE/Adineh_Internal_Research_Engine_v1_1_Final.zip"
-          mkdir -p "$RUNNER_TEMP/adineh-engine"
-          unzip -q "$GITHUB_WORKSPACE/Adineh_Internal_Research_Engine_v1_1_Final.zip" -d "$RUNNER_TEMP/adineh-engine"
-          cd "$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
-          # Runtime dependency installation and pytest are deferred until the v1.1 lockfile is repaired.
-          # The current bundle lock omits a required SHA-256 for scipy==1.17.0.
-          python validate_bundle.py
-          python -m compileall -q src tests
-      - name: Stage engine v1.1 source tables and review files
-        run: |
-          root="$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
-          cd "$GITHUB_WORKSPACE"
-          mkdir -p engine-v1.1-review/data/ingredient_priors engine-v1.1-review/data/nasem2026 engine-v1.1-review/docs engine-v1.1-review/src/adineh engine-v1.1-review/tests
-          mkdir -p engine-v1.1-review/source_reference
-          cp "$root"/data/source_reference/*.xlsx engine-v1.1-review/source_reference/
-          cp "$root"/data/ingredient_priors/*.csv engine-v1.1-review/data/ingredient_priors/
-          cp "$root"/data/nasem2026/nasem_table20_2_ingredients.csv engine-v1.1-review/data/nasem2026/
-          cp "$root"/data/source_register.csv engine-v1.1-review/data/
-          cp "$root"/docs/SCIENCE_AND_ENGINE_AUDIT_FA.md "$root"/docs/LICENSES_AND_SOURCE_USE_FA.md "$root"/README_FA.md "$root"/RELEASE_STATUS_FA.md "$root"/TEST_RESULTS_FA.md engine-v1.1-review/docs/
-          cp "$root"/src/adineh/ingredient_matrix.py "$root"/src/adineh/lot_matrix.py "$root"/src/adineh/resolver.py "$root"/src/adineh/requirements.py "$root"/src/adineh/energy.py "$root"/src/adineh/energy_requirement.py "$root"/src/adineh/factorial_aa.py "$root"/src/adineh/formulation.py "$root"/src/adineh/validator.py engine-v1.1-review/src/adineh/
-          cp "$root"/tests/test_ingredient_evidence.py "$root"/tests/test_optimizer_validator_safety.py "$root"/tests/test_ingredients_units.py "$root"/tests/test_requirements.py engine-v1.1-review/tests/
-      - name: Upload engine v1.1 review bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: engine-v1.1-review
-          path: engine-v1.1-review/
-          if-no-files-found: error
-          retention-days: 7
-
-  backend:
-    needs: archive-integrity
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: |
-            backend/pyproject.toml
-            backend/requirements.lock
-      - name: Install backend
-        working-directory: backend
-        run: |
-          python -m pip install --upgrade "pip==26.3" "setuptools>=84.1.0,<85"
-          pip install --require-hashes -r requirements.lock
-          pip install --no-deps -e .
-      - name: Audit backend dependencies
-        run: pip-audit --skip-editable
-      - name: Compile backend
-        working-directory: backend
-        run: python -m compileall -q src tests reference
-      - name: Test backend
-        working-directory: backend
-        run: pytest -q
-      - name: Export OpenAPI
-        working-directory: backend
-        run: python scripts/export_openapi.py
-      - name: Validate production Compose configuration
-        run: |
-          cat > "$GITHUB_WORKSPACE/.env" <<'EOF'
-          APP_ENV=production
-          API_KEY=ci-only-unused
-          SUPABASE_URL=https://example.supabase.co
-          SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_only
-          SUPABASE_SERVICE_ROLE_KEY=ci-only-not-a-secret
-          CORS_ORIGINS=http://localhost:5173
-          EOF
-          docker compose --env-file "$GITHUB_WORKSPACE/.env" -f backend/docker-compose.yml config --quiet
-          rm -f "$GITHUB_WORKSPACE/.env"
-      - name: Build production API image
-        run: docker build --pull -f backend/Dockerfile -t adineh-api:ci backend
-      - name: Smoke test hardened production API container
-        run: |
-          docker run -d --name adineh-api-ci \
-            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
-            -p 127.0.0.1:8000:8000 \
-            -e SUPABASE_URL=https://example.supabase.co \
-            -e SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_only \
-            -e SUPABASE_SERVICE_ROLE_KEY=ci-only-not-a-secret \
-            -e SUPABASE_JWT_SECRET=ci-only-jwt-secret-not-used-by-health \
-            -e API_KEY=ci-only-unused \
-            -e CORS_ORIGINS=http://localhost:5173 \
-            adineh-api:ci
-          for attempt in {1..20}; do
-            if curl -fsS http://127.0.0.1:8000/health; then
-              docker rm -f adineh-api-ci
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs adineh-api-ci
-          docker rm -f adineh-api-ci
-          exit 1
-  frontend:
-    needs: archive-integrity
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: "22"
-      - name: Install frontend
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-      - name: Install Chromium for browser tests
-        working-directory: frontend
-        run: npx playwright install --with-deps chromium
-      - name: Audit frontend dependencies
-        working-directory: frontend
-        run: |
-          npm ls --depth=0
-          npm audit --audit-level=moderate
-      - name: Typecheck and build PWA
+      - name: Build and verify PWA
         working-directory: frontend
         run: |
           npm run build
