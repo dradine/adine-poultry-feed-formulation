@@ -83,7 +83,7 @@ BEGIN
             SET review_status = 'superseded',
                 superseded_at = now(),
                 -- Preserve the original approval actor/time; the audit event below records who superseded it.
-                review_note = concat_ws(E'\\n', NULLIF(review_note, ''), CASE
+                review_note = concat_ws(chr(10), NULLIF(review_note, ''), CASE
                     WHEN v_cohort_mismatch THEN 'Superseded by new lot assay cohort analysis ' || p_analysis_id::text
                     ELSE 'Superseded by replacement analysis ' || p_analysis_id::text
                 END)
