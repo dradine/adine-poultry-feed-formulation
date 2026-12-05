@@ -88,7 +88,9 @@ jobs:
           test -d "$root/tests"
           test -d "$root/data"
           mkdir -p engine-v1.1-review
-          cp -R "$root/src" "$root/tests" "$root/data" "$root/docs" "$root/source_reference" engine-v1.1-review/
+          cp -R "$root/src" "$root/tests" "$root/data" "$root/docs" engine-v1.1-review/
+          mkdir -p engine-v1.1-review/source_reference
+          cp "$root"/data/source_reference/*.xlsx engine-v1.1-review/source_reference/
           for file in requirements.lock pyproject.toml validate_bundle.py MANIFEST_SHA256.csv README_FA.md RELEASE_STATUS_FA.md TEST_RESULTS_FA.md; do
             if [ -f "$root/$file" ]; then cp "$root/$file" engine-v1.1-review/; fi
           done
