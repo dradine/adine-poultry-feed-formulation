@@ -167,7 +167,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: engine-v1.1-review
-          path: engine-v1.1-review/
+          path: |
+            engine-v1.1-review/
+            engine-v1.1-review-metadata/
+            engine-v1.1-review-patched.zip
           if-no-files-found: error
           retention-days: 7
 
