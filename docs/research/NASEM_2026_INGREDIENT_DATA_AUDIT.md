@@ -111,3 +111,49 @@ Main branch contains `Adineh_Internal_Research_Engine_v1_1_Final.zip`:
 ## Release position
 
 The ingredient bank is materially richer but still incomplete. No production formulation release is authorized. The active PR remains draft; the formulation engine is intentionally not being integrated until the ingredient data and source gates are sufficiently complete.
+
+
+## Live database coverage snapshot — 2026-12-05 (follow-up)
+
+This section supersedes earlier row-count snapshots in this document and is based on direct read-only queries against Supabase project `rizjpwmyvxvtbyzcnnvr` during the follow-up review.
+
+### Current normalized bank
+
+| Object | Live rows |
+|---|---:|
+| Ingredient catalogue | 48 |
+| Ingredient reference profiles | 133 |
+| Ingredient reference nutrient values | 483 |
+| Ingredient amino-acid digestibility observations | 704 |
+| Digestibility summaries | 7 |
+| Inclusion guidance records | 39 |
+| Quality-marker definitions | 57 |
+| Quality-marker reference observations | 7 |
+| Source documents | 46 |
+| Source versions | 52 |
+
+Profile status: 91 partial, 40 missing placeholders, 2 ambiguous variants, and **0 complete**. The bank must not be described as complete. There are 27 active catalogue ingredients. A direct active-ingredient/profile/value join found no numeric reference values for at least: broiler vitamin/mineral premix, DL-methionine, L-lysine HCl, L-threonine, L-tryptophan, L-valine, poultry by-product meal, and generic vegetable oil. Product identity/specification or lot COA is required; do not infer additive purity or generic oil composition.
+
+Reference-value basis distribution: 399 `as_fed`, 84 `as_reported`; no `dry_matter` values were returned in this snapshot. `as_reported` values remain ineligible for solver input until a documented, source-compatible basis normalization is implemented and tested.
+
+### NASEM 2026 provenance and use boundary
+
+The live source registry contains `NASEM_2026_POULTRY` and table-specific NASEM records. The NASEM source document license is still `unknown`; the observed source versions are `draft`. The current NASEM extracts are reference evidence, not same-lot analyses and not automatically approved operational solver inputs. Preserve the distinctions among total AA, AID, SID, AME, AMEn, and available phosphorus. NASEM Table 20-2 is an ingredient identity/AAFCO crosswalk, not a complete nutrient-composition matrix. Do not populate missing composition values from identity labels.
+
+The project handoff records that the supplied 701-page working PDF has watermark/metadata associated with Booksvets/ConvertAPI and is not verified as the publisher's official file. Cite the official DOI (`10.17226/25395`), but do not infer redistribution or commercial-use permission from possession of the working copy. Original-page visual confirmation remains open for the reconstructed Zn column in Table 6-1; disputed mineral entries remain blocked.
+
+### Engine archive and current integration gate
+
+The main branch contains `Adineh_Internal_Research_Engine_v1_1_Final.zip` (94 entries). CI run 1185 completed successfully for archive-integrity, backend, and frontend jobs; the archive job ran the bundle validator and byte-compilation and staged the engine review bundle. This is not equivalent to independently reproducing the archive's full runtime test suite. The archive's SciPy lock-hash omission and malformed Evonik CSV are still documented blockers. Do not bypass hash-locked dependency installation or accept malformed CSV rows.
+
+The v1.1 engine remains unintegrated. Its explicit database adapter must preserve nutrient IDs, ingredient identity, units, basis, source/version provenance, evidence class, license/approval state, and scope. Operational formulation remains fail-closed and requires approved same-lot evidence and reviewed ingredient-use policies. Literature priors may only be exposed in a separate, clearly labelled research/scenario path when source rights and applicability allow.
+
+### Live platform checks
+
+- GitHub CI run 1185: all three jobs succeeded (archive integrity, backend, frontend).
+- PR #2 remains open, Draft, and unmerged.
+- Supabase Security Advisor: no findings.
+- Supabase Health Advisor: no findings.
+- Performance Advisor: 5 unindexed-FK INFO findings and 46 unused-index INFO notices. The five missing FK indexes should be reviewed and added through a versioned migration; unused indexes should not be removed without production workload evidence.
+
+**Release boundary:** the bank remains incomplete and the engine is not yet integrated or approved for production. A green CI run does not establish scientific completeness, source licensing, feed-mill feasibility, or biological validation.
