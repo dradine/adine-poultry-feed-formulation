@@ -175,7 +175,7 @@ def resolve_requirements(
     """Resolve each nutrient independently, breeder first and NASEM only as a scoped fallback.
 
     This resolver is scope/priority aware and can be used for a non-executable draft preview.
-    Candidate execution must separately enforce approval, license and coverage gates. No
+    Candidate execution must separately enforce scientific approval and coverage gates. License metadata is retained only as provenance. No
     interpolation, cross-strain alias, unit conversion, digestibility conversion, or extrapolation occurs here.
     """
     required = tuple(dict.fromkeys(str(n) for n in required_nutrients))
