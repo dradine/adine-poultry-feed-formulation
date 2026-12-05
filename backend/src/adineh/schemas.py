@@ -266,6 +266,12 @@ class CoaMetadataRequest(StrictModel):
     mime_type: Literal["application/pdf", "image/jpeg", "image/png"]
 
 
+class IngredientLotPriceCreateRequest(StrictModel):
+    operation_id: UUID
+    price_per_kg_as_fed: float = Field(gt=0, allow_inf_nan=False)
+    currency: Literal["IRR", "USD", "EUR"]
+
+
 class IngredientAnalysisPayload(StrictModel):
     lot_id: UUID
     nutrient_id: str = Field(min_length=1, max_length=100)
