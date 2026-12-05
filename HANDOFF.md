@@ -151,3 +151,11 @@ The bank remains incomplete, source rights are unresolved, and the v1.1 engine i
 - Source versions: 52 total — all 52 are `draft`.
 - Requirement profiles: 13 total — all 13 are `draft`.
 - Consequently, no current requirement profile/source version is approved for operational formulation. Even `public_domain` source labels need source-specific scope and extraction review before use.
+
+
+### Database performance follow-up — 2026-12-05
+
+- Added migration `20261205181454_index_reference_specification_foreign_keys` in Supabase and committed the identical SQL at `supabase/migrations/20261205181454_index_reference_specification_foreign_keys.sql`.
+- Live migration history: 73 versions; the new version is present and the checked-in migration matches the applied DDL.
+- A fresh Performance Advisor check no longer reports unindexed foreign keys. It reports 51 unused-index INFO notices, including the five new FK indexes; retain them pending real workload evidence.
+- Security and Health Advisors: no findings.
