@@ -192,3 +192,12 @@ A fresh live query found 46 source documents: 5 marked `public_domain`, 2 marked
 ### Database performance follow-up — 2026-12-05
 
 The five missing foreign-key indexes identified by the Performance Advisor were added in Supabase migration `20261205181454_index_reference_specification_foreign_keys`; the matching SQL file is committed at `supabase/migrations/20261205181454_index_reference_specification_foreign_keys.sql`. A fresh advisor check now reports no unindexed-FK finding. Security and Health Advisors remain clear. The Performance Advisor still reports unused-index INFO notices (51 after adding the five new indexes); this is expected without representative production workload and is not a reason to remove indexes. Live migration history is now 73 versions.
+
+
+### Reference-bank structural checks — 2026-12-05
+
+Read-only integrity queries against the live database returned:
+- `ingredient_reference_values`: 483/483 non-null means, zero negative means, zero invalid basis values, zero duplicate groups on (profile, nutrient, method), and zero orphan rows. However, sample count is not reported for 245 rows, SD is absent for 322, and min/max range is absent for 314; these remain explicitly unknown, not imputed.
+- `ingredient_aa_digestibility`: 704 rows; zero digestibility percentages outside 0–100, zero negative digestible-AA content, zero missing source-version links, and zero duplicate groups on (ingredient, profile, amino acid, digestibility system).
+- `ingredient_inclusion_guidance`: 39 rows; zero invalid inclusion fractions, zero invalid age scopes, and zero missing source-version links. Tested inclusion levels are evidence observations, not universal safe maxima.
+- Live tenant memberships, ingredient lots, lab analyses, lot prices, approved ingredient-use policies/reviews, formula candidates, and engine runs are all zero. There is therefore no local-lot COA or real-farm/tenant end-to-end validation dataset yet.
