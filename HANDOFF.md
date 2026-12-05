@@ -328,3 +328,14 @@ The v1.1 package's own solver currently lacks the backend's energy-normalized re
 ## Active solver cohort gate — 2026-12-06
 
 The shared v1.1 cohort validator is now called by both the v1.1 matrix preview adapter and database.fetch_approved_lot_inputs, so it is enforced before active optimizer inputs are constructed. It requires verified non-deleted lot, approved/accepted COA, tenant and lot identity on every row, active approved non-superseded analyses, nutrient/analysis IDs, reviewer and review timestamp, method, sample date, lab name, review date not before sample date, and one common sample date and lab for the entire lot cohort. The operational query explicitly selects superseded_at. This intentionally blocks mixing assays from different sample dates/labs and blocks lots without reviewed COA. Latest full CI head 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed: backend 337, frontend 42, Playwright 2; Docker image/smoke, OpenAPI, Compose, PWA/offline and dependency audits passed.
+
+
+## Current handoff pointer — 2026-12-06
+
+- Current active branch: `feature/v0.10-foundation`.
+- Current branch head: `9904dae09c606d93fabc4c0ce761c62aed968f3b`.
+- Latest full CI on this head: [47580314319](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47580314319) — backend 337, frontend 42, Playwright 2; archive integrity, Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits passed.
+- Latest implementation includes shared v1.1 lot-assay cohort validation in both preview and active optimizer input loading. It requires verified lot, approved COA, reviewer/time, method, same sample date and same laboratory across all analyses.
+- PR #2 remains Draft. Production remains NO-GO.
+- Source registry: 47 source documents, 1 non-commercial NANP metadata record, 52 draft source versions, 0 approved versions. No operational lots, prices or lab analyses exist. Requirement profiles: 13 draft. Ingredient reference profiles: 133 total, 0 complete.
+- Main unresolved work: obtain/verify commercially usable ingredient composition data; complete approved ingredient/requirement profiles; integrate v1.1 energy-ratio parity before replacing the active optimizer; populate real lot/COA/analysis/price data; run two-tenant, iOS/offline, feed-mill and farm validation.
