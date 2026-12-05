@@ -223,7 +223,12 @@ async def resolve_requirement_set(
         raise HTTPException(status_code=422, detail="Requirement profile resolution failed safely") from exc
 
 
-def _run_nasem_preview(preview_fn, *args, **kwargs):
+def _run_nasem_preview(principal: TenantPrincipal, preview_fn, *args, **kwargs):
+    if principal.role not in {"owner", "nutritionist"} and principal.auth_mode != "development_api_key":
+        raise HTTPException(
+            status_code=403,
+            detail="NASEM source previews are restricted to workspace owners and nutritionists.",
+        )
     try:
         return preview_fn(*args, **kwargs)
     except ValueError as exc:
@@ -243,7 +248,7 @@ def nasem2026_table14_1_preview(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     """Cobb 500 early-developing daily source record; research preview only."""
-    return _run_nasem_preview(preview_table14_1, age_day, sex)
+    return _run_nasem_preview(principal, preview_table14_1, age_day, sex)
 
 
 @app.get("/v1/research/nasem2026/table14-2", tags=["research"])
@@ -252,7 +257,7 @@ def nasem2026_table14_2_preview(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     """Source-reported SID amino-acid ratio; research preview only."""
-    return _run_nasem_preview(preview_table14_2, amino_acid)
+    return _run_nasem_preview(principal, preview_table14_2, amino_acid)
 
 
 @app.get("/v1/research/nasem2026/table14-3", tags=["research"])
@@ -263,7 +268,7 @@ def nasem2026_table14_3_preview(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     """Male Ross/Cobb research-dataset amino-acid value; no interpolation."""
-    return _run_nasem_preview(preview_table14_3, amino_acid, body_weight_g, sex)
+    return _run_nasem_preview(principal, preview_table14_3, amino_acid, body_weight_g, sex)
 
 
 @app.get("/v1/research/nasem2026/table14-5", tags=["research"])
@@ -273,7 +278,7 @@ def nasem2026_table14_5_preview(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     """Empirical-minimum vitamin/mineral cells only; NRC guidance excluded."""
-    return _run_nasem_preview(preview_table14_5, nutrient, body_weight_g)
+    return _run_nasem_preview(principal, preview_table14_5, nutrient, body_weight_g)
 
 
 _ROLE_MATRIX = {

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import hashlib
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -52,6 +54,14 @@ def extract_v1_1_bundle(archive_path: str | Path, vendor_dir: str | Path) -> Pat
     if not source_package.is_dir():
         raise RuntimeError("v1.1 source package is missing from the patched archive")
     if not versioned_package.exists():
+        # Verify the original package manifest before adding the namespaced runtime copy.
+        subprocess.run(
+            [sys.executable, "validate_bundle.py"],
+            cwd=package_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
         shutil.copytree(source_package, versioned_package)
     init_file = versioned_package / "__init__.py"
     if not init_file.exists():
@@ -77,8 +87,11 @@ def extract_v1_1_bundle(archive_path: str | Path, vendor_dir: str | Path) -> Pat
 def verify_v1_1_engine(package_root: str | Path) -> dict:
     root = Path(package_root).resolve()
     source_path = str(root / "src")
-    if source_path not in sys.path:
-        sys.path.insert(0, source_path)
+    if source_path in sys.path:
+        sys.path.remove(source_path)
+    sys.path.insert(0, source_path)
+    # Docker's PYTHONPATH can contain this path before extraction; refresh cached finders.
+    importlib.invalidate_caches()
     try:
         from adineh_engine_v1_1.requirements import NASEM2026Requirements
     except ImportError as exc:

@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import adineh.main as main_module
 from adineh.main import app
+from adineh.security import TenantPrincipal, require_tenant_context
 from adineh.nasem2026_preview import (
     preview_table14_1,
     preview_table14_2,
@@ -61,3 +63,36 @@ def test_nasem_research_preview_routes_require_verified_workspace():
     client = TestClient(app)
     response = client.get("/v1/research/nasem2026/table14-1?age_day=1&sex=male")
     assert response.status_code == 401
+
+
+def test_nasem_research_preview_is_restricted_to_owner_and_nutritionist(monkeypatch):
+    viewer = TenantPrincipal(
+        user_id="00000000-0000-0000-0000-000000000001",
+        tenant_id="00000000-0000-0000-0000-000000000002",
+        role="viewer",
+        auth_mode="supabase_jwt",
+    )
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: viewer)
+    client = TestClient(app)
+    response = client.get("/v1/research/nasem2026/table14-1?age_day=1&sex=male")
+    assert response.status_code == 403
+
+
+def test_nasem_research_preview_allows_owner_but_stays_preview_only(monkeypatch):
+    owner = TenantPrincipal(
+        user_id="00000000-0000-0000-0000-000000000001",
+        tenant_id="00000000-0000-0000-0000-000000000002",
+        role="owner",
+        auth_mode="supabase_jwt",
+    )
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: owner)
+    monkeypatch.setattr(main_module, "preview_table14_1", lambda age_day, sex: {
+        "status": "DRAFT_SOURCE_PREVIEW",
+        "preview_only": True,
+        "operational_use_allowed": False,
+    })
+    client = TestClient(app)
+    response = client.get("/v1/research/nasem2026/table14-1?age_day=1&sex=male")
+    assert response.status_code == 200
+    assert response.json()["preview_only"] is True
+    assert response.json()["operational_use_allowed"] is False
