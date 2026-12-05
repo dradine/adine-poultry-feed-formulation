@@ -324,3 +324,16 @@ def test_atomic_price_migration_closes_old_window_and_restricts_rpc_execution():
     assert "operation_id = p_operation_id" in migration
     assert "GRANT EXECUTE" in migration and "TO service_role" in migration
     assert "TO anon, authenticated" in migration
+
+
+def test_assay_review_supersedes_whole_cohort_when_sample_date_or_lab_changes():
+    migration = (ROOT.parent / "supabase/migrations/20261206120000_assay_cohort_supersession.sql").read_text(encoding="utf-8")
+    assert "sample_date IS DISTINCT FROM v_target.sample_date" in migration
+    assert "lab_name IS DISTINCT FROM v_target.lab_name" in migration
+    assert "v_cohort_mismatch OR nutrient_id = v_target.nutrient_id" in migration
+    assert "review_status = 'superseded'" in migration
+    assert "superseded_at = now()" in migration
+    assert "replacement_scope" in migration
+    assert "superseded_count" in migration
+    assert "SECURITY INVOKER" in migration
+    assert "TO service_role" in migration
