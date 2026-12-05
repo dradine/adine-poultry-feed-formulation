@@ -85,3 +85,10 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 - خروجی موتور فقط Candidate است. امکان‌پذیری کارخانه، اعتبارسنجی زیستی، داده واقعی فارم و تأیید متخصص هنوز لازم‌اند.
 
 اسناد مرجع ادامه کار: [HANDOFF](HANDOFF.md)، [TASK TRACKER](TASK_TRACKER.md)، [DATABASE STATUS](DATABASE_STATUS.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [Architecture v0.10](docs/project/ARCHITECTURE_v0.10.md).
+
+
+## سیاست مرجع علمی
+
+**مرجع اصلی علمی پروژه: NASEM 2026، نسخه کاری ۷۰۱ صفحه‌ای BooksVets/ConvertAPI.** ابتدا این کتاب بررسی می‌شود؛ تنها در صورت نبود پوشش/جزئیات کافی یا عدم انطباق دامنه، از مقالات داوری‌شده معتبر Elsevier، ScienceDirect، Springer، PubMed و کتاب‌های دانشگاهی معتبر تغذیه و بیماری‌های طیور استفاده می‌شود. منبع و محل دقیق هر داده باید ثبت شود. این سیاست برای همه توسعه‌دهندگان و عامل‌های هوش مصنوعی پروژه لازم‌الاتباع است.
+
+سند کامل: [سیاست مرجعیت علمی پروژه](docs/SCIENCE_REFERENCE_POLICY.md) — همچنین در [HANDOFF](HANDOFF.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [DECISIONS](DECISIONS.md) ثبت شده است.
