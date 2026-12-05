@@ -15,7 +15,7 @@ from adineh.provenance import sha256_snapshot
 from pydantic import ValidationError
 
 from adineh.schemas import (
-    FormulationRequest, NutrientRequirement, RationAnalysisRequest
+    FormulationRequest, NutrientRequirement, RationAnalysisRequest, IngredientAnalysisPayload
 )
 
 
@@ -673,3 +673,21 @@ def test_lot_price_history_api_returns_tenant_scoped_rows(monkeypatch):
             app.dependency_overrides.pop(dependency, None)
         else:
             app.dependency_overrides[dependency] = previous
+
+
+def test_lot_assay_sync_requires_explicit_laboratory_identity():
+    base = {
+        "lot_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "nutrient_id": "CRUDE_PROTEIN",
+        "value": 21.5,
+        "unit": "%",
+        "basis": "as_fed",
+        "digestibility_system": "not_applicable",
+        "energy_system": None,
+        "method": "wet_chemistry",
+        "sample_date": "2026-12-05",
+    }
+    with pytest.raises(ValidationError):
+        IngredientAnalysisPayload.model_validate(base)
+    valid = IngredientAnalysisPayload.model_validate({**base, "lab_name": "Feed Laboratory"})
+    assert valid.lab_name == "Feed Laboratory"
