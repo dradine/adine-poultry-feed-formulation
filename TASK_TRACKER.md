@@ -411,3 +411,14 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] Validate same-lot assay data against actual supplier COAs and laboratory records.
 - [ ] Two-tenant isolation, iOS Safari/offline sync/conflict tests, feed-mill constraints, Iranian regulations and farm backtesting.
 - [ ] Independent poultry nutritionist sign-off and human approval.
+
+
+## 2026-12-06 — source rights and composition-data availability
+
+- [x] Register official NANP Feed Composition Database in source_documents with license_status=non_commercial; do not import NANP data.
+- [x] Verify source_documents allows non_commercial and record the official terms URL.
+- [x] Confirm NASEM 2026 Table 20-2 is an ingredient list, not the full numeric composition database.
+- [ ] Obtain explicit commercial permission or a suitable license for NANP data before importing its values.
+- [ ] Obtain and hash-verify the 2026 curated dataset package (DOI 10.57760/sciencedb.46393) before considering ingestion; its article describes CC BY 4.0, but the actual package has not been inspected.
+- [ ] Keep NASEM source versions draft until working-copy and redistribution rights are resolved.
+- [ ] Build source-attributed ingredient profiles from verified sources only; no inferred or fabricated nutrient values.

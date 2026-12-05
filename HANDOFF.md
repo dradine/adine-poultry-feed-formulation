@@ -313,3 +313,8 @@ GitHub recorded an instant failed push run for that revision with zero jobs and 
 - Supabase remains unchanged: 75/75 migrations, 36/36 RLS, zero operational lots/prices/analyses; 52 source versions and 13 requirement profiles remain draft; 133 ingredient profiles are still 91 partial, 40 missing, 2 ambiguous and 0 complete.
 - Remaining: real lot/COA/assay/price data; complete approved ingredient and requirement profiles; exact strain-specific v1.1 requirement/optimizer integration; tenant-isolation two-account tests; iOS Safari/offline conflict testing; independent feed-mill/farm backtesting and regulatory/scientific review.
 - Production remains NO-GO. Do not mark any preview as a production ration.
+
+
+## Source-rights checkpoint — 2026-12-06
+
+NASEM 2026 source records remain license_status=unknown and source versions draft. The NASEM Table 20-2 ingredient list does not provide the full numeric composition matrix; that data is external. Registered NANP Feed Composition Database in Supabase with license_status=non_commercial (source_document_id 276f5300-1668-42e1-9c68-59af2988acc7), without importing any values or creating a source version. The live NANP site restricts use to non-commercial purposes; commercial reuse requires permission. A separate 2026 curated dataset is described as CC BY 4.0 (DOI 10.57760/sciencedb.46393; article DOI 10.3724/dea-20260006), but its actual package has not been downloaded or hash-verified and is not yet used. The NLM catalog record is only a website pointer and is not treated as a license to the live data. Current source registry: 47 documents, 1 non-commercial source, 52 versions, 0 approved versions. Keep production blocked pending source package verification and rights review.

@@ -138,3 +138,12 @@ The application remains Research / Candidate-only. Live data still contains 0 co
 - This is a matrix preview only: it does not evaluate requirement profiles or ingredient-use policies, invoke the optimizer, persist a formula, or authorize production.
 - Full CI on commit 6b0ae553f903f1d73876bcb1dba3c0f1e68b0279 passed: backend 335 tests, frontend 42 tests, Playwright 2 tests, independent v1.1 package 279 tests, Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits.
 - Live Supabase was not changed. It still has 75/75 migrations matched and 36/36 RLS-enabled public tables, but no operational lots, prices or laboratory analyses. The system remains production NO-GO.
+
+
+## Source-rights audit — 2026-12-06
+
+- NASEM 2026 source records remain license_status=unknown and all associated source versions remain draft. The NASEM Table 20-2 ingredient list is not itself a complete numerical nutrient-composition database; do not infer missing composition values from the ingredient list.
+- Registered the official NANP Feed Composition Database in Supabase as source_id=NANP_FEED_COMPOSITION_DATABASE, license_status=non_commercial (source_document_id 276f5300-1668-42e1-9c68-59af2988acc7). No NANP data rows or source version were imported. The official live database terms restrict use to non-commercial purposes; do not embed its values in a commercial release without permission.
+- A separate 2026 curated feed-ingredient dataset is described in its article as CC BY 4.0 (DOI 10.57760/sciencedb.46393; article DOI 10.3724/dea-20260006). The actual data package has not yet been downloaded, hash-verified or inspected, so it remains a candidate source only and no values were imported.
+- The older NLM catalog entry describes a website pointer to NANP, not a copy of the live underlying database; it is not treated as a commercial reuse grant.
+- Live source registry snapshot after the NANP metadata record: 47 source_documents, 1 non_commercial source, 52 source_versions, 0 approved source_versions. No scientific source data was changed.
