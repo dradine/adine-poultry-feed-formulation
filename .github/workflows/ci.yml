@@ -16,16 +16,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Checkout original MVP archive
+      - name: Checkout pinned v0.8/v0.9 archive source revision
         uses: actions/checkout@v5
         with:
-          ref: main
-          path: archive-main
+          ref: 8f3bdc31f3fae3765c09d08ec21d87eeafdd050d
+          path: archive-source
       - name: Verify original v0.9 ZIP CRC and SHA-256 manifest
         run: |
-          unzip -tq archive-main/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip
+          unzip -tq archive-source/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip
           mkdir -p "$RUNNER_TEMP/adineh-mvp"
-          unzip -q archive-main/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip -d "$RUNNER_TEMP/adineh-mvp"
+          unzip -q archive-source/Adineh_MVP_Engineering_v0_9_DOWNLOAD.zip -d "$RUNNER_TEMP/adineh-mvp"
           cd "$RUNNER_TEMP/adineh-mvp/Adineh_Codebase_v0_9"
           cmp MANIFEST_SHA256.txt "$GITHUB_WORKSPACE/backend/MANIFEST_SHA256.txt"
           sha256sum -c MANIFEST_SHA256.txt
@@ -35,9 +35,9 @@ jobs:
           sudo apt-get install -y p7zip-full
       - name: Verify nested v0.8 handoff and continuity manifests
         run: |
-          7z t archive-main/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z
+          7z t archive-source/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z
           mkdir -p "$RUNNER_TEMP/adineh-handoff" "$RUNNER_TEMP/adineh-continuity"
-          7z x archive-main/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o"$RUNNER_TEMP/adineh-handoff" -y
+          7z x archive-source/Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z -o"$RUNNER_TEMP/adineh-handoff" -y
           unzip -tq "$RUNNER_TEMP/adineh-handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip"
           unzip -q "$RUNNER_TEMP/adineh-handoff/Adineh_Developer_Handoff_v0_8_DOWNLOAD.zip" -d "$RUNNER_TEMP/adineh-continuity"
           continuity_zip="$(find "$RUNNER_TEMP/adineh-continuity" -name 'Adineh_RnD_Continuity_v0_8.zip' -print -quit)"
@@ -49,6 +49,23 @@ jobs:
           test -n "$manifest"
           cd "$(dirname "$manifest")"
           sha256sum -c MANIFEST_SHA256.txt
+      - name: Checkout current main research-engine archive
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: engine-main
+      - name: Verify and test internal research-engine v1.1 bundle
+        run: |
+          unzip -tq engine-main/Adineh_Internal_Research_Engine_v1_1_Final.zip
+          mkdir -p "$RUNNER_TEMP/adineh-engine"
+          unzip -q engine-main/Adineh_Internal_Research_Engine_v1_1_Final.zip -d "$RUNNER_TEMP/adineh-engine"
+          cd "$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements-lock.txt
+          pip install --no-deps -e .
+          python validate_bundle.py
+          python -m compileall -q src tests
+          pytest -q
 
   backend:
     needs: archive-integrity
