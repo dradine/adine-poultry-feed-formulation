@@ -440,3 +440,14 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] Block mixed sample dates and mixed labs across all rows, including analytes outside the v1.1 crosswalk.
 - [x] Select superseded_at explicitly and revalidate it in application code.
 - [x] CI head 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7: backend 337, frontend 42, Playwright 2; production Docker image/smoke, OpenAPI, Compose, PWA/offline and audits passed.
+
+
+## 2026-12-06 — user decision: manual lot analyses and prices
+
+- [x] Record user decision: ingredient lot analyses/compositions and prices are variable operational inputs and must be entered/maintained manually by the user in the application.
+- [ ] Implement complete Persian manual-entry workflows for supplier, ingredient, lot, sample/analysis metadata, nutrient values with explicit units/basis/method, COA attachment/reference, price per kg, effective date and validity.
+- [ ] Support multiple lots per ingredient, editing with audit history, superseding prior values without destructive overwrite, and immutable formulation snapshots tied to exact lot/analysis/price versions.
+- [ ] Validate required fields, positive prices, supported nutrient/unit/basis combinations, same-lot/date/lab cohort rules and approval state before solver use; do not fabricate missing composition values.
+- [ ] Keep reference ingredient profiles distinct from user-entered lot-specific assay data; manual lot data must not silently overwrite NASEM/reference values.
+- [x] Record user direction that no separate commercial-license approval workflow should block manual data entry for the user's Iran-based workflow. Preserve source/provenance metadata for traceability; do not treat this direction as blanket legal clearance for redistribution of third-party datasets.
+- [ ] Reassess external-source ingestion only if the user later requests importing a third-party dataset; manual entry is the default and does not depend on such imports.
