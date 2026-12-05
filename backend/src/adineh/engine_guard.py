@@ -69,8 +69,6 @@ def _validated_policy_snapshot(row: dict[str, Any]) -> dict[str, Any]:
         )
     if row.get("approval_status") != "approved" or row.get("source_version_approval_status") != "approved":
         raise HTTPException(status_code=422, detail={"code": "BLOCKED_UNAPPROVED_INGREDIENT_POLICY"})
-    if row.get("license_status") not in {"commercial_permitted", "public_domain"}:
-        raise HTTPException(status_code=422, detail={"code": "BLOCKED_INGREDIENT_POLICY_LICENSE"})
     minimum, maximum = row.get("min_inclusion"), row.get("max_inclusion")
     if (not isinstance(minimum, (int, float)) or isinstance(minimum, bool)
         or not isinstance(maximum, (int, float)) or isinstance(maximum, bool)
@@ -111,7 +109,6 @@ def resolve_ingredient_use_policy_map(
             and ingredient_policy_scope_matches(row.get("scope"), context)
             and row.get("approval_status") == "approved"
             and row.get("source_version_approval_status") == "approved"
-            and row.get("license_status") in {"commercial_permitted", "public_domain"}
         ]
         if not matches:
             raise HTTPException(
@@ -119,7 +116,7 @@ def resolve_ingredient_use_policy_map(
                 detail={
                     "code": "BLOCKED_NO_APPROVED_INGREDIENT_USE_POLICY",
                     "ingredient_id": ingredient_id,
-                    "message": "No approved, license-cleared ingredient inclusion policy matches this species, production class, strain, sex, age and market scope.",
+                    "message": "No scientifically approved ingredient inclusion policy matches this species, production class, strain, sex, age and market scope.",
                 },
             )
         if len(matches) != 1:
@@ -139,7 +136,7 @@ def ingredient_use_policy_preview(rows: list[dict[str, Any]], context: Requireme
             continue
         if (row.get("approval_status") != "approved"
             or row.get("source_version_approval_status") != "approved"
-            or row.get("license_status") not in {"commercial_permitted", "public_domain"}):
+            ):
             continue
         try:
             snapshot = _validated_policy_snapshot(row)
@@ -156,16 +153,12 @@ async def preview_ingredient_use_policies(context: RequirementContext) -> list[d
 
 
 def validate_source_license(decisions: list[Any]) -> None:
-    blocked = [item for item in decisions if item.license_status not in {"commercial_permitted", "public_domain"}]
-    if blocked:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "SOURCE_LICENSE_NOT_CLEARED",
-                "license_statuses": sorted({item.license_status for item in blocked}),
-                "source_ids": sorted({item.source_id for item in blocked}),
-            },
-        )
+    """Compatibility no-op: user explicitly directed that license classification is not a gate.
+
+    Source identity, hash, scientific approval, scope and nutrient coverage remain mandatory.
+    License metadata is retained only as provenance and is never inferred or rewritten.
+    """
+    return None
 
 
 def validate_formulation_coverage(decisions: list[Any]) -> None:
@@ -256,7 +249,6 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         and profile.get("source_id") == profile_provenance.source_id
         and profile.get("source_version") == profile_provenance.source_version
         and str(profile.get("source_hash", "")).lower() == profile_provenance.source_hash.lower()
-        and profile.get("license_status") == profile_provenance.license_status
     ]
     expected_profile_evidence = "owner_proxy" if is_arian_proxy else None
     if not profile_matches or (
@@ -270,15 +262,9 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             status_code=422,
             detail={
                 "code": "PROFILE_PROVENANCE_MISMATCH",
-                "message": "Strain profile version, source ID, source version, hash and license must match the approved registry record.",
+                "message": "Strain profile version, source ID, source version and hash must match the approved registry record.",
             },
         )
-    validate_source_license([
-        type("ProfileLicense", (), {
-            "license_status": profile_provenance.license_status,
-            "source_id": profile_provenance.source_id,
-        })()
-    ])
     breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
     nasem_profiles = [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
     if policy == "NASEM_minimum":
@@ -353,7 +339,6 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             },
         )
 
-    validate_source_license(resolution.decisions)
     partial = [item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"]
     if isinstance(request, FormulationRequest):
         validate_formulation_coverage(resolution.decisions)
