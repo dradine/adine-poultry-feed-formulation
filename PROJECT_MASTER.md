@@ -269,3 +269,8 @@ The source registry now includes the official NANP Feed Composition Database as 
 ## 2026-12-06 optimizer architecture decision
 
 The active backend optimizer is intentionally retained for candidate least-cost solving because it supports energy-normalized nutrient requirements (g/1000kcal_ME) with explicit numerator/denominator metadata and independent validation. The v1.1 package's current RatioConstraint does not cover that contract. v1.1 is integrated as the lot-matrix validation/preview engine; its solver will replace the active backend only after an EnergyRatioConstraint extension and golden tests establish parity. This avoids silently weakening a key poultry formulation constraint.
+
+
+## 2026-12-06 operational data validation checkpoint
+
+The active candidate optimizer and v1.1 matrix preview now share a fail-closed lot assay cohort validator. This requires an approved COA and consistent lot, tenant, sample date and laboratory across all approved active assays, with reviewer/time and method metadata present. This prevents mixing independent lab runs into a synthetic ingredient profile. The active optimizer remains the solver because its current contract supports energy-normalized constraints (g/1000kcal_ME); v1.1 remains the matrix builder/preview until its solver gains equivalent EnergyRatioConstraint support. Latest CI on 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed (337 backend, 42 frontend, 2 Playwright, Docker/smoke/OpenAPI/Compose/PWA/audits). Source rights and real-data gates remain open.

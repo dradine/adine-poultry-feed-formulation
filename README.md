@@ -147,3 +147,8 @@ The application remains Research / Candidate-only. Live data still contains 0 co
 - A separate 2026 curated feed-ingredient dataset is described in its article as CC BY 4.0 (DOI 10.57760/sciencedb.46393; article DOI 10.3724/dea-20260006). The actual data package has not yet been downloaded, hash-verified or inspected, so it remains a candidate source only and no values were imported.
 - The older NLM catalog entry describes a website pointer to NANP, not a copy of the live underlying database; it is not treated as a commercial reuse grant.
 - Live source registry snapshot after the NANP metadata record: 47 source_documents, 1 non_commercial source, 52 source_versions, 0 approved source_versions. No scientific source data was changed.
+
+
+## Active solver data-integrity gate — 2026-12-06
+
+The shared v1.1 assay-cohort validator is now enforced in the active solver's database.fetch_approved_lot_inputs path as well as the matrix preview API. A lot must be verified, non-deleted and have an approved/accepted COA. Every analysis must match the tenant and lot, be active/approved, have analysis and nutrient IDs, reviewer and review timestamp, method, sample date and lab; approval cannot precede sampling; the entire lot cohort must use one sample date and one laboratory. Superseded rows are explicitly selected and rejected. Latest full CI head 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed: 337 backend, 42 frontend, 2 Playwright; Docker build/smoke, OpenAPI, Compose, PWA/offline and audits passed.

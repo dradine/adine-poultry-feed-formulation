@@ -324,3 +324,8 @@
 ## 2026-12-06 — v1.1 optimizer parity review
 
 Reviewed the v1.1 package solver against the active backend optimizer. The v1.1 RatioConstraint contract currently requires matching numerator/denominator units and systems; it does not represent energy-normalized constraints such as g/1000kcal_ME. The backend v0.10.2 solver supports this with explicit ratio_energy_nutrient_id and numerator/denominator units; test_ratio_requirements.py validates the weighted nutrient/energy calculation and independent-validator agreement. Decision: retain the active backend solver for candidate least-cost formulation, use v1.1 LotMatrixBuilder for strict lot-matrix preview/validation, and do not replace the solver until v1.1 EnergyRatioConstraint parity is implemented and golden-tested. No fixed g/kg approximation is allowed.
+
+
+## 2026-12-06 — operational solver cohort validation
+
+The same strict lot assay cohort validator now protects both the v1.1 matrix preview and the active backend optimizer. Operational lot inputs require a verified lot, approved/accepted COA, tenant/lot identity, active approved non-superseded assays, reviewer/time, method, sample date and lab. Mixed sample dates/labs are blocked across all analytes, including analytes outside the v1.1 crosswalk. The query now selects superseded_at explicitly. This closes a data-integrity gap where separate dates/labs could otherwise be combined into one lot matrix. Latest CI 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed 337 backend, 42 frontend, 2 Playwright and production image/smoke/OpenAPI/Compose/PWA/audits.
