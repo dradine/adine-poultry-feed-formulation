@@ -247,3 +247,45 @@ GitHub recorded an instant failed push run for that revision with zero jobs and 
 5. Keep PR #2 Draft and production NO-GO until scientific, legal, security, field and device gates pass.
 
 **Do not report the product ready for final user acceptance yet.** The current CI run must complete first; software CI alone cannot validate nutritional adequacy or commercial/legal readiness.
+
+
+## Latest implementation checkpoint — 2026-12-05
+
+**Latest fully tested code baseline:** `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e` on `feature/v0.10-foundation`. PR #2 remains Draft/open/unmerged.
+
+### Verified CI
+- Push workflow run [#47569848253](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569848253): success.
+- Pull-request workflow run [#47569853483](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569853483): success.
+- Backend: 305 tests passed; compile, dependency audit, OpenAPI export, Compose validation, production Docker image build, and container smoke test passed.
+- Frontend: 36 Vitest tests and 2 Playwright browser tests passed; TypeScript/build and dependency audit passed.
+- Research engine v1.1: 279 independently executed tests passed with hash-locked dependencies; archive and internal manifest validation passed.
+- PWA: shell precache and offline reload passed. The 3,985,864-byte HiGHS WASM payload is persisted in IndexedDB and successfully fetched after network loss.
+
+### v1.1 research engine integration
+- Original user-provided ZIP remains unchanged at the repository root.
+- Patched review bundle is versioned at `backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip`.
+- SHA-256: `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`.
+- Repairs the 24 malformed Evonik notes cells without changing numeric observations; includes the SHA-256 dependency lock and 279-test result.
+- Docker image extraction verifies the bundle hash and runtime-loads the namespaced v1.1 package. The backend exposes authenticated, owner/nutritionist-only research previews for NASEM Tables 14-1, 14-2, 14-3, and 14-5. These endpoints explicitly return `preview_only=true`, `operational_use_allowed=false`, `approval_status=draft`, and `license_status=unknown`. They are not wired into the production optimizer.
+
+### Frontend/API and pricing hardening
+- All authenticated frontend API requests now include `X-Tenant-ID` through a fail-closed shared helper; missing token or tenant is rejected before fetch.
+- Profiles page contains a read-only Table 14-1 preview for Cobb 500 early-developing birds, age 1–56 days, male/female; values are not fed to the solver.
+- Supabase migration `20261205203110_positive_lot_prices_only` enforces `price_per_kg_as_fed > 0` on `ingredient_lot_prices`; the constraint is validated. Backend, frontend, and v1.1 matrix checks also reject zero/negative prices.
+
+### Live Supabase snapshot
+- Local migrations: 75; remote applied migrations: 75; exact version-set match 75/75. Latest: `20261205203110`.
+- Public tables: 36; RLS enabled on all 36.
+- Catalogue: 48 ingredients (27 active); reference profiles: 133 (91 partial, 40 missing, 2 ambiguous, 0 complete); nutrient values: 483; AA digestibility observations: 704.
+- Source documents: 46; source versions: 52 (all draft); requirement profiles: 13 (all draft); requirement values: 1,362.
+- No live lots, lot prices, ingredient analyses, formula candidates, engine runs, ingredient-use policies, or policy reviews exist yet (all zero).
+- Security and Health Advisors: no findings. Performance Advisor: 50 unused-index INFO notices; do not drop indexes without workload evidence.
+
+### Remaining release blockers
+1. Ingredient/reference profiles remain incomplete; no profile is complete and no requirement profile is approved.
+2. All source versions remain draft; NASEM working-copy, NANP, and Evonik commercial-use rights are unresolved.
+3. No real supplier lots, prices, COAs, or laboratory analyses exist in the live database.
+4. The v1.1 engine is bundled and available for research preview, but its full database-to-engine adapter and optimizer integration are not complete; the active solver remains separately gated.
+5. Two-account/two-tenant live isolation testing, real farm backtesting, Iranian regulatory review, feed-mill feasibility, mobile Safari/iOS testing, and independent nutritionist sign-off remain open.
+
+**Release decision: NO-GO.** The system is ready for controlled technical review and the next integration/test phase, not for production feeding recommendations. Keep PR #2 Draft.

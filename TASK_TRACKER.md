@@ -348,3 +348,29 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] Implement and test the versioned engine adapter; keep draft/reference values and non-lot priors out of operational optimization.
 - [ ] Complete scientific source/profile review, real supplier/COA/price inputs, reviewer bootstrap, two-user tenant isolation, and device/feed-mill acceptance.
 - [ ] Keep PR #2 Draft and production NO-GO until all release gates are independently verified.
+
+
+## 2026-12-05 — اجرای واقعی کد و اتصال موتور مرجع
+
+### تکمیل‌شده و آزمون‌شده
+- [x] موتور تحقیقاتی v1.1 از ZIP استخراج و با محیط hash-locked مستقل اجرا شد؛ 279 آزمون موفق.
+- [x] خطای 24 ردیف CSV توضیحات Evonik در نسخه اصلاح‌شده برطرف شد؛ مقادیر عددی دست‌نخورده ماندند.
+- [x] بسته اصلاح‌شده در `backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip` ثبت شد؛ ZIP اصلی کاربر بدون تغییر باقی ماند.
+- [x] Docker backend بسته v1.1 را با SHA-256 بررسی و موتور NASEM را در build بارگذاری می‌کند.
+- [x] APIهای preview برای NASEM Table 14-1/14-2/14-3/14-5 اضافه شدند؛ فقط owner/nutritionist، فقط preview، بدون اتصال به optimizer.
+- [x] رابط صفحه منابع، پیش‌نمایش Table 14-1 را برای Cobb 500 early-developing نشان می‌دهد و آن را از مسیر حل‌گر جدا نگه می‌دارد.
+- [x] همه APIهای احراز هویت‌شده فرانت‌اند هدر `X-Tenant-ID` را با helper مشترک و fail-closed ارسال می‌کنند.
+- [x] PWA برای فایل 3,985,864 بایتی HiGHS از IndexedDB استفاده می‌کند؛ آزمون قطع شبکه و reload موفق است.
+- [x] قید قیمت مثبت در DB و backend/frontend/engine اعمال شد؛ قیمت صفر یا منفی قابل استفاده نیست.
+- [x] تطبیق migrationها: 75 فایل محلی و 75 نسخه remote، تطبیق دقیق 75/75؛ RLS برای 36/36 جدول public فعال است.
+- [x] CI روی push و PR موفق: Backend 305، Frontend 36، Playwright 2، موتور v1.1 تعداد 279 تست؛ Docker/Compose/OpenAPI/smoke نیز موفق.
+
+### باقی‌مانده‌های مسدودکننده انتشار
+- [ ] تکمیل علمی 133 پروفایل مواد اولیه؛ اکنون 91 partial، 40 missing، 2 ambiguous و صفر complete.
+- [ ] تأیید محتوایی و مجوز استفاده از 52 نسخه منبع؛ همه draft هستند.
+- [ ] ورود lot، قیمت، COA و نتایج آزمایشگاهی واقعی؛ جداول اجرایی هنوز خالی‌اند.
+- [ ] تکمیل adapter کامل بانک داده به موتور v1.1 و اتصال کنترل‌شده به optimizer؛ فعلاً preview جدا از solver است.
+- [ ] تست واقعی دو tenant/دو حساب، Safari/iOS، مزرعه واقعی، محدودیت‌های کارخانه خوراک و بازبینی مستقل متخصص تغذیه.
+- [ ] تأیید مقررات ایران و امضای انسانی قبل از هر توصیه تولیدی.
+
+**وضعیت فعلی: Research / Candidate-only — NO-GO برای تولید.** PR #2 همچنان Draft بماند.

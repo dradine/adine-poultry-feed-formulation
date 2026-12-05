@@ -127,3 +127,12 @@ Ingredient-use-policy registry و review log هر دو صفر هستند. Tenant
 ## تصمیم انتشار
 
 **NO-GO / Research & Candidate-only.** نرم‌افزار پایه و تست‌های CI قابل توجهی دارد، اما داده‌های علمی تأییدنشده، migration drift، نبود tenant/lot واقعی و نبود اعتبارسنجی زیستی مانع استفاده از خروجی به‌عنوان دستور جیره تجاری هستند.
+
+
+## Implementation verification update — 2026-12-05
+
+Code baseline `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e` passed both push and PR CI runs (#47569848253 and #47569853483). Backend 305 tests, frontend 36 tests, Playwright 2 tests, and v1.1 research-engine 279 tests passed. Production API Docker build and smoke test, OpenAPI, Compose, archive integrity and dependency audits passed.
+
+The v1.1 package is now bundled into Docker and exposed through restricted NASEM research preview routes; it is still not the active optimizer. The patched bundle hash is recorded in `backend/vendor/README.md`. PWA offline HiGHS WASM storage now uses IndexedDB and is verified by browser tests. Frontend tenant-scoped requests consistently include `X-Tenant-ID`. A validated DB CHECK rejects non-positive lot prices.
+
+Live Supabase has 75/75 exact migration-version matches, 36/36 RLS-enabled public tables, no Security/Health Advisor findings, and 50 unused-index INFO notices. Ingredient/source/requirement data remain incomplete and draft; no real lots, prices, analyses, candidates or engine runs exist. Release remains NO-GO.

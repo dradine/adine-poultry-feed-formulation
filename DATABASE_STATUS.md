@@ -161,3 +161,28 @@ This update supersedes earlier migration/profile/advisor counts above where they
 - CI workflow had duplicate job mapping keys and was rebuilt. A YAML regression test was added to reject duplicate keys and assert the three required jobs. Full CI is running on the current implementation branch; do not treat an in-progress run as a pass.
 
 Operational conclusion: schema access controls are present, but there is no real tenant/lot/assay/price data and no approved scientific source profile. The solver must remain candidate/research-only and fail closed for production formulation.
+
+
+## Latest live verification — 2026-12-05 (after migration 20261205203110)
+
+- Local migration files: 75. Remote applied migration versions: 75. Exact version-set comparison: **75/75 match**, with no local-only or remote-only versions. Latest version: `20261205203110_positive_lot_prices_only`.
+- Public tables: 36; RLS enabled on all 36.
+- `ingredient_lot_prices.price_per_kg_as_fed` has a validated CHECK constraint `price_per_kg_as_fed > 0`. The database rejects zero and negative prices.
+- Security Advisor: no lints. Health Advisor: no lints. Performance Advisor: 50 `unused_index` INFO notices only; do not remove indexes without workload evidence.
+
+### Current row counts
+
+| Object | Rows |
+|---|---:|
+| ingredient_catalog | 48 |
+| ingredient_reference_profiles | 133 |
+| ingredient_reference_values | 483 |
+| ingredient_aa_digestibility | 704 |
+| source_documents | 46 |
+| source_versions | 52 |
+| requirement_profiles | 13 |
+| requirement_values | 1,362 |
+
+Ingredient profile statuses: 91 partial, 40 missing, 2 ambiguous variants, 0 complete. There are 27 active catalogue ingredients.
+
+All 52 source versions and all 13 requirement profiles remain `draft`. There are currently zero live ingredient lots, lot prices, ingredient analyses, formula candidates, engine runs, ingredient-use policies, and ingredient-use-policy reviews. The database schema is synchronized, but the live data needed for an actual formulation is not yet present.

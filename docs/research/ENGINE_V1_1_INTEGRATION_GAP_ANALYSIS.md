@@ -150,3 +150,28 @@ The exact `Adineh_Internal_Research_Engine_v1_1_Final.zip` binary, the NASEM 202
 CI now validates the v1.1 ZIP from the exact PR revision. It still runs `validate_bundle.py` and byte-compilation only; full locked installation and pytest are intentionally blocked until the missing SciPy 1.17.0 SHA-256 is repaired. The malformed Evonik CSV and complete row-schema validation remain open.
 
 The live database also confirms that all 52 source versions are draft and the ingredient-use-policy/review tables are empty. Therefore, the adapter must remain fail-closed. No numeric source values or ingredient-use policies are to be promoted automatically during integration.
+
+
+## Integration checkpoint — 2026-12-05
+
+The v1.1 package is no longer merely a ZIP-level static review. It is now independently revalidated and bundled into the backend runtime, but it is **not yet the active optimizer**.
+
+### Verified repairs and package
+- Corrected 24 malformed Evonik CSV notes cells in the patched copy; numeric observations were not changed.
+- Generated a SHA-256 dependency lock and ran the package suite under a pinned runtime: 279 passed.
+- Patched bundle: `backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip`; SHA-256 `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`. The original user-provided ZIP remains unchanged.
+- Backend Docker build verifies the pinned archive hash, validates the bundle manifest, loads the namespaced package, and self-checks NASEM Table 14-1.
+
+### Controlled API preview
+- Authenticated preview routes: `/v1/research/nasem2026/table14-1`, `table14-2`, `table14-3`, and `table14-5`.
+- Restricted to workspace owners/nutritionists. Table 14-3 preserves its male Ross/Cobb evidence scope; Table 14-5 returns empirical-minimum cells only and excludes guidance by default.
+- Every response is marked `preview_only=true`, `operational_use_allowed=false`, `approval_status=draft`, and `license_status=unknown`.
+- The Persian profiles page currently exposes Table 14-1 preview only. Preview values do not enter the requirement resolver or optimizer.
+
+### Remaining integration work
+1. Freeze a versioned database-to-v1.1 adapter for ingredient IDs, nutrient IDs, unit/basis, AME/AMEn, total vs SID amino acids, evidence, source/version/license, uncertainty and lot identity.
+2. Keep `as_reported`, unknown-license, draft, research-only and ambiguous-variant data blocked from operational solver inputs.
+3. Add golden tests that compare v1.1 and backend contracts with explicit source scopes and units.
+4. Only after ingredient profiles and requirement profiles are approved may the v1.1 engine be connected to the optimizer.
+
+Live Supabase still has 133 ingredient reference profiles (91 partial, 40 missing, 2 ambiguous, 0 complete), 52 draft source versions, 13 draft requirement profiles, and no live lots/prices/analyses/candidates/engine runs. No production formulation is authorized.

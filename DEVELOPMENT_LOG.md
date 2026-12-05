@@ -274,3 +274,16 @@
 - Live verification: 36/36 public tables RLS-enabled; 48 catalogue ingredients; 133 ingredient reference profiles (91 partial, 40 missing, 2 ambiguous, none complete); 46 source documents; 52 source versions, all draft; 13 requirement profiles, all draft; no lots, lab analyses, tenant memberships, ingredient-use policies, policy reviews, engine runs or formula candidates.
 - Security and Health Advisors returned no findings; Performance Advisor returned 50 unused-index INFO notices. No indexes were removed.
 - New full CI execution is in progress on the repaired workflow. Software, scientific, licensing, supplier-data and field validation remain separate release gates.
+
+
+## 2026-12-05 — v1.1 engine, NASEM preview, tenant headers and offline WASM
+
+- Independently repaired and executed the v1.1 research engine bundle: corrected 24 malformed Evonik notes cells, generated a SHA-256 dependency lock, validated the internal manifest, and ran 279 tests successfully.
+- Published a patched review ZIP under `backend/vendor/`; the original user-provided ZIP remains unchanged. Docker extracts the bundle, verifies the pinned SHA-256, creates the namespaced runtime package, and self-checks NASEM Table 14-1 at image build.
+- Added authenticated owner/nutritionist-only NASEM research preview routes for Tables 14-1, 14-2, 14-3, and 14-5. Responses are marked draft, preview-only, license-unknown, and forbidden for optimizer use. Added a Table 14-1 preview panel in the Persian profiles page.
+- Fixed missing tenant context headers across authenticated frontend API requests using a shared fail-closed helper and tests.
+- Enforced positive-only ingredient lot prices in Supabase, backend schemas, frontend readiness gates, and v1.1 formulation matrix tests.
+- Reworked offline WASM persistence: shell assets use Cache API; the 3,985,864-byte HiGHS binary is stored in IndexedDB by the page bootstrap and served offline by the service worker. Playwright offline reload now passes.
+- Full CI on code baseline `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e`: Backend 305 passed, Frontend 36 passed, Playwright 2 passed, v1.1 engine 279 passed; Docker build/smoke, Compose, OpenAPI, archive integrity and dependency audits passed.
+- Live Supabase verified: 75/75 local/remote migration versions match; 36/36 public tables have RLS; positive price CHECK validated; 50 unused-index INFO notices; no security/health lints.
+- Release remains NO-GO: 0 complete ingredient profiles, all 52 source versions and 13 requirement profiles draft, no live lots/prices/analyses/candidates/engine runs, and v1.1 is not yet wired into the optimizer.

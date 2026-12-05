@@ -240,3 +240,12 @@ A separate audit report is maintained at `docs/audit/ARCHITECTURE_AND_ENGINE_AUD
 The PWA offline WASM cache-key defect found by a fresh Playwright run has been corrected in source, and the CI workflow syntax has been repaired. A new full CI run on the corrected head is still pending; no pass is claimed.
 
 **Release status remains NO-GO / research-candidate only.**
+
+
+## Latest implementation checkpoint — 2026-12-05
+
+**Verified code baseline:** `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e`. CI push #47569848253 and PR #47569853483 both green. Backend 305 tests, frontend 36 tests, Playwright 2 tests, and independent v1.1 engine 279 tests passed. Docker build/smoke, OpenAPI, Compose, archive integrity and dependency audits passed.
+
+The patched v1.1 research bundle is pinned at `backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip` (SHA-256 `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`). It is packaged into Docker and available through restricted NASEM research-preview APIs; it is not connected to the optimizer. Authenticated frontend requests carry `X-Tenant-ID`, the NASEM Table 14-1 preview is read-only, and the PWA caches HiGHS WASM in IndexedDB for offline use.
+
+Live Supabase: 75/75 migrations match exactly; RLS 36/36; 48 ingredients, 133 reference profiles (91 partial, 40 missing, 2 ambiguous, 0 complete), 46 source documents, 52 draft source versions, 13 draft requirement profiles. No lots, prices, analyses, candidates or engine runs exist. Release remains NO-GO until scientific data, source rights, local assays, full engine adapter, tenant isolation, farm validation and expert approval are complete.

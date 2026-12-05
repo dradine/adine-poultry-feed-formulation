@@ -65,10 +65,10 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 
 ## کنترل کیفیت آخرین نسخه
 
-گزارش کامل: [CI v0.10.2](docs/validation/CI_2026-12-05_v0.10.2.md)
+گزارش کامل: [CI v0.10.2 final](docs/validation/CI_2026-12-05_final.md)
 
-- Backend: 258 تست موفق.
-- Frontend: 21 تست Vitest و 2 تست Playwright موفق.
+- Backend: 305 تست موفق.
+- Frontend: 36 تست Vitest و 2 تست Playwright موفق.
 - pip-audit بدون آسیب‌پذیری شناخته‌شده و npm audit با صفر آسیب‌پذیری.
 - آزمون HiGHS WASM، بارگذاری PWA آفلاین، ساخت Docker و smoke test کانتینر موفق.
 - 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند؛ manifest نسخه 0.9 در مخزن با نسخه داخل ZIP اصلی byte-for-byte تطبیق دارد.
@@ -102,3 +102,17 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 - Handoff: [HANDOFF.md](HANDOFF.md)
 
 Release remains research/candidate-only. Do not apply migrations until the 24 local/remote migration version mismatches are reconciled, and do not treat solver candidates as approved feed instructions.
+
+
+## Latest implementation checkpoint — 2026-12-05
+
+Latest fully tested code baseline: `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e`; PR #2 remains Draft. [Green push CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569848253) and [green PR CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569853483).
+
+- Backend: 305 tests passed. Frontend: 36 Vitest tests and 2 Playwright tests passed. The independently tested v1.1 research bundle: 279 tests passed.
+- Production Docker build and container smoke test, OpenAPI export, Compose validation, archive integrity, dependency audits, and offline PWA reload all passed.
+- The patched v1.1 review bundle is at [backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip](backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip); SHA-256: `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`. Original ZIP preserved unchanged.
+- NASEM 2026 Tables 14-1/14-2/14-3/14-5 have authenticated, owner/nutritionist-only research preview endpoints. These outputs are draft, license-unknown, preview-only and are not used by the optimizer.
+- Authenticated frontend requests now include `X-Tenant-ID`; zero/negative ingredient prices are rejected by the database and application.
+- Supabase: 75/75 migration versions match, 36/36 public tables have RLS, and the positive-price CHECK is validated.
+
+The application remains Research / Candidate-only. Live data still contains 0 complete ingredient profiles, 52 draft source versions, 13 draft requirement profiles, and no real lots, prices, analyses, formula candidates or engine runs. The v1.1 package is bundled for preview/research but its full database adapter and optimizer integration remain unfinished. **Do not use the system for production feeding recommendations.**
