@@ -6,6 +6,8 @@ priors, infers digestibility, or treats a total amino-acid value as SID.
 from __future__ import annotations
 
 from datetime import date
+import hashlib
+import json
 import math
 from typing import Any
 
@@ -116,6 +118,7 @@ def adapt_approved_lot_analyses(
         raise V11AdapterError("BLOCKED_NO_APPROVED_ANALYSES", "No approved laboratory analyses were supplied.")
 
     adapted: list[dict[str, Any]] = []
+    analysis_manifest: list[dict[str, Any]] = []
     excluded: set[str] = set()
     seen_db_nutrients: set[str] = set()
     seen_analytes: set[str] = set()
@@ -136,9 +139,25 @@ def adapt_approved_lot_analyses(
         sample_day = _iso_day(row.get("sample_date"), "sample_date")
         if approval_day < sample_day:
             raise V11AdapterError("BLOCKED_INVALID_REVIEW_DATE", "Analysis approval cannot precede sample date.")
+        analysis_id = _required_text(row, "analysis_id", "BLOCKED_MISSING_ANALYSIS_ID")
+        source_version_id = row.get("source_version_id")
+        if source_version_id is not None and not isinstance(source_version_id, str):
+            raise V11AdapterError("BLOCKED_INVALID_SOURCE_VERSION", "source_version_id must be text.")
         method = _required_text(row, "method", "BLOCKED_MISSING_METHOD")
         lab = _required_text(row, "lab_name", "BLOCKED_MISSING_LAB")
         nutrient_id = _required_text(row, "nutrient_id", "BLOCKED_MISSING_NUTRIENT")
+        row_digest = hashlib.sha256(
+            json.dumps(row, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str).encode("utf-8")
+        ).hexdigest()
+        manifest_item = {
+            "analysis_id": analysis_id,
+            "source_version_id": source_version_id,
+            "nutrient_id": nutrient_id,
+            "reviewed_by": row["reviewed_by"],
+            "approval_date": approval_day,
+            "analysis_sha256": row_digest,
+            "mapped_analyte_id": None,
+        }
         if nutrient_id in seen_db_nutrients:
             raise V11AdapterError("BLOCKED_DUPLICATE_ANALYSIS", f"Duplicate active analysis for {nutrient_id}.")
         seen_db_nutrients.add(nutrient_id)
@@ -146,6 +165,7 @@ def adapt_approved_lot_analyses(
         mapping = _CROSSWALK.get(nutrient_id)
         if mapping is None:
             excluded.add(nutrient_id)
+            analysis_manifest.append(manifest_item)
             continue
         analyte_id, value_kind, systems = mapping
         digestibility = row.get("digestibility_system")
@@ -187,6 +207,8 @@ def adapt_approved_lot_analyses(
         ):
             raise V11AdapterError("BLOCKED_INVALID_UNCERTAINTY", f"{nutrient_id} uncertainty is invalid.")
 
+        manifest_item["mapped_analyte_id"] = analyte_id
+        analysis_manifest.append(manifest_item)
         adapted.append({
             "ingredient_id": _required_text(lot, "ingredient_id", "BLOCKED_INVALID_LOT"),
             "lot_id": lot_id,
@@ -214,6 +236,7 @@ def adapt_approved_lot_analyses(
             "status": "BLOCKED_NO_SUPPORTED_ANALYTES",
             "assays": [],
             "excluded_nutrient_ids": sorted(excluded),
+            "analysis_manifest": analysis_manifest,
             "lot_id": lot_id,
             "coa_id": coa_id,
             "production_eligible": False,
@@ -227,9 +250,78 @@ def adapt_approved_lot_analyses(
         "status": "ADAPTED_ASSAYS_REQUIRES_PROFILE_COMPLETENESS_CHECK",
         "assays": adapted,
         "excluded_nutrient_ids": sorted(excluded),
+        "analysis_manifest": analysis_manifest,
         "lot_id": lot_id,
         "coa_id": coa_id,
         "sample_date": next(iter(sample_dates)),
         "lab_id": next(iter(labs)),
         "production_eligible": False,
+    }
+
+
+def build_v1_1_lot_matrix_preview(
+    lot: dict[str, Any],
+    analyses: list[dict[str, Any]],
+    *,
+    tenant_id: str,
+    strain_product_id: str,
+    cost_per_kg: float,
+    cost_currency: str,
+    min_inclusion: float = 0.0,
+    max_inclusion: float = 1.0,
+) -> dict[str, Any]:
+    """Run the real v1.1 LotMatrixBuilder, but return a read-only non-production preview."""
+    adapted = adapt_approved_lot_analyses(lot, analyses, tenant_id=tenant_id)
+    if adapted["status"] == "BLOCKED_NO_SUPPORTED_ANALYTES":
+        return {
+            **adapted,
+            "strain_product_id": strain_product_id,
+            "preview_only": True,
+            "operational_use_allowed": False,
+            "optimizer_connected": False,
+        }
+    try:
+        from adineh_engine_v1_1.ingredient_matrix import LotAssay
+        from adineh_engine_v1_1.lot_matrix import LotMatrixBuilder, profile_for_strain
+    except ImportError as exc:
+        raise V11AdapterError(
+            "BLOCKED_V11_RUNTIME_UNAVAILABLE",
+            "The versioned v1.1 engine package is not loaded in this runtime.",
+        ) from exc
+    try:
+        profile = profile_for_strain(strain_product_id)
+    except ValueError as exc:
+        raise V11AdapterError("BLOCKED_UNSUPPORTED_STRAIN", str(exc)) from exc
+
+    assay_objects = [LotAssay(**payload) for payload in adapted["assays"]]
+    result = LotMatrixBuilder(profile).build(
+        assay_objects,
+        cost_per_kg,
+        min_inclusion=min_inclusion,
+        max_inclusion=max_inclusion,
+        cost_currency=cost_currency,
+    )
+    ingredient = result.ingredient
+    return {
+        "status": result.status,
+        "message": result.message,
+        "missing_analytes": list(result.missing_analytes),
+        "excluded_nutrient_ids": adapted["excluded_nutrient_ids"],
+        "analysis_manifest": adapted["analysis_manifest"],
+        "lot_id": adapted["lot_id"],
+        "coa_id": adapted["coa_id"],
+        "strain_product_id": strain_product_id,
+        "ingredient_id": ingredient.ingredient_id if ingredient else None,
+        "cost_per_kg": ingredient.cost_per_kg if ingredient else None,
+        "cost_currency": ingredient.cost_currency if ingredient else cost_currency,
+        "nutrients_per_kg": dict(ingredient.nutrients_per_kg) if ingredient else {},
+        "nutrient_metadata": {
+            nutrient: {"unit": meta.unit, "basis": meta.basis, "system_id": meta.system_id}
+            for nutrient, meta in (ingredient.nutrient_metadata or {}).items()
+        } if ingredient else {},
+        "provenance": list(result.provenance),
+        "preview_only": True,
+        "operational_use_allowed": False,
+        "production_eligible": False,
+        "optimizer_connected": False,
     }

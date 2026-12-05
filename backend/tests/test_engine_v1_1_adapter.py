@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from adineh.engine_v1_1_adapter import V11AdapterError, adapt_approved_lot_analyses
+from pathlib import Path
+
+from adineh.v1_1_vendor import extract_v1_1_bundle, verify_v1_1_engine
+from adineh.engine_v1_1_adapter import (
+    V11AdapterError, adapt_approved_lot_analyses, build_v1_1_lot_matrix_preview,
+)
 
 
 def lot(**updates):
@@ -15,7 +20,7 @@ def lot(**updates):
 
 def assay(nutrient_id="CRUDE_PROTEIN", **updates):
     return {
-        "analysis_id": "analysis-1", "tenant_id": "tenant-1", "lot_id": "lot-1",
+        "analysis_id": "analysis-1", "source_version_id": "source-version-1", "tenant_id": "tenant-1", "lot_id": "lot-1",
         "nutrient_id": nutrient_id, "value": 85.0, "unit": "g/kg", "basis": "as_fed",
         "digestibility_system": "not_applicable", "energy_system": None,
         "method": "AOAC-990.03", "lab_name": "Lab-A", "uncertainty": 1.5,
@@ -126,3 +131,81 @@ def test_database_lysine_id_requires_explicit_sid_system_and_total_is_not_relabe
     with pytest.raises(V11AdapterError) as exc:
         adapt_approved_lot_analyses(lot(), [total])
     assert exc.value.code == "BLOCKED_NUTRIENT_SYSTEM_MISMATCH"
+
+
+def test_analysis_manifest_preserves_database_ids_and_row_hash():
+    result = adapt_approved_lot_analyses(lot(), [assay()])
+    item = result["analysis_manifest"][0]
+    assert item["analysis_id"] == "analysis-1"
+    assert item["source_version_id"] == "source-version-1"
+    assert item["mapped_analyte_id"] == "CP"
+    assert len(item["analysis_sha256"]) == 64
+
+
+def _complete_arian_assays():
+    rows = []
+    specs = [
+        ("ME", 3000.0, "kcal/kg", "not_applicable", "ME"),
+        ("CRUDE_PROTEIN", 20.0, "%", "not_applicable", None),
+        ("LYSINE", 1.0, "%", "digestible", None),
+        ("METHIONINE", 0.5, "%", "digestible", None),
+        ("MET_CYS", 0.9, "%", "digestible", None),
+        ("THREONINE", 0.7, "%", "digestible", None),
+        ("VALINE", 0.8, "%", "digestible", None),
+        ("ISOLEUCINE", 0.7, "%", "digestible", None),
+        ("ARGININE", 1.2, "%", "digestible", None),
+        ("TRYPTOPHAN", 0.2, "%", "digestible", None),
+        ("LEUCINE", 1.4, "%", "digestible", None),
+        ("CALCIUM_TOTAL", 0.9, "%", "total", None),
+        ("AVAILABLE_P_BROILER", 0.45, "%", "available", None),
+        ("SODIUM", 0.15, "%", "total", None),
+        ("CHLORIDE", 0.2, "%", "total", None),
+        ("POTASSIUM", 0.7, "%", "total", None),
+        ("LINOLEIC_ACID", 1.5, "%", "total", None),
+    ]
+    for index, (nutrient, value, unit, system, energy) in enumerate(specs, start=1):
+        rows.append(assay(
+            nutrient, analysis_id=f"analysis-{index}", source_version_id=f"source-version-{index}",
+            value=value, unit=unit, digestibility_system=system, energy_system=energy,
+        ))
+    return rows
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _load_real_v1_1_runtime(tmp_path_factory):
+    backend_root = Path(__file__).resolve().parents[1]
+    archive = backend_root / "vendor" / "Adineh_Internal_Research_Engine_v1_1_Patched.zip"
+    vendor_dir = tmp_path_factory.mktemp("v1_1_vendor")
+    package_root = extract_v1_1_bundle(archive, vendor_dir)
+    verify_v1_1_engine(package_root)
+
+
+def test_runs_real_v11_lot_matrix_builder_as_read_only_preview():
+    result = build_v1_1_lot_matrix_preview(
+        lot(), _complete_arian_assays(), tenant_id="tenant-1",
+        strain_product_id="ARIAN_BROILER", cost_per_kg=12000, cost_currency="IRR",
+    )
+    assert result["status"] == "APPROVED_LOT_MATRIX"
+    assert result["nutrients_per_kg"]["CP"] == pytest.approx(200)
+    assert result["nutrients_per_kg"]["ME"] == pytest.approx(3000)
+    assert result["optimizer_connected"] is False
+    assert result["production_eligible"] is False
+    assert result["preview_only"] is True
+
+
+def test_real_v11_builder_rejects_unmatched_ross_energy_system():
+    result = build_v1_1_lot_matrix_preview(
+        lot(), _complete_arian_assays(), tenant_id="tenant-1",
+        strain_product_id="ROSS_308", cost_per_kg=12000, cost_currency="IRR",
+    )
+    assert result["status"] == "BLOCKED_INCOMPLETE_MATRIX" or result["status"] == "BLOCKED_BASIS_OR_SYSTEM_MISMATCH"
+    assert result["production_eligible"] is False
+
+
+def test_real_v11_builder_rejects_non_positive_price():
+    result = build_v1_1_lot_matrix_preview(
+        lot(), _complete_arian_assays(), tenant_id="tenant-1",
+        strain_product_id="ARIAN_BROILER", cost_per_kg=0, cost_currency="IRR",
+    )
+    assert result["status"] == "BLOCKED_INVALID_INPUT"
+    assert result["production_eligible"] is False
