@@ -84,8 +84,10 @@ jobs:
       - name: Stage complete v1.1 source for independent integration review
         run: |
           set -euxo pipefail
-          root="$RUNNER_TEMP/adine-engine/Adineh_Internal_Research_Engine_v1_1_Final"
-          printf 'Engine root: %s\n' "$root"
+          manifest="$(find "$RUNNER_TEMP/adine-engine" -type f -name validate_bundle.py -print -quit)"
+          test -n "$manifest"
+          root="$(dirname "$manifest")"
+          printf 'Engine root discovered from validator: %s\n' "$root"
           test -d "$root/src"
           test -d "$root/tests"
           test -d "$root/data"
