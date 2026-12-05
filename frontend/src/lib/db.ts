@@ -286,9 +286,16 @@ export async function saveIngredientLotPriceLocal(input: {
 export async function markLotPriceSynced(lotId: string) {
   const lot = await localDb.ingredientLots.get(lotId);
   if (!lot) return;
-  const pending = await localDb.outbox.where("entityId").equals(lotId)
-    .and((operation) => operation.entityType === "ingredient_lot_price" && operation.status === "pending").count();
-  if (pending === 0) await localDb.ingredientLots.update(lotId, { syncState: "synced" });
+  const outstanding = await localDb.outbox.where("entityId").equals(lotId)
+    .and((operation) => operation.entityType === "ingredient_lot_price"
+      && ["pending", "conflict", "failed"].includes(operation.status)).toArray();
+  const nextState: SyncState = outstanding.some((operation) => operation.status === "conflict")
+    ? "conflict" : outstanding.length ? "queued" : "synced";
+  await localDb.ingredientLots.update(lotId, { syncState: nextState });
+}
+
+export async function markLotPricePending(lotId: string, conflict = false) {
+  await localDb.ingredientLots.update(lotId, { syncState: conflict ? "conflict" : "queued" });
 }
 
 export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" | "version" | "createdAt" | "updatedAt" | "syncState">) {
