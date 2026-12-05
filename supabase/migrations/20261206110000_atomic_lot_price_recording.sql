@@ -30,8 +30,13 @@ BEGIN
     IF p_currency NOT IN ('IRR', 'USD', 'EUR') THEN
         RAISE EXCEPTION 'Unsupported currency' USING ERRCODE = '22023';
     END IF;
-    IF NOT private.adineh_has_tenant_role(
-        p_tenant_id, ARRAY['owner', 'nutritionist', 'farm_manager']::text[]
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.tenant_memberships AS membership
+        WHERE membership.tenant_id = p_tenant_id
+          AND membership.user_id = p_actor_user_id
+          AND membership.is_active = true
+          AND membership.role IN ('owner', 'nutritionist', 'farm_manager')
     ) THEN
         RAISE EXCEPTION 'Actor is not authorized to record lot prices' USING ERRCODE = '42501';
     END IF;
