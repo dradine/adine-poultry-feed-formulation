@@ -298,3 +298,15 @@
 - A stale bootstrap workflow unexpectedly rewrote the branch from a v0.9 snapshot. Restored the complete audited tree from the preceding commit and removed the obsolete bootstrap workflow to prevent recurrence. Verified that backend, Supabase migrations, docs, vendor bundle and frontend patch are all present.
 - No Supabase schema/data changes were made in this patch. Live database snapshot remains 75/75 migration versions, 36/36 RLS-enabled public tables, 0 lots/prices/analyses, 52 draft source versions and 13 draft requirement profiles.
 - The v1.1 database-to-engine adapter remains unimplemented; production use remains blocked. The next coding stage is the explicit, fail-closed crosswalk and its golden tests.
+
+
+## 2026-12-05 22:45 UTC — v1.1 matrix preview and Persian UI
+
+- Implemented strict Supabase snapshot reader for one tenant-scoped lot, active approved non-superseded analyses and a unique currently valid positive price.
+- Implemented explicit v1.1 assay crosswalk against the live nutrient catalog; no inferred total-to-SID or ME-to-ME_WPSA substitutions. Supported conversions are exact: g/kg to %, Mcal/kg to kcal/kg, and as_fed to as-fed.
+- Preserved analysis ID, source_version ID and canonical row SHA-256 in an audit sidecar; engine LotAssay payload remains restricted to its declared schema.
+- Connected adapter to the real LotMatrixBuilder and tested a synthetic full Arian profile. Ross 308 mismatch is blocked; zero price is blocked. Output is always preview_only, optimizer_connected=false, production_eligible=false.
+- Added GET /v1/research/v1-1/lot-matrix-preview, restricted to owner/nutritionist and tenant-scoped at each service-role query. The endpoint does not run the optimizer, policy evaluation or requirement resolver.
+- Added frontend API helper and Persian UI in ingredient workspace; users can select the matrix profile, request preview for synced lots, inspect nutrients/missing analytes/excluded IDs, and see a non-production notice.
+- CI run 47578429688: backend 335 passed, frontend 42 passed, Playwright 2 passed, v1.1 package 279 passed; Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits succeeded.
+- No live Supabase writes. Live state still has zero lot/price/analysis records; all source versions and requirement profiles remain draft. Production NO-GO.
