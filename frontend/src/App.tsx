@@ -39,7 +39,7 @@ const referenceNutrientLabels: Record<string, string> = {
   ETHER_EXTRACT: "چربی خام", ASH: "خاکستر", NDF: "NDF", ADF: "ADF", LIGNIN: "لیگنین",
   STARCH: "نشاسته", CALCIUM_TOTAL: "کلسیم کل", PHOSPHORUS_TOTAL: "فسفر کل",
   PHYTATE_PHOSPHORUS: "فسفر فیتاتی", GROSS_ENERGY: "انرژی ناخالص",
-  AMEN_BROILER: "AMEn جوجه گوشتی", AVAILABLE_P_BROILER: "فسفر قابل استفاده طیور",
+  AME: "انرژی متابولیزه ظاهری (AME)", AMEn: "انرژی متابولیزه ظاهری تصحیح‌شده ازت (AMEn)", ME: "انرژی متابولیزه (ME)", AMEN_BROILER: "AMEn جوجه گوشتی", AVAILABLE_P_BROILER: "فسفر قابل استفاده طیور",
   AA_ARG_TOTAL: "آرژینین کل", AA_HIS_TOTAL: "هیستیدین کل", AA_ILE_TOTAL: "ایزولوسین کل",
   AA_LEU_TOTAL: "لوسین کل", AA_LYS_TOTAL: "لیزین کل", AA_MET_TOTAL: "متیونین کل",
   AA_PHE_TOTAL: "فنیل‌آلانین کل", AA_THR_TOTAL: "ترئونین کل", AA_VAL_TOTAL: "والین کل",
