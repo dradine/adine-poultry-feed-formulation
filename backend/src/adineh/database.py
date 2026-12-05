@@ -527,7 +527,7 @@ async def fetch_ingredient_use_policy_review_queue() -> list[dict[str, Any]]:
 async def fetch_ingredient_use_policies(
     ingredient_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Load only approved, source-approved and license-cleared global ingredient-use policies."""
+    """Load scientifically approved global ingredient-use policies; license status is provenance only."""
     if ingredient_ids is not None and not ingredient_ids:
         return []
     url, key = _admin_config()
@@ -540,7 +540,6 @@ async def fetch_ingredient_use_policies(
         ),
         "approval_status": "eq.approved",
         "source_versions.approval_status": "eq.approved",
-        "source_versions.source_documents.license_status": "in.(commercial_permitted,public_domain)",
         "order": "ingredient_id.asc,policy_version.desc,policy_id.asc",
     }
     if ingredient_ids is not None:
