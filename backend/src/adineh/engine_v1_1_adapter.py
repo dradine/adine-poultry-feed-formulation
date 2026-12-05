@@ -1,0 +1,211 @@
+"""Strict adapter from tenant-scoped Supabase lot analyses to v1.1 LotAssay records.
+
+This module performs metadata-preserving normalization only. It never substitutes literature
+priors, infers digestibility, or treats a total amino-acid value as SID.
+"""
+from __future__ import annotations
+
+from datetime import date
+import math
+from typing import Any
+
+
+class V11AdapterError(ValueError):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+# Canonical database nutrient IDs -> (v1.1 analyte ID, value kind, accepted system map).
+# Aliases are intentionally not guessed. Add a new ID only after the DB ontology is reviewed.
+_CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
+    "CRUDE_PROTEIN": ("CP", "percent", {"not_applicable": "NA"}),
+    "SID_LYSINE": ("SID_LYS", "percent", {"SID": "SID"}),
+    "SID_METHIONINE": ("SID_MET", "percent", {"SID": "SID"}),
+    "SID_METHIONINE_CYSTINE": ("SID_MET_CYS", "percent", {"SID": "SID"}),
+    "SID_THREONINE": ("SID_THR", "percent", {"SID": "SID"}),
+    "SID_VALINE": ("SID_VAL", "percent", {"SID": "SID"}),
+    "SID_ISOLEUCINE": ("SID_ILE", "percent", {"SID": "SID"}),
+    "SID_ARGININE": ("SID_ARG", "percent", {"SID": "SID"}),
+    "SID_TRYPTOPHAN": ("SID_TRP", "percent", {"SID": "SID"}),
+    "SID_LEUCINE": ("SID_LEU", "percent", {"SID": "SID"}),
+    "CALCIUM_TOTAL": ("TOTAL_CA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "AVAILABLE_P_BROILER": (
+        "AVAILABLE_P", "percent",
+        {"available_classical": "CLASSICAL_AVAILABLE_P", "available": "AVAILABLE_UNSPECIFIED"},
+    ),
+    "SODIUM": ("NA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "CHLORIDE": ("CL", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "POTASSIUM": ("K", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "AMEn": ("AMEn", "energy", {"not_applicable": "AMEn"}),
+    "ME": ("ME", "energy", {"not_applicable": "ME_UNSPECIFIED"}),
+}
+
+
+def _required_text(row: dict[str, Any], key: str, code: str) -> str:
+    value = row.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise V11AdapterError(code, f"Required field {key} is missing.")
+    return value.strip()
+
+
+def _iso_day(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise V11AdapterError("BLOCKED_MISSING_ASSAY_DATE", f"{label} is missing.")
+    day = value.strip()[:10]
+    try:
+        date.fromisoformat(day)
+    except ValueError as exc:
+        raise V11AdapterError("BLOCKED_INVALID_ASSAY_DATE", f"{label} must contain an ISO date.") from exc
+    return day
+
+
+def _normalized_value(row: dict[str, Any], value_kind: str) -> tuple[float, str]:
+    value = row.get("value")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+        raise V11AdapterError("BLOCKED_INVALID_ASSAY_VALUE", "Assay value must be finite and non-negative.")
+    unit = row.get("unit")
+    if value_kind == "percent":
+        if unit in {"%", "percent"}:
+            return float(value), "%"
+        if unit == "g/kg":
+            return float(value) / 10.0, "%"
+    elif value_kind == "energy":
+        if unit == "kcal/kg":
+            return float(value), "kcal/kg"
+        if unit == "Mcal/kg":
+            return float(value) * 1000.0, "kcal/kg"
+    raise V11AdapterError(
+        "BLOCKED_UNSUPPORTED_ASSAY_UNIT",
+        f"Unit {unit!r} cannot be normalized for {row.get('nutrient_id')}.",
+    )
+
+
+def adapt_approved_lot_analyses(
+    lot: dict[str, Any],
+    analyses: list[dict[str, Any]],
+    *,
+    tenant_id: str | None = None,
+) -> dict[str, Any]:
+    """Return exact v1.1 LotAssay payloads plus an explicit list of excluded analytes."""
+    if not isinstance(lot, dict) or not isinstance(analyses, list):
+        raise V11AdapterError("BLOCKED_INVALID_ADAPTER_INPUT", "Lot and analysis rows must be objects.")
+    lot_id = _required_text(lot, "lot_id", "BLOCKED_INVALID_LOT")
+    if lot.get("status") != "verified" or lot.get("deleted_at") is not None:
+        raise V11AdapterError("BLOCKED_UNVERIFIED_LOT", "Only verified, non-deleted lots may be adapted.")
+    if tenant_id is not None and lot.get("tenant_id") != tenant_id:
+        raise V11AdapterError("BLOCKED_TENANT_MISMATCH", "Lot does not belong to the requested tenant.")
+    coa_id = _required_text(lot, "coa_document_ref", "BLOCKED_MISSING_COA")
+    if lot.get("coa_review_status") not in {"approved", "accepted"}:
+        raise V11AdapterError("BLOCKED_UNREVIEWED_COA", "The lot COA has not been approved.")
+
+    if not analyses:
+        raise V11AdapterError("BLOCKED_NO_APPROVED_ANALYSES", "No approved laboratory analyses were supplied.")
+
+    adapted: list[dict[str, Any]] = []
+    excluded: set[str] = set()
+    seen_db_nutrients: set[str] = set()
+    seen_analytes: set[str] = set()
+    sample_dates: set[str] = set()
+    labs: set[str] = set()
+
+    for row in analyses:
+        if not isinstance(row, dict):
+            raise V11AdapterError("BLOCKED_INVALID_ANALYSIS_ROW", "Every analysis row must be an object.")
+        if row.get("lot_id") != lot_id:
+            raise V11AdapterError("BLOCKED_MIXED_LOTS", "Analysis rows from different lots cannot be combined.")
+        if tenant_id is not None and row.get("tenant_id") != tenant_id:
+            raise V11AdapterError("BLOCKED_TENANT_MISMATCH", "Analysis row does not belong to the requested tenant.")
+        if row.get("review_status") != "approved" or row.get("superseded_at") is not None:
+            raise V11AdapterError("BLOCKED_UNAPPROVED_ANALYSIS", "Only active approved analyses may be adapted.")
+        _required_text(row, "reviewed_by", "BLOCKED_MISSING_REVIEWER")
+        approval_day = _iso_day(row.get("reviewed_at"), "reviewed_at")
+        sample_day = _iso_day(row.get("sample_date"), "sample_date")
+        if approval_day < sample_day:
+            raise V11AdapterError("BLOCKED_INVALID_REVIEW_DATE", "Analysis approval cannot precede sample date.")
+        method = _required_text(row, "method", "BLOCKED_MISSING_METHOD")
+        lab = _required_text(row, "lab_name", "BLOCKED_MISSING_LAB")
+        nutrient_id = _required_text(row, "nutrient_id", "BLOCKED_MISSING_NUTRIENT")
+        if nutrient_id in seen_db_nutrients:
+            raise V11AdapterError("BLOCKED_DUPLICATE_ANALYSIS", f"Duplicate active analysis for {nutrient_id}.")
+        seen_db_nutrients.add(nutrient_id)
+
+        mapping = _CROSSWALK.get(nutrient_id)
+        if mapping is None:
+            excluded.add(nutrient_id)
+            continue
+        analyte_id, value_kind, systems = mapping
+        if analyte_id in seen_analytes:
+            raise V11AdapterError("BLOCKED_DUPLICATE_ANALYTE", f"Multiple database IDs map to {analyte_id}.")
+        digestibility = row.get("digestibility_system")
+        energy_system = row.get("energy_system")
+        expected_system = systems.get(digestibility)
+        if expected_system is None:
+            raise V11AdapterError(
+                "BLOCKED_NUTRIENT_SYSTEM_MISMATCH",
+                f"{nutrient_id} system {digestibility!r} is not an exact v1.1 crosswalk match.",
+            )
+        if value_kind == "energy":
+            expected_energy = "AMEn" if nutrient_id == "AMEn" else "ME"
+            if energy_system != expected_energy:
+                raise V11AdapterError(
+                    "BLOCKED_ENERGY_SYSTEM_MISMATCH",
+                    f"{nutrient_id} requires energy_system={expected_energy}.",
+                )
+        elif energy_system is not None:
+            raise V11AdapterError(
+                "BLOCKED_UNEXPECTED_ENERGY_SYSTEM",
+                f"{nutrient_id} must not carry an energy system.",
+            )
+        if row.get("basis") != "as_fed":
+            raise V11AdapterError(
+                "BLOCKED_UNSUPPORTED_BASIS",
+                f"{nutrient_id} basis {row.get('basis')!r} is not an as-fed v1.1 assay.",
+            )
+        normalized, normalized_unit = _normalized_value(row, value_kind)
+        uncertainty = row.get("uncertainty")
+        if uncertainty is not None and (
+            isinstance(uncertainty, bool) or not isinstance(uncertainty, (int, float))
+            or not math.isfinite(uncertainty) or uncertainty < 0
+        ):
+            raise V11AdapterError("BLOCKED_INVALID_UNCERTAINTY", f"{nutrient_id} uncertainty is invalid.")
+
+        adapted.append({
+            "ingredient_id": _required_text(lot, "ingredient_id", "BLOCKED_INVALID_LOT"),
+            "lot_id": lot_id,
+            "analyte_id": analyte_id,
+            "value": normalized,
+            "unit": normalized_unit,
+            "basis": "as-fed",
+            "method_id": method,
+            "lab_id": lab,
+            "sample_date": sample_day,
+            "source_status": "APPROVED",
+            "uncertainty_sd": float(uncertainty) if uncertainty is not None else None,
+            "system_id": expected_system,
+            "coa_id": coa_id,
+            "source_locator": coa_id,
+            "approved_by": row["reviewed_by"],
+            "approval_date": approval_day,
+        })
+        seen_analytes.add(analyte_id)
+        sample_dates.add(sample_day)
+        labs.add(lab)
+
+    if not adapted:
+        raise V11AdapterError("BLOCKED_NO_SUPPORTED_ANALYTES", "No exact v1.1 analytes were present.")
+    if len(sample_dates) != 1:
+        raise V11AdapterError("BLOCKED_MIXED_SAMPLE_DATES", "A v1.1 matrix cannot combine sample dates.")
+    if len(labs) != 1:
+        raise V11AdapterError("BLOCKED_MIXED_LABS", "A v1.1 matrix cannot combine laboratories.")
+
+    return {
+        "status": "ADAPTED_ASSAYS_REQUIRES_PROFILE_COMPLETENESS_CHECK",
+        "assays": adapted,
+        "excluded_nutrient_ids": sorted(excluded),
+        "lot_id": lot_id,
+        "coa_id": coa_id,
+        "sample_date": next(iter(sample_dates)),
+        "lab_id": next(iter(labs)),
+        "production_eligible": False,
+    }

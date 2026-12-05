@@ -10,6 +10,12 @@ DATABASE = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
 SCHEMA = (ROOT / "src/adineh/schemas.py").read_text(encoding="utf-8")
 
 
+def test_approved_lot_analysis_query_captures_reviewer_and_approval_timestamp():
+    assert '"reviewed_by,reviewed_at"' in DATABASE
+    assert '"review_status":"eq.approved"' in DATABASE
+    assert '"superseded_at":"is.null"' in DATABASE
+
+
 def test_lot_price_reader_uses_the_live_schema_column():
     assert '"price_source"' in DATABASE
     assert '"source_note"' not in DATABASE

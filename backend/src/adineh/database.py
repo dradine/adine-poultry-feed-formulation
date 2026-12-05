@@ -334,7 +334,7 @@ async def fetch_approved_lot_inputs(
             f"{url}/rest/v1/ingredient_analyses",
             headers=headers,
             params={
-                "select":"analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,energy_system,method,lab_name,uncertainty,sample_date,source_version_id,created_at",
+                "select":"analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,energy_system,method,lab_name,uncertainty,sample_date,source_version_id,review_status,reviewed_by,reviewed_at,created_at",
                 "tenant_id":f"eq.{tenant_id}", "lot_id":in_filter,
                 "review_status":"eq.approved", "superseded_at":"is.null",
                 "order":"sample_date.desc,created_at.desc",
