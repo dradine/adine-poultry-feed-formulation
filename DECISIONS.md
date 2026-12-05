@@ -201,3 +201,14 @@
 ## D-028 — Final CI acceptance and draft boundary (2026-12-05)
 - CI 1107 passed on the final branch head with 285 backend tests and frontend/archive/container checks green.
 - Implementation PR remains Draft. Do not merge or deploy production while policy registry, review log and platform reviewer allowlist are empty and source/license/real-lot evidence gates remain open.
+
+
+## D-029 — NASEM 2026 is the primary scientific reference (2026-12-05)
+
+- The project's primary and default scientific reference is the 701-page NASEM 2026 working copy identified by the project owner as **BooksVets/ConvertAPI**.
+- The owner explicitly authorizes use of this working copy for internal project research, data extraction, development and testing. The earlier uncertainty must not block such internal project use.
+- Where NASEM does not cover a topic, lacks sufficient implementation detail, or its scope does not match the target context, supplement it with reputable peer-reviewed literature (Elsevier, ScienceDirect, Springer, PubMed-indexed articles) and authoritative academic books on poultry nutrition and poultry diseases.
+- Record why a supplementary source is needed and preserve exact page/table/DOI/PMID, scope, units and reporting basis. Make source conflicts explicit and evaluate them; never silently attribute supplementary data to NASEM.
+- Existing narrowly scoped breeder/company source decisions remain valid only within their exact matching scope.
+- This decision authorizes project-internal use; it does not assert public redistribution rights for the complete book file.
+- The binding workflow is documented in docs/SCIENCE_REFERENCE_POLICY.md and applies to all developers, future chats and AI agents working on this repository.
