@@ -287,3 +287,14 @@
 - Full CI on code baseline `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e`: Backend 305 passed, Frontend 36 passed, Playwright 2 passed, v1.1 engine 279 passed; Docker build/smoke, Compose, OpenAPI, archive integrity and dependency audits passed.
 - Live Supabase verified: 75/75 local/remote migration versions match; 36/36 public tables have RLS; positive price CHECK validated; 50 unused-index INFO notices; no security/health lints.
 - Release remains NO-GO: 0 complete ingredient profiles, all 52 source versions and 13 requirement profiles draft, no live lots/prices/analyses/candidates/engine runs, and v1.1 is not yet wired into the optimizer.
+
+
+## 2026-12-05 22:25 UTC — Frontend provenance alignment and CI safety
+
+- Found a frontend/backend policy mismatch: backend treated source license as provenance only, while frontend blocked policies unless license was commercial-permitted or public-domain.
+- Removed the frontend license execution gate; the licenseStatus field is preserved in the returned policy snapshot. Approval status, scope match, policy identity/version, source-version identity, evidence locator, scope fingerprint, and finite inclusion bounds remain mandatory.
+- Added regression coverage for all five license classifications; the frontend test suite is part of the CI run on the current branch.
+- Downloaded and inspected the complete v1.1 review artifact produced by CI. The recorded test output is 279 passed in 1.04s; installation used the generated hash lock and pip --require-hashes.
+- A stale bootstrap workflow unexpectedly rewrote the branch from a v0.9 snapshot. Restored the complete audited tree from the preceding commit and removed the obsolete bootstrap workflow to prevent recurrence. Verified that backend, Supabase migrations, docs, vendor bundle and frontend patch are all present.
+- No Supabase schema/data changes were made in this patch. Live database snapshot remains 75/75 migration versions, 36/36 RLS-enabled public tables, 0 lots/prices/analyses, 52 draft source versions and 13 draft requirement profiles.
+- The v1.1 database-to-engine adapter remains unimplemented; production use remains blocked. The next coding stage is the explicit, fail-closed crosswalk and its golden tests.

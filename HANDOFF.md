@@ -289,3 +289,14 @@ GitHub recorded an instant failed push run for that revision with zero jobs and 
 5. Two-account/two-tenant live isolation testing, real farm backtesting, Iranian regulatory review, feed-mill feasibility, mobile Safari/iOS testing, and independent nutritionist sign-off remain open.
 
 **Release decision: NO-GO.** The system is ready for controlled technical review and the next integration/test phase, not for production feeding recommendations. Keep PR #2 Draft.
+
+
+## Continuation checkpoint — 2026-12-05 22:25 UTC
+
+- Branch head: 8885fdfb4b32cf01dcf8eda573c9c259619971be. This commit restores the complete audited tree after an obsolete bootstrap workflow produced a stale v0.9 overwrite; the frontend policy fix from parent 8f48684248750873e15b057617d0351f6ecedd0a is retained.
+- Frontend policy gate now mirrors backend policy: source license is provenance only, while policy approval, source-version approval, scope fingerprint, exact context match, unique policy and inclusion bounds remain mandatory. Regression coverage includes all five license states.
+- CI independent v1.1 package revalidation: 279 tests passed; generated hash lock installed with pip --require-hashes. Artifact run: 47576450634, artifact 15956024508.
+- Obsolete .github/workflows/bootstrap-foundation.yml was removed because it could overwrite the maintained branch with a stale archive snapshot. Do not recreate or run it.
+- CI on the restored head is pending. Supabase was not modified; live state remains 75/75 migrations matched, RLS 36/36, no security/health lints, and zero operational lots/prices/analyses.
+- Next implementation work: complete the strict v1.1 database adapter with explicit analyte/system/unit/basis crosswalk and golden tests; keep it non-operational until real same-lot COA/assay data and approved requirement profiles exist. Then add isolated v1.1 analysis/formulation endpoints and tenant-scoped persistence tests.
+- Release remains NO-GO for production feeding recommendations.

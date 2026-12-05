@@ -374,3 +374,20 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] تأیید مقررات ایران و امضای انسانی قبل از هر توصیه تولیدی.
 
 **وضعیت فعلی: Research / Candidate-only — NO-GO برای تولید.** PR #2 همچنان Draft بماند.
+
+
+## 2026-12-05 22:25 UTC — اصلاح policy و بازبینی workflow
+
+### انجام‌شده
+- [x] حذف شرط اشتباه license از گیت فرانت‌اند برای سیاست مصرف مواد اولیه؛ license همچنان به‌عنوان provenance نگهداری می‌شود.
+- [x] افزودن regression test برای وضعیت‌های unknown، research_only، non_commercial، commercial_permitted و public_domain.
+- [x] اجرای مستقل بسته کامل v1.1 در CI با hash-lock و pip --require-hashes: 279 passed.
+- [x] بازیابی کامل درخت مخزن پس از overwrite ناشی از bootstrap قدیمی؛ تمام backend، frontend، migrations و docs حفظ شده‌اند.
+- [x] حذف workflow قدیمی bootstrap که می‌توانست شاخه فعال را از snapshot قدیمی v0.9 بازنویسی کند.
+
+### باقی‌مانده
+- [ ] تکمیل adapter v1.1 با crosswalk صریح nutrient ID، unit، basis، digestibility/energy system و provenance؛ بدون حدس یا تبدیل ضمنی.
+- [ ] افزودن golden tests برای same-lot COA، approval actor/time، source locator، duplicate analytes، mixed lot/date/lab، price validity و unsupported analyte.
+- [ ] اتصال v1.1 به مسیر research/candidate جداگانه؛ مسیر production تا داده واقعی و تأیید علمی بسته بماند.
+- [ ] تکمیل profileهای مواد اولیه و نیازها، ورود COA/قیمت/آزمایش واقعی و بازبینی متخصص.
+- [ ] اجرای CI کامل روی head فعلی، tenant-isolation دو حساب، iOS Safari/offline، backtest فارم و آزمون کارخانه خوراک.

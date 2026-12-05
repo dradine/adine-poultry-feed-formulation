@@ -101,7 +101,7 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 - Live database status: [DATABASE_STATUS.md](DATABASE_STATUS.md)
 - Handoff: [HANDOFF.md](HANDOFF.md)
 
-Release remains research/candidate-only. Do not apply migrations until the 24 local/remote migration version mismatches are reconciled, and do not treat solver candidates as approved feed instructions.
+Release remains research/candidate-only. The latest live audit confirms 75/75 local/remote migration versions match; do not treat solver candidates as approved feed instructions.
 
 
 ## Latest implementation checkpoint — 2026-12-05
@@ -116,3 +116,14 @@ Latest fully tested code baseline: `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e`; P
 - Supabase: 75/75 migration versions match, 36/36 public tables have RLS, and the positive-price CHECK is validated.
 
 The application remains Research / Candidate-only. Live data still contains 0 complete ingredient profiles, 52 draft source versions, 13 draft requirement profiles, and no real lots, prices, analyses, formula candidates or engine runs. The v1.1 package is bundled for preview/research but its full database adapter and optimizer integration remain unfinished. **Do not use the system for production feeding recommendations.**
+
+
+## Implementation continuation — 2026-12-05 22:25 UTC
+
+- Current branch head: 8885fdfb4b32cf01dcf8eda573c9c259619971be; the full audited v0.10.2 tree is preserved.
+- Frontend ingredient-use policy handling now matches the backend: license classification is retained as provenance metadata and is not an independent policy execution gate. Approval, exact scope, source-version approval, provenance, uniqueness and valid inclusion bounds remain enforced.
+- Added frontend regression tests for unknown, research-only, non-commercial, commercial-permitted and public-domain license classifications.
+- The complete v1.1 review artifact was independently rebuilt in CI; the test output records 279 passed, with dependency installation via generated SHA-256 lock and pip --require-hashes.
+- Removed the obsolete bootstrap workflow after it rewrote the active branch from a stale v0.9 archive snapshot. Do not run that bootstrap process again; the maintained v0.10.2 tree is the source of truth.
+- CI for the restored branch head is running. No live Supabase schema or scientific data were changed in this patch.
+- The v1.1 database adapter and optimizer integration remain open; the system remains candidate-only / production NO-GO.
