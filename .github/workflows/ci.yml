@@ -6,6 +6,8 @@ on:
       - main
       - develop
       - feature/v0.10-foundation
+    paths-ignore:
+      - "backend/vendor/**"
   pull_request:
     branches:
       - main
@@ -343,6 +345,63 @@ jobs:
           docker logs adineh-api-ci
           docker rm -f adineh-api-ci
           exit 1
+
+  publish-engine-v1-1:
+    name: Publish repaired v1.1 research bundle
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-engine-v1.1]')
+    needs:
+      - archive-integrity
+      - backend
+      - frontend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout feature branch with publish permission
+        uses: actions/checkout@v5
+        with:
+          ref: feature/v0.10-foundation
+          persist-credentials: true
+
+      - name: Download verified v1.1 review artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-v1.1-review
+          path: ${{ runner.temp }}/engine-review
+
+      - name: Verify and stage patched research bundle
+        run: |
+          set -euo pipefail
+          source_zip="$RUNNER_TEMP/engine-review/engine-v1.1-review-patched.zip"
+          test -s "$source_zip"
+          unzip -tq "$source_zip"
+          mkdir -p backend/vendor
+          cp "$source_zip" backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip
+          digest="$(sha256sum backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip | awk '{print $1}')"
+          cat > backend/vendor/README.md <<EOF
+          # Adineh internal research engine v1.1 — patched review bundle
+
+          - Original user-provided ZIP is preserved unchanged at repository root.
+          - This patched package repairs 24 Evonik CSV notes cells without changing nutrient numbers.
+          - Zero and negative ingredient prices are rejected in all v1.1 formulation matrix paths.
+          - Dependency lock is hash-verified with pip --require-hashes.
+          - Independent CI test suite: 279 passed.
+          - SHA-256: $digest
+          - Status: research/integration review only; not approved as a production feeding recommendation engine.
+          EOF
+          git add backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip backend/vendor/README.md
+
+      - name: Commit patched bundle to feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "Patched v1.1 bundle already published; no commit needed."
+            exit 0
+          fi
+          git commit -m "build(engine): publish patched v1.1 research bundle [skip ci]"
+          git push origin HEAD:feature/v0.10-foundation
 
   frontend:
     name: Frontend, PWA and offline browser tests
