@@ -344,3 +344,11 @@ def test_price_provenance_hash_excludes_mutable_validity_window():
     assert '"currency", "valid_from", "price_source", "created_at"' in DATABASE
     assert "source_hash=sha256_snapshot(price_snapshot)" in DATABASE
     assert "source_hash=sha256_snapshot(price)," not in DATABASE
+
+
+def test_assay_provenance_hash_excludes_mutable_supersession_state():
+    assert "def _immutable_assay_snapshot" in DATABASE
+    assert '"reviewed_by", "reviewed_at", "created_at"' in DATABASE
+    assert '"review_status"' not in DATABASE[DATABASE.index("def _immutable_assay_snapshot"):DATABASE.index("def _validated_price_per_kg")]
+    assert "sha256_snapshot(_immutable_assay_snapshot(row))" in DATABASE
+    assert "_immutable_assay_snapshot(row) for row in rows" in DATABASE
