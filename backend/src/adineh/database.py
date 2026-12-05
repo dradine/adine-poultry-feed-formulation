@@ -597,13 +597,24 @@ async def fetch_ingredient_reference_library(ingredient_id: str | None = None) -
         )
         quality_markers_response.raise_for_status()
         quality_markers = quality_markers_response.json()
+        quality_marker_reference_values_response = await client.get(
+            f"{url}/rest/v1/ingredient_quality_marker_reference_values",
+            params={
+                "select": "quality_reference_id,marker_id,mean_value,sd,min_value,max_value,unit,basis,sample_count,geography,source_locator,evidence_class,solver_eligible,notes,ingredient_quality_markers!inner(marker_id,ingredient_id,product_form,marker_code,marker_name,marker_category),source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))",
+                **({"ingredient_quality_markers.ingredient_id": f"eq.{ingredient_id}"} if ingredient_id else {}),
+                "order": "marker_id.asc",
+            },
+            headers=headers,
+        )
+        quality_marker_reference_values_response.raise_for_status()
+        quality_marker_reference_values = quality_marker_reference_values_response.json()
     by_profile: dict[str, list[dict[str, Any]]] = {}
     for value in values:
         by_profile.setdefault(str(value["profile_id"]), []).append(value)
     for profile in profiles:
         profile["values"] = by_profile.get(str(profile["profile_id"]), [])
         profile["is_formulation_prior_only"] = True
-    return {"profiles": profiles, "inclusion_guidance": guidance, "digestibility_summaries": digestibility, "aa_digestibility": aa_digestibility, "quality_markers": quality_markers,
+    return {"profiles": profiles, "inclusion_guidance": guidance, "digestibility_summaries": digestibility, "aa_digestibility": aa_digestibility, "quality_markers": quality_markers, "quality_marker_reference_values": quality_marker_reference_values,
             "notice": "Reference literature values are not lot assays. Inclusion levels are study-tested context values, not universal safe maxima. SID ranges are summaries across amino acids, not per-AA coefficients."}
 
 
