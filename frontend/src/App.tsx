@@ -102,13 +102,13 @@ export default function App() {
   const [conflictOperations, setConflictOperations] = useState<OutboxOperation[]>([]);
   const [showAnalysisForm, setShowAnalysisForm] = useState(false);
   const [analysisLotId, setAnalysisLotId] = useState("");
-  const [analysisNutrientId, setAnalysisNutrientId] = useState("LYSINE");
+  const [analysisNutrientId, setAnalysisNutrientId] = useState("");
   const [analysisValue, setAnalysisValue] = useState("");
-  const [analysisUnit, setAnalysisUnit] = useState("%");
+  const [analysisUnit, setAnalysisUnit] = useState("");
   const [analysisBasis, setAnalysisBasis] = useState<"as_fed" | "dry_matter">("as_fed");
-  const [analysisDigestibility, setAnalysisDigestibility] = useState("SID");
+  const [analysisDigestibility, setAnalysisDigestibility] = useState("not_applicable");
   const [analysisEnergy, setAnalysisEnergy] = useState("none");
-  const [analysisMethod, setAnalysisMethod] = useState("COA");
+  const [analysisMethod, setAnalysisMethod] = useState("manual_entry");
   const [analysisLabName, setAnalysisLabName] = useState("");
   const [analysisUncertainty, setAnalysisUncertainty] = useState("");
   const [analysisSampleDate, setAnalysisSampleDate] = useState(new Date().toISOString().slice(0, 10));
@@ -119,7 +119,7 @@ export default function App() {
   const [supplierName, setSupplierName] = useState("");
   const [originCountry, setOriginCountry] = useState("");
   const [sampleId, setSampleId] = useState("");
-  const [dryMatterPercent, setDryMatterPercent] = useState("88");
+  const [dryMatterPercent, setDryMatterPercent] = useState("");
   const [ingredientPrice, setIngredientPrice] = useState("");
   const [priceCurrency, setPriceCurrency] = useState("IRR");
   const [priceEditLotId, setPriceEditLotId] = useState("");
@@ -1295,7 +1295,7 @@ export default function App() {
                   <label>تأمین‌کننده<input value={supplierName} onChange={(event) => setSupplierName(event.target.value)} maxLength={160} /></label>
                   <label>کشور مبدأ<input value={originCountry} onChange={(event) => setOriginCountry(event.target.value)} maxLength={80} /></label>
                   <label>شناسه نمونه آزمایشگاه<input value={sampleId} onChange={(event) => setSampleId(event.target.value)} maxLength={120} /></label>
-                  <label>ماده خشک (%)<input type="number" min="0.1" max="100" step="0.1" value={dryMatterPercent} onChange={(event) => setDryMatterPercent(event.target.value)} /></label>
+                  <label>ماده خشک (%)<input type="number" min="0.1" max="100" step="0.1" value={dryMatterPercent} onChange={(event) => setDryMatterPercent(event.target.value)} placeholder="در صورت وجود، درصد واقعی را وارد کنید" /></label>
                   <label>قیمت هر کیلوگرم<input inputMode="decimal" value={ingredientPrice} onChange={(event) => setIngredientPrice(event.target.value)} placeholder="اختیاری" /></label>
                   <label>واحد پول<select value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value)}><option value="IRR">ریال (IRR)</option><option value="USD">دلار (USD)</option><option value="EUR">یورو (EUR)</option></select></label>
                   <label>گواهی آنالیز (COA)<input type="file" accept=".pdf,image/jpeg,image/png" onChange={(event) => setCoaFile(event.target.files?.[0] ?? null)} /></label>
@@ -1349,9 +1349,9 @@ export default function App() {
               {showAnalysisForm && <form className="ingredient-form analysis-form" onSubmit={handleSaveAnalysis}>
                 <div className="panel-heading"><div><h3>ثبت آنالیز آزمایشگاهی محموله</h3><p>مقادیر فقط پس از بازبینی و تأیید متخصص وارد موتور می‌شوند.</p></div></div>
                 <label>محموله<select value={analysisLotId} onChange={(event) => setAnalysisLotId(event.target.value)} required><option value="">انتخاب محموله</option>{ingredients.map((lot) => <option key={lot.id} value={lot.id}>{lot.ingredientName} · {lot.lotCode}</option>)}</select></label>
-                <label>ماده مغذی<select value={analysisNutrientId} onChange={(event) => setAnalysisNutrientId(event.target.value)}>{["ME","AMEn","LYSINE","MET_CYS","METHIONINE","THREONINE","VALINE","ISOLEUCINE","ARGININE","TRYPTOPHAN","LEUCINE","CRUDE_PROTEIN","CALCIUM_TOTAL","PHOSPHORUS_AVAILABLE","SODIUM","CHLORIDE","POTASSIUM","MAGNESIUM","CHOLINE","LINOLEIC_ACID"].map((id) => <option key={id} value={id}>{id}</option>)}</select></label>
+                <label>ماده مغذی<select value={analysisNutrientId} onChange={(event) => setAnalysisNutrientId(event.target.value)}><option value="">انتخاب ماده مغذی</option>{["ME","AMEn","LYSINE","MET_CYS","METHIONINE","THREONINE","VALINE","ISOLEUCINE","ARGININE","TRYPTOPHAN","LEUCINE","CRUDE_PROTEIN","CALCIUM_TOTAL","PHOSPHORUS_AVAILABLE","SODIUM","CHLORIDE","POTASSIUM","MAGNESIUM","CHOLINE","LINOLEIC_ACID"].map((id) => <option key={id} value={id}>{id}</option>)}</select></label>
                 <label>مقدار<input type="number" step="any" min="0" value={analysisValue} onChange={(event) => setAnalysisValue(event.target.value)} required /></label>
-                <label>واحد<select value={analysisUnit} onChange={(event) => setAnalysisUnit(event.target.value)}>{["%","g/kg","mg/kg","kcal/kg","ppm","mg/bird/day"].map((unit) => <option key={unit} value={unit}>{unit}</option>)}</select></label>
+                <label>واحد<select value={analysisUnit} onChange={(event) => setAnalysisUnit(event.target.value)}><option value="">انتخاب واحد</option>{["%","g/kg","mg/kg","kcal/kg","ppm","mg/bird/day"].map((unit) => <option key={unit} value={unit}>{unit}</option>)}</select></label>
                 <label>مبنای نمونه<select value={analysisBasis} onChange={(event) => setAnalysisBasis(event.target.value as "as_fed" | "dry_matter")}><option value="as_fed">As-fed</option><option value="dry_matter">Dry matter</option></select></label>
                 <label>سیستم قابلیت هضم<select value={analysisDigestibility} onChange={(event) => setAnalysisDigestibility(event.target.value)}>{["not_applicable","total","AID","SID","digestible","available","available_classical","available_cobb_unspecified","available_hubbard_unspecified"].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
                 <label>سیستم انرژی<select value={analysisEnergy} onChange={(event) => setAnalysisEnergy(event.target.value)}><option value="none">ندارد</option><option value="ME">ME</option><option value="AME">AME</option><option value="AMEn">AMEn</option><option value="NE">NE</option></select></label>
