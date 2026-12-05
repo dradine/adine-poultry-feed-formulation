@@ -533,11 +533,11 @@ async def fetch_ingredient_reference_library(ingredient_id: str | None = None) -
     url, key = _admin_config()
     headers = _admin_headers(key)
     profile_params: dict[str, str] = {
-        "select": "profile_id,ingredient_id,profile_code,display_name,product_form,processing,species_scope,production_scope,region_scope,basis,evidence_type,profile_status,observation_count,antinutritional_factors,notes,source_version_id,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+        "select": "profile_id,ingredient_id,profile_code,display_name,product_form,processing,species_scope,production_scope,region_scope,basis,evidence_type,profile_status,observation_count,antinutritional_factors,notes,source_version_id,source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))",
         "order": "ingredient_id.asc,profile_code.asc",
     }
     guidance_params: dict[str, str] = {
-        "select": "guidance_id,ingredient_id,product_form,processing,phase_code,strain_profile_ids,sex_basis,age_day_min,age_day_max,tested_inclusion_fraction,interpretation,evidence_grade,source_locator,evidence_summary,limitations,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+        "select": "guidance_id,ingredient_id,product_form,processing,phase_code,strain_profile_ids,sex_basis,age_day_min,age_day_max,tested_inclusion_fraction,interpretation,evidence_grade,source_locator,evidence_summary,limitations,source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))",
         "order": "ingredient_id.asc,phase_code.asc,tested_inclusion_fraction.asc",
     }
     if ingredient_id:
@@ -567,7 +567,7 @@ async def fetch_ingredient_reference_library(ingredient_id: str | None = None) -
         digestibility_response = await client.get(
             f"{url}/rest/v1/ingredient_digestibility_summaries",
             params={
-                "select": "summary_id,ingredient_id,profile_code,digestibility_system,minimum_pct,minimum_amino_acid_id,maximum_pct,maximum_amino_acid_id,age_day,strain_profile_id,sex_basis,sample_size,replicate_count,method,notes,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+                "select": "summary_id,ingredient_id,profile_code,digestibility_system,minimum_pct,minimum_amino_acid_id,maximum_pct,maximum_amino_acid_id,age_day,strain_profile_id,sex_basis,sample_size,replicate_count,method,notes,source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))",
                 **({"ingredient_id": f"eq.{ingredient_id}"} if ingredient_id else {}),
                 "order": "ingredient_id.asc,digestibility_system.asc",
             },
@@ -578,7 +578,7 @@ async def fetch_ingredient_reference_library(ingredient_id: str | None = None) -
         aa_digestibility_response = await client.get(
             f"{url}/rest/v1/ingredient_aa_digestibility",
             params={
-                "select": "digestibility_id,ingredient_id,profile_code,amino_acid_id,digestibility_system,species_scope,production_scope,digestible_content_g_kg,digestibility_pct,range_min_pct,range_max_pct,sample_count,source_locator,method,notes,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+                "select": "digestibility_id,ingredient_id,profile_code,amino_acid_id,digestibility_system,species_scope,production_scope,digestible_content_g_kg,digestibility_pct,range_min_pct,range_max_pct,sample_count,sd_pct,source_locator,method,notes,source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))",
                 **({"ingredient_id": f"eq.{ingredient_id}"} if ingredient_id else {}),
                 "order": "ingredient_id.asc,profile_code.asc,amino_acid_id.asc",
             },
@@ -589,7 +589,7 @@ async def fetch_ingredient_reference_library(ingredient_id: str | None = None) -
         quality_markers_response = await client.get(
             f"{url}/rest/v1/ingredient_quality_markers",
             params={
-                "select": "marker_id,ingredient_id,product_form,marker_code,marker_name,marker_category,unit,test_priority,recommended_method,purpose,acceptance_min,acceptance_max,threshold_status,source_locator,notes,source_versions(version_label,sha256,approval_status,source_documents(source_id,title,publication_year,canonical_url))",
+                "select": "marker_id,ingredient_id,product_form,marker_code,marker_name,marker_category,unit,test_priority,recommended_method,purpose,acceptance_min,acceptance_max,threshold_status,source_locator,notes,source_versions(version_label,sha256,locator,approval_status,source_documents(source_id,title,publication_year,canonical_url,license_status))",
                 **({"ingredient_id": f"eq.{ingredient_id}"} if ingredient_id else {}),
                 "order": "ingredient_id.asc,test_priority.asc,marker_category.asc",
             },
