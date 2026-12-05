@@ -23,9 +23,15 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await Promise.all(PRECACHE_URLS.map(async (url) => {
-      const response = await fetch(url, { cache: "reload" });
+      const request = new Request(new URL(url, self.location.origin), { method: "GET" });
+      const response = await fetch(request, { cache: "reload" });
       if (!response.ok) throw new Error("Precache failed for " + url + ": HTTP " + response.status);
-      await cache.put(url, response);
+      // Keep the requested stable URL as a cache key even when the dev/proxy server redirects it.
+      await cache.put(request, response.clone());
+      const finalUrl = response.url;
+      if (finalUrl && new URL(finalUrl).pathname !== new URL(request.url).pathname) {
+        await cache.put(new Request(finalUrl, { method: "GET" }), response.clone());
+      }
     }));
     const cached = await cache.keys();
     const cachedPaths = cached.map((request) => new URL(request.url).pathname);

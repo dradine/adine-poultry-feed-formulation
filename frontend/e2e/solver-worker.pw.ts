@@ -78,6 +78,12 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
   expect(pageErrors).toEqual([]);
 
   await context.setOffline(true);
+  const offlineWasm = await page.evaluate(async () => {
+    const response = await fetch("/solver-assets/highs.wasm");
+    const bytes = await response.arrayBuffer();
+    return { ok: response.ok, byteLength: bytes.byteLength };
+  });
+  expect(offlineWasm.ok && offlineWasm.byteLength > 100_000, JSON.stringify(offlineWasm)).toBe(true);
   await page.reload();
   await expect(page.locator("#root")).toBeAttached();
   await expect(page.locator("body"), JSON.stringify({ pageErrors, failedRequests, workerLogs })).not.toBeEmpty({ timeout: 10_000 });
