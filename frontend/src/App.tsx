@@ -34,6 +34,22 @@ const pageTitles: Record<Page, string> = {
 
 const formatPersianDate = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
+const referenceNutrientLabels: Record<string, string> = {
+  DRY_MATTER: "ماده خشک", CRUDE_PROTEIN: "پروتئین خام", CRUDE_FIBRE: "فیبر خام",
+  ETHER_EXTRACT: "چربی خام", ASH: "خاکستر", NDF: "NDF", ADF: "ADF", LIGNIN: "لیگنین",
+  STARCH: "نشاسته", CALCIUM_TOTAL: "کلسیم کل", PHOSPHORUS_TOTAL: "فسفر کل",
+  PHYTATE_PHOSPHORUS: "فسفر فیتاتی", GROSS_ENERGY: "انرژی ناخالص",
+  AMEN_BROILER: "AMEn جوجه گوشتی", AVAILABLE_P_BROILER: "فسفر قابل استفاده طیور",
+  AA_ARG_TOTAL: "آرژینین کل", AA_HIS_TOTAL: "هیستیدین کل", AA_ILE_TOTAL: "ایزولوسین کل",
+  AA_LEU_TOTAL: "لوسین کل", AA_LYS_TOTAL: "لیزین کل", AA_MET_TOTAL: "متیونین کل",
+  AA_PHE_TOTAL: "فنیل‌آلانین کل", AA_THR_TOTAL: "ترئونین کل", AA_VAL_TOTAL: "والین کل",
+  AA_ALA_TOTAL: "آلانین کل", AA_ASP_TOTAL: "اسید آسپارتیک کل", AA_CYS_TOTAL: "سیستین کل",
+  AA_GLU_TOTAL: "اسید گلوتامیک کل", AA_GLY_TOTAL: "گلیسین کل", AA_PRO_TOTAL: "پرولین کل",
+  AA_SER_TOTAL: "سرین کل", AA_TYR_TOTAL: "تیروزین کل", AA_TRP_TOTAL: "تریپتوفان کل",
+  AA_MET_CYS_TOTAL: "مجموع اسیدهای آمینه گوگرددار", AA_PHE_TYR_TOTAL: "فنیل‌آلانین + تیروزین"
+};
+const referenceNutrientLabel = (id: string) => referenceNutrientLabels[id] ?? id;
+
 const DEFAULT_INGREDIENTS = [
   ["MAIZE_GRAIN","ذرت دانه‌ای","grains"],["WHEAT_GRAIN","گندم","grains"],["BARLEY_GRAIN","جو","grains"],
   ["SORGHUM_GRAIN","سورگوم","grains"],["RICE_BRAN","سبوس برنج","byproducts"],["WHEAT_BRAN","سبوس گندم","byproducts"],
@@ -931,7 +947,7 @@ export default function App() {
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
                   {requirementPreview.ambiguous_nutrients?.length > 0 && <p className="muted-note">برای این مواد مغذی بیش از یک منبع هم‌اولویت منطبق وجود دارد: {requirementPreview.ambiguous_nutrients.join("، ")}. تا تعیین اولویت معتبر، موتور اجازه انتخاب خودکار نمی‌دهد.</p>}
                   {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "گیت‌های منبع، پوشش و مجوز تأیید شده‌اند؛ آمادگی نهایی هنوز به lot تأییدشده، آنالیز معتبر، قیمت جاری و اعتبارسنجی موتور وابسته است." : "گیت منبع، مجوز یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</p>}
-                  {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت مجوز و نسخه از آن زمان قابل بازبینی زنده نیست.</p>}
+                  {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت نسخه و منبع از آن زمان قابل بازبینی زنده نیست.</p>}
                   {requirementPreview.source_gates_passed && !sourceSnapshotFresh && <p className="field-error">Snapshot تأیید منبع بیش از ۷ روز عمر دارد یا تاریخ آن نامعتبر است؛ پیش از اجرا دوباره آنلاین منبع را بررسی کنید.</p>}
                   {requirementPreview.server_enforced_inclusion_policy !== true && <p className="field-error">سیاست نسخه‌دار و تأییدشده محدودیت مصرف مواد اولیه هنوز در سرور پیاده‌سازی و تأیید نشده است. تا آن زمان بهینه‌سازی جیره مسدود است؛ حدهای ۰ تا ۱ صرفاً مقدار پیش‌فرض نرم‌افزاری‌اند و حد ایمن علمی محسوب نمی‌شوند.</p>}
                   {requirementPreview.warnings?.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
@@ -1037,17 +1053,17 @@ export default function App() {
                         })}
                       </select>
                     </label>
-                    {(referenceLibrary.profiles ?? []).filter((profile: Record<string, any>) => profile.ingredient_id === referenceIngredientId).map((profile: Record<string, any>) => {
+                    {(referenceLibrary.profiles ?? []).filter((profile: Record<string, any>) => profile.ingredient_id === referenceIngredientId && (profile.profile_status !== "missing" || !(referenceLibrary.profiles ?? []).some((candidate: Record<string, any>) => candidate.ingredient_id === referenceIngredientId && candidate.profile_status !== "missing"))).map((profile: Record<string, any>) => {
                       const source = profile.source_versions?.source_documents;
                       const statusLabel = profile.profile_status === "missing" ? "داده علمی ثبت نشده" : profile.profile_status === "ambiguous_variant" ? "وابسته به نوع فرآوری" : "داده مرجع ناقص";
                       return <div className="analysis-review-row" key={profile.profile_code}>
                         <div className="analysis-review-main">
                           <strong>{profile.display_name}</strong>
-                          <small>{profile.product_form} · {profile.processing ?? "فرآوری مشخص نشده"} · {statusLabel}</small>
+                          <small>{profile.product_form} · {profile.processing ?? "فرآوری مشخص نشده"} · {statusLabel} · {profile.evidence_type}</small>
                           <small>{source?.title ?? "منبع ثبت‌نشده"}{source?.publication_year ? " · " + source.publication_year : ""}</small>
                           {profile.notes && <small>{profile.notes}</small>}
                           {profile.values?.length > 0 && <div className="table-wrap"><table><thead><tr><th>شاخص</th><th>میانگین</th><th>SD</th><th>دامنه</th><th>واحد</th><th>مبنا</th><th>n</th></tr></thead><tbody>
-                            {profile.values.map((value: Record<string, any>) => <tr key={value.nutrient_id + value.basis}><td>{value.nutrient_id}</td><td>{Number(value.mean_value).toLocaleString("fa-IR")}</td><td>{value.sd === null ? "—" : Number(value.sd).toLocaleString("fa-IR")}</td><td>{value.min_value === null && value.max_value === null ? "—" : (value.min_value ?? "—") + " تا " + (value.max_value ?? "—")}</td><td>{value.unit}</td><td>{value.basis}</td><td>{value.sample_count ?? "—"}</td></tr>)}
+                            {profile.values.map((value: Record<string, any>) => <tr key={value.nutrient_id + value.basis}><td>{referenceNutrientLabel(value.nutrient_id)}</td><td>{Number(value.mean_value).toLocaleString("fa-IR")}</td><td>{value.sd === null ? "—" : Number(value.sd).toLocaleString("fa-IR")}</td><td>{value.min_value === null && value.max_value === null ? "—" : (value.min_value ?? "—") + " تا " + (value.max_value ?? "—")}</td><td>{value.unit}</td><td>{value.basis === "as_fed" ? "ماده اولیه" : "ماده خشک"}</td><td>{value.sample_count ?? "—"}</td></tr>)}
                           </tbody></table></div>}
                           {profile.antinutritional_factors && Object.keys(profile.antinutritional_factors).length > 0 && <small>عوامل ضدتغذیه‌ای / کنترل کیفیت: {Object.entries(profile.antinutritional_factors).map(([key, value]) => key + ": " + String(value)).join(" · ")}</small>}
                         </div>
@@ -1056,7 +1072,7 @@ export default function App() {
                     {(referenceLibrary.aa_digestibility ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).length > 0 && <div className="analysis-review-list">
                       <div className="draft-section-heading"><strong>قابلیت هضم ایلئومی استانداردشده اسیدهای آمینه (SID)</strong><span>داده تجمیعی طیور</span></div>
                       <div className="table-wrap"><table><thead><tr><th>اسید آمینه</th><th>SID محتوا (g/kg)</th><th>SID (%)</th><th>دامنه</th><th>n</th></tr></thead><tbody>
-                        {(referenceLibrary.aa_digestibility ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <tr key={item.profile_code + item.amino_acid_id}><td>{item.amino_acid_id}</td><td>{Number(item.digestible_content_g_kg).toLocaleString("fa-IR")}</td><td>{Number(item.digestibility_pct).toLocaleString("fa-IR")}</td><td>{item.range_min_pct === null ? "—" : item.range_min_pct + "–" + item.range_max_pct}</td><td>{item.sample_count ?? "—"}</td></tr>)}
+                        {(referenceLibrary.aa_digestibility ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <tr key={item.profile_code + item.amino_acid_id}><td>{referenceNutrientLabel(item.amino_acid_id)}</td><td>{Number(item.digestible_content_g_kg).toLocaleString("fa-IR")}</td><td>{Number(item.digestibility_pct).toLocaleString("fa-IR")}</td><td>{item.range_min_pct === null ? "—" : item.range_min_pct + "–" + item.range_max_pct}</td><td>{item.sample_count ?? "—"}</td></tr>)}
                       </tbody></table></div>
                     </div>}
                     {(referenceLibrary.inclusion_guidance ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).length > 0 && <div className="analysis-review-list">
@@ -1159,7 +1175,7 @@ export default function App() {
                   })}
                 </div>
               )}
-              <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنیِ تأییدشده و دارای مجوز قابل‌نمایش است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
+              <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنیِ ثبت‌شده و دارای منبع قابل‌ردیابی قابل‌نمایش است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
               <div className="supplement-spec-list"><div className="draft-section-heading"><strong>افزودنی‌های تأییدشده شرکت اصلاح‌کننده</strong><span>{supplementSpecCount.toLocaleString("fa-IR")} مشخصه</span></div>
                 {supplementSpecCount === 0 && <p className="muted-note">در حال حاضر مشخصه عددیِ دارای تأیید علمی و مجوز انتشار برای نمایش وجود ندارد.</p>}
                 {supplementGroups.map((group) => <details className="supplement-group" key={group.strain + group.table}>
