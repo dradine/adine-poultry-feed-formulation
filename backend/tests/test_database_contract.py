@@ -62,3 +62,9 @@ def test_engine_persistence_uses_the_package_semantic_version():
     assert '__version__ = "0.10.2"' in package
     assert "semantic_version=__version__" in main
     assert 'semantic_version="0.10.1"' not in main
+
+
+def test_ingredient_reference_library_exposes_digestibility_sd_and_source_license():
+    assert 'sample_count,sd_pct,source_locator' in DATABASE
+    assert 'source_documents(source_id,title,publication_year,canonical_url,license_status)' in DATABASE
+    assert 'source_versions(version_label,sha256,locator,approval_status' in DATABASE
