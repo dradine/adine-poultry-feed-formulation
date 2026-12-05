@@ -61,9 +61,21 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
       try { return [url, (await fetch(url, { cache: "no-store" })).status] as const; }
       catch { return [url, "network_error"] as const; }
     }));
+    const wasmIdbByteLength = await new Promise<number>((resolve) => {
+      const request = indexedDB.open("adineh-offline-assets-v1", 1);
+      request.onsuccess = () => {
+        const db = request.result;
+        const transaction = db.transaction("assets", "readonly");
+        const get = transaction.objectStore("assets").get("/solver-assets/highs.wasm");
+        get.onsuccess = () => resolve(get.result instanceof ArrayBuffer ? get.result.byteLength : 0);
+        get.onerror = () => resolve(0);
+        transaction.oncomplete = () => db.close();
+      };
+      request.onerror = () => resolve(0);
+    });
     const registration = await navigator.serviceWorker.getRegistration("/");
     return {
-      keys, cachedPaths, precacheUrls, statuses,
+      keys, cachedPaths, precacheUrls, statuses, wasmIdbByteLength,
       activeScriptURL: registration?.active?.scriptURL ?? null,
       activeState: registration?.active?.state ?? null,
       controllerScriptURL: navigator.serviceWorker.controller?.scriptURL ?? null,
@@ -76,6 +88,21 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
 
   expect(cacheReady, JSON.stringify(cacheDiagnostics)).toBe(true);
   expect(cachedPaths, JSON.stringify({ ...cacheDiagnostics, pageErrors })).toContain("/index.html");
+  await page.waitForFunction(async () => {
+    const db = await new Promise<IDBDatabase | null>((resolve) => {
+      const request = indexedDB.open("adineh-offline-assets-v1", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+    });
+    if (!db) return false;
+    return await new Promise<boolean>((resolve) => {
+      const transaction = db.transaction("assets", "readonly");
+      const get = transaction.objectStore("assets").get("/solver-assets/highs.wasm");
+      get.onsuccess = () => resolve(get.result instanceof ArrayBuffer && get.result.byteLength > 100_000);
+      get.onerror = () => resolve(false);
+      transaction.oncomplete = () => db.close();
+    });
+  }, undefined, { timeout: 30_000 });
   expect(pageErrors).toEqual([]);
 
   const onlineWasm = await page.evaluate(async () => {

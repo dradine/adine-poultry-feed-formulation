@@ -16,7 +16,7 @@ function adinehOfflineShell(): Plugin {
         "/icons/icon.svg",
         "/solver-assets/highs.wasm",
       ]));
-      const cacheFingerprint = JSON.stringify(precacheUrls).split("").reduce((hash, character) => Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16).padStart(8, "0");
+      const cacheFingerprint = (JSON.stringify(precacheUrls) + "|wasm-idb-page-bootstrap-v1").split("").reduce((hash, character) => Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16).padStart(8, "0");
       const worker = `const CACHE_NAME = "adineh-static-v0.10.2-${cacheFingerprint}";
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
 
@@ -28,17 +28,6 @@ function openOfflineAssetDatabase() {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("Could not open offline asset database"));
-  });
-}
-
-async function storeWasm(key, buffer) {
-  const db = await openOfflineAssetDatabase();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction("assets", "readwrite");
-    transaction.objectStore("assets").put(buffer, key);
-    transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => { db.close(); reject(transaction.error || new Error("Could not store WASM asset")); };
-    transaction.onabort = () => { db.close(); reject(transaction.error || new Error("WASM asset transaction aborted")); };
   });
 }
 
@@ -63,7 +52,6 @@ self.addEventListener("install", (event) => {
     try {
       const cache = await caches.open(CACHE_NAME);
       const shellUrls = PRECACHE_URLS.filter((url) => !url.endsWith(".wasm"));
-      const wasmUrls = PRECACHE_URLS.filter((url) => url.endsWith(".wasm"));
       await Promise.all(shellUrls.map(async (url) => {
         const request = new Request(new URL(url, self.location.origin), { method: "GET" });
         const response = await fetch(request, { cache: "reload" });
@@ -74,24 +62,11 @@ self.addEventListener("install", (event) => {
           await cache.put(new Request(finalUrl, { method: "GET" }), response.clone());
         }
       }));
-      for (const url of wasmUrls) {
-        const request = new Request(new URL(url, self.location.origin), { method: "GET" });
-        const response = await fetch(request, { cache: "reload" });
-        if (!response.ok) throw new Error("WASM precache fetch failed for " + url + ": HTTP " + response.status);
-        const buffer = await response.arrayBuffer();
-        if (buffer.byteLength < 100000) throw new Error("WASM precache payload is unexpectedly small for " + url);
-        await storeWasm(url, buffer);
-        const finalUrl = response.url;
-        if (finalUrl && new URL(finalUrl).pathname !== new URL(request.url).pathname) {
-          await storeWasm(new URL(finalUrl).pathname, buffer);
-        }
-      }
-      const cached = await cache.keys();
-      const cachedPaths = cached.map((request) => new URL(request.url).pathname);
+      const cachedPaths = (await cache.keys()).map((request) => new URL(request.url).pathname);
       if (!cachedPaths.includes("/index.html")) throw new Error("Required offline shell was not cached");
       await self.skipWaiting();
     } catch (error) {
-      console.error("Adineh PWA install/precache failed", error);
+      console.error("Adineh PWA shell install failed", error);
       throw error;
     }
   })());
@@ -116,21 +91,13 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.endsWith(".wasm")) {
     event.respondWith((async () => {
-      const cached = await caches.match(request, { ignoreVary: true });
-      if (cached) return cached;
-      const stored = await readWasm(url.pathname);
-      if (stored) return wasmResponse(stored);
       try {
-        const response = await fetch(request);
-        if (response.ok) {
-          const buffer = await response.clone().arrayBuffer();
-          await storeWasm(url.pathname, buffer);
-        }
-        return response;
-      } catch {
-        const fallback = await readWasm(url.pathname);
-        return fallback ? wasmResponse(fallback) : Response.error();
+        const stored = await readWasm(url.pathname);
+        if (stored) return wasmResponse(stored);
+      } catch (error) {
+        console.error("Could not read offline WASM asset", error);
       }
+      return fetch(request);
     })());
     return;
   }
