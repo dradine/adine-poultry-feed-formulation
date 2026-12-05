@@ -175,3 +175,19 @@ The v1.1 package is no longer merely a ZIP-level static review. It is now indepe
 4. Only after ingredient profiles and requirement profiles are approved may the v1.1 engine be connected to the optimizer.
 
 Live Supabase still has 133 ingredient reference profiles (91 partial, 40 missing, 2 ambiguous, 0 complete), 52 draft source versions, 13 draft requirement profiles, and no live lots/prices/analyses/candidates/engine runs. No production formulation is authorized.
+
+
+## 2026-12-05 implementation update — strict lot-matrix preview
+
+The first database-to-v1.1 adapter and a read-only runtime integration are implemented.
+
+- Crosswalk is based on actual live nutrient_definition IDs, not guessed aliases.
+- Only exact system matches are mapped: SID, generic digestible, total, available-P method, ME, and AMEn remain distinct.
+- Only supported as-fed units are normalized. No dry-matter inference or unvalidated unit conversions.
+- Same lot, approved COA, active approved assays, reviewer/time, sample date, laboratory and current positive price are required.
+- Analysis row IDs, source-version IDs and SHA-256 row hashes are retained in a sidecar manifest.
+- The actual v1.1 LotMatrixBuilder is executed in preview-only mode; the UI and endpoint expose its result.
+- API: GET /v1/research/v1-1/lot-matrix-preview. Tenant-scoped; owner/nutritionist only.
+- No optimizer call, requirement resolution, ingredient-use policy evaluation, formula persistence or production eligibility.
+
+Remaining: the active v0.10.2 solver still uses its own ingredient/requirement contract. A profile-specific v1.1 requirement and optimizer adapter must be built and golden-tested separately. The live database currently contains zero lots/prices/analyses, 0 complete ingredient profiles, and all 13 requirement profiles remain draft. Do not infer production readiness from a successful synthetic matrix test.
