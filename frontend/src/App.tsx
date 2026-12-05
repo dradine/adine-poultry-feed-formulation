@@ -1111,6 +1111,19 @@ export default function App() {
                         </div>
                       </div>)}
                     </div>}
+                    {(referenceLibrary.quality_marker_reference_values ?? []).filter((item: Record<string, any>) => item.ingredient_quality_markers?.ingredient_id === referenceIngredientId).length > 0 && <div className="analysis-review-list">
+                      <div className="draft-section-heading"><strong>مقادیر مرجع شاخص‌های کیفیت</strong><span>میانگین منبع؛ نه نتیجه آزمون محموله</span></div>
+                      {(referenceLibrary.quality_marker_reference_values ?? []).filter((item: Record<string, any>) => item.ingredient_quality_markers?.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <div className="analysis-review-row" key={item.quality_reference_id}>
+                        <div>
+                          <strong>{item.ingredient_quality_markers?.marker_name ?? item.ingredient_quality_markers?.marker_code}</strong>
+                          <small>میانگین مرجع: {Number(item.mean_value).toLocaleString("fa-IR")} ± {item.sd == null ? "—" : Number(item.sd).toLocaleString("fa-IR")} {item.unit} · دامنه: {item.min_value == null || item.max_value == null ? "—" : Number(item.min_value).toLocaleString("fa-IR") + "–" + Number(item.max_value).toLocaleString("fa-IR")} · n={item.sample_count ?? "—"}</small>
+                          <small>منطقه/محصول: {item.geography || "—"} · مبنا: {item.basis === "as_fed" ? "ماده اولیه" : item.basis === "dry_matter" ? "ماده خشک" : "گزارش‌شده"}</small>
+                          <small>{item.source_versions?.source_documents?.title ?? item.source_locator} · {item.source_versions?.approval_status === "approved" ? "منبع تأییدشده" : "منبع پیش‌نویس"} · {item.source_versions?.source_documents?.license_status === "research_only" ? "فقط پژوهشی" : item.source_versions?.source_documents?.license_status === "commercial_permitted" ? "مجاز تجاری" : "مجوز نامشخص"} · فقط مرجع؛ در موتور فرمولاسیون استفاده نمی‌شود</small>
+                          {item.source_versions?.source_documents?.canonical_url && <small><a href={item.source_versions.source_documents.canonical_url} target="_blank" rel="noreferrer">مشاهده منبع</a></small>}
+                          {item.notes && <small>{item.notes}</small>}
+                        </div>
+                      </div>)}
+                    </div>}
                     {(referenceLibrary.digestibility_summaries ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <div className="inline-message" key={item.summary_id}>
                       دامنه SID گزارش‌شده در مطالعه: {item.minimum_pct}٪ تا {item.maximum_pct}٪؛ کمترین: {item.minimum_amino_acid_id}، بیشترین: {item.maximum_amino_acid_id}. این دامنه جایگزین ضرایب SID مستقل هر اسید آمینه نیست.
                     </div>)}
