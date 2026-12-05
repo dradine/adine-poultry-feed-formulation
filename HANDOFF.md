@@ -340,3 +340,18 @@ The shared v1.1 cohort validator is now called by both the v1.1 matrix preview a
 - PR #2 remains Draft. Production remains NO-GO.
 - Source registry: 47 source documents, 1 non-commercial NANP metadata record, 52 draft source versions, 0 approved versions. No operational lots, prices or lab analyses exist. Requirement profiles: 13 draft. Ingredient reference profiles: 133 total, 0 complete.
 - Main unresolved work: obtain/verify commercially usable ingredient composition data; complete approved ingredient/requirement profiles; integrate v1.1 energy-ratio parity before replacing the active optimizer; populate real lot/COA/analysis/price data; run two-tenant, iOS/offline, feed-mill and farm validation.
+
+
+## 2026-12-06 — user-confirmed operating decisions
+
+1. **Variable ingredient data are entered manually.** Supplier prices and lot-specific analyses are variable and must be editable by the user in the Persian application. Build workflows for supplier, ingredient, lot, COA, sample date, lab/method, nutrient values, units/basis, price and effective date.
+2. **Preserve history.** Never overwrite the historical values used by a completed formulation. Each formulation must retain an immutable snapshot/reference to the exact lot, approved analysis and price versions used at calculation time. Support multiple concurrent lots for one ingredient.
+3. **Keep data layers separate.** NASEM 2026 requirement data already extracted/validated in the project remain accepted inputs and must not be re-extracted/revalidated without a specific defect. Reference ingredient profiles remain distinct from user-entered lot-specific composition/assay data. Do not silently replace one with the other.
+4. **No manual-entry licensing gate.** Per the user's direction for the Iran-based workflow, do not block user-entered analyses/prices behind a separate commercial-license approval workflow. Preserve provenance/source fields for auditability. This is not a blanket legal determination about copying or redistributing third-party databases; external dataset ingestion is out of scope unless separately requested.
+5. **Solver safety remains.** Manual values still require explicit units, basis, method and lot/date/lab consistency; missing/ambiguous values must be excluded or cause a clear validation error, never guessed. Positive price and approved-data gates remain.
+
+### Immediate implementation priority
+- Implement Persian manual-entry and edit/history screens and corresponding tenant-scoped API/database support.
+- Add immutable formulation input snapshots tied to exact lot/analysis/price versions.
+- Add tests for multi-lot selection, price changes, historical reproducibility, unsupported units/bases, missing values, mixed cohorts, and tenant isolation.
+- Continue engine adapter/optimizer parity work after this data-entry foundation. Keep production release gated on real-world validation and qualified review.
