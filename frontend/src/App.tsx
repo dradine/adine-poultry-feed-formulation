@@ -1084,6 +1084,7 @@ export default function App() {
                       <div className="table-wrap"><table><thead><tr><th>اسید آمینه</th><th>SID محتوا (g/kg)</th><th>SID (%)</th><th>دامنه</th><th>n</th></tr></thead><tbody>
                         {(referenceLibrary.aa_digestibility ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).map((item: Record<string, any>) => <tr key={item.profile_code + item.amino_acid_id}><td>{referenceNutrientLabel(item.amino_acid_id)}</td><td>{Number(item.digestible_content_g_kg).toLocaleString("fa-IR")}</td><td>{Number(item.digestibility_pct).toLocaleString("fa-IR")}</td><td>{item.range_min_pct === null ? "—" : item.range_min_pct + "–" + item.range_max_pct}</td><td>{item.sample_count ?? "—"}</td></tr>)}
                       </tbody></table></div>
+                      <small><a href={(referenceLibrary.aa_digestibility ?? []).find((item: Record<string, any>) => item.ingredient_id === referenceIngredientId)?.source_locator ?? "https://www.feedtables.com/content/lysine-ileal-standardized-poultry"} target="_blank" rel="noreferrer">مشاهده جدول SID در پایگاه INRAE-CIRAD-AFZ</a></small>
                     </div>}
                     {(referenceLibrary.inclusion_guidance ?? []).filter((item: Record<string, any>) => item.ingredient_id === referenceIngredientId).length > 0 && <div className="analysis-review-list">
                       <div className="draft-section-heading"><strong>شواهد میزان مصرف در مطالعات جوجه گوشتی</strong><span>حد ایمن عمومی نیست</span></div>
@@ -1103,7 +1104,7 @@ export default function App() {
                           <small>{item.marker_category} · {item.unit ?? "واحد وابسته به روش"}</small>
                           <small>روش پیشنهادی: {item.recommended_method}</small>
                           <small>{item.purpose}</small>
-                          {item.notes && <small>{item.notes}</small> <a href={item.source_locator} target="_blank" rel="noreferrer">مشاهده جدول مرجع</a>}
+                          {item.notes && <small>{item.notes}</small>}{item.source_locator && <small><a href={item.source_locator} target="_blank" rel="noreferrer">مشاهده روش/منبع</a></small>}
                           <small>{item.threshold_status === "not_set" ? "حد پذیرش عمومی در بانک ثبت نشده؛ باید با مشخصات محصول، مقررات و آزمون معتبر تعیین شود." : "حد پذیرش منبع‌محور است؛ قبل از اعمال در فرمول باید دامنه آن بررسی شود."}</small>
                         </div>
                       </div>)}
