@@ -39,9 +39,11 @@ Table 20-2 lists 94 ingredient identities and AAFCO identifiers. It is an identi
 
 ### Table 6-1 — mineral-source element concentrations
 
-- The audit contains 22 mineral-source rows and identifies a name/formula conflict for one sodium-phosphate entry.
-- The current normalized CSV also needs a column-alignment check against the original page before its numeric fields can be mapped safely. No Table 6-1 mineral values were imported in this pass.
-- Existing limestone, DCP, MCP, salt, and sodium-bicarbonate profiles remain unsourced until the original table columns and the relevant chemical identities are visually verified.
+- The audit contains 22 mineral-source rows. It identifies a name/formula conflict for one sodium-phosphate entry and a second sodium-phosphate entry whose formula needs visual verification.
+- The workbook header omitted a separate `Zn mg/kg` field: numeric values in the final column (e.g. 100, 2, 200) are consistent with zinc concentrations, while the column was labelled as a source-discrepancy note. The corrected extract now separates `zn_mg_kg` from `source_discrepancy_use_restriction`.
+- Six existing catalogue materials were mapped: dicalcium phosphate, monocalcium phosphate, limestone, meat-and-bone meal, sodium bicarbonate, and salt. This added 6 partial profiles and 47 mineral reference values.
+- Entries 20 and 21 remain excluded from ingredient mapping. Entry 20 has a printed-name/formula conflict; entry 21 has an unresolved formula. The Zn-column reconstruction and all Table 6-1 values remain draft pending direct verification against the original page image.
+- All imported Table 6-1 values are stored as `as_fed`, not lot assays. Supplier COAs take precedence; source version is draft and license status remains unknown.
 - Table 6-6 chronic maximum-tolerable levels are not legal inclusion limits and were not used as formulation policies.
 
 ## Database changes applied
@@ -63,22 +65,25 @@ Changes:
 | Table | Count |
 |---|---:|
 | ingredient_catalog | 47 |
-| ingredient_reference_profiles | 119 |
-| ingredient_reference_values | 376 |
+| ingredient_reference_profiles | 125 |
+| ingredient_reference_values | 423 |
 | ingredient_aa_digestibility | 704 |
 | source_documents | 38 |
-| source_versions | 43 |
+| source_versions | 44 |
 
-Profile status: 40 missing, 77 partial, 2 ambiguous variants. The increase in partial profiles reflects additional evidence with explicit limitations; it does not mean the bank is complete.
+Profile status: 40 missing, 83 partial, 2 ambiguous variants. The increase in partial profiles reflects additional evidence with explicit limitations; it does not mean the bank is complete.
 
 ## New research-engine archive found
 
 Main branch contains `Adineh_Internal_Research_Engine_v1_1_Final.zip`:
 - ZIP size: 4,766,428 bytes
 - Entries: 94
-- Includes source register, ingredient-prior CSVs (Evonik 2025, Feedipedia, NASEM Tables 3-1/C-3/6-1), a source workbook, engine modules, and 12 test files.
-- ZIP CRC check passed in CI.
-- The archive's `requirements-lock.txt` currently omits a SHA-256 hash for `scipy==1.17.0`. The strict `pip --require-hashes` installation therefore fails. The CI does not bypass this control; full runtime tests are deferred until the engine lockfile is repaired and the bundle is reviewed.
+- Includes source register, ingredient-prior CSVs (Evonik 2025, Feedipedia, NASEM Tables 3-1/C-3/6-1), an audited NASEM workbook, engine modules, and 12 test files.
+- ZIP CRC, `validate_bundle.py`, and Python byte-compilation passed in CI. Backend and frontend jobs also passed in the same CI run.
+- The audited workbook confirms a Table 6-1 header defect: the final numeric column was labelled as a source-discrepancy field, although the values align with Zn mg/kg. A corrected CSV was added with the Zn field separated and the two disputed entries blocked. The original book page image was not found in the v0.8 handoff archive, so visual confirmation remains open.
+- `evonik_2025_global_ingredient_priors.csv` is malformed: an unquoted comma in the notes field causes 50 rows to parse as 17 columns instead of the 16-column header. The bundle validator did not detect this CSV shape error. It must be repaired and strict row-width validation added before import.
+- The Evonik poultry digestibility file has no ingredient-specific IDs and labels its system as unspecified; it must not be relabelled SID or assigned to individual ingredients. Feedipedia is marked research-only/non-commercial in the source register; its numeric priors were not imported.
+- The archive's `requirements-lock.txt` omits a SHA-256 hash for `scipy==1.17.0`. Strict `pip --require-hashes` installation fails. The CI does not bypass this control; full runtime tests remain unverified until the lockfile is repaired. The archive's own test report states 276 tests passed, but that result has not yet been independently reproduced.
 - This archive has not yet been merged into the active engine. Its schemas, formulas, source priorities, unit conversions, and tests still require a line-by-line comparison with the current database and API contracts.
 
 ## Remaining bank-data gates
