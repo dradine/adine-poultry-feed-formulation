@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
+import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { fetchV11LotMatrixPreview, tenantAuthHeaders } from "./lib/api";
 import { syncPendingOperations } from "./lib/sync";
@@ -965,7 +965,8 @@ export default function App() {
     if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !canReviewData) return;
     const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/coa/review", { method: "POST", headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }), body: JSON.stringify({ decision, review_note: null }) });
     if (!response.ok) { setAnalysisMessage("بازبینی COA ناموفق بود."); return; }
-    setIngredients(await getLocalIngredientLots(localScopeId).then((rows) => rows.map((row) => row.id === item.id ? { ...row, coaReviewStatus: decision } : row)));
+    await markLotCoaReviewed(item.id, decision);
+    setIngredients(await getLocalIngredientLots(localScopeId));
     setAnalysisMessage(decision === "approved" ? "COA تأیید شد." : "COA رد شد.");
   }
 
@@ -973,8 +974,9 @@ export default function App() {
     if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !canReviewData) return;
     const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/review", { method: "POST", headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }), body: JSON.stringify({ decision, review_note: null }) });
     if (!response.ok) { setAnalysisMessage("تأیید محموله ناموفق بود؛ ابتدا COA پیوست‌شده را تأیید کنید."); return; }
-    setIngredients(await getLocalIngredientLots(localScopeId).then((rows) => rows.map((row) => row.id === item.id ? { ...row, status: decision } : row)));
-    setAnalysisMessage(decision === "verified" ? "محموله تأیید شد؛ استفاده از آن همچنان به آنالیزهای تأییدشده و قیمت معتبر وابسته است." : "وضعیت محموله به‌روزرسانی شد.");
+    await markLotReviewed(item.id, decision);
+    setIngredients(await getLocalIngredientLots(localScopeId));
+    setAnalysisMessage(decision === "verified" ? "محموله تأیید شد؛ استفاده از آن همچنان به COA، آنالیزهای تأییدشده و قیمت معتبر وابسته است." : "وضعیت محموله به‌روزرسانی شد.");
   }
   async function handleSaveFormulaDraft(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
