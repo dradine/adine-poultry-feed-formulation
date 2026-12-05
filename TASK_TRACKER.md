@@ -391,3 +391,23 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] اتصال v1.1 به مسیر research/candidate جداگانه؛ مسیر production تا داده واقعی و تأیید علمی بسته بماند.
 - [ ] تکمیل profileهای مواد اولیه و نیازها، ورود COA/قیمت/آزمایش واقعی و بازبینی متخصص.
 - [ ] اجرای CI کامل روی head فعلی، tenant-isolation دو حساب، iOS Safari/offline، backtest فارم و آزمون کارخانه خوراک.
+
+
+## 2026-12-05 22:45 UTC — v1.1 matrix preview end-to-end
+
+### Done
+- [x] Strict database-to-v1.1 assay crosswalk aligned to the live nutrient ontology.
+- [x] Explicit normalization for supported as-fed percentage and energy units; unsupported units/bases are blocked.
+- [x] Preserve analysis_id, source_version_id and row SHA-256 in the provenance sidecar.
+- [x] Run the actual v1.1 LotMatrixBuilder as a non-production preview.
+- [x] Add tenant-scoped read-only API for lot matrix preview; owner/nutritionist only.
+- [x] Add Persian ingredient-workspace UI for profile selection, per-lot preview, normalized nutrient table, missing/excluded analytes and non-production warning.
+- [x] Full CI passed: backend 335, frontend 42, Playwright 2, v1.1 engine 279; Docker/smoke/OpenAPI/Compose/PWA/audits all passed.
+
+### Still open / release blockers
+- [ ] Add actual tenant lot data, reviewed COA documents, active laboratory analyses and positive current prices. Current live counts are all zero.
+- [ ] Complete and independently approve 133 ingredient reference profiles and 13 requirement profiles; currently 0 ingredient profiles complete and all requirement profiles draft.
+- [ ] Complete strain-specific requirement/optimizer adapter. v1.1 matrix preview is not connected to the active solver and policy evaluation is intentionally NOT_PERFORMED.
+- [ ] Validate same-lot assay data against actual supplier COAs and laboratory records.
+- [ ] Two-tenant isolation, iOS Safari/offline sync/conflict tests, feed-mill constraints, Iranian regulations and farm backtesting.
+- [ ] Independent poultry nutritionist sign-off and human approval.

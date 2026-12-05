@@ -300,3 +300,16 @@ GitHub recorded an instant failed push run for that revision with zero jobs and 
 - CI on the restored head is pending. Supabase was not modified; live state remains 75/75 migrations matched, RLS 36/36, no security/health lints, and zero operational lots/prices/analyses.
 - Next implementation work: complete the strict v1.1 database adapter with explicit analyte/system/unit/basis crosswalk and golden tests; keep it non-operational until real same-lot COA/assay data and approved requirement profiles exist. Then add isolated v1.1 analysis/formulation endpoints and tenant-scoped persistence tests.
 - Release remains NO-GO for production feeding recommendations.
+
+
+## Continuation checkpoint — 2026-12-05 22:45 UTC
+
+- Active branch head before documentation update: 296c16e6a8056f34d804d5349fc31fb78d71951d.
+- Added strict v1.1 database assay adapter with canonical nutrient IDs verified against live public.nutrient_definitions. It rejects unsupported units/bases, total-vs-digestible-vs-SID mismatches, energy-system mismatches, mixed lots/dates/labs, duplicate analytes, unapproved assays, missing reviewer metadata and unapproved/missing COA. Analysis IDs, source-version IDs and per-row SHA-256 hashes are preserved in an audit sidecar.
+- The adapter invokes the real v1.1 LotMatrixBuilder in preview-only mode. Integration tests use a complete synthetic Arian matrix; they confirm matrix construction and fail-closed handling for Ross energy-system mismatch and zero price.
+- Added GET /v1/research/v1-1/lot-matrix-preview. It uses service-role reads with explicit tenant_id filters for lot, analyses and price; requires a unique active positive price; requires owner/nutritionist; never invokes the optimizer.
+- Added Persian UI to the ingredient workspace: v1.1 profile selector, per-synced-lot preview button, normalized matrix display, missing/excluded analytes and explicit production-ineligible notice. The selector clears stale results and preview is disabled for unsynced lots.
+- CI run 47578429688 passed on the prior UI head: backend 335, frontend 42, Playwright 2, v1.1 independent package 279; production Docker image and smoke test, OpenAPI, Compose, PWA/offline and audits passed.
+- Supabase remains unchanged: 75/75 migrations, 36/36 RLS, zero operational lots/prices/analyses; 52 source versions and 13 requirement profiles remain draft; 133 ingredient profiles are still 91 partial, 40 missing, 2 ambiguous and 0 complete.
+- Remaining: real lot/COA/assay/price data; complete approved ingredient and requirement profiles; exact strain-specific v1.1 requirement/optimizer integration; tenant-isolation two-account tests; iOS Safari/offline conflict testing; independent feed-mill/farm backtesting and regulatory/scientific review.
+- Production remains NO-GO. Do not mark any preview as a production ration.

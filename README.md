@@ -127,3 +127,14 @@ The application remains Research / Candidate-only. Live data still contains 0 co
 - Removed the obsolete bootstrap workflow after it rewrote the active branch from a stale v0.9 archive snapshot. Do not run that bootstrap process again; the maintained v0.10.2 tree is the source of truth.
 - CI for the restored branch head is running. No live Supabase schema or scientific data were changed in this patch.
 - The v1.1 database adapter and optimizer integration remain open; the system remains candidate-only / production NO-GO.
+
+
+## v1.1 lot-matrix preview integration — 2026-12-05 22:45 UTC
+
+- Added a strict database-to-v1.1 assay adapter using the live nutrient ontology. It preserves analysis IDs, source-version IDs and row SHA-256 hashes in a sidecar manifest.
+- The adapter executes the actual v1.1 LotMatrixBuilder in read-only preview mode. Golden tests build a complete synthetic Arian matrix and confirm that mismatched Ross ME systems are not silently coerced.
+- Added tenant-scoped endpoint GET /v1/research/v1-1/lot-matrix-preview. It reads a verified lot, active approved assays and exactly one current positive price. Only owners/nutritionists may call it.
+- Added Persian UI in the ingredient workspace: choose a v1.1 matrix profile, preview a synced lot, inspect normalized nutrients/missing analytes/excluded nutrient IDs, and see an explicit non-production notice.
+- This is a matrix preview only: it does not evaluate requirement profiles or ingredient-use policies, invoke the optimizer, persist a formula, or authorize production.
+- Full CI on commit 6b0ae553f903f1d73876bcb1dba3c0f1e68b0279 passed: backend 335 tests, frontend 42 tests, Playwright 2 tests, independent v1.1 package 279 tests, Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits.
+- Live Supabase was not changed. It still has 75/75 migrations matched and 36/36 RLS-enabled public tables, but no operational lots, prices or laboratory analyses. The system remains production NO-GO.
