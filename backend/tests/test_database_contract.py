@@ -337,3 +337,10 @@ def test_assay_review_supersedes_whole_cohort_when_sample_date_or_lab_changes():
     assert "superseded_count" in migration
     assert "SECURITY INVOKER" in migration
     assert "TO service_role" in migration
+
+
+def test_price_provenance_hash_excludes_mutable_validity_window():
+    assert '"price_id", "tenant_id", "lot_id", "price_per_kg_as_fed",' in DATABASE
+    assert '"currency", "valid_from", "price_source", "created_at"' in DATABASE
+    assert "source_hash=sha256_snapshot(price_snapshot)" in DATABASE
+    assert "source_hash=sha256_snapshot(price)," not in DATABASE
