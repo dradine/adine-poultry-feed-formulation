@@ -295,7 +295,7 @@ export async function saveIngredientAnalysisLocal(input: Omit<LocalIngredientAna
   if (input.uncertainty !== null && (!Number.isFinite(input.uncertainty) || input.uncertainty < 0)) {
     throw new Error("عدم‌قطعیت باید عددی متناهی و غیرمنفی باشد.");
   }
-  const sampleDateParts = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(input.sampleDate);
+  const sampleDateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.sampleDate);
   const sampleDate = sampleDateParts
     ? new Date(Date.UTC(Number(sampleDateParts[1]), Number(sampleDateParts[2]) - 1, Number(sampleDateParts[3])))
     : null;
