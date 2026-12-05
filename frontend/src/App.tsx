@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
+import { tenantAuthHeaders } from "./lib/api";
 import { syncPendingOperations } from "./lib/sync";
 import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
@@ -128,6 +129,11 @@ export default function App() {
   const [referenceError, setReferenceError] = useState("");
   const [referenceLibraryCachedAt, setReferenceLibraryCachedAt] = useState<string | null>(null);
   const [referenceIngredientId, setReferenceIngredientId] = useState("MAIZE_GRAIN");
+  const [nasemAgeDay, setNasemAgeDay] = useState("1");
+  const [nasemSex, setNasemSex] = useState<"male" | "female">("male");
+  const [nasemPreview, setNasemPreview] = useState<Record<string, any> | null>(null);
+  const [nasemPreviewLoading, setNasemPreviewLoading] = useState(false);
+  const [nasemPreviewError, setNasemPreviewError] = useState("");
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
   const [sourceReviewAllowed, setSourceReviewAllowed] = useState(false);
   const [supplementSpecCount, setSupplementSpecCount] = useState(0);
@@ -304,12 +310,12 @@ export default function App() {
       } catch {
         // IndexedDB may be unavailable in private or restricted browser contexts.
       }
-      if (!online || !session?.access_token || !apiBaseUrl) return;
+      if (!online || !session?.access_token || !apiBaseUrl || !workspace?.tenantId) return;
       setReferenceLoading(true);
       setReferenceError("");
       try {
         const response = await fetch(apiBaseUrl + "/v1/ingredients/reference-library", {
-          headers: { Authorization: "Bearer " + session.access_token }
+          headers: tenantAuthHeaders(session.access_token, workspace.tenantId)
         });
         if (!response.ok) throw new Error("دریافت بانک علمی مواد اولیه ناموفق بود.");
         const data = await response.json();
@@ -328,7 +334,7 @@ export default function App() {
     };
     void loadReferenceLibrary();
     return () => { alive = false; };
-  }, [page, online, session?.access_token]);
+  }, [page, online, session?.access_token, workspace?.tenantId]);
 
   useEffect(() => {
     setSourceReviewAllowed(false);
@@ -435,7 +441,7 @@ export default function App() {
   }
 
   async function handleResolveRequirements() {
-    if (!apiBaseUrl || !session?.access_token) { setDraftMessage("برای بررسی منبع نیازمندی‌ها باید وارد حساب شوید و API امن پیکربندی شده باشد."); return; }
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId) { setDraftMessage("برای بررسی منبع نیازمندی‌ها باید وارد فضای کاری معتبر شوید و API امن پیکربندی شده باشد."); return; }
     const ageDay = Number(draftAge);
     const targetWeight = Number(draftMarketWeight);
     const liveWeight = draftLiveWeight.trim() ? Number(draftLiveWeight) : null;
@@ -447,7 +453,7 @@ export default function App() {
     setCandidateMessage("");
     const response = await fetch(apiBaseUrl + "/v1/requirements/resolve", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
       body: JSON.stringify({
         strain_profile_id: draftStrain, sex_basis: draftSex, age_day: ageDay,
         target_market_weight_g: targetWeight,
@@ -638,7 +644,7 @@ export default function App() {
       }
       return;
     }
-    if (!candidateCanRun || !apiBaseUrl || !session?.access_token) {
+    if (!candidateCanRun || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
       setCandidateMessage("برای ذخیره پایدار Candidate، اتصال آنلاین و نشست معتبر لازم است.");
       return;
     }
@@ -735,7 +741,7 @@ export default function App() {
   }, [supplementSpecs]);
 
   async function handleReviewSourceProfile(row: Record<string, any>, decision: "approved" | "blocked") {
-    if (!apiBaseUrl || !session?.access_token || workspace?.role !== "owner" || !sourceReviewAllowed) return;
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || workspace?.role !== "owner" || !sourceReviewAllowed) return;
     const reviewNote = window.prompt("یادداشت مستند بازبینی منبع، نسخه و دامنه کاربرد را وارد کنید:");
     if (!reviewNote?.trim()) { setProfileReviewMessage("برای ثبت بازبینی، یادداشت مستند لازم است."); return; }
     const response = await fetch(apiBaseUrl + "/v1/requirements/profiles/" + row.requirement_profile_id + "/review", {
@@ -754,6 +760,37 @@ export default function App() {
     }));
     setProfileReviewMessage(decision === "approved" ? "پروفایل تأیید شد؛ فقط همین جدول در موتور فعال می‌شود." : "پروفایل مسدود شد.");
   }
+  async function handleLoadNasemPreview() {
+    const ageDay = Number(nasemAgeDay);
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !["owner", "nutritionist"].includes(workspace.role)) {
+      setNasemPreviewError("پیش‌نمایش منبع فقط برای مالک یا متخصص تغذیه در فضای کاری احراز‌شده فعال است.");
+      return;
+    }
+    if (!Number.isInteger(ageDay) || ageDay < 1 || ageDay > 56) {
+      setNasemPreviewError("سن جدول ۱۴-۱ باید عدد صحیح بین ۱ تا ۵۶ روز باشد.");
+      return;
+    }
+    setNasemPreviewLoading(true);
+    setNasemPreviewError("");
+    setNasemPreview(null);
+    try {
+      const query = new URLSearchParams({ age_day: String(ageDay), sex: nasemSex });
+      const response = await fetch(apiBaseUrl + "/v1/research/nasem2026/table14-1?" + query.toString(), {
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId)
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "دریافت پیش‌نمایش NASEM 2026 ناموفق بود.");
+      if (body.preview_only !== true || body.operational_use_allowed !== false) {
+        throw new Error("پاسخ منبع با قرارداد ایمنی پیش‌نمایش مطابقت ندارد.");
+      }
+      setNasemPreview(body);
+    } catch (error) {
+      setNasemPreviewError(error instanceof Error ? error.message : "خطا در دریافت پیش‌نمایش NASEM 2026.");
+    } finally {
+      setNasemPreviewLoading(false);
+    }
+  }
+
   async function handleSyncNow() {
     if (!workspace?.tenantId || !session?.access_token || !apiBaseUrl || !online) {
       setSyncMessage("برای همگام‌سازی، اینترنت، حساب کاربری و API امن لازم است.");
@@ -798,7 +835,7 @@ export default function App() {
   }
 
   async function handleReviewAnalysis(item: LocalIngredientAnalysis, decision: "approved" | "rejected") {
-    if (!apiBaseUrl || !session?.access_token || !canReviewData) return;
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !canReviewData) return;
     const existing = analysisRecords.find((row) => row.id !== item.id && row.lotId === item.lotId && row.nutrientId === item.nutrientId && row.reviewStatus === "approved");
     const replaceExisting = decision === "approved" && Boolean(existing) && window.confirm("برای این ماده مغذی مقدار تأییدشده قبلی وجود دارد. آیا مقدار قبلی با این آنالیز جایگزین شود؟");
     if (existing && decision === "approved" && !replaceExisting) return;
@@ -1182,6 +1219,45 @@ export default function App() {
 
           {page === "profiles" && (
             <section className="panel workspace-panel">
+              {workspace && ["owner", "nutritionist"].includes(workspace.role) && (
+                <section className="panel nested-panel">
+                  <div className="panel-heading">
+                    <div><h3>پیش‌نمایش علمی NASEM 2026 · جدول ۱۴-۱</h3><p>رکورد روزانه Cobb 500 early-developing؛ فقط برای بازبینی منبع</p></div>
+                    <span className="status-tag pending">پیش‌نمایش · غیرعملیاتی</span>
+                  </div>
+                  <div className="form-grid">
+                    <label>سن جوجه (روز)
+                      <input type="number" min="1" max="56" step="1" value={nasemAgeDay} onChange={(event) => setNasemAgeDay(event.target.value)} />
+                    </label>
+                    <label>جنسیت
+                      <select value={nasemSex} onChange={(event) => setNasemSex(event.target.value as "male" | "female")}>
+                        <option value="male">نر</option><option value="female">ماده</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="panel-footer">
+                    <span className="muted-note">این مقادیر وارد حل‌گر جیره نمی‌شوند و جایگزین پروفایل تأییدشده نیستند.</span>
+                    <button className="primary-button" type="button" onClick={() => void handleLoadNasemPreview()} disabled={!online || !session?.access_token || !workspace.tenantId || nasemPreviewLoading}>
+                      {nasemPreviewLoading ? "در حال دریافت..." : "دریافت رکورد منبع"}
+                    </button>
+                  </div>
+                  {nasemPreviewError && <div className="inline-message error-message">{nasemPreviewError}</div>}
+                  {nasemPreview && (() => {
+                    const source = nasemPreview.source_record ?? {};
+                    return <div className="candidate-result">
+                      <div className="candidate-result-row"><span>شناسه منبع</span><strong>{source.source_id}</strong></div>
+                      <div className="candidate-result-row"><span>محل دقیق در PDF</span><strong>{source.source_locator}</strong></div>
+                      <div className="candidate-result-row"><span>وزن بدن</span><strong>{Number(source.body_weight_g).toLocaleString("fa-IR")} گرم</strong></div>
+                      <div className="candidate-result-row"><span>انرژی متابولیزه روزانه</span><strong>{Number(source.metabolizable_energy_kcal_bird_day).toLocaleString("fa-IR")} kcal/bird/day</strong></div>
+                      <div className="candidate-result-row"><span>خوراک مصرفی روزانه</span><strong>{Number(source.feed_intake_g_bird_day).toLocaleString("fa-IR")} گرم</strong></div>
+                      <div className="candidate-result-row"><span>SID Lysine در جیره</span><strong>{Number(source.sid_lysine_pct_diet).toLocaleString("fa-IR")}٪</strong></div>
+                      <div className="candidate-result-row"><span>SID Lysine روزانه</span><strong>{Number(source.sid_lysine_mg_bird_day).toLocaleString("fa-IR")} mg/bird/day</strong></div>
+                      <p className="muted-note">{source.scope_note}</p>
+                      <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت: Draft · مجوز استفاده نامشخص · استفاده عملیاتی ممنوع</strong><p>{nasemPreview.notice}</p></div></div>
+                    </div>;
+                  })()}
+                </section>
+              )}
               <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>هر نیاز تغذیه‌ای با منبع، نسخه، دامنه و مبنای تغذیه‌ای مستقل نگهداری می‌شود.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
               {profileReviewMessage && <div className="inline-message"><ShieldCheck size={17} />{profileReviewMessage}</div>}
               {workspace?.role === "owner" && !sourceReviewAllowed && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>دسترسی بازبینی منبع سراسری</strong><p>تأیید علمی منابع سراسری فقط برای حسابی فعال است که به‌طور رسمی در فهرست Platform Source Reviewer ثبت شده باشد؛ مالک Workspace به‌تنهایی این اختیار را ندارد.</p></div></div>}
