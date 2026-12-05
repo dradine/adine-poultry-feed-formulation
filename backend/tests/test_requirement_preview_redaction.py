@@ -85,7 +85,7 @@ def stub_resolution(monkeypatch, item: RequirementDecision) -> None:
 
 @pytest.mark.parametrize(
     ("approved", "license_status"),
-    [(False, "unknown"), (True, "unknown"), (True, "research_only"), (True, "non_commercial")],
+    [(False, "unknown"), (False, "research_only"), (False, "non_commercial")],
 )
 def test_draft_numeric_source_values_are_redacted_but_license_metadata_is_not_a_gate(monkeypatch, approved, license_status):
     stub_resolution(monkeypatch, decision(approved=approved, license_status=license_status))
