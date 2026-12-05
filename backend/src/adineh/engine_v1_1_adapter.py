@@ -105,8 +105,9 @@ def validate_approved_lot_assay_cohort(
     tenant_id: str | None = None,
 ) -> dict[str, str]:
     """Shared fail-closed cohort validation for preview and operational solver inputs."""
-    cohort = validate_approved_lot_assay_cohort(lot, analyses, tenant_id=tenant_id)
-    lot_id = cohort["lot_id"]
+    if not isinstance(lot, dict) or not isinstance(analyses, list):
+        raise V11AdapterError("BLOCKED_INVALID_ADAPTER_INPUT", "Lot and analysis rows must be objects.")
+    lot_id = _required_text(lot, "lot_id", "BLOCKED_INVALID_LOT")
     if lot.get("status") != "verified" or lot.get("deleted_at") is not None:
         raise V11AdapterError("BLOCKED_UNVERIFIED_LOT", "Only verified, non-deleted lots may be used.")
     if tenant_id is not None and lot.get("tenant_id") != tenant_id:
@@ -129,6 +130,7 @@ def validate_approved_lot_assay_cohort(
         if row.get("review_status") != "approved" or row.get("superseded_at") is not None:
             raise V11AdapterError("BLOCKED_UNAPPROVED_ANALYSIS", "Only active approved analyses may be used.")
         _required_text(row, "analysis_id", "BLOCKED_MISSING_ANALYSIS_ID")
+        _required_text(row, "nutrient_id", "BLOCKED_MISSING_NUTRIENT")
         _required_text(row, "reviewed_by", "BLOCKED_MISSING_REVIEWER")
         approval_day = _iso_day(row.get("reviewed_at"), "reviewed_at")
         sample_day = _iso_day(row.get("sample_date"), "sample_date")
@@ -157,19 +159,9 @@ def adapt_approved_lot_analyses(
     tenant_id: str | None = None,
 ) -> dict[str, Any]:
     """Return exact v1.1 LotAssay payloads plus an explicit list of excluded analytes."""
-    if not isinstance(lot, dict) or not isinstance(analyses, list):
-        raise V11AdapterError("BLOCKED_INVALID_ADAPTER_INPUT", "Lot and analysis rows must be objects.")
-    lot_id = _required_text(lot, "lot_id", "BLOCKED_INVALID_LOT")
-    if lot.get("status") != "verified" or lot.get("deleted_at") is not None:
-        raise V11AdapterError("BLOCKED_UNVERIFIED_LOT", "Only verified, non-deleted lots may be adapted.")
-    if tenant_id is not None and lot.get("tenant_id") != tenant_id:
-        raise V11AdapterError("BLOCKED_TENANT_MISMATCH", "Lot does not belong to the requested tenant.")
-    coa_id = _required_text(lot, "coa_document_ref", "BLOCKED_MISSING_COA")
-    if lot.get("coa_review_status") not in {"approved", "accepted"}:
-        raise V11AdapterError("BLOCKED_UNREVIEWED_COA", "The lot COA has not been approved.")
-
-    if not analyses:
-        raise V11AdapterError("BLOCKED_NO_APPROVED_ANALYSES", "No approved laboratory analyses were supplied.")
+    cohort = validate_approved_lot_assay_cohort(lot, analyses, tenant_id=tenant_id)
+    lot_id = cohort["lot_id"]
+    coa_id = cohort["coa_id"]
 
     adapted: list[dict[str, Any]] = []
     analysis_manifest: list[dict[str, Any]] = []
