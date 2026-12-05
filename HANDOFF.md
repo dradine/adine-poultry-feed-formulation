@@ -333,8 +333,9 @@ The shared v1.1 cohort validator is now called by both the v1.1 matrix preview a
 ## Current handoff pointer — 2026-12-06
 
 - Current active branch: `feature/v0.10-foundation`.
-- Current branch head: `9904dae09c606d93fabc4c0ce761c62aed968f3b`.
-- Latest full CI on this head: [47580314319](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47580314319) — backend 337, frontend 42, Playwright 2; archive integrity, Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits passed.
+- Latest code-changing commit: `18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7`.
+- Latest full CI before this documentation-only handoff update: [47580573456](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47580573456) on docs head `f63147c4b7daca15aacd6b1891afa831e31cb008` — backend 337, frontend 42, Playwright 2; archive integrity, Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits passed.
+- For the exact current branch tip, always read GitHub branch `feature/v0.10-foundation`; subsequent commits in this handoff section are documentation-only.
 - Latest implementation includes shared v1.1 lot-assay cohort validation in both preview and active optimizer input loading. It requires verified lot, approved COA, reviewer/time, method, same sample date and same laboratory across all analyses.
 - PR #2 remains Draft. Production remains NO-GO.
 - Source registry: 47 source documents, 1 non-commercial NANP metadata record, 52 draft source versions, 0 approved versions. No operational lots, prices or lab analyses exist. Requirement profiles: 13 draft. Ingredient reference profiles: 133 total, 0 complete.
