@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -685,7 +686,7 @@ def test_lot_assay_sync_requires_explicit_laboratory_identity():
         "digestibility_system": "not_applicable",
         "energy_system": None,
         "method": "wet_chemistry",
-        "sample_date": "2026-12-05",
+        "sample_date": date(2026, 12, 5),
     }
     with pytest.raises(ValidationError):
         IngredientAnalysisPayload.model_validate(base)
