@@ -422,3 +422,12 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] Obtain and hash-verify the 2026 curated dataset package (DOI 10.57760/sciencedb.46393) before considering ingestion; its article describes CC BY 4.0, but the actual package has not been inspected.
 - [ ] Keep NASEM source versions draft until working-copy and redistribution rights are resolved.
 - [ ] Build source-attributed ingredient profiles from verified sources only; no inferred or fabricated nutrient values.
+
+
+## 2026-12-06 — optimizer integration architecture
+
+- [x] Review v1.1 solver RatioConstraint contract against backend NutrientRequirement energy-ratio contract.
+- [x] Confirm backend ratio solver and independent validator tests cover weighted nutrient/weighted energy (g/1000kcal_ME).
+- [x] Record decision: retain backend v0.10.2 optimizer for candidate solving; use v1.1 LotMatrixBuilder for strict matrix preview/validation.
+- [ ] Add an explicit EnergyRatioConstraint to v1.1 and golden tests before replacing the active backend optimizer.
+- [ ] Integrate v1.1 matrix validation into the approved formulation path without blocking valid systems that v1.1 currently cannot represent (e.g. ME_UNSPECIFIED vs ME_WPSA).

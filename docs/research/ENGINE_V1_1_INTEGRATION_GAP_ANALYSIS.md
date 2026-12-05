@@ -191,3 +191,10 @@ The first database-to-v1.1 adapter and a read-only runtime integration are imple
 - No optimizer call, requirement resolution, ingredient-use policy evaluation, formula persistence or production eligibility.
 
 Remaining: the active v0.10.2 solver still uses its own ingredient/requirement contract. A profile-specific v1.1 requirement and optimizer adapter must be built and golden-tested separately. The live database currently contains zero lots/prices/analyses, 0 complete ingredient profiles, and all 13 requirement profiles remain draft. Do not infer production readiness from a successful synthetic matrix test.
+
+
+## Optimizer parity decision — 2026-12-06
+
+The v1.1 package's own solve_least_cost interface currently supports nutrient-to-nutrient RatioConstraint with matching unit/basis/system metadata. It does not implement the backend's energy-normalized requirement contract (for example g/1000kcal_ME). The active backend v0.10.2 solver supports this correctly through NutrientRequirement.ratio_energy_nutrient_id, ratio_numerator_unit and ratio_denominator_unit, and test_ratio_requirements.py verifies the weighted nutrient/weighted energy calculation plus agreement with the independent validator.
+
+**Architecture decision:** do not replace the active optimizer with the v1.1 solver until energy-ratio parity and golden tests are implemented in v1.1. Continue using the v1.1 LotMatrixBuilder as the strict lot-assay matrix validator/preview and the backend optimizer as the candidate least-cost solver. Do not silently convert g/1000kcal requirements into fixed g/kg bounds.
