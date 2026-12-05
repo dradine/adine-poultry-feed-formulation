@@ -193,7 +193,14 @@ def adapt_approved_lot_analyses(
         labs.add(lab)
 
     if not adapted:
-        raise V11AdapterError("BLOCKED_NO_SUPPORTED_ANALYTES", "No exact v1.1 analytes were present.")
+        return {
+            "status": "BLOCKED_NO_SUPPORTED_ANALYTES",
+            "assays": [],
+            "excluded_nutrient_ids": sorted(excluded),
+            "lot_id": lot_id,
+            "coa_id": coa_id,
+            "production_eligible": False,
+        }
     if len(sample_dates) != 1:
         raise V11AdapterError("BLOCKED_MIXED_SAMPLE_DATES", "A v1.1 matrix cannot combine sample dates.")
     if len(labs) != 1:

@@ -63,7 +63,7 @@ def test_converts_mcal_to_kcal_only_for_matching_amen():
 @pytest.mark.parametrize("changes,code", [
     ({"review_status": "pending"}, "BLOCKED_UNAPPROVED_ANALYSIS"),
     ({"reviewed_by": None}, "BLOCKED_MISSING_REVIEWER"),
-    ({"reviewed_at": None}, "BLOCKED_INVALID_ASSAY_DATE"),
+    ({"reviewed_at": None}, "BLOCKED_MISSING_ASSAY_DATE"),
     ({"basis": "dry_matter"}, "BLOCKED_UNSUPPORTED_BASIS"),
     ({"unit": "mg/kg"}, "BLOCKED_UNSUPPORTED_ASSAY_UNIT"),
     ({"digestibility_system": "total"}, "BLOCKED_NUTRIENT_SYSTEM_MISMATCH"),
