@@ -295,8 +295,12 @@ export async function saveIngredientAnalysisLocal(input: Omit<LocalIngredientAna
   if (input.uncertainty !== null && (!Number.isFinite(input.uncertainty) || input.uncertainty < 0)) {
     throw new Error("عدم‌قطعیت باید عددی متناهی و غیرمنفی باشد.");
   }
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(input.sampleDate) || Number.isNaN(Date.parse(input.sampleDate))) {
-    throw new Error("تاریخ نمونه‌گیری باید در قالب معتبر سال-ماه-روز باشد.");
+  const sampleDateParts = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(input.sampleDate);
+  const sampleDate = sampleDateParts
+    ? new Date(Date.UTC(Number(sampleDateParts[1]), Number(sampleDateParts[2]) - 1, Number(sampleDateParts[3])))
+    : null;
+  if (!sampleDate || sampleDate.toISOString().slice(0, 10) !== input.sampleDate) {
+    throw new Error("تاریخ نمونه‌گیری باید یک تاریخ واقعی در قالب سال-ماه-روز باشد.");
   }
   const now = new Date().toISOString();
   const record: LocalIngredientAnalysis = { ...input, id: crypto.randomUUID(), version: 0, createdAt: now, syncState: "queued", reviewStatus: "pending" };
