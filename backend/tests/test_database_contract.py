@@ -98,3 +98,19 @@ def test_nonpositive_or_invalid_lot_price_is_blocked(value):
         _validated_price_per_kg(value, "lot-1")
     assert exc.value.status_code == 422
     assert exc.value.detail["code"] in {"BLOCKED_INVALID_PRICE", "BLOCKED_NONPOSITIVE_PRICE"}
+
+
+def test_v1_1_snapshot_query_is_tenant_scoped_and_approval_filtered():
+    assert '"/rest/v1/ingredient_lots"' in DATABASE
+    assert '"/rest/v1/ingredient_analyses"' in DATABASE
+    assert '"/rest/v1/ingredient_lot_prices"' in DATABASE
+    assert '"tenant_id": f"eq.{tenant_id}"' in DATABASE
+    assert '"review_status": "eq.approved"' in DATABASE
+    assert '"superseded_at": "is.null"' in DATABASE
+    assert "reviewed_by,reviewed_at,superseded_at" in DATABASE
+
+
+def test_v1_1_snapshot_requires_unique_current_positive_price():
+    assert '"code": "BLOCKED_NO_VALID_PRICE"' in DATABASE
+    assert '"code": "AMBIGUOUS_ACTIVE_PRICE"' in DATABASE
+    assert '_validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)' in DATABASE

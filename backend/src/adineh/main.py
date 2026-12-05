@@ -32,9 +32,11 @@ from .database import (
     fetch_ingredient_reference_library,
     list_engine_runs,
     persist_engine_run,
+    fetch_v1_1_lot_matrix_snapshot,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
+from .engine_v1_1_adapter import V11AdapterError, build_v1_1_lot_matrix_preview
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
@@ -269,6 +271,51 @@ def nasem2026_table14_3_preview(
 ):
     """Male Ross/Cobb research-dataset amino-acid value; no interpolation."""
     return _run_nasem_preview(principal, preview_table14_3, amino_acid, body_weight_g, sex)
+
+
+@app.get("/v1/research/v1-1/lot-matrix-preview", tags=["research"])
+async def v1_1_lot_matrix_preview(
+    lot_id: UUID,
+    strain_product_id: str,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Tenant-scoped v1.1 lot-matrix preview; never invokes the optimizer."""
+    if principal.role not in {"owner", "nutritionist"} and principal.auth_mode != "development_api_key":
+        raise HTTPException(
+            status_code=403,
+            detail="v1.1 lot-matrix previews are restricted to workspace owners and nutritionists.",
+        )
+    if not principal.tenant_id:
+        raise HTTPException(status_code=400, detail="A verified workspace is required.")
+    snapshot = await fetch_v1_1_lot_matrix_snapshot(
+        tenant_id=principal.tenant_id,
+        lot_id=str(lot_id),
+    )
+    try:
+        result = build_v1_1_lot_matrix_preview(
+            snapshot["lot"],
+            snapshot["analyses"],
+            tenant_id=principal.tenant_id,
+            strain_product_id=strain_product_id,
+            cost_per_kg=snapshot["cost_per_kg"],
+            cost_currency=snapshot["cost_currency"],
+        )
+    except V11AdapterError as exc:
+        status_code = 503 if exc.code == "BLOCKED_V11_RUNTIME_UNAVAILABLE" else 422
+        raise HTTPException(status_code=status_code, detail={"code": exc.code, "message": str(exc)}) from exc
+    return {
+        **result,
+        "price": {
+            "price_id": snapshot["price"].get("price_id"),
+            "currency": snapshot["cost_currency"],
+            "valid_from": snapshot["price"].get("valid_from"),
+            "valid_until": snapshot["price"].get("valid_until"),
+            "price_source": snapshot["price"].get("price_source"),
+        },
+        "policy_evaluation": "NOT_PERFORMED",
+        "optimizer_connected": False,
+        "production_eligible": False,
+    }
 
 
 @app.get("/v1/research/nasem2026/table14-5", tags=["research"])

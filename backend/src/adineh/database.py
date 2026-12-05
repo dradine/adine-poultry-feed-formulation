@@ -700,3 +700,112 @@ async def fetch_ingredient_use_policies(
             "license_status": source.get("license_status", "unknown"),
         })
     return result
+
+
+async def fetch_v1_1_lot_matrix_snapshot(*, tenant_id: str, lot_id: str) -> dict[str, Any]:
+    """Fetch one tenant-scoped lot, active approved assays and its unique current positive price."""
+    if not tenant_id or not lot_id:
+        raise HTTPException(status_code=400, detail="Tenant and lot IDs are required.")
+    url, key = _admin_config()
+    headers = _admin_headers(key)
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        lot_response = await client.get(
+            f"{url}/rest/v1/ingredient_lots",
+            headers=headers,
+            params={
+                "select": "lot_id,tenant_id,ingredient_id,status,deleted_at,coa_document_ref,coa_review_status",
+                "tenant_id": f"eq.{tenant_id}",
+                "lot_id": f"eq.{lot_id}",
+            },
+        )
+        lot_response.raise_for_status()
+        lots = lot_response.json()
+        if len(lots) != 1:
+            raise HTTPException(status_code=404, detail="Ingredient lot not found in this workspace.")
+        lot = lots[0]
+
+        analysis_response = await client.get(
+            f"{url}/rest/v1/ingredient_analyses",
+            headers=headers,
+            params={
+                "select": (
+                    "analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,"
+                    "energy_system,method,lab_name,uncertainty,sample_date,source_version_id,"
+                    "review_status,reviewed_by,reviewed_at,superseded_at,created_at"
+                ),
+                "tenant_id": f"eq.{tenant_id}",
+                "lot_id": f"eq.{lot_id}",
+                "review_status": "eq.approved",
+                "superseded_at": "is.null",
+                "order": "sample_date.desc,created_at.desc",
+            },
+        )
+        analysis_response.raise_for_status()
+        analyses = analysis_response.json()
+
+        price_response = await client.get(
+            f"{url}/rest/v1/ingredient_lot_prices",
+            headers=headers,
+            params={
+                "select": (
+                    "price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,"
+                    "valid_until,price_source"
+                ),
+                "tenant_id": f"eq.{tenant_id}",
+                "lot_id": f"eq.{lot_id}",
+                "order": "valid_from.desc",
+            },
+        )
+        price_response.raise_for_status()
+        prices = price_response.json()
+
+    now = datetime.now(timezone.utc)
+    active_prices = []
+    for row in prices:
+        try:
+            valid_from = datetime.fromisoformat(str(row["valid_from"]).replace("Z", "+00:00"))
+            valid_until = (
+                datetime.fromisoformat(str(row["valid_until"]).replace("Z", "+00:00"))
+                if row.get("valid_until") else None
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "BLOCKED_INVALID_PRICE_WINDOW", "lot_id": lot_id},
+            ) from exc
+        if valid_from.tzinfo is None:
+            valid_from = valid_from.replace(tzinfo=timezone.utc)
+        if valid_until is not None and valid_until.tzinfo is None:
+            valid_until = valid_until.replace(tzinfo=timezone.utc)
+        if valid_from <= now and (valid_until is None or valid_until > now):
+            active_prices.append(row)
+
+    if not active_prices:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "BLOCKED_NO_VALID_PRICE", "lot_id": lot_id},
+        )
+    if len(active_prices) != 1:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "AMBIGUOUS_ACTIVE_PRICE",
+                "lot_id": lot_id,
+                "active_price_count": len(active_prices),
+            },
+        )
+    price = active_prices[0]
+    cost_per_kg = _validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)
+    currency = price.get("currency")
+    if not isinstance(currency, str) or not currency.strip():
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "BLOCKED_PRICE_CURRENCY_MISSING", "lot_id": lot_id},
+        )
+    return {
+        "lot": lot,
+        "analyses": analyses,
+        "cost_per_kg": cost_per_kg,
+        "cost_currency": currency,
+        "price": price,
+    }
