@@ -253,7 +253,16 @@ export async function saveIngredientLotPriceLocal(input: {
   if (!["IRR", "USD", "EUR"].includes(input.currency)) throw new Error("واحد پول پشتیبانی نمی‌شود.");
   const lot = await localDb.ingredientLots.get(input.lotId);
   if (!lot || lot.tenantId !== input.tenantId) throw new Error("محموله در فضای کاری جاری یافت نشد.");
-  const now = new Date().toISOString();
+  if (lot.pricePerKg === input.pricePerKg && lot.currency === input.currency) {
+    throw new Error("قیمت واردشده با قیمت فعلی محموله یکسان است.");
+  }
+  const priorPriceOperations = await localDb.outbox.where("entityId").equals(input.lotId)
+    .and((operation) => operation.entityType === "ingredient_lot_price").toArray();
+  const latestQueuedAt = priorPriceOperations.reduce((latest, operation) => {
+    const value = Date.parse(operation.createdAt);
+    return Number.isFinite(value) ? Math.max(latest, value) : latest;
+  }, 0);
+  const now = new Date(Math.max(Date.now(), latestQueuedAt + 1)).toISOString();
   const operation: OutboxOperation = {
     opId: crypto.randomUUID(),
     tenantId: input.tenantId,
