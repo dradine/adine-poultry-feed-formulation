@@ -13,6 +13,7 @@ from fastapi import HTTPException
 
 from .provenance import sha256_snapshot
 from .schemas import Ingredient, NutrientValue, SourceProvenance
+from .engine_v1_1_adapter import V11AdapterError, validate_approved_lot_assay_cohort
 
 
 def _admin_config() -> tuple[str, str]:
@@ -378,6 +379,13 @@ async def fetch_approved_lot_inputs(
         rows = analyses_by_lot.get(lot_id, [])
         if not rows:
             raise HTTPException(status_code=422, detail={"code":"BLOCKED_NO_APPROVED_ANALYSES","lot_id":lot_id})
+        try:
+            validate_approved_lot_assay_cohort(lot, rows, tenant_id=tenant_id)
+        except V11AdapterError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": exc.code, "message": str(exc), "lot_id": lot_id},
+            ) from exc
         by_nutrient: dict[str, dict[str, Any]] = {}
         for row in rows:
             if row["nutrient_id"] in by_nutrient:

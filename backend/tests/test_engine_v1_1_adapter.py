@@ -7,6 +7,7 @@ from pathlib import Path
 from adineh.v1_1_vendor import extract_v1_1_bundle, verify_v1_1_engine
 from adineh.engine_v1_1_adapter import (
     V11AdapterError, adapt_approved_lot_analyses, build_v1_1_lot_matrix_preview,
+    validate_approved_lot_assay_cohort,
 )
 
 
@@ -209,3 +210,17 @@ def test_real_v11_builder_rejects_non_positive_price():
     )
     assert result["status"] == "BLOCKED_INVALID_INPUT"
     assert result["production_eligible"] is False
+
+
+def test_shared_cohort_validator_checks_unsupported_rows_for_mixed_date_and_lab():
+    unsupported = assay("AA_LYS_TOTAL", analysis_id="analysis-2", sample_date="2026-11-02")
+    with pytest.raises(V11AdapterError) as mixed_date:
+        validate_approved_lot_assay_cohort(lot(), [assay(), unsupported], tenant_id="tenant-1")
+    assert mixed_date.value.code == "BLOCKED_MIXED_SAMPLE_DATES"
+
+    unsupported_same_day_other_lab = assay(
+        "AA_LYS_TOTAL", analysis_id="analysis-3", lab_name="Lab-B"
+    )
+    with pytest.raises(V11AdapterError) as mixed_lab:
+        validate_approved_lot_assay_cohort(lot(), [assay(), unsupported_same_day_other_lab], tenant_id="tenant-1")
+    assert mixed_lab.value.code == "BLOCKED_MIXED_LABS"

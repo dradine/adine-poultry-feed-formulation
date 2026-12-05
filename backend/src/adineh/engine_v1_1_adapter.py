@@ -96,6 +96,60 @@ def _normalized_value(row: dict[str, Any], value_kind: str) -> tuple[float, str]
     )
 
 
+
+
+def validate_approved_lot_assay_cohort(
+    lot: dict[str, Any],
+    analyses: list[dict[str, Any]],
+    *,
+    tenant_id: str | None = None,
+) -> dict[str, str]:
+    """Shared fail-closed cohort validation for preview and operational solver inputs."""
+    cohort = validate_approved_lot_assay_cohort(lot, analyses, tenant_id=tenant_id)
+    lot_id = cohort["lot_id"]
+    if lot.get("status") != "verified" or lot.get("deleted_at") is not None:
+        raise V11AdapterError("BLOCKED_UNVERIFIED_LOT", "Only verified, non-deleted lots may be used.")
+    if tenant_id is not None and lot.get("tenant_id") != tenant_id:
+        raise V11AdapterError("BLOCKED_TENANT_MISMATCH", "Lot does not belong to the requested tenant.")
+    coa_id = _required_text(lot, "coa_document_ref", "BLOCKED_MISSING_COA")
+    if lot.get("coa_review_status") not in {"approved", "accepted"}:
+        raise V11AdapterError("BLOCKED_UNREVIEWED_COA", "The lot COA has not been approved.")
+    if not analyses:
+        raise V11AdapterError("BLOCKED_NO_APPROVED_ANALYSES", "No approved laboratory analyses were supplied.")
+
+    sample_dates: set[str] = set()
+    labs: set[str] = set()
+    for row in analyses:
+        if not isinstance(row, dict):
+            raise V11AdapterError("BLOCKED_INVALID_ANALYSIS_ROW", "Every analysis row must be an object.")
+        if row.get("lot_id") != lot_id:
+            raise V11AdapterError("BLOCKED_MIXED_LOTS", "Analysis rows from different lots cannot be combined.")
+        if tenant_id is not None and row.get("tenant_id") != tenant_id:
+            raise V11AdapterError("BLOCKED_TENANT_MISMATCH", "Analysis row does not belong to the requested tenant.")
+        if row.get("review_status") != "approved" or row.get("superseded_at") is not None:
+            raise V11AdapterError("BLOCKED_UNAPPROVED_ANALYSIS", "Only active approved analyses may be used.")
+        _required_text(row, "analysis_id", "BLOCKED_MISSING_ANALYSIS_ID")
+        _required_text(row, "reviewed_by", "BLOCKED_MISSING_REVIEWER")
+        approval_day = _iso_day(row.get("reviewed_at"), "reviewed_at")
+        sample_day = _iso_day(row.get("sample_date"), "sample_date")
+        if approval_day < sample_day:
+            raise V11AdapterError("BLOCKED_INVALID_REVIEW_DATE", "Analysis approval cannot precede sample date.")
+        _required_text(row, "method", "BLOCKED_MISSING_METHOD")
+        lab = _required_text(row, "lab_name", "BLOCKED_MISSING_LAB")
+        sample_dates.add(sample_day)
+        labs.add(lab)
+    if len(sample_dates) != 1:
+        raise V11AdapterError("BLOCKED_MIXED_SAMPLE_DATES", "A lot assay cohort cannot combine sample dates.")
+    if len(labs) != 1:
+        raise V11AdapterError("BLOCKED_MIXED_LABS", "A lot assay cohort cannot combine laboratories.")
+    return {
+        "lot_id": lot_id,
+        "coa_id": coa_id,
+        "sample_date": next(iter(sample_dates)),
+        "lab_id": next(iter(labs)),
+    }
+
+
 def adapt_approved_lot_analyses(
     lot: dict[str, Any],
     analyses: list[dict[str, Any]],
