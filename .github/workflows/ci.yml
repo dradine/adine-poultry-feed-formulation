@@ -67,6 +67,7 @@ jobs:
       - name: Stage engine v1.1 source tables and review files
         run: |
           root="$RUNNER_TEMP/adineh-engine/Adineh_Internal_Research_Engine_v1_1_Final"
+          cd "$GITHUB_WORKSPACE"
           mkdir -p .engine-v1.1-review/data/ingredient_priors .engine-v1.1-review/data/nasem2026 .engine-v1.1-review/docs .engine-v1.1-review/src/adineh .engine-v1.1-review/tests
           cp "$root"/data/ingredient_priors/*.csv .engine-v1.1-review/data/ingredient_priors/
           cp "$root"/data/nasem2026/nasem_table20_2_ingredients.csv .engine-v1.1-review/data/nasem2026/
