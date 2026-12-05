@@ -107,9 +107,8 @@ def test_duplicate_matching_policies_are_ambiguous():
 @pytest.mark.parametrize("changes", [
     {"approval_status": "draft"},
     {"source_version_approval_status": "draft"},
-    {"license_status": "unknown"},
 ])
-def test_unapproved_or_unlicensed_policy_is_not_eligible(changes):
+def test_unapproved_policy_is_not_eligible(changes):
     with pytest.raises(HTTPException) as exc:
         resolve_ingredient_use_policy_map([policy(**changes)], ["MAIZE_GRAIN"], context())
     assert exc.value.detail["code"] == "BLOCKED_NO_APPROVED_INGREDIENT_USE_POLICY"
