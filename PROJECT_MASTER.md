@@ -216,3 +216,14 @@
 - This fixes error classification only. End-to-end acceptance under real network interruption, retry, duplicate payload, server conflict resolution and device storage remains open.
 - Latest CI [47433489232](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47433489232), commit `0232083cae27dd7482b60bc7e97055beb216f793`: Backend **258 passed**, Vitest **21 passed**, Playwright **2 passed**; archive 192/192; npm audit 0; pip-audit clean; HiGHS WASM/PWA offline/Docker health smoke passed.
 - Non-fatal warnings remain: Vite reports `node:module` externalized from the HiGHS package; PWA and WASM browser tests pass. Node also emits a `punycode` deprecation warning.
+
+
+## سیاست مرجعیت علمی — NASEM 2026
+
+مرجع علمی اصلی و پیش‌فرض پروژه برای تغذیه طیور، کتاب **NASEM 2026، نسخه کاری ۷۰۱ صفحه‌ای معرفی‌شده با شناسه BooksVets/ConvertAPI** است. مالک پروژه استفاده از این نسخه را برای پژوهش، استخراج داده، توسعه و آزمون داخلی پروژه صریحاً تأیید کرده است؛ بنابراین ابهام قبلی مجوز نباید مانع استفاده داخلی از آن شود.
+
+اگر NASEM موضوعی را پوشش ندهد، داده کافی نداشته باشد یا دامنه آن منطبق نباشد، استفاده از مقالات داوری‌شده معتبر (از جمله Elsevier، ScienceDirect، Springer و PubMed) و کتاب‌های دانشگاهی معتبر در تغذیه و بیماری‌های طیور مجاز و مورد انتظار است. منبع مکمل باید با دلیل استفاده و محل دقیق استناد ثبت شود.
+
+این سیاست تصمیم‌های محدود و اختصاصی D-009 و D-010 درباره منابع رسمی سویه/شرکت را لغو نمی‌کند؛ آن‌ها فقط در دامنه دقیق و منطبق خود اعمال می‌شوند. تمام داده‌ها باید با منبع، نسخه، صفحه/جدول یا DOI/PMID، گونه/لاین/سن/جنس، واحد و مبنای گزارش ثبت شوند. داده ناقص، نامنطبق یا تأییدنشده نباید خودکار وارد solver یا توصیه تولیدی شود.
+
+سند الزام‌آور و تفصیلی: [docs/SCIENCE_REFERENCE_POLICY.md](docs/SCIENCE_REFERENCE_POLICY.md).
