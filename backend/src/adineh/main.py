@@ -11,7 +11,7 @@ from uuid import UUID
 
 import scipy
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
@@ -552,11 +552,13 @@ async def review_lot(
 
 @app.get("/v1/sync/snapshot", tags=["sync"])
 async def sync_snapshot(
+    response: Response,
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     """Return a verified tenant-scoped cloud snapshot for offline client hydration."""
     if not principal.user_id or not principal.tenant_id:
         raise HTTPException(status_code=401, detail="A verified user and workspace are required for cloud sync")
+    response.headers["Cache-Control"] = "no-store, private"
     return await fetch_workspace_sync_snapshot(tenant_id=principal.tenant_id)
 
 
