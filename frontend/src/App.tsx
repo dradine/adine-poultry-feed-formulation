@@ -11,6 +11,7 @@ import { syncPendingOperations } from "./lib/sync";
 import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
+import { INGREDIENT_ANALYSIS_NUTRIENTS } from "./lib/nutrients";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "settings";
 
@@ -1373,7 +1374,7 @@ export default function App() {
               {showAnalysisForm && <form className="ingredient-form analysis-form" onSubmit={handleSaveAnalysis}>
                 <div className="panel-heading"><div><h3>ثبت آنالیز آزمایشگاهی محموله</h3><p>مقادیر فقط پس از بازبینی و تأیید متخصص وارد موتور می‌شوند.</p></div></div>
                 <label>محموله<select value={analysisLotId} onChange={(event) => setAnalysisLotId(event.target.value)} required><option value="">انتخاب محموله</option>{ingredients.map((lot) => <option key={lot.id} value={lot.id}>{lot.ingredientName} · {lot.lotCode}</option>)}</select></label>
-                <label>ماده مغذی<select value={analysisNutrientId} onChange={(event) => setAnalysisNutrientId(event.target.value)}><option value="">انتخاب ماده مغذی</option>{["ME","AMEn","LYSINE","MET_CYS","METHIONINE","THREONINE","VALINE","ISOLEUCINE","ARGININE","TRYPTOPHAN","LEUCINE","CRUDE_PROTEIN","CALCIUM_TOTAL","PHOSPHORUS_AVAILABLE","SODIUM","CHLORIDE","POTASSIUM","MAGNESIUM","CHOLINE","LINOLEIC_ACID"].map((id) => <option key={id} value={id}>{id}</option>)}</select></label>
+                <label>ماده مغذی<select value={analysisNutrientId} onChange={(event) => setAnalysisNutrientId(event.target.value)} required><option value="">انتخاب ماده مغذی</option>{INGREDIENT_ANALYSIS_NUTRIENTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
                 <label>مقدار<input type="number" step="any" min="0" value={analysisValue} onChange={(event) => setAnalysisValue(event.target.value)} required /></label>
                 <label>واحد<select value={analysisUnit} onChange={(event) => setAnalysisUnit(event.target.value)}><option value="">انتخاب واحد</option>{["%","g/kg","mg/kg","kcal/kg","ppm","mg/bird/day"].map((unit) => <option key={unit} value={unit}>{unit}</option>)}</select></label>
                 <label>مبنای نمونه<select value={analysisBasis} onChange={(event) => setAnalysisBasis(event.target.value as "as_fed" | "dry_matter")}><option value="as_fed">As-fed</option><option value="dry_matter">Dry matter</option></select></label>
