@@ -438,193 +438,200 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   if (![snapshot.lots, snapshot.analyses, snapshot.prices, snapshot.drafts, snapshot.catalog].every(Array.isArray)) {
     throw new Error("Cloud snapshot payload is incomplete; local data was not changed.");
   }
-  const [outbox, existingLots, existingAnalyses, existingDrafts] = await Promise.all([
-    localDb.outbox.where("tenantId").equals(tenantId).toArray(),
-    localDb.ingredientLots.where("tenantId").equals(tenantId).toArray(),
-    localDb.ingredientAnalyses.where("tenantId").equals(tenantId).toArray(),
-    localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray()
-  ]);
-  const activeOutbox = outbox.filter((op) => ["pending", "conflict", "failed"].includes(op.status));
-  const protectedLotIds = new Set(activeOutbox
-    .filter((op) => op.entityType === "ingredient_lot" || op.entityType === "ingredient_lot_price")
-    .map((op) => op.entityId));
-  const protectedAnalysisIds = new Set(activeOutbox
-    .filter((op) => op.entityType === "ingredient_analysis")
-    .map((op) => op.entityId));
-  for (const analysis of existingAnalyses) {
-    if (protectedAnalysisIds.has(analysis.id)) protectedLotIds.add(analysis.lotId);
-  }
-  const protectedDraftIds = new Set(activeOutbox
-    .filter((op) => op.entityType === "ration_draft")
-    .map((op) => op.entityId));
-  const localLotById = new Map(existingLots.map((row) => [row.id, row]));
-  const localAnalysisById = new Map(existingAnalyses.map((row) => [row.id, row]));
-  const localDraftById = new Map(existingDrafts.map((row) => [row.id, row]));
-  const catalogNames = new Map(snapshot.catalog.map((row) => [
-    String(row.ingredient_id ?? ""),
-    String(row.canonical_name ?? row.ingredient_id ?? "")
-  ]));
-  const pricesByLot = new Map<string, Record<string, unknown>>();
-  const ambiguousPriceLotIds = new Set<string>();
-  const now = Date.now();
-  for (const price of [...snapshot.prices].sort((a, b) =>
-    String(b.valid_from ?? "").localeCompare(String(a.valid_from ?? ""))
-  )) {
-    const lotId = String(price.lot_id ?? "");
-    const validFrom = Date.parse(String(price.valid_from ?? ""));
-    if (!lotId || String(price.tenant_id ?? "") !== tenantId || price.valid_until != null || !Number.isFinite(validFrom) || validFrom > now || ambiguousPriceLotIds.has(lotId)) continue;
-    if (pricesByLot.has(lotId)) {
-      pricesByLot.delete(lotId);
-      ambiguousPriceLotIds.add(lotId);
-      continue;
+  return localDb.transaction(
+    "rw",
+    localDb.outbox,
+    localDb.ingredientLots,
+    localDb.ingredientAnalyses,
+    localDb.formulaDrafts,
+    async () => {
+    const [outbox, existingLots, existingAnalyses, existingDrafts] = await Promise.all([
+      localDb.outbox.where("tenantId").equals(tenantId).toArray(),
+      localDb.ingredientLots.where("tenantId").equals(tenantId).toArray(),
+      localDb.ingredientAnalyses.where("tenantId").equals(tenantId).toArray(),
+      localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray()
+    ]);
+    const activeOutbox = outbox.filter((op) => ["pending", "conflict", "failed"].includes(op.status));
+    const protectedLotIds = new Set(activeOutbox
+      .filter((op) => op.entityType === "ingredient_lot" || op.entityType === "ingredient_lot_price")
+      .map((op) => op.entityId));
+    const protectedAnalysisIds = new Set(activeOutbox
+      .filter((op) => op.entityType === "ingredient_analysis")
+      .map((op) => op.entityId));
+    for (const analysis of existingAnalyses) {
+      if (protectedAnalysisIds.has(analysis.id)) protectedLotIds.add(analysis.lotId);
     }
-    pricesByLot.set(lotId, price);
-  }
-
-  const lotsToPut: LocalIngredientLot[] = [];
-  const deletedLotIds: string[] = [];
-  for (const row of snapshot.lots) {
-    const id = String(row.lot_id ?? "");
-    if (!id || String(row.tenant_id ?? "") !== tenantId || protectedLotIds.has(id)) continue;
-    if (row.deleted_at != null) {
-      deletedLotIds.push(id);
-      continue;
+    const protectedDraftIds = new Set(activeOutbox
+      .filter((op) => op.entityType === "ration_draft")
+      .map((op) => op.entityId));
+    const localLotById = new Map(existingLots.map((row) => [row.id, row]));
+    const localAnalysisById = new Map(existingAnalyses.map((row) => [row.id, row]));
+    const localDraftById = new Map(existingDrafts.map((row) => [row.id, row]));
+    const catalogNames = new Map(snapshot.catalog.map((row) => [
+      String(row.ingredient_id ?? ""),
+      String(row.canonical_name ?? row.ingredient_id ?? "")
+    ]));
+    const pricesByLot = new Map<string, Record<string, unknown>>();
+    const ambiguousPriceLotIds = new Set<string>();
+    const now = Date.now();
+    for (const price of [...snapshot.prices].sort((a, b) =>
+      String(b.valid_from ?? "").localeCompare(String(a.valid_from ?? ""))
+    )) {
+      const lotId = String(price.lot_id ?? "");
+      const validFrom = Date.parse(String(price.valid_from ?? ""));
+      if (!lotId || String(price.tenant_id ?? "") !== tenantId || price.valid_until != null || !Number.isFinite(validFrom) || validFrom > now || ambiguousPriceLotIds.has(lotId)) continue;
+      if (pricesByLot.has(lotId)) {
+        pricesByLot.delete(lotId);
+        ambiguousPriceLotIds.add(lotId);
+        continue;
+      }
+      pricesByLot.set(lotId, price);
     }
-    const local = localLotById.get(id);
-    if (local && local.syncState !== "synced") continue;
-    const price = pricesByLot.get(id);
-    const priceValue = price ? Number(price.price_per_kg_as_fed) : null;
-    const currencyValue = String(price?.currency ?? local?.currency ?? "IRR");
-    const priceCurrencySupported = ["IRR", "USD", "EUR"].includes(currencyValue);
-    const currency = priceCurrencySupported ? currencyValue : "IRR";
-    const statusValue = String(row.status ?? "unverified");
-    const versionValue = Number(row.record_version ?? 1);
-    const dryMatterValue = row.dry_matter_fraction == null ? null : Number(row.dry_matter_fraction);
-    const status: LocalIngredientLot["status"] =
-      ["unverified", "provisional", "verified", "rejected", "expired"].includes(statusValue)
-        ? statusValue as LocalIngredientLot["status"] : "unverified";
-    const coaStatusValue = String(row.coa_review_status ?? (row.coa_document_ref ? "pending" : "not_submitted"));
-    const coaReviewStatus: LocalIngredientLot["coaReviewStatus"] =
-      ["not_submitted", "pending", "approved", "rejected"].includes(coaStatusValue)
-        ? coaStatusValue as LocalIngredientLot["coaReviewStatus"] : "not_submitted";
-    lotsToPut.push({
-      id,
-      tenantId,
-      ingredientId: String(row.ingredient_id ?? ""),
-      ingredientName: catalogNames.get(String(row.ingredient_id ?? "")) ?? String(row.ingredient_id ?? ""),
-      lotCode: String(row.lot_code ?? ""),
-      supplierName: row.supplier_name == null ? null : String(row.supplier_name),
-      originCountry: row.origin_country == null ? null : String(row.origin_country),
-      sampleId: row.sample_id == null ? null : String(row.sample_id),
-      dryMatterFraction: dryMatterValue !== null && Number.isFinite(dryMatterValue) && dryMatterValue > 0 && dryMatterValue <= 1 ? dryMatterValue : null,
-      pricePerKg: !ambiguousPriceLotIds.has(id) && priceCurrencySupported && priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null,
-      currency,
-      coaDocumentRef: row.coa_document_ref == null ? null : String(row.coa_document_ref),
-      status,
-      coaReviewStatus,
-      version: Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1,
-      updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
-      syncState: "synced"
-    });
-  }
-
-  const draftsToPut: LocalFormulaDraft[] = [];
-  const deletedDraftIds: string[] = [];
-  for (const row of snapshot.drafts) {
-    const id = String(row.draft_id ?? "");
-    if (!id || String(row.tenant_id ?? "") !== tenantId || protectedDraftIds.has(id)) continue;
-    if (row.deleted_at != null) {
-      deletedDraftIds.push(id);
-      continue;
+  
+    const lotsToPut: LocalIngredientLot[] = [];
+    const deletedLotIds: string[] = [];
+    for (const row of snapshot.lots) {
+      const id = String(row.lot_id ?? "");
+      if (!id || String(row.tenant_id ?? "") !== tenantId || protectedLotIds.has(id)) continue;
+      if (row.deleted_at != null) {
+        deletedLotIds.push(id);
+        continue;
+      }
+      const local = localLotById.get(id);
+      if (local && local.syncState !== "synced") continue;
+      const price = pricesByLot.get(id);
+      const priceValue = price ? Number(price.price_per_kg_as_fed) : null;
+      const currencyValue = String(price?.currency ?? local?.currency ?? "IRR");
+      const priceCurrencySupported = ["IRR", "USD", "EUR"].includes(currencyValue);
+      const currency = priceCurrencySupported ? currencyValue : "IRR";
+      const statusValue = String(row.status ?? "unverified");
+      const versionValue = Number(row.record_version ?? 1);
+      const dryMatterValue = row.dry_matter_fraction == null ? null : Number(row.dry_matter_fraction);
+      const status: LocalIngredientLot["status"] =
+        ["unverified", "provisional", "verified", "rejected", "expired"].includes(statusValue)
+          ? statusValue as LocalIngredientLot["status"] : "unverified";
+      const coaStatusValue = String(row.coa_review_status ?? (row.coa_document_ref ? "pending" : "not_submitted"));
+      const coaReviewStatus: LocalIngredientLot["coaReviewStatus"] =
+        ["not_submitted", "pending", "approved", "rejected"].includes(coaStatusValue)
+          ? coaStatusValue as LocalIngredientLot["coaReviewStatus"] : "not_submitted";
+      lotsToPut.push({
+        id,
+        tenantId,
+        ingredientId: String(row.ingredient_id ?? ""),
+        ingredientName: catalogNames.get(String(row.ingredient_id ?? "")) ?? String(row.ingredient_id ?? ""),
+        lotCode: String(row.lot_code ?? ""),
+        supplierName: row.supplier_name == null ? null : String(row.supplier_name),
+        originCountry: row.origin_country == null ? null : String(row.origin_country),
+        sampleId: row.sample_id == null ? null : String(row.sample_id),
+        dryMatterFraction: dryMatterValue !== null && Number.isFinite(dryMatterValue) && dryMatterValue > 0 && dryMatterValue <= 1 ? dryMatterValue : null,
+        pricePerKg: !ambiguousPriceLotIds.has(id) && priceCurrencySupported && priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null,
+        currency,
+        coaDocumentRef: row.coa_document_ref == null ? null : String(row.coa_document_ref),
+        status,
+        coaReviewStatus,
+        version: Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1,
+        updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
+        syncState: "synced"
+      });
     }
-    const local = localDraftById.get(id);
-    if (local && local.syncState !== "synced") continue;
-    const payload = row.payload && typeof row.payload === "object"
-      ? row.payload as Record<string, unknown> : {};
-    const sexValue = String(row.sex_basis ?? "unknown");
-    const sexBasis: LocalFormulaDraft["sexBasis"] =
-      ["male", "female", "as_hatched", "mixed", "unknown"].includes(sexValue)
-        ? sexValue as LocalFormulaDraft["sexBasis"] : "unknown";
-    const preferenceValue = payload.digestibility_preference;
-    const digestibilityPreference: LocalFormulaDraft["digestibilityPreference"] =
-      preferenceValue === "SID" || preferenceValue === "digestible" || preferenceValue === "total"
-        ? preferenceValue : null;
-    const targetWeight = row.target_market_weight_g == null ? null : Number(row.target_market_weight_g);
-    const liveWeight = payload.live_weight_g == null ? null : Number(payload.live_weight_g);
-    const versionValue = Number(row.record_version ?? 1);
-    draftsToPut.push({
-      id,
-      tenantId,
-      name: String(row.draft_name ?? ""),
-      strainProfileId: String(row.strain_profile_id ?? ""),
-      phaseCode: String(row.phase_code ?? ""),
-      ageDay: Number(row.age_day ?? 0),
-      sexBasis,
-      targetMarketWeightG: targetWeight !== null && Number.isFinite(targetWeight) && targetWeight > 0 ? targetWeight : null,
-      marketClass: payload.market_class == null ? null : String(payload.market_class),
-      liveWeightG: liveWeight !== null && Number.isFinite(liveWeight) && liveWeight > 0 ? liveWeight : null,
-      earlyDeveloping: payload.early_developing === true,
-      digestibilityPreference,
-      proxyAcknowledged: payload.proxy_acknowledged === true,
-      version: Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1,
-      createdAt: String(row.created_at ?? new Date().toISOString()),
-      updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
-      syncState: "synced"
-    });
-  }
-
-  const analysesToPut: LocalIngredientAnalysis[] = [];
-  for (const row of snapshot.analyses) {
-    const id = String(row.analysis_id ?? "");
-    const lotId = String(row.lot_id ?? "");
-    const value = Number(row.value);
-    const sampleDate = row.sample_date == null ? "" : String(row.sample_date).slice(0, 10);
-    if (!id || !lotId || String(row.tenant_id ?? "") !== tenantId || protectedAnalysisIds.has(id)) continue;
-    if (row.value == null || !Number.isFinite(value) || !sampleDate) continue;
-    const local = localAnalysisById.get(id);
-    if (local && local.syncState !== "synced") continue;
-    const reviewValue = String(row.review_status ?? "pending");
-    const analysisVersion = Number(row.record_version ?? 1);
-    const uncertaintyValue = row.uncertainty == null ? null : Number(row.uncertainty);
-    const reviewStatus: LocalIngredientAnalysis["reviewStatus"] =
-      ["pending", "approved", "rejected", "superseded"].includes(reviewValue)
-        ? reviewValue as LocalIngredientAnalysis["reviewStatus"] : "pending";
-    analysesToPut.push({
-      id,
-      tenantId,
-      lotId,
-      nutrientId: String(row.nutrient_id ?? ""),
-      value,
-      unit: String(row.unit ?? ""),
-      basis: row.basis === "dry_matter" ? "dry_matter" : "as_fed",
-      digestibilitySystem: String(row.digestibility_system ?? "not_applicable"),
-      energySystem: row.energy_system == null ? null : String(row.energy_system),
-      method: String(row.method ?? ""),
-      labName: row.lab_name == null ? null : String(row.lab_name),
-      uncertainty: uncertaintyValue !== null && Number.isFinite(uncertaintyValue) && uncertaintyValue >= 0 ? uncertaintyValue : null,
-      sampleDate,
-      version: Number.isSafeInteger(analysisVersion) && analysisVersion > 0 ? analysisVersion : 1,
-      createdAt: String(row.created_at ?? (sampleDate + "T00:00:00.000Z")),
-      syncState: "synced",
-      reviewStatus
-    });
-  }
-
-  await localDb.transaction("rw", localDb.ingredientLots, localDb.ingredientAnalyses, localDb.formulaDrafts, async () => {
+  
+    const draftsToPut: LocalFormulaDraft[] = [];
+    const deletedDraftIds: string[] = [];
+    for (const row of snapshot.drafts) {
+      const id = String(row.draft_id ?? "");
+      if (!id || String(row.tenant_id ?? "") !== tenantId || protectedDraftIds.has(id)) continue;
+      if (row.deleted_at != null) {
+        deletedDraftIds.push(id);
+        continue;
+      }
+      const local = localDraftById.get(id);
+      if (local && local.syncState !== "synced") continue;
+      const payload = row.payload && typeof row.payload === "object"
+        ? row.payload as Record<string, unknown> : {};
+      const sexValue = String(row.sex_basis ?? "unknown");
+      const sexBasis: LocalFormulaDraft["sexBasis"] =
+        ["male", "female", "as_hatched", "mixed", "unknown"].includes(sexValue)
+          ? sexValue as LocalFormulaDraft["sexBasis"] : "unknown";
+      const preferenceValue = payload.digestibility_preference;
+      const digestibilityPreference: LocalFormulaDraft["digestibilityPreference"] =
+        preferenceValue === "SID" || preferenceValue === "digestible" || preferenceValue === "total"
+          ? preferenceValue : null;
+      const targetWeight = row.target_market_weight_g == null ? null : Number(row.target_market_weight_g);
+      const liveWeight = payload.live_weight_g == null ? null : Number(payload.live_weight_g);
+      const versionValue = Number(row.record_version ?? 1);
+      draftsToPut.push({
+        id,
+        tenantId,
+        name: String(row.draft_name ?? ""),
+        strainProfileId: String(row.strain_profile_id ?? ""),
+        phaseCode: String(row.phase_code ?? ""),
+        ageDay: Number(row.age_day ?? 0),
+        sexBasis,
+        targetMarketWeightG: targetWeight !== null && Number.isFinite(targetWeight) && targetWeight > 0 ? targetWeight : null,
+        marketClass: payload.market_class == null ? null : String(payload.market_class),
+        liveWeightG: liveWeight !== null && Number.isFinite(liveWeight) && liveWeight > 0 ? liveWeight : null,
+        earlyDeveloping: payload.early_developing === true,
+        digestibilityPreference,
+        proxyAcknowledged: payload.proxy_acknowledged === true,
+        version: Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1,
+        createdAt: String(row.created_at ?? new Date().toISOString()),
+        updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
+        syncState: "synced"
+      });
+    }
+  
+    const analysesToPut: LocalIngredientAnalysis[] = [];
+    for (const row of snapshot.analyses) {
+      const id = String(row.analysis_id ?? "");
+      const lotId = String(row.lot_id ?? "");
+      const value = Number(row.value);
+      const sampleDate = row.sample_date == null ? "" : String(row.sample_date).slice(0, 10);
+      if (!id || !lotId || String(row.tenant_id ?? "") !== tenantId || protectedAnalysisIds.has(id)) continue;
+      if (row.value == null || !Number.isFinite(value) || !sampleDate) continue;
+      const local = localAnalysisById.get(id);
+      if (local && local.syncState !== "synced") continue;
+      const reviewValue = String(row.review_status ?? "pending");
+      const analysisVersion = Number(row.record_version ?? 1);
+      const uncertaintyValue = row.uncertainty == null ? null : Number(row.uncertainty);
+      const reviewStatus: LocalIngredientAnalysis["reviewStatus"] =
+        ["pending", "approved", "rejected", "superseded"].includes(reviewValue)
+          ? reviewValue as LocalIngredientAnalysis["reviewStatus"] : "pending";
+      analysesToPut.push({
+        id,
+        tenantId,
+        lotId,
+        nutrientId: String(row.nutrient_id ?? ""),
+        value,
+        unit: String(row.unit ?? ""),
+        basis: row.basis === "dry_matter" ? "dry_matter" : "as_fed",
+        digestibilitySystem: String(row.digestibility_system ?? "not_applicable"),
+        energySystem: row.energy_system == null ? null : String(row.energy_system),
+        method: String(row.method ?? ""),
+        labName: row.lab_name == null ? null : String(row.lab_name),
+        uncertainty: uncertaintyValue !== null && Number.isFinite(uncertaintyValue) && uncertaintyValue >= 0 ? uncertaintyValue : null,
+        sampleDate,
+        version: Number.isSafeInteger(analysisVersion) && analysisVersion > 0 ? analysisVersion : 1,
+        createdAt: String(row.created_at ?? (sampleDate + "T00:00:00.000Z")),
+        syncState: "synced",
+        reviewStatus
+      });
+    }
+  
     if (deletedLotIds.length) await localDb.ingredientLots.bulkDelete(deletedLotIds);
     if (lotsToPut.length) await localDb.ingredientLots.bulkPut(lotsToPut);
     if (analysesToPut.length) await localDb.ingredientAnalyses.bulkPut(analysesToPut);
     if (deletedDraftIds.length) await localDb.formulaDrafts.bulkDelete(deletedDraftIds);
     if (draftsToPut.length) await localDb.formulaDrafts.bulkPut(draftsToPut);
-  });
-  return {
-    lots: lotsToPut.length,
-    analyses: analysesToPut.length,
-    drafts: draftsToPut.length,
-    deletedLots: deletedLotIds.length,
-    deletedDrafts: deletedDraftIds.length,
-    ambiguousPrices: ambiguousPriceLotIds.size
-  };
+    return {
+      lots: lotsToPut.length,
+      analyses: analysesToPut.length,
+      drafts: draftsToPut.length,
+      deletedLots: deletedLotIds.length,
+      deletedDrafts: deletedDraftIds.length,
+      ambiguousPrices: ambiguousPriceLotIds.size
+    };
+    }
+  );
 }
 
 export async function getPendingOutbox(tenantId: string) {
