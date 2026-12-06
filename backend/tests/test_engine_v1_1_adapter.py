@@ -65,17 +65,19 @@ def test_maps_linoleic_acid_as_total_not_as_digestible_amino_acid():
     assert result["assays"][0]["system_id"] == "TOTAL"
 
 
-def test_canonical_total_lysine_is_excluded_until_v11_total_aa_contract_is_verified():
+def test_canonical_total_lysine_maps_to_v11_total_analyte_not_sid():
     row = assay("AA_LYS_TOTAL", value=11.0, unit="g/kg", digestibility_system="total")
     result = adapt_approved_lot_analyses(lot(), [row])
-    assert result["assays"] == []
-    assert result["excluded_nutrient_ids"] == ["AA_LYS_TOTAL"]
+    assert result["assays"][0]["analyte_id"] == "Lys_total"
+    assert result["assays"][0]["system_id"] == "TOTAL"
+    assert result["assays"][0]["value"] == pytest.approx(1.1)
+    assert result["excluded_nutrient_ids"] == []
 
-def test_canonical_total_lysine_is_never_relabelled_as_sid():
+def test_canonical_total_lysine_cannot_be_relabelled_as_sid():
     row = assay("AA_LYS_TOTAL", value=11.0, unit="g/kg", digestibility_system="SID")
-    result = adapt_approved_lot_analyses(lot(), [row])
-    assert result["assays"] == []
-    assert result["excluded_nutrient_ids"] == ["AA_LYS_TOTAL"]
+    with pytest.raises(V11AdapterError) as exc:
+        adapt_approved_lot_analyses(lot(), [row])
+    assert exc.value.code == "BLOCKED_NUTRIENT_SYSTEM_MISMATCH"
 
 def test_canonical_total_phosphorus_maps_separately_from_available_phosphorus():
     row = assay("PHOSPHORUS_TOTAL", value=6.5, unit="g/kg", digestibility_system="total")
@@ -166,6 +168,7 @@ def _complete_arian_assays():
     specs = [
         ("ME", 3000.0, "kcal/kg", "not_applicable", "ME"),
         ("CRUDE_PROTEIN", 20.0, "%", "not_applicable", None),
+        ("AA_LYS_TOTAL", 11.0, "g/kg", "total", None),
         ("LYSINE", 1.0, "%", "digestible", None),
         ("METHIONINE", 0.5, "%", "digestible", None),
         ("MET_CYS", 0.9, "%", "digestible", None),
@@ -207,6 +210,7 @@ def test_runs_real_v11_lot_matrix_builder_as_read_only_preview():
     assert result["status"] == "APPROVED_LOT_MATRIX", {"message": result.get("message"), "missing_analytes": result.get("missing_analytes"), "metadata": result.get("nutrient_metadata")}
     assert result["nutrients_per_kg"]["CP"] == pytest.approx(200)
     assert result["nutrients_per_kg"]["ME"] == pytest.approx(3000)
+    assert result["nutrients_per_kg"]["Lys_total"] == pytest.approx(11)
     assert result["optimizer_connected"] is False
     assert result["production_eligible"] is False
     assert result["preview_only"] is True
