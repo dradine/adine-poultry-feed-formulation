@@ -913,7 +913,7 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
             offset += len(page)
 
     async with httpx.AsyncClient(timeout=30.0) as client:
-        lots, analyses, prices = await asyncio.gather(
+        lots, analyses, prices, drafts = await asyncio.gather(
             fetch_pages(
                 client,
                 "ingredient_lots",
@@ -932,6 +932,12 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
                 "price_id,tenant_id,lot_id,operation_id,price_per_kg_as_fed,currency,valid_from,valid_until,price_source,created_at",
                 "valid_from.asc,price_id.asc",
             ),
+            fetch_pages(
+                client,
+                "ration_drafts",
+                "draft_id,tenant_id,draft_name,strain_profile_id,profile_version_id,age_day,sex_basis,phase_code,target_market_weight_g,payload,record_version,created_at,updated_at,deleted_at",
+                "updated_at.asc,draft_id.asc",
+            ),
         )
         catalog_response = await client.get(
             f"{url}/rest/v1/ingredient_catalog",
@@ -949,5 +955,6 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
         "lots": lots,
         "analyses": analyses,
         "prices": prices,
+        "drafts": drafts,
         "catalog": catalog,
     }
