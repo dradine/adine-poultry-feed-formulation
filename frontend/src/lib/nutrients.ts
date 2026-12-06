@@ -50,6 +50,18 @@ export const INGREDIENT_ANALYSIS_NUTRIENTS: readonly IngredientAnalysisNutrientO
   { id: "AA_GLU_TOTAL", label: "اسید گلوتامیک کل", dimension: "concentration" },
   { id: "AA_GLY_TOTAL", label: "گلیسین کل", dimension: "concentration" },
   { id: "AA_PRO_TOTAL", label: "پرولین کل", dimension: "concentration" },
+  // Legacy analyte IDs are required by the active optimizer's SID/digestible contract.
+  // They are intentionally labelled separately from canonical total-composition IDs.
+  { id: "LYSINE", label: "لیزین با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "METHIONINE", label: "متیونین با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "MET_CYS", label: "متیونین + سیستین با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "THREONINE", label: "ترئونین با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "VALINE", label: "والین با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "ISOLEUCINE", label: "ایزولوسین با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "ARGININE", label: "آرژینین با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "TRYPTOPHAN", label: "تریپتوفان با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "LEUCINE", label: "لوسین با سیستم قابلیت هضم (SID / digestible)", dimension: "concentration" },
+  { id: "LINOLEIC_ACID", label: "اسید لینولئیک", dimension: "concentration" },
   { id: "AA_SER_TOTAL", label: "سرین کل", dimension: "concentration" },
   { id: "AA_TYR_TOTAL", label: "تیروزین کل", dimension: "concentration" }
 ] as const;
