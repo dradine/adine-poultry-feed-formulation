@@ -7,7 +7,7 @@ import {
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { fetchV11LotMatrixPreview, tenantAuthHeaders } from "./lib/api";
-import { pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
+import { downloadIngredientCoa, pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
 import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
@@ -980,6 +980,28 @@ export default function App() {
     setAnalysisMessage(decision === "approved" ? "آنالیز تأیید شد و اکنون برای موتور قابل استفاده است." : "آنالیز رد شد و وارد موتور نخواهد شد.");
   }
 
+  async function handleDownloadCoa(item: LocalIngredientLot) {
+    if (!item.coaDocumentRef || !online) {
+      setSaveMessage("برای دریافت COA، اتصال اینترنت لازم است.");
+      return;
+    }
+    try {
+      const { blob, fileName } = await downloadIngredientCoa(item.coaDocumentRef);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      setSaveMessage("دریافت فایل COA آغاز شد.");
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : "دریافت فایل COA ناموفق بود.");
+    }
+  }
+
   async function handleReviewCoa(item: LocalIngredientLot, decision: "approved" | "rejected") {
     if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !canReviewData) return;
     const response = await fetch(apiBaseUrl + "/v1/ingredients/lots/" + item.id + "/coa/review", { method: "POST", headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }), body: JSON.stringify({ decision, review_note: null }) });
@@ -1349,7 +1371,7 @@ export default function App() {
               {saveMessage && <div className="inline-message"><Beaker size={17} />{saveMessage}</div>}
               {ingredients.length === 0 ? <EmptyState icon={Boxes} title="هنوز محموله‌ای ثبت نشده است" text="ماده مرجع را از کاتالوگ انتخاب کنید؛ برای هر محموله قیمت و COA مستقل ثبت کنید و ماده خشک را فقط در صورت داشتن نتیجه واقعی وارد کنید." /> : (
                 <div className="table-wrap"><table><thead><tr><th>ماده مرجع</th><th>کد محموله</th><th>قیمت / کیلو</th><th>COA</th><th>تأیید محموله</th><th>همگام‌سازی</th><th>اقدام</th></tr></thead><tbody>
-                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong><small>{item.supplierName ?? "تأمین‌کننده ثبت نشده"}</small></td><td>{item.lotCode}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.coaDocumentRef ? item.coaReviewStatus === "approved" ? "تأییدشده" : item.coaReviewStatus === "rejected" ? "ردشده" : "در انتظار" : "ندارد"}</td><td>{item.status === "verified" ? "تأییدشده" : item.status === "rejected" ? "ردشده" : item.status === "provisional" ? "موقت" : item.status === "expired" ? "منقضی" : "تأییدنشده"}</td><td>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</td><td><div className="row-actions">{workspace && ["owner", "nutritionist", "farm_manager"].includes(workspace.role) && <button className="tiny-action" onClick={() => { setPriceEditLotId(item.id); setPriceEditValue(""); setPriceEditCurrency(item.currency); setPriceMessage(""); }}>قیمت جدید</button>}<button className="tiny-action" disabled={!online || item.syncState !== "synced"} onClick={() => void handleLoadPriceHistory(item)}>تاریخچه قیمت</button>{canReviewData && <>{item.coaDocumentRef && item.coaReviewStatus === "pending" && <button className="tiny-action" onClick={() => void handleReviewCoa(item,"approved")}>تأیید COA</button>}{item.status !== "verified" && item.syncState === "synced" && item.coaDocumentRef && item.coaReviewStatus === "approved" && <button className="tiny-action" onClick={() => void handleReviewLot(item,"verified")}>تأیید محموله</button>}{workspace && ["owner", "nutritionist"].includes(workspace.role) && <button className="tiny-action" disabled={Boolean(v11MatrixLoadingLotId) || item.syncState !== "synced"} onClick={() => void handleV11MatrixPreview(item)}>{v11MatrixLoadingLotId === item.id ? "در حال بررسی…" : "ماتریس v1.1"}</button>}</>}</div></td></tr>)}
+                  {ingredients.map((item) => <tr key={item.id}><td><strong>{item.ingredientName}</strong><small>{item.supplierName ?? "تأمین‌کننده ثبت نشده"}</small></td><td>{item.lotCode}</td><td>{item.pricePerKg === null ? "ثبت نشده" : item.pricePerKg.toLocaleString("fa-IR") + " " + item.currency}</td><td>{item.coaDocumentRef ? item.coaReviewStatus === "approved" ? "تأییدشده" : item.coaReviewStatus === "rejected" ? "ردشده" : "در انتظار" : "ندارد"}</td><td>{item.status === "verified" ? "تأییدشده" : item.status === "rejected" ? "ردشده" : item.status === "provisional" ? "موقت" : item.status === "expired" ? "منقضی" : "تأییدنشده"}</td><td>{item.syncState === "synced" ? "همگام‌شده" : item.syncState === "conflict" ? "تعارض" : "در صف"}</td><td><div className="row-actions">{workspace && ["owner", "nutritionist", "farm_manager"].includes(workspace.role) && <button className="tiny-action" onClick={() => { setPriceEditLotId(item.id); setPriceEditValue(""); setPriceEditCurrency(item.currency); setPriceMessage(""); }}>قیمت جدید</button>}<button className="tiny-action" disabled={!online || item.syncState !== "synced"} onClick={() => void handleLoadPriceHistory(item)}>تاریخچه قیمت</button>{item.coaDocumentRef && <button className="tiny-action" disabled={!online} onClick={() => void handleDownloadCoa(item)}>دریافت COA</button>}{canReviewData && <>{item.coaDocumentRef && item.coaReviewStatus === "pending" && <button className="tiny-action" onClick={() => void handleReviewCoa(item,"approved")}>تأیید COA</button>}{item.status !== "verified" && item.syncState === "synced" && item.coaDocumentRef && item.coaReviewStatus === "approved" && <button className="tiny-action" onClick={() => void handleReviewLot(item,"verified")}>تأیید محموله</button>}{workspace && ["owner", "nutritionist"].includes(workspace.role) && <button className="tiny-action" disabled={Boolean(v11MatrixLoadingLotId) || item.syncState !== "synced"} onClick={() => void handleV11MatrixPreview(item)}>{v11MatrixLoadingLotId === item.id ? "در حال بررسی…" : "ماتریس v1.1"}</button>}</>}</div></td></tr>)}
                 </tbody></table></div>
               )}
               {priceHistoryLotId && (
