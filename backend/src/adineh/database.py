@@ -918,25 +918,25 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
                 client,
                 "ingredient_lots",
                 "lot_id,tenant_id,ingredient_id,supplier_name,lot_code,origin_country,sample_id,dry_matter_fraction,coa_document_ref,status,record_version,created_at,updated_at,deleted_at,coa_review_status",
-                "updated_at.asc,lot_id.asc",
+                "lot_id.asc",
             ),
             fetch_pages(
                 client,
                 "ingredient_analyses",
                 "analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,energy_system,method,lab_name,uncertainty,sample_date,created_at,review_status,reviewed_by,reviewed_at,superseded_at",
-                "created_at.asc,analysis_id.asc",
+                "analysis_id.asc",
             ),
             fetch_pages(
                 client,
                 "ingredient_lot_prices",
                 "price_id,tenant_id,lot_id,operation_id,price_per_kg_as_fed,currency,valid_from,valid_until,price_source,created_at",
-                "valid_from.asc,price_id.asc",
+                "price_id.asc",
             ),
             fetch_pages(
                 client,
                 "ration_drafts",
                 "draft_id,tenant_id,draft_name,strain_profile_id,profile_version_id,age_day,sex_basis,phase_code,target_market_weight_g,payload,record_version,created_at,updated_at,deleted_at",
-                "updated_at.asc,draft_id.asc",
+                "draft_id.asc",
             ),
         )
         catalog_response = await client.get(
