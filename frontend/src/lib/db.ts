@@ -514,7 +514,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     const value = Number(row.value);
     const sampleDate = row.sample_date == null ? "" : String(row.sample_date).slice(0, 10);
     if (!id || !lotId || String(row.tenant_id ?? "") !== tenantId || protectedAnalysisIds.has(id)) continue;
-    if (!Number.isFinite(value) || !sampleDate) continue;
+    if (row.value == null || !Number.isFinite(value) || !sampleDate) continue;
     const local = localAnalysisById.get(id);
     if (local && local.syncState !== "synced") continue;
     const reviewValue = String(row.review_status ?? "pending");
