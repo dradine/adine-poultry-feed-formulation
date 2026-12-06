@@ -359,7 +359,7 @@ The shared v1.1 cohort validator is now called by both the v1.1 matrix preview a
 
 ## Deep audit continuation — 2026-12-06
 
-Latest fully tested code revision: `b78f6473cfad4962643f92a17082b0cfd6dc4b73`. Full CI passed on run [47591411478](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47591411478): 356 backend tests, 54 frontend Vitest tests, 2 Playwright tests, archive integrity, PWA build, HiGHS WASM smoke, OpenAPI, Compose, production Docker build and container smoke. Dependency audit reported no known vulnerabilities.
+Latest fully tested code revision: `c338e45df376115b1b1283dfc0b157aaafa064d7`. Full CI passed on run [47592401165](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47592401165): 356 backend tests, 58 frontend Vitest tests, 2 Playwright tests, archive integrity, PWA build, HiGHS WASM smoke, OpenAPI, Compose, production Docker build and container smoke. Dependency audit reported no known vulnerabilities.
 
 ### Code corrections made
 - Local lot and assay validation now rejects malformed identifiers, non-positive prices, invalid dry-matter fractions, non-finite/negative assay values and uncertainty, and impossible ISO sample dates before they enter the outbox.
@@ -381,12 +381,13 @@ Latest fully tested code revision: `b78f6473cfad4962643f92a17082b0cfd6dc4b73`. F
 
 ### Cloud pull now implemented; acceptance still open
 - `GET /v1/sync/snapshot` returns tenant-filtered lots, all price history, all analyses (including superseded), ration drafts and the ingredient catalogue. It uses `Cache-Control: no-store, private`, stable primary-key pagination and a 10,000-row-per-table safety cap.
+- COA download is now wired from the lot list to the private `ingredient-coa` bucket. Client verifies the object path starts with the active tenant/lot IDs before download; storage RLS independently checks tenant membership. The content-addressed SHA prefix is stripped to restore the original filename.
 - Frontend pulls on startup, after push sync and on manual sync. Snapshot merge runs in one Dexie transaction including outbox reads, preserves pending/conflict/failed operations, protects local newer versions and pending assay parent lots, and refuses ambiguous active prices or unknown currencies. Superseded assays hydrate into the existing analysis list.
 - Golden tests found that v1.1 silently drops EE, CF, NDF, total phosphorus, Mg and total-AA analytes. Those are now excluded from the v1.1 adapter; K and linoleic acid were verified to survive. Never re-add an analyte to the active crosswalk without a real LotMatrixBuilder golden test.
 
 ### Remaining architecture and release gaps
 1. **Independent formulation alternatives:** multiple genuinely independent candidates with distinct objective functions and full independent validation are not yet a completed workflow. Do not generate cosmetic variants or arbitrary cost perturbations.
-2. **Live acceptance:** two-tenant isolation, two-device sync, real iOS/Safari offline behavior, real lot/COA/assay/price end-to-end and farm validation remain open. COA binary download to a second device also needs verification.
+2. **Live acceptance:** two-tenant isolation, two-device sync, real iOS/Safari offline behavior, real lot/COA/assay/price end-to-end and farm validation remain open. COA binary download on a real second device still needs end-to-end verification.
 3. **Live database migration:** migration `20261206130000_serialize_assay_cohort_review.sql` is committed and CI-tested but not applied to Supabase because no eligible connection was available.
 4. **Scale:** snapshot endpoint caps each table at 10,000 rows; larger workspaces need cursor-based incremental sync.
 
