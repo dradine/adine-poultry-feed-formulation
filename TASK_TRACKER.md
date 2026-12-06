@@ -481,6 +481,7 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] پذیرش واقعی pull روی دو دستگاه و دو tenant و آزمون شبکه ناپایدار هنوز لازم است؛ sync فعلی در startup، manual sync و پس از push اجرا می‌شود، نه به‌صورت real-time.
 - [x] snapshot همه assayها، از جمله rejected و superseded، را hydrate می‌کند و UI موجود آن‌ها را در فهرست رکوردهای آنالیز نمایش می‌دهد؛ آزمون real-device برای نمایش تاریخچه باقی است.
 - [ ] چند candidate مستقل با objectiveهای واقعاً متفاوت و مقایسه هزینه/حاشیه مواد مغذی/ریسک هنوز قابلیت نهایی‌شده نیست؛ کپی‌کردن یک جواب با نام متفاوت قابل قبول نیست.
+- [x] طرح فنی چندسناریویی پس از ممیزی ثبت شد: `docs/architecture/MULTI_CANDIDATE_OPTIMIZATION_DESIGN.md`؛ پیاده‌سازی تا رفع policy/source gates و تعریف objectiveهای قابل ردیابی عمداً باز مانده است.
 - [ ] مهاجرت `20261206130000` باید پس از اتصال مجاز Supabase روی پروژه زنده اعمال و migration history دوباره تطبیق داده شود.
 - [x] دانلود COA خصوصی از Storage در UI اضافه شد؛ مسیر object باید با tenant و lot فعال تطبیق داشته باشد، نام فایل اصلی از مسیر content-addressed بازیابی می‌شود و تست Storage/RLS + تست واحد اضافه شد.
 - [ ] آزمون واقعی دو tenant، دستگاه واقعی iOS/Safari، بازکردن COA در دستگاه دوم، COA/assay/price واقعی و اعتبارسنجی فارم باقی است.
