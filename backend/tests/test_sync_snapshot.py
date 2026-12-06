@@ -20,6 +20,7 @@ def test_sync_snapshot_requires_verified_tenant_and_passes_only_principal_tenant
             "lots": [],
             "analyses": [],
             "prices": [],
+            "drafts": [],
             "catalog": [],
         }
 
