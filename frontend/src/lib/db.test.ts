@@ -87,6 +87,7 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.outbox, "where").mockReturnValue(emptyRows as never);
     vi.spyOn(localDb.ingredientLots, "where").mockReturnValue(emptyRows as never);
     vi.spyOn(localDb.ingredientAnalyses, "where").mockReturnValue(emptyRows as never);
+    vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue(emptyRows as never);
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut").mockResolvedValue([] as never);
     const analysesPut = vi.spyOn(localDb.ingredientAnalyses, "bulkPut").mockResolvedValue([] as never);
     vi.spyOn(localDb.ingredientLots, "bulkDelete").mockResolvedValue(0);
@@ -158,6 +159,9 @@ describe("cloud workspace snapshot merge", () => {
       equals: () => ({ toArray: async () => [localLot] })
     } as never);
     vi.spyOn(localDb.ingredientAnalyses, "where").mockReturnValue({
+      equals: () => ({ toArray: async () => [] })
+    } as never);
+    vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue({
       equals: () => ({ toArray: async () => [] })
     } as never);
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
