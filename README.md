@@ -67,8 +67,8 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 
 گزارش کامل: [CI v0.10.2 final](docs/validation/CI_2026-12-05_final.md)
 
-- Backend: 354 تست موفق.
-- Frontend: 50 تست Vitest و 2 تست Playwright موفق.
+- Backend: 356 تست موفق.
+- Frontend: 54 تست Vitest و 2 تست Playwright موفق.
 - pip-audit بدون آسیب‌پذیری شناخته‌شده و npm audit با صفر آسیب‌پذیری.
 - آزمون HiGHS WASM، بارگذاری PWA آفلاین، ساخت Docker و smoke test کانتینر موفق.
 - 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند؛ manifest نسخه 0.9 در مخزن با نسخه داخل ZIP اصلی byte-for-byte تطبیق دارد.
@@ -106,9 +106,9 @@ Release remains research/candidate-only. The latest live audit confirms 75/75 lo
 
 ## Latest implementation checkpoint — 2026-12-05
 
-Latest fully tested code baseline: `f5bc241983777e40bffeaf6cceacea2af945bc9d`; PR #2 remains Draft. [Green PR CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47588671000).
+Latest fully tested code baseline: `b78f6473cfad4962643f92a17082b0cfd6dc4b73`; PR #2 remains Draft. [Green PR CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47591411478).
 
-- Backend: 354 tests passed. Frontend: 50 Vitest tests and 2 Playwright tests passed. The independently tested v1.1 research bundle: 279 tests passed.
+- Backend: 356 tests passed. Frontend: 54 Vitest tests and 2 Playwright tests passed. The independently tested v1.1 research bundle: 279 tests passed.
 - Production Docker build and container smoke test, OpenAPI export, Compose validation, archive integrity, dependency audits, and offline PWA reload all passed.
 - The patched v1.1 review bundle is at [backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip](backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip); SHA-256: `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`. Original ZIP preserved unchanged.
 - NASEM 2026 Tables 14-1/14-2/14-3/14-5 have authenticated, owner/nutritionist-only research preview endpoints. These outputs are draft, license-unknown, preview-only and are not used by the optimizer.
@@ -156,11 +156,11 @@ The shared v1.1 assay-cohort validator is now enforced in the active solver's da
 
 ## Deep audit — 2026-12-06
 
-- Canonical assay nutrient IDs and legacy SID/digestible IDs are now distinguished in the UI; compatible assay systems are preselected.
+- Canonical assay nutrient IDs and legacy SID/digestible IDs are now distinguished in the UI; compatible assay systems and dimension-appropriate units are preselected.
 - Total amino-acid assays are never converted to SID implicitly. They remain excluded from v1.1 LotMatrixBuilder preview until a real runtime golden test proves that contract.
-- The v1.1 crosswalk uses actual runtime analyte IDs, including `TOTAL_CA`, `AVAILABLE_P`, `NA`, and `CL`.
+- The v1.1 crosswalk uses actual runtime analyte IDs, including `TOTAL_CA`, `AVAILABLE_P`, `NA`, and `CL`. Golden tests confirm K and linoleic acid survive the builder; EE, CF, NDF, total phosphorus, Mg and total-AA are excluded because the current runtime silently drops them.
 - Concurrent assay-cohort approvals are serialized by locking the parent lot row. Migration `20261206130000_serialize_assay_cohort_review.sql` is committed but not yet applied to live Supabase.
 - The latest green CI run passed 354 backend, 50 frontend, and 2 Playwright tests, plus archive, PWA, Docker, OpenAPI and smoke checks.
-- Remaining architecture blockers: tenant-scoped cloud pull/hydration to a second device, complete superseded-assay history UI, independently optimized formulation alternatives, live Supabase migration application, two-tenant and real-farm acceptance.
+- Bidirectional sync now hydrates tenant-scoped lots, price history, assays (including superseded) and ration drafts into IndexedDB on startup/manual sync/after push; pending/conflict local work is preserved. Remaining blockers: real two-device/two-tenant acceptance, independently optimized formulation alternatives, live Supabase migration application, COA binary retrieval on a second device and real-farm acceptance.
 - NASEM 2026 numeric values already extracted and scientifically validated must be preserved unchanged; only technical use in the application is to be checked. User-entered lot-specific analysis and price data must not be blocked by reference-source license metadata.
 
