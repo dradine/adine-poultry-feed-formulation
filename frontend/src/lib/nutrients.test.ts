@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INGREDIENT_ANALYSIS_NUTRIENTS, INGREDIENT_ANALYSIS_NUTRIENT_IDS } from "./nutrients";
+import { INGREDIENT_ANALYSIS_NUTRIENTS, INGREDIENT_ANALYSIS_NUTRIENT_IDS, defaultDigestibilitySystem, defaultEnergySystem } from "./nutrients";
 
 describe("canonical ingredient assay nutrient catalogue", () => {
   it("uses unique canonical IDs and provides a Persian label for every assay option", () => {
@@ -7,6 +7,18 @@ describe("canonical ingredient assay nutrient catalogue", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(INGREDIENT_ANALYSIS_NUTRIENTS.every((item) => item.label.trim().length > 0)).toBe(true);
     expect(INGREDIENT_ANALYSIS_NUTRIENT_IDS.size).toBe(ids.length);
+  });
+
+
+  it("chooses compatible default digestibility and energy systems", () => {
+    expect(defaultDigestibilitySystem("AA_LYS_TOTAL")).toBe("total");
+    expect(defaultDigestibilitySystem("LYSINE")).toBe("SID");
+    expect(defaultDigestibilitySystem("AVAILABLE_P_BROILER")).toBe("available");
+    expect(defaultDigestibilitySystem("CRUDE_PROTEIN")).toBe("not_applicable");
+    expect(defaultEnergySystem("ME")).toBe("ME");
+    expect(defaultEnergySystem("AME")).toBe("AME");
+    expect(defaultEnergySystem("AMEn")).toBe("AMEn");
+    expect(defaultEnergySystem("AA_LYS_TOTAL")).toBeNull();
   });
 
   it("keeps total nutrient IDs distinct from the active optimizer's explicit SID aliases", () => {
