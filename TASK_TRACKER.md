@@ -451,3 +451,36 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] Keep reference ingredient profiles distinct from user-entered lot-specific assay data; manual lot data must not silently overwrite NASEM/reference values.
 - [x] Record user direction that no separate commercial-license approval workflow should block manual data entry for the user's Iran-based workflow. Preserve source/provenance metadata for traceability; do not treat this direction as blanket legal clearance for redistribution of third-party datasets.
 - [ ] Reassess external-source ingestion only if the user later requests importing a third-party dataset; manual entry is the default and does not depend on such imports.
+
+
+## ممیزی عمیق کد، قرارداد علمی و پایگاه داده — 2026-12-06
+
+### اصلاحات ثبت‌شده در branch
+- [x] اعتبارسنجی محلی lot و assay پیش از ورود به outbox: شناسه‌های الزامی، قیمت مثبت، کسر ماده خشک معتبر، مقدار/عدم‌قطعیت متناهی و غیرمنفی، و تاریخ ISO واقعی.
+- [x] تفکیک شناسه‌های canonical آنالیز کل (مانند `AA_LYS_TOTAL`) از شناسه‌های legacy موتور فعال برای amino acid با سیستم SID/digestible؛ انتخاب nutrient اکنون سیستم digestibility و energy سازگار را پیش‌فرض می‌گذارد.
+- [x] جلوگیری از تبدیل خاموش total amino acid به SID. شناسه‌های total-AA در preview موتور v1.1 تا زمان اثبات قرارداد runtime به‌صورت صریح excluded می‌مانند.
+- [x] تطبیق crosswalk با خروجی واقعی `LotMatrixBuilder`: شناسه‌های runtime برای کلسیم، فسفر قابل‌استفاده، سدیم و کلر به‌ترتیب `TOTAL_CA`, `AVAILABLE_P`, `NA`, `CL` هستند؛ نام‌های ظاهری/مستندات به‌تنهایی برای تعیین کلید runtime کافی نیستند.
+- [x] افزودن تست برای NDF و فسفر کل در adapter، و تست واقعی v1.1 برای جلوگیری از ادعای پشتیبانی nutrient بدون عبور از builder.
+- [x] اصلاح race condition تأیید هم‌زمان assay cohort: تابع review ابتدا ردیف lot را `FOR UPDATE` قفل می‌کند تا دو تأیید هم‌زمان در حالت cohort خالی نتوانند دو cohort فعال ناسازگار بسازند؛ رد کردن رکورد ناقص همچنان مجاز است.
+- [x] مهاجرت جدید: `20261206130000_serialize_assay_cohort_review.sql`. این migration در branch ثبت شده، اما به دلیل نبود اتصال فعال Supabase هنوز روی پروژه زنده اعمال نشده است.
+
+### نتیجه آزمون آخرین revision
+- [x] CI کامل موفق: run [47588671000](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47588671000)، commit `f5bc241983777e40bffeaf6cceacea2af945bc9d`.
+- [x] Backend: 354 تست؛ frontend: 50 تست Vitest؛ Playwright: 2 تست.
+- [x] Archive/scientific asset integrity، compile، dependency audit، OpenAPI، Compose، Docker production image، container smoke، PWA build و HiGHS WASM smoke همگی موفق.
+- [x] pip-audit: no known vulnerabilities.
+
+### دستور قطعی علمی/داده‌ای کاربر
+- مقادیر NASEM 2026 که قبلاً استخراج و علمی اعتبارسنجی شده‌اند باید بدون تغییر حفظ شوند؛ استخراج یا اعتبارسنجی علمی مجدد آن مقادیر انجام نشود. فقط مصرف فنی آن‌ها در کد، شناسه nutrient، واحد، basis، scope و مسیر resolver بررسی شود.
+- وضعیت draft در metadata دیتابیس به‌تنهایی مجوز تغییر عدد علمی یا درخواست re-review از کاربر نیست؛ علت وضعیت و workflow metadata جداگانه بررسی شود.
+- ورود دستی آنالیز، COA و قیمت lot-specific توسط کاربر نباید به‌دلیل license metadata منبع مرجع مسدود شود. داده دستی محموله از reference values جدا بماند و هرگز به‌صورت خودکار منبع مرجع را overwrite نکند.
+- مقادیر فرضی فقط در fixtureهای تست و با برچسب synthetic مجازند؛ وارد دیتابیس عملیاتی نشوند.
+
+### شکاف‌های واقعی باقی‌مانده؛ هنوز تکمیل نهایی نیست
+- [ ] مسیر pull/snapshot از سرور به IndexedDB وجود ندارد؛ outbox فعلی عمدتاً push است. در دستگاه دوم، lot و assayهای ثبت‌شده روی دستگاه اول به‌طور خودکار hydrate نمی‌شوند. این مورد باید با RLS، tenant isolation و حفظ رکوردهای pending/conflict تکمیل و تست شود.
+- [ ] UI/API تاریخچه کامل assayهای superseded را برای کاربر نمایش نمی‌دهد؛ فقط مسیر review/current records و price history موجود است.
+- [ ] چند candidate مستقل با objectiveهای واقعاً متفاوت و مقایسه هزینه/حاشیه مواد مغذی/ریسک هنوز قابلیت نهایی‌شده نیست؛ کپی‌کردن یک جواب با نام متفاوت قابل قبول نیست.
+- [ ] مهاجرت `20261206130000` باید پس از اتصال مجاز Supabase روی پروژه زنده اعمال و migration history دوباره تطبیق داده شود.
+- [ ] آزمون واقعی دو tenant، دستگاه واقعی iOS/Safari، COA/assay/price واقعی و اعتبارسنجی فارم باقی است.
+- [ ] PR #2 همچنان Draft است؛ production NO-GO تا بسته‌شدن release gates.
+
