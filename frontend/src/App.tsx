@@ -981,12 +981,12 @@ export default function App() {
   }
 
   async function handleDownloadCoa(item: LocalIngredientLot) {
-    if (!item.coaDocumentRef || !online) {
-      setSaveMessage("برای دریافت COA، اتصال اینترنت لازم است.");
+    if (!item.coaDocumentRef || !online || !workspace?.tenantId) {
+      setSaveMessage("برای دریافت COA، اتصال اینترنت و فضای کاری فعال لازم است.");
       return;
     }
     try {
-      const { blob, fileName } = await downloadIngredientCoa(item.coaDocumentRef);
+      const { blob, fileName } = await downloadIngredientCoa(item.coaDocumentRef, workspace.tenantId, item.id);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
