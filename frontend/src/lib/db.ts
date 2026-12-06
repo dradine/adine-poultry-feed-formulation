@@ -493,19 +493,20 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     for (const row of snapshot.lots) {
       const id = String(row.lot_id ?? "");
       if (!id || String(row.tenant_id ?? "") !== tenantId || protectedLotIds.has(id)) continue;
+      const local = localLotById.get(id);
+      const versionValue = Number(row.record_version ?? 1);
+      const remoteVersion = Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1;
+      if (local && (local.syncState !== "synced" || local.version > remoteVersion)) continue;
       if (row.deleted_at != null) {
         deletedLotIds.push(id);
         continue;
       }
-      const local = localLotById.get(id);
-      if (local && local.syncState !== "synced") continue;
       const price = pricesByLot.get(id);
       const priceValue = price ? Number(price.price_per_kg_as_fed) : null;
       const currencyValue = String(price?.currency ?? local?.currency ?? "IRR");
       const priceCurrencySupported = ["IRR", "USD", "EUR"].includes(currencyValue);
       const currency = priceCurrencySupported ? currencyValue : "IRR";
       const statusValue = String(row.status ?? "unverified");
-      const versionValue = Number(row.record_version ?? 1);
       const dryMatterValue = row.dry_matter_fraction == null ? null : Number(row.dry_matter_fraction);
       const status: LocalIngredientLot["status"] =
         ["unverified", "provisional", "verified", "rejected", "expired"].includes(statusValue)
@@ -529,7 +530,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         coaDocumentRef: row.coa_document_ref == null ? null : String(row.coa_document_ref),
         status,
         coaReviewStatus,
-        version: Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1,
+        version: remoteVersion,
         updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
         syncState: "synced"
       });
@@ -540,12 +541,14 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     for (const row of snapshot.drafts) {
       const id = String(row.draft_id ?? "");
       if (!id || String(row.tenant_id ?? "") !== tenantId || protectedDraftIds.has(id)) continue;
+      const local = localDraftById.get(id);
+      const versionValue = Number(row.record_version ?? 1);
+      const remoteVersion = Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1;
+      if (local && (local.syncState !== "synced" || local.version > remoteVersion)) continue;
       if (row.deleted_at != null) {
         deletedDraftIds.push(id);
         continue;
       }
-      const local = localDraftById.get(id);
-      if (local && local.syncState !== "synced") continue;
       const payload = row.payload && typeof row.payload === "object"
         ? row.payload as Record<string, unknown> : {};
       const sexValue = String(row.sex_basis ?? "unknown");
@@ -558,7 +561,6 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
           ? preferenceValue : null;
       const targetWeight = row.target_market_weight_g == null ? null : Number(row.target_market_weight_g);
       const liveWeight = payload.live_weight_g == null ? null : Number(payload.live_weight_g);
-      const versionValue = Number(row.record_version ?? 1);
       draftsToPut.push({
         id,
         tenantId,
@@ -573,7 +575,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         earlyDeveloping: payload.early_developing === true,
         digestibilityPreference,
         proxyAcknowledged: payload.proxy_acknowledged === true,
-        version: Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1,
+        version: remoteVersion,
         createdAt: String(row.created_at ?? new Date().toISOString()),
         updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
         syncState: "synced"
