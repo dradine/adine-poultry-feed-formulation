@@ -40,14 +40,14 @@ _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
     "ETHER_EXTRACT": ("EE", "percent", {"not_applicable": "NA"}),
     "CRUDE_FIBRE": ("CF", "percent", {"not_applicable": "NA"}),
     "NDF": ("NDF", "percent", {"not_applicable": "NA"}),
-    "CALCIUM_TOTAL": ("Ca", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "CALCIUM_TOTAL": ("TOTAL_CA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "PHOSPHORUS_TOTAL": ("P_total", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "AVAILABLE_P_BROILER": (
-        "P_available", "percent",
+        "AVAILABLE_P", "percent",
         {"available_classical": "CLASSICAL_AVAILABLE_P", "available": "AVAILABLE_UNSPECIFIED"},
     ),
-    "SODIUM": ("Na", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
-    "CHLORIDE": ("Cl", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "SODIUM": ("NA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "CHLORIDE": ("CL", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "POTASSIUM": ("K", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "MAGNESIUM": ("Mg", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     # Canonical total amino-acid IDs remain excluded from LotMatrixBuilder until
