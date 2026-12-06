@@ -65,11 +65,25 @@ def test_maps_linoleic_acid_as_total_not_as_digestible_amino_acid():
     assert result["assays"][0]["system_id"] == "TOTAL"
 
 
-def test_total_lysine_is_not_relabelled_as_sid():
-    row = assay("AA_LYS_TOTAL", value=11.0, unit="g/kg")
+def test_canonical_total_lysine_maps_to_v11_total_analyte_not_sid():
+    row = assay("AA_LYS_TOTAL", value=11.0, unit="g/kg", digestibility_system="total")
     result = adapt_approved_lot_analyses(lot(), [row])
-    assert result["assays"] == []
-    assert result["excluded_nutrient_ids"] == ["AA_LYS_TOTAL"]
+    assert result["assays"][0]["analyte_id"] == "Lys_total"
+    assert result["assays"][0]["system_id"] == "TOTAL"
+    assert result["assays"][0]["value"] == pytest.approx(1.1)
+    assert result["excluded_nutrient_ids"] == []
+
+def test_canonical_total_lysine_cannot_be_mislabeled_as_sid():
+    row = assay("AA_LYS_TOTAL", value=11.0, unit="g/kg", digestibility_system="SID")
+    with pytest.raises(V11AdapterError) as exc:
+        adapt_approved_lot_analyses(lot(), [row])
+    assert exc.value.code == "BLOCKED_NUTRIENT_SYSTEM_MISMATCH"
+
+def test_canonical_total_phosphorus_maps_separately_from_available_phosphorus():
+    row = assay("PHOSPHORUS_TOTAL", value=6.5, unit="g/kg", digestibility_system="total")
+    result = adapt_approved_lot_analyses(lot(), [row])
+    assert result["assays"][0]["analyte_id"] == "P_total"
+    assert result["assays"][0]["value"] == pytest.approx(0.65)
 
 
 def test_converts_mcal_to_kcal_only_for_matching_amen():
@@ -122,8 +136,8 @@ def test_blocks_mixed_lot_duplicate_and_mixed_sample_date_or_lab():
 
 
 def test_reports_non_v11_analytes_instead_of_silently_using_them():
-    result = adapt_approved_lot_analyses(lot(), [assay(), assay("AA_LYS_TOTAL")])
-    assert result["excluded_nutrient_ids"] == ["AA_LYS_TOTAL"]
+    result = adapt_approved_lot_analyses(lot(), [assay(), assay("ZINC")])
+    assert result["excluded_nutrient_ids"] == ["ZINC"]
     assert len(result["assays"]) == 1
 
 
