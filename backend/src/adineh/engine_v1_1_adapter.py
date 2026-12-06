@@ -50,25 +50,8 @@ _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
     "CHLORIDE": ("CL", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "POTASSIUM": ("K", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "MAGNESIUM": ("Mg", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
-    # Canonical total amino-acid assays map only to total analytes; never to SID.
-    "AA_LYS_TOTAL": ("Lys_total", "percent", {"total": "TOTAL"}),
-    "AA_MET_TOTAL": ("Met_total", "percent", {"total": "TOTAL"}),
-    "AA_MET_CYS_TOTAL": ("MetCys_total", "percent", {"total": "TOTAL"}),
-    "AA_THR_TOTAL": ("Thr_total", "percent", {"total": "TOTAL"}),
-    "AA_TRP_TOTAL": ("Trp_total", "percent", {"total": "TOTAL"}),
-    "AA_ARG_TOTAL": ("Arg_total", "percent", {"total": "TOTAL"}),
-    "AA_ILE_TOTAL": ("Ile_total", "percent", {"total": "TOTAL"}),
-    "AA_LEU_TOTAL": ("Leu_total", "percent", {"total": "TOTAL"}),
-    "AA_VAL_TOTAL": ("Val_total", "percent", {"total": "TOTAL"}),
-    "AA_HIS_TOTAL": ("His_total", "percent", {"total": "TOTAL"}),
-    "AA_PHE_TOTAL": ("Phe_total", "percent", {"total": "TOTAL"}),
-    "AA_GLY_TOTAL": ("Gly_total", "percent", {"total": "TOTAL"}),
-    "AA_SER_TOTAL": ("Ser_total", "percent", {"total": "TOTAL"}),
-    "AA_TYR_TOTAL": ("Tyr_total", "percent", {"total": "TOTAL"}),
-    "AA_ALA_TOTAL": ("Ala_total", "percent", {"total": "TOTAL"}),
-    "AA_ASP_TOTAL": ("Asp_total", "percent", {"total": "TOTAL"}),
-    "AA_GLU_TOTAL": ("Glu_total", "percent", {"total": "TOTAL"}),
-    "AA_PRO_TOTAL": ("Pro_total", "percent", {"total": "TOTAL"}),
+    # Total amino-acid IDs remain excluded until LotMatrixBuilder proves that it
+    # retains them in the final matrix. Never infer SID from total composition.
     # Legacy nutrient aliases retained for the existing active optimizer contract.
     "LYSINE": ("SID_LYS", "percent", {"SID": "SID"}),
     "METHIONINE": ("SID_MET", "percent", {"SID": "SID"}),
