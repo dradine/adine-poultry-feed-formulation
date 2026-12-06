@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { localDb, markEntityConflict, saveIngredientAnalysisLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal } from "./db";
+import { localDb, markEntityConflict, mergeWorkspaceSyncSnapshot, saveIngredientAnalysisLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal } from "./db";
 
 describe("markEntityConflict", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -75,5 +75,66 @@ describe("local lot price validation", () => {
     await expect(saveIngredientLotPriceLocal({ ...base, pricePerKg: -1 })).rejects.toThrow("مثبت");
     await expect(saveIngredientLotPriceLocal({ ...base, pricePerKg: Number.POSITIVE_INFINITY })).rejects.toThrow("مثبت");
     await expect(saveIngredientLotPriceLocal({ ...base, currency: "XXX" })).rejects.toThrow("واحد پول");
+  });
+});
+
+
+describe("cloud workspace snapshot merge", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("hydrates verified lot, active price and assay rows into the local tenant cache", async () => {
+    const emptyRows = { equals: () => ({ toArray: async () => [] }) };
+    vi.spyOn(localDb.outbox, "where").mockReturnValue(emptyRows as never);
+    vi.spyOn(localDb.ingredientLots, "where").mockReturnValue(emptyRows as never);
+    vi.spyOn(localDb.ingredientAnalyses, "where").mockReturnValue(emptyRows as never);
+    const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut").mockResolvedValue([] as never);
+    const analysesPut = vi.spyOn(localDb.ingredientAnalyses, "bulkPut").mockResolvedValue([] as never);
+    vi.spyOn(localDb.ingredientLots, "bulkDelete").mockResolvedValue(0);
+    vi.spyOn(localDb, "transaction").mockImplementation(async (...args: unknown[]) => {
+      const callback = args[args.length - 1] as () => Promise<unknown>;
+      return callback() as never;
+    });
+
+    const snapshot = {
+      tenant_id: "tenant-1",
+      catalog: [{ ingredient_id: "MAIZE_GRAIN", canonical_name: "ذرت" }],
+      lots: [{
+        lot_id: "lot-1", tenant_id: "tenant-1", ingredient_id: "MAIZE_GRAIN",
+        lot_code: "M-1", supplier_name: "Supplier", status: "verified",
+        record_version: 3, updated_at: "2026-12-06T00:00:00Z",
+        coa_review_status: "approved"
+      }],
+      prices: [{
+        lot_id: "lot-1", price_per_kg_as_fed: 250000, currency: "IRR",
+        valid_from: "2026-12-05T00:00:00Z", valid_until: null
+      }],
+      analyses: [{
+        analysis_id: "analysis-1", tenant_id: "tenant-1", lot_id: "lot-1",
+        nutrient_id: "CRUDE_PROTEIN", value: 21.5, unit: "%", basis: "as_fed",
+        digestibility_system: "not_applicable", method: "laboratory",
+        lab_name: "Lab", sample_date: "2026-12-05", created_at: "2026-12-05T00:00:00Z",
+        record_version: 2, review_status: "approved"
+      }]
+    };
+
+    const result = await mergeWorkspaceSyncSnapshot(snapshot, "tenant-1");
+
+    expect(result).toEqual({ lots: 1, analyses: 1, deletedLots: 0 });
+    expect(lotsPut).toHaveBeenCalledWith([expect.objectContaining({
+      id: "lot-1", ingredientName: "ذرت", pricePerKg: 250000,
+      currency: "IRR", version: 3, syncState: "synced"
+    })]);
+    expect(analysesPut).toHaveBeenCalledWith([expect.objectContaining({
+      id: "analysis-1", nutrientId: "CRUDE_PROTEIN", value: 21.5,
+      reviewStatus: "approved", syncState: "synced"
+    })]);
+  });
+
+  it("rejects a cloud snapshot from a different tenant before any writes", async () => {
+    const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
+    await expect(mergeWorkspaceSyncSnapshot({
+      tenant_id: "tenant-2", lots: [], analyses: [], prices: [], catalog: []
+    }, "tenant-1")).rejects.toThrow("tenant");
+    expect(lotsPut).not.toHaveBeenCalled();
   });
 });
