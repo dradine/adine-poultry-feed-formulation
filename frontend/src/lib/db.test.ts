@@ -114,6 +114,11 @@ describe("cloud workspace snapshot merge", () => {
         digestibility_system: "not_applicable", method: "laboratory",
         lab_name: "Lab", sample_date: "2026-12-05", created_at: "2026-12-05T00:00:00Z",
         record_version: 2, review_status: "approved"
+      }, {
+        analysis_id: "analysis-null", tenant_id: "tenant-1", lot_id: "lot-1",
+        nutrient_id: "CRUDE_PROTEIN", value: null, unit: "%", basis: "as_fed",
+        sample_date: "2026-12-05", created_at: "2026-12-05T00:00:00Z",
+        review_status: "approved"
       }]
     };
 
