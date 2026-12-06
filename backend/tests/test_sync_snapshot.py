@@ -43,6 +43,7 @@ def test_sync_snapshot_requires_verified_tenant_and_passes_only_principal_tenant
             app.dependency_overrides[dependency] = previous
 
     assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store, private"
     assert response.json()["tenant_id"] == tenant_id
     assert captured == {"tenant_id": tenant_id}
 
