@@ -39,6 +39,7 @@ _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
     "CRUDE_PROTEIN": ("CP", "percent", {"not_applicable": "NA"}),
     "ETHER_EXTRACT": ("EE", "percent", {"not_applicable": "NA"}),
     "CRUDE_FIBRE": ("CF", "percent", {"not_applicable": "NA"}),
+    "NDF": ("NDF", "percent", {"not_applicable": "NA"}),
     "CALCIUM_TOTAL": ("Ca", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "PHOSPHORUS_TOTAL": ("P_total", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "AVAILABLE_P_BROILER": (
