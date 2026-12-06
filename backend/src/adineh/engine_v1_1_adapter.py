@@ -37,11 +37,7 @@ _DIGESTIBLE_ANALYTE_BY_NUTRIENT = {
 _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
     # Proximate composition and minerals.
     "CRUDE_PROTEIN": ("CP", "percent", {"not_applicable": "NA"}),
-    "ETHER_EXTRACT": ("EE", "percent", {"not_applicable": "NA"}),
-    "CRUDE_FIBRE": ("CF", "percent", {"not_applicable": "NA"}),
-    "NDF": ("NDF", "percent", {"not_applicable": "NA"}),
     "CALCIUM_TOTAL": ("TOTAL_CA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
-    "PHOSPHORUS_TOTAL": ("P_total", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "AVAILABLE_P_BROILER": (
         "AVAILABLE_P", "percent",
         {"available_classical": "CLASSICAL_AVAILABLE_P", "available": "AVAILABLE_UNSPECIFIED"},
@@ -49,7 +45,6 @@ _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
     "SODIUM": ("NA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "CHLORIDE": ("CL", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "POTASSIUM": ("K", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
-    "MAGNESIUM": ("Mg", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     # Total amino-acid IDs remain excluded until LotMatrixBuilder proves that it
     # retains them in the final matrix. Never infer SID from total composition.
     # Legacy nutrient aliases retained for the existing active optimizer contract.
