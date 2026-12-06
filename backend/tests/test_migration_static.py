@@ -99,6 +99,17 @@ def test_all_supabase_migrations_parse_as_postgresql():
         parse_sql(migration.read_text(encoding="utf-8"))
 
 
+def test_assay_cohort_approval_serializes_on_parent_lot_before_analysis_rows():
+    migration = (ROOT.parent / "supabase/migrations/20261206130000_serialize_assay_cohort_review.sql").read_text(encoding="utf-8").lower()
+    lot_lock = migration.index("from public.ingredient_lots")
+    analysis_lock = migration.index("from public.ingredient_analyses")
+    assert lot_lock < analysis_lock
+    assert "for update" in migration[lot_lock:analysis_lock]
+    assert "v_target.sample_date is null" in migration
+    assert "nullif(btrim(v_target.lab_name), '') is null" in migration
+    assert "grant execute on function public.adineh_review_ingredient_analysis" in migration
+
+
 def test_source_review_cannot_reactivate_superseded_versions():
     migration = (ROOT.parent / "supabase/migrations/20261204183741_source_review_reactivation_guard.sql").read_text(encoding="utf-8")
     lowered = migration.lower()
