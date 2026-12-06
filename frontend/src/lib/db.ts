@@ -451,6 +451,9 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   const protectedAnalysisIds = new Set(activeOutbox
     .filter((op) => op.entityType === "ingredient_analysis")
     .map((op) => op.entityId));
+  for (const analysis of existingAnalyses) {
+    if (protectedAnalysisIds.has(analysis.id)) protectedLotIds.add(analysis.lotId);
+  }
   const protectedDraftIds = new Set(activeOutbox
     .filter((op) => op.entityType === "ration_draft")
     .map((op) => op.entityId));
