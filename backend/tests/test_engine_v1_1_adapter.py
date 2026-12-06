@@ -162,6 +162,7 @@ def _complete_arian_assays():
     specs = [
         ("ME", 3000.0, "kcal/kg", "not_applicable", "ME"),
         ("CRUDE_PROTEIN", 20.0, "%", "not_applicable", None),
+        ("AA_LYS_TOTAL", 11.0, "g/kg", "total", None),
         ("LYSINE", 1.0, "%", "digestible", None),
         ("METHIONINE", 0.5, "%", "digestible", None),
         ("MET_CYS", 0.9, "%", "digestible", None),
@@ -203,6 +204,7 @@ def test_runs_real_v11_lot_matrix_builder_as_read_only_preview():
     assert result["status"] == "APPROVED_LOT_MATRIX"
     assert result["nutrients_per_kg"]["CP"] == pytest.approx(200)
     assert result["nutrients_per_kg"]["ME"] == pytest.approx(3000)
+    assert result["nutrients_per_kg"]["Lys_total"] == pytest.approx(11)
     assert result["optimizer_connected"] is False
     assert result["production_eligible"] is False
     assert result["preview_only"] is True
