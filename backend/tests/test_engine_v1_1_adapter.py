@@ -207,7 +207,7 @@ def test_runs_real_v11_lot_matrix_builder_as_read_only_preview():
         lot(), _complete_arian_assays(), tenant_id="tenant-1",
         strain_product_id="ARIAN_BROILER", cost_per_kg=12000, cost_currency="IRR",
     )
-    assert result["status"] == "APPROVED_LOT_MATRIX"
+    assert result["status"] == "APPROVED_LOT_MATRIX", {"message": result.get("message"), "missing_analytes": result.get("missing_analytes"), "metadata": result.get("nutrient_metadata")}
     assert result["nutrients_per_kg"]["CP"] == pytest.approx(200)
     assert result["nutrients_per_kg"]["ME"] == pytest.approx(3000)
     assert result["nutrients_per_kg"]["Lys_total"] == pytest.approx(11)
