@@ -457,16 +457,16 @@ Registry currently contains zero approved policy rows; candidate generation corr
 
 ### اصلاحات ثبت‌شده در branch
 - [x] اعتبارسنجی محلی lot و assay پیش از ورود به outbox: شناسه‌های الزامی، قیمت مثبت، کسر ماده خشک معتبر، مقدار/عدم‌قطعیت متناهی و غیرمنفی، و تاریخ ISO واقعی.
-- [x] تفکیک شناسه‌های canonical آنالیز کل (مانند `AA_LYS_TOTAL`) از شناسه‌های legacy موتور فعال برای amino acid با سیستم SID/digestible؛ انتخاب nutrient اکنون سیستم digestibility و energy سازگار را پیش‌فرض می‌گذارد.
+- [x] تفکیک شناسه‌های canonical آنالیز کل (مانند `AA_LYS_TOTAL`) از شناسه‌های legacy موتور فعال برای amino acid با سیستم SID/digestible؛ انتخاب nutrient اکنون سیستم digestibility و energy سازگار را پیش‌فرض می‌گذارد و واحد مناسب هر nutrient (kcal/kg برای انرژی، mg/kg برای عناصر کم‌مقدار، % برای بقیه) را پیش‌فرض می‌کند.
 - [x] جلوگیری از تبدیل خاموش total amino acid به SID. شناسه‌های total-AA در preview موتور v1.1 تا زمان اثبات قرارداد runtime به‌صورت صریح excluded می‌مانند.
 - [x] تطبیق crosswalk با خروجی واقعی `LotMatrixBuilder`: شناسه‌های runtime برای کلسیم، فسفر قابل‌استفاده، سدیم و کلر به‌ترتیب `TOTAL_CA`, `AVAILABLE_P`, `NA`, `CL` هستند؛ نام‌های ظاهری/مستندات به‌تنهایی برای تعیین کلید runtime کافی نیستند.
-- [x] افزودن تست برای NDF و فسفر کل در adapter، و تست واقعی v1.1 برای جلوگیری از ادعای پشتیبانی nutrient بدون عبور از builder.
+- [x] آزمون واقعی LotMatrixBuilder نشان داد برخی analyteها با وجود پذیرش adapter در ماتریس نهایی نادیده گرفته می‌شوند؛ EE، CF، NDF، فسفر کل، Mg و amino acid total از crosswalk فعال حذف و به‌صورت صریح excluded شدند. K و linoleic acid فقط پس از باقی‌ماندن در خروجی builder نگه داشته شدند.
 - [x] اصلاح race condition تأیید هم‌زمان assay cohort: تابع review ابتدا ردیف lot را `FOR UPDATE` قفل می‌کند تا دو تأیید هم‌زمان در حالت cohort خالی نتوانند دو cohort فعال ناسازگار بسازند؛ رد کردن رکورد ناقص همچنان مجاز است.
 - [x] مهاجرت جدید: `20261206130000_serialize_assay_cohort_review.sql`. این migration در branch ثبت شده، اما به دلیل نبود اتصال فعال Supabase هنوز روی پروژه زنده اعمال نشده است.
 
 ### نتیجه آزمون آخرین revision
-- [x] CI کامل موفق: run [47588671000](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47588671000)، commit `f5bc241983777e40bffeaf6cceacea2af945bc9d`.
-- [x] Backend: 354 تست؛ frontend: 50 تست Vitest؛ Playwright: 2 تست.
+- [x] CI کامل موفق: run [47591411478](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47591411478)، commit `b78f6473cfad4962643f92a17082b0cfd6dc4b73`.
+- [x] Backend: 356 تست؛ frontend: 54 تست Vitest؛ Playwright: 2 تست.
 - [x] Archive/scientific asset integrity، compile، dependency audit، OpenAPI، Compose، Docker production image، container smoke، PWA build و HiGHS WASM smoke همگی موفق.
 - [x] pip-audit: no known vulnerabilities.
 
@@ -477,10 +477,11 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - مقادیر فرضی فقط در fixtureهای تست و با برچسب synthetic مجازند؛ وارد دیتابیس عملیاتی نشوند.
 
 ### شکاف‌های واقعی باقی‌مانده؛ هنوز تکمیل نهایی نیست
-- [ ] مسیر pull/snapshot از سرور به IndexedDB وجود ندارد؛ outbox فعلی عمدتاً push است. در دستگاه دوم، lot و assayهای ثبت‌شده روی دستگاه اول به‌طور خودکار hydrate نمی‌شوند. این مورد باید با RLS، tenant isolation و حفظ رکوردهای pending/conflict تکمیل و تست شود.
-- [ ] UI/API تاریخچه کامل assayهای superseded را برای کاربر نمایش نمی‌دهد؛ فقط مسیر review/current records و price history موجود است.
+- [x] مسیر pull/snapshot سرور به IndexedDB اضافه شد: محموله‌ها، قیمت‌ها، تاریخچه assay (شامل superseded) و ration drafts با tenant فیلترشده دریافت می‌شوند؛ endpoint دارای Cache-Control no-store است. merge در یک Dexie transaction همراه outbox انجام می‌شود و pending/conflict، نسخه محلی جدیدتر و lotهای دارای assay pending را حفظ می‌کند. قیمت‌های active مبهم یا currency ناشناخته fail-closed می‌شوند.
+- [ ] پذیرش واقعی pull روی دو دستگاه و دو tenant و آزمون شبکه ناپایدار هنوز لازم است؛ sync فعلی در startup، manual sync و پس از push اجرا می‌شود، نه به‌صورت real-time.
+- [x] snapshot همه assayها، از جمله rejected و superseded، را hydrate می‌کند و UI موجود آن‌ها را در فهرست رکوردهای آنالیز نمایش می‌دهد؛ آزمون real-device برای نمایش تاریخچه باقی است.
 - [ ] چند candidate مستقل با objectiveهای واقعاً متفاوت و مقایسه هزینه/حاشیه مواد مغذی/ریسک هنوز قابلیت نهایی‌شده نیست؛ کپی‌کردن یک جواب با نام متفاوت قابل قبول نیست.
 - [ ] مهاجرت `20261206130000` باید پس از اتصال مجاز Supabase روی پروژه زنده اعمال و migration history دوباره تطبیق داده شود.
-- [ ] آزمون واقعی دو tenant، دستگاه واقعی iOS/Safari، COA/assay/price واقعی و اعتبارسنجی فارم باقی است.
+- [ ] آزمون واقعی دو tenant، دستگاه واقعی iOS/Safari، دریافت/بازکردن فایل COA در دستگاه دوم، COA/assay/price واقعی و اعتبارسنجی فارم باقی است.
 - [ ] PR #2 همچنان Draft است؛ production NO-GO تا بسته‌شدن release gates.
 
