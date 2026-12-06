@@ -479,6 +479,8 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     const currencyValue = String(price?.currency ?? local?.currency ?? "IRR");
     const currency = ["IRR", "USD", "EUR"].includes(currencyValue) ? currencyValue : "IRR";
     const statusValue = String(row.status ?? "unverified");
+    const versionValue = Number(row.record_version ?? 1);
+    const dryMatterValue = row.dry_matter_fraction == null ? null : Number(row.dry_matter_fraction);
     const status: LocalIngredientLot["status"] =
       ["unverified", "provisional", "verified", "rejected", "expired"].includes(statusValue)
         ? statusValue as LocalIngredientLot["status"] : "unverified";
@@ -495,13 +497,13 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       supplierName: row.supplier_name == null ? null : String(row.supplier_name),
       originCountry: row.origin_country == null ? null : String(row.origin_country),
       sampleId: row.sample_id == null ? null : String(row.sample_id),
-      dryMatterFraction: row.dry_matter_fraction == null ? null : Number(row.dry_matter_fraction),
+      dryMatterFraction: dryMatterValue !== null && Number.isFinite(dryMatterValue) && dryMatterValue > 0 && dryMatterValue <= 1 ? dryMatterValue : null,
       pricePerKg: priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null,
       currency,
       coaDocumentRef: row.coa_document_ref == null ? null : String(row.coa_document_ref),
       status,
       coaReviewStatus,
-      version: Math.max(1, Number(row.record_version ?? 1)),
+      version: Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1,
       updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
       syncState: "synced"
     });
@@ -518,6 +520,8 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     const local = localAnalysisById.get(id);
     if (local && local.syncState !== "synced") continue;
     const reviewValue = String(row.review_status ?? "pending");
+    const analysisVersion = Number(row.record_version ?? 1);
+    const uncertaintyValue = row.uncertainty == null ? null : Number(row.uncertainty);
     const reviewStatus: LocalIngredientAnalysis["reviewStatus"] =
       ["pending", "approved", "rejected", "superseded"].includes(reviewValue)
         ? reviewValue as LocalIngredientAnalysis["reviewStatus"] : "pending";
@@ -533,9 +537,9 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       energySystem: row.energy_system == null ? null : String(row.energy_system),
       method: String(row.method ?? ""),
       labName: row.lab_name == null ? null : String(row.lab_name),
-      uncertainty: row.uncertainty == null ? null : Number(row.uncertainty),
+      uncertainty: uncertaintyValue !== null && Number.isFinite(uncertaintyValue) && uncertaintyValue >= 0 ? uncertaintyValue : null,
       sampleDate,
-      version: Math.max(1, Number(row.record_version ?? 1)),
+      version: Number.isSafeInteger(analysisVersion) && analysisVersion > 0 ? analysisVersion : 1,
       createdAt: String(row.created_at ?? (sampleDate + "T00:00:00.000Z")),
       syncState: "synced",
       reviewStatus
