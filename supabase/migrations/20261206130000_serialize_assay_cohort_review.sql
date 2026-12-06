@@ -54,11 +54,11 @@ BEGIN
     IF NOT FOUND OR v_target.review_status <> 'pending' THEN
         RAISE EXCEPTION 'Pending analysis not found' USING ERRCODE = 'P0002';
     END IF;
-    IF v_target.sample_date IS NULL OR NULLIF(btrim(v_target.lab_name), '') IS NULL THEN
-        RAISE EXCEPTION 'Sample date and laboratory are required for assay cohort approval' USING ERRCODE = '22023';
-    END IF;
-
     IF p_decision = 'approved' THEN
+        IF v_target.sample_date IS NULL OR NULLIF(btrim(v_target.lab_name), '') IS NULL THEN
+            RAISE EXCEPTION 'Sample date and laboratory are required for assay cohort approval' USING ERRCODE = '22023';
+        END IF;
+
         PERFORM 1
         FROM public.ingredient_analyses
         WHERE tenant_id = p_tenant_id
