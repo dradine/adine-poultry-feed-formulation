@@ -67,12 +67,12 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 
 گزارش کامل: [CI v0.10.2 final](docs/validation/CI_2026-12-05_final.md)
 
-- Backend: 305 تست موفق.
-- Frontend: 36 تست Vitest و 2 تست Playwright موفق.
+- Backend: 354 تست موفق.
+- Frontend: 50 تست Vitest و 2 تست Playwright موفق.
 - pip-audit بدون آسیب‌پذیری شناخته‌شده و npm audit با صفر آسیب‌پذیری.
 - آزمون HiGHS WASM، بارگذاری PWA آفلاین، ساخت Docker و smoke test کانتینر موفق.
 - 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند؛ manifest نسخه 0.9 در مخزن با نسخه داخل ZIP اصلی byte-for-byte تطبیق دارد.
-- 39/39 migration در GitHub و Supabase همسان‌اند؛ seedهای breeder/NASEM در اجرای تراکنشی مجدد صفر ردیف جدید ایجاد کردند.
+- آخرین تطبیق زنده ثبت‌شده 75/75 migration بود؛ branch فعلی یک migration جدید `20261206130000_serialize_assay_cohort_review.sql` دارد که هنوز روی Supabase زنده اعمال نشده است.
 
 ## محدودیت‌های علمی و انتشار
 
@@ -106,14 +106,14 @@ Release remains research/candidate-only. The latest live audit confirms 75/75 lo
 
 ## Latest implementation checkpoint — 2026-12-05
 
-Latest fully tested code baseline: `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e`; PR #2 remains Draft. [Green push CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569848253) and [green PR CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569853483).
+Latest fully tested code baseline: `f5bc241983777e40bffeaf6cceacea2af945bc9d`; PR #2 remains Draft. [Green PR CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47588671000).
 
-- Backend: 305 tests passed. Frontend: 36 Vitest tests and 2 Playwright tests passed. The independently tested v1.1 research bundle: 279 tests passed.
+- Backend: 354 tests passed. Frontend: 50 Vitest tests and 2 Playwright tests passed. The independently tested v1.1 research bundle: 279 tests passed.
 - Production Docker build and container smoke test, OpenAPI export, Compose validation, archive integrity, dependency audits, and offline PWA reload all passed.
 - The patched v1.1 review bundle is at [backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip](backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip); SHA-256: `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`. Original ZIP preserved unchanged.
 - NASEM 2026 Tables 14-1/14-2/14-3/14-5 have authenticated, owner/nutritionist-only research preview endpoints. These outputs are draft, license-unknown, preview-only and are not used by the optimizer.
 - Authenticated frontend requests now include `X-Tenant-ID`; zero/negative ingredient prices are rejected by the database and application.
-- Supabase: 75/75 migration versions match, 36/36 public tables have RLS, and the positive-price CHECK is validated.
+- Supabase: last verified live snapshot had 75/75 migration versions and 36/36 public tables with RLS; the new assay-cohort serialization migration is pending live application. The positive-price CHECK was validated.
 
 The application remains Research / Candidate-only. Live data still contains 0 complete ingredient profiles, 52 draft source versions, 13 draft requirement profiles, and no real lots, prices, analyses, formula candidates or engine runs. The v1.1 package is bundled for preview/research but its full database adapter and optimizer integration remain unfinished. **Do not use the system for production feeding recommendations.**
 
@@ -152,3 +152,15 @@ The application remains Research / Candidate-only. Live data still contains 0 co
 ## Active solver data-integrity gate — 2026-12-06
 
 The shared v1.1 assay-cohort validator is now enforced in the active solver's database.fetch_approved_lot_inputs path as well as the matrix preview API. A lot must be verified, non-deleted and have an approved/accepted COA. Every analysis must match the tenant and lot, be active/approved, have analysis and nutrient IDs, reviewer and review timestamp, method, sample date and lab; approval cannot precede sampling; the entire lot cohort must use one sample date and one laboratory. Superseded rows are explicitly selected and rejected. Latest full CI head 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed: 337 backend, 42 frontend, 2 Playwright; Docker build/smoke, OpenAPI, Compose, PWA/offline and audits passed.
+
+
+## Deep audit — 2026-12-06
+
+- Canonical assay nutrient IDs and legacy SID/digestible IDs are now distinguished in the UI; compatible assay systems are preselected.
+- Total amino-acid assays are never converted to SID implicitly. They remain excluded from v1.1 LotMatrixBuilder preview until a real runtime golden test proves that contract.
+- The v1.1 crosswalk uses actual runtime analyte IDs, including `TOTAL_CA`, `AVAILABLE_P`, `NA`, and `CL`.
+- Concurrent assay-cohort approvals are serialized by locking the parent lot row. Migration `20261206130000_serialize_assay_cohort_review.sql` is committed but not yet applied to live Supabase.
+- The latest green CI run passed 354 backend, 50 frontend, and 2 Playwright tests, plus archive, PWA, Docker, OpenAPI and smoke checks.
+- Remaining architecture blockers: tenant-scoped cloud pull/hydration to a second device, complete superseded-assay history UI, independently optimized formulation alternatives, live Supabase migration application, two-tenant and real-farm acceptance.
+- NASEM 2026 numeric values already extracted and scientifically validated must be preserved unchanged; only technical use in the application is to be checked. User-entered lot-specific analysis and price data must not be blocked by reference-source license metadata.
+
