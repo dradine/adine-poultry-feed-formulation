@@ -434,6 +434,9 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   if (!tenantId.trim() || snapshot.tenant_id !== tenantId) {
     throw new Error("Cloud snapshot tenant does not match the active workspace.");
   }
+  if (![snapshot.lots, snapshot.analyses, snapshot.prices, snapshot.catalog].every(Array.isArray)) {
+    throw new Error("Cloud snapshot payload is incomplete; local data was not changed.");
+  }
   const [outbox, existingLots, existingAnalyses] = await Promise.all([
     localDb.outbox.where("tenantId").equals(tenantId).toArray(),
     localDb.ingredientLots.where("tenantId").equals(tenantId).toArray(),
@@ -459,7 +462,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   )) {
     const lotId = String(price.lot_id ?? "");
     const validFrom = Date.parse(String(price.valid_from ?? ""));
-    if (!lotId || price.valid_until != null || !Number.isFinite(validFrom) || validFrom > now || pricesByLot.has(lotId)) continue;
+    if (!lotId || String(price.tenant_id ?? "") !== tenantId || price.valid_until != null || !Number.isFinite(validFrom) || validFrom > now || pricesByLot.has(lotId)) continue;
     pricesByLot.set(lotId, price);
   }
 
@@ -477,7 +480,8 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     const price = pricesByLot.get(id);
     const priceValue = price ? Number(price.price_per_kg_as_fed) : null;
     const currencyValue = String(price?.currency ?? local?.currency ?? "IRR");
-    const currency = ["IRR", "USD", "EUR"].includes(currencyValue) ? currencyValue : "IRR";
+    const priceCurrencySupported = ["IRR", "USD", "EUR"].includes(currencyValue);
+    const currency = priceCurrencySupported ? currencyValue : "IRR";
     const statusValue = String(row.status ?? "unverified");
     const versionValue = Number(row.record_version ?? 1);
     const dryMatterValue = row.dry_matter_fraction == null ? null : Number(row.dry_matter_fraction);
@@ -498,7 +502,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       originCountry: row.origin_country == null ? null : String(row.origin_country),
       sampleId: row.sample_id == null ? null : String(row.sample_id),
       dryMatterFraction: dryMatterValue !== null && Number.isFinite(dryMatterValue) && dryMatterValue > 0 && dryMatterValue <= 1 ? dryMatterValue : null,
-      pricePerKg: priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null,
+      pricePerKg: priceCurrencySupported && priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null,
       currency,
       coaDocumentRef: row.coa_document_ref == null ? null : String(row.coa_document_ref),
       status,
