@@ -423,6 +423,7 @@ export interface WorkspaceSyncSnapshot {
   lots: Array<Record<string, unknown>>;
   analyses: Array<Record<string, unknown>>;
   prices: Array<Record<string, unknown>>;
+  drafts: Array<Record<string, unknown>>;
   catalog: Array<Record<string, unknown>>;
 }
 
@@ -434,13 +435,14 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   if (!tenantId.trim() || snapshot.tenant_id !== tenantId) {
     throw new Error("Cloud snapshot tenant does not match the active workspace.");
   }
-  if (![snapshot.lots, snapshot.analyses, snapshot.prices, snapshot.catalog].every(Array.isArray)) {
+  if (![snapshot.lots, snapshot.analyses, snapshot.prices, snapshot.drafts, snapshot.catalog].every(Array.isArray)) {
     throw new Error("Cloud snapshot payload is incomplete; local data was not changed.");
   }
-  const [outbox, existingLots, existingAnalyses] = await Promise.all([
+  const [outbox, existingLots, existingAnalyses, existingDrafts] = await Promise.all([
     localDb.outbox.where("tenantId").equals(tenantId).toArray(),
     localDb.ingredientLots.where("tenantId").equals(tenantId).toArray(),
-    localDb.ingredientAnalyses.where("tenantId").equals(tenantId).toArray()
+    localDb.ingredientAnalyses.where("tenantId").equals(tenantId).toArray(),
+    localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray()
   ]);
   const activeOutbox = outbox.filter((op) => ["pending", "conflict", "failed"].includes(op.status));
   const protectedLotIds = new Set(activeOutbox
@@ -449,8 +451,12 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   const protectedAnalysisIds = new Set(activeOutbox
     .filter((op) => op.entityType === "ingredient_analysis")
     .map((op) => op.entityId));
+  const protectedDraftIds = new Set(activeOutbox
+    .filter((op) => op.entityType === "ration_draft")
+    .map((op) => op.entityId));
   const localLotById = new Map(existingLots.map((row) => [row.id, row]));
   const localAnalysisById = new Map(existingAnalyses.map((row) => [row.id, row]));
+  const localDraftById = new Map(existingDrafts.map((row) => [row.id, row]));
   const catalogNames = new Map(snapshot.catalog.map((row) => [
     String(row.ingredient_id ?? ""),
     String(row.canonical_name ?? row.ingredient_id ?? "")
@@ -513,6 +519,51 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     });
   }
 
+  const draftsToPut: LocalFormulaDraft[] = [];
+  const deletedDraftIds: string[] = [];
+  for (const row of snapshot.drafts) {
+    const id = String(row.draft_id ?? "");
+    if (!id || String(row.tenant_id ?? "") !== tenantId || protectedDraftIds.has(id)) continue;
+    if (row.deleted_at != null) {
+      deletedDraftIds.push(id);
+      continue;
+    }
+    const local = localDraftById.get(id);
+    if (local && local.syncState !== "synced") continue;
+    const payload = row.payload && typeof row.payload === "object"
+      ? row.payload as Record<string, unknown> : {};
+    const sexValue = String(row.sex_basis ?? "unknown");
+    const sexBasis: LocalFormulaDraft["sexBasis"] =
+      ["male", "female", "as_hatched", "mixed", "unknown"].includes(sexValue)
+        ? sexValue as LocalFormulaDraft["sexBasis"] : "unknown";
+    const preferenceValue = payload.digestibility_preference;
+    const digestibilityPreference: LocalFormulaDraft["digestibilityPreference"] =
+      preferenceValue === "SID" || preferenceValue === "digestible" || preferenceValue === "total"
+        ? preferenceValue : null;
+    const targetWeight = row.target_market_weight_g == null ? null : Number(row.target_market_weight_g);
+    const liveWeight = payload.live_weight_g == null ? null : Number(payload.live_weight_g);
+    const versionValue = Number(row.record_version ?? 1);
+    draftsToPut.push({
+      id,
+      tenantId,
+      name: String(row.draft_name ?? ""),
+      strainProfileId: String(row.strain_profile_id ?? ""),
+      phaseCode: String(row.phase_code ?? ""),
+      ageDay: Number(row.age_day ?? 0),
+      sexBasis,
+      targetMarketWeightG: targetWeight !== null && Number.isFinite(targetWeight) && targetWeight > 0 ? targetWeight : null,
+      marketClass: payload.market_class == null ? null : String(payload.market_class),
+      liveWeightG: liveWeight !== null && Number.isFinite(liveWeight) && liveWeight > 0 ? liveWeight : null,
+      earlyDeveloping: payload.early_developing === true,
+      digestibilityPreference,
+      proxyAcknowledged: payload.proxy_acknowledged === true,
+      version: Number.isSafeInteger(versionValue) && versionValue > 0 ? versionValue : 1,
+      createdAt: String(row.created_at ?? new Date().toISOString()),
+      updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
+      syncState: "synced"
+    });
+  }
+
   const analysesToPut: LocalIngredientAnalysis[] = [];
   for (const row of snapshot.analyses) {
     const id = String(row.analysis_id ?? "");
@@ -550,12 +601,20 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     });
   }
 
-  await localDb.transaction("rw", localDb.ingredientLots, localDb.ingredientAnalyses, async () => {
+  await localDb.transaction("rw", localDb.ingredientLots, localDb.ingredientAnalyses, localDb.formulaDrafts, async () => {
     if (deletedLotIds.length) await localDb.ingredientLots.bulkDelete(deletedLotIds);
     if (lotsToPut.length) await localDb.ingredientLots.bulkPut(lotsToPut);
     if (analysesToPut.length) await localDb.ingredientAnalyses.bulkPut(analysesToPut);
+    if (deletedDraftIds.length) await localDb.formulaDrafts.bulkDelete(deletedDraftIds);
+    if (draftsToPut.length) await localDb.formulaDrafts.bulkPut(draftsToPut);
   });
-  return { lots: lotsToPut.length, analyses: analysesToPut.length, deletedLots: deletedLotIds.length };
+  return {
+    lots: lotsToPut.length,
+    analyses: analysesToPut.length,
+    drafts: draftsToPut.length,
+    deletedLots: deletedLotIds.length,
+    deletedDrafts: deletedDraftIds.length
+  };
 }
 
 export async function getPendingOutbox(tenantId: string) {
