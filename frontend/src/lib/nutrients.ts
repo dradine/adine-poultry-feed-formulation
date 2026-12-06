@@ -95,3 +95,9 @@ export function defaultEnergySystem(nutrientId: string): string | null {
     ? nutrientId
     : null;
 }
+
+export function defaultAssayUnit(nutrientId: string): string {
+  if (["ME", "AME", "AMEn", "NE"].includes(nutrientId)) return "kcal/kg";
+  if (["IRON", "COPPER", "MANGANESE", "ZINC", "SELENIUM"].includes(nutrientId)) return "mg/kg";
+  return "%";
+}
