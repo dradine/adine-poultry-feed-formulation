@@ -229,8 +229,11 @@ export async function pullWorkspaceSnapshot(tenantId: string, accessToken: strin
 }
 
 
-export async function downloadIngredientCoa(objectPath: string) {
+export async function downloadIngredientCoa(objectPath: string, tenantId: string, lotId: string) {
   if (!objectPath.trim()) throw new Error("COA document reference is missing.");
+  if (!tenantId.trim() || !lotId.trim() || !objectPath.startsWith(`${tenantId}/${lotId}/`)) {
+    throw new Error("COA document reference does not belong to this tenant lot.");
+  }
   if (!supabase) throw new Error("Supabase client is not configured");
   const { data, error } = await supabase.storage.from("ingredient-coa").download(objectPath);
   if (error || !data) throw new Error("COA could not be downloaded. Check workspace access and connectivity.");
