@@ -22,11 +22,11 @@ describe("ingredient COA download", () => {
     const blob = new Blob(["verified-coa"], { type: "application/pdf" });
     downloadMock.mockResolvedValue({ data: blob, error: null });
 
-    const result = await downloadIngredientCoa("tenant-1/lot-1/sha256_report.pdf");
+    const result = await downloadIngredientCoa("tenant-1/lot-1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_report.pdf");
 
     expect(fromMock).toHaveBeenCalledWith("ingredient-coa");
-    expect(downloadMock).toHaveBeenCalledWith("tenant-1/lot-1/sha256_report.pdf");
-    expect(result.fileName).toBe("sha256_report.pdf");
+    expect(downloadMock).toHaveBeenCalledWith("tenant-1/lot-1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_report.pdf");
+    expect(result.fileName).toBe("report.pdf");
     expect(result.contentType).toBe("application/pdf");
     expect(await result.blob.text()).toBe("verified-coa");
   });
