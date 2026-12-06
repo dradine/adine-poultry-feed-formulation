@@ -462,13 +462,19 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     String(row.canonical_name ?? row.ingredient_id ?? "")
   ]));
   const pricesByLot = new Map<string, Record<string, unknown>>();
+  const ambiguousPriceLotIds = new Set<string>();
   const now = Date.now();
   for (const price of [...snapshot.prices].sort((a, b) =>
     String(b.valid_from ?? "").localeCompare(String(a.valid_from ?? ""))
   )) {
     const lotId = String(price.lot_id ?? "");
     const validFrom = Date.parse(String(price.valid_from ?? ""));
-    if (!lotId || String(price.tenant_id ?? "") !== tenantId || price.valid_until != null || !Number.isFinite(validFrom) || validFrom > now || pricesByLot.has(lotId)) continue;
+    if (!lotId || String(price.tenant_id ?? "") !== tenantId || price.valid_until != null || !Number.isFinite(validFrom) || validFrom > now || ambiguousPriceLotIds.has(lotId)) continue;
+    if (pricesByLot.has(lotId)) {
+      pricesByLot.delete(lotId);
+      ambiguousPriceLotIds.add(lotId);
+      continue;
+    }
     pricesByLot.set(lotId, price);
   }
 
@@ -508,7 +514,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       originCountry: row.origin_country == null ? null : String(row.origin_country),
       sampleId: row.sample_id == null ? null : String(row.sample_id),
       dryMatterFraction: dryMatterValue !== null && Number.isFinite(dryMatterValue) && dryMatterValue > 0 && dryMatterValue <= 1 ? dryMatterValue : null,
-      pricePerKg: priceCurrencySupported && priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null,
+      pricePerKg: !ambiguousPriceLotIds.has(id) && priceCurrencySupported && priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null,
       currency,
       coaDocumentRef: row.coa_document_ref == null ? null : String(row.coa_document_ref),
       status,
@@ -613,7 +619,8 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
     analyses: analysesToPut.length,
     drafts: draftsToPut.length,
     deletedLots: deletedLotIds.length,
-    deletedDrafts: deletedDraftIds.length
+    deletedDrafts: deletedDraftIds.length,
+    ambiguousPrices: ambiguousPriceLotIds.size
   };
 }
 
