@@ -386,7 +386,7 @@ Latest fully tested code revision: `c338e45df376115b1b1283dfc0b157aaafa064d7`. F
 - Golden tests found that v1.1 silently drops EE, CF, NDF, total phosphorus, Mg and total-AA analytes. Those are now excluded from the v1.1 adapter; K and linoleic acid were verified to survive. Never re-add an analyte to the active crosswalk without a real LotMatrixBuilder golden test.
 
 ### Remaining architecture and release gaps
-1. **Independent formulation alternatives:** multiple genuinely independent candidates with distinct objective functions and full independent validation are not yet a completed workflow. Do not generate cosmetic variants or arbitrary cost perturbations.
+1. **Independent formulation alternatives:** multiple genuinely independent candidates with distinct objective functions and full independent validation are not yet a completed workflow. Do not generate cosmetic variants or arbitrary cost perturbations. Design proposal and acceptance criteria are documented in `docs/architecture/MULTI_CANDIDATE_OPTIMIZATION_DESIGN.md`.
 2. **Live acceptance:** two-tenant isolation, two-device sync, real iOS/Safari offline behavior, real lot/COA/assay/price end-to-end and farm validation remain open. COA binary download on a real second device still needs end-to-end verification.
 3. **Live database migration:** migration `20261206130000_serialize_assay_cohort_review.sql` is committed and CI-tested but not applied to Supabase because no eligible connection was available.
 4. **Scale:** snapshot endpoint caps each table at 10,000 rows; larger workspaces need cursor-based incremental sync.
