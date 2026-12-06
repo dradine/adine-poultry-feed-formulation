@@ -2,6 +2,8 @@ import {
   deleteLocalCoaFile,
   getLocalCoaFile,
   getPendingOutbox,
+  mergeWorkspaceSyncSnapshot,
+  type WorkspaceSyncSnapshot,
   localDb,
   markDraftSynced,
   markAnalysisSynced,
@@ -207,4 +209,21 @@ export async function syncPendingOperations(
 
   summary.pending = (await getPendingOutbox(tenantId)).length;
   return summary;
+}
+
+
+export async function pullWorkspaceSnapshot(tenantId: string, accessToken: string) {
+  if (!apiBaseUrl) throw new Error("VITE_API_BASE_URL is not configured");
+  if (!tenantId.trim() || !accessToken.trim()) throw new Error("A verified workspace session is required for cloud pull.");
+  const response = await fetch(`${apiBaseUrl}/v1/sync/snapshot`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "X-Tenant-ID": tenantId
+    }
+  });
+  if (!response.ok) throw new Error(`Cloud snapshot API returned ${response.status}`);
+  const snapshot = await response.json() as WorkspaceSyncSnapshot;
+  if (snapshot.tenant_id !== tenantId) throw new Error("Cloud snapshot tenant mismatch; local data was not changed.");
+  return mergeWorkspaceSyncSnapshot(snapshot, tenantId);
 }
