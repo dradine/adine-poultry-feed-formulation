@@ -108,6 +108,7 @@ describe("cloud workspace snapshot merge", () => {
         tenant_id: "tenant-1", lot_id: "lot-1", price_per_kg_as_fed: 250000, currency: "IRR",
         valid_from: "2026-12-05T00:00:00Z", valid_until: null
       }],
+      drafts: [],
       analyses: [{
         analysis_id: "analysis-1", tenant_id: "tenant-1", lot_id: "lot-1",
         nutrient_id: "CRUDE_PROTEIN", value: 21.5, unit: "%", basis: "as_fed",
@@ -124,7 +125,7 @@ describe("cloud workspace snapshot merge", () => {
 
     const result = await mergeWorkspaceSyncSnapshot(snapshot, "tenant-1");
 
-    expect(result).toEqual({ lots: 1, analyses: 1, deletedLots: 0 });
+    expect(result).toEqual({ lots: 1, analyses: 1, drafts: 0, deletedLots: 0, deletedDrafts: 0 });
     expect(lotsPut).toHaveBeenCalledWith([expect.objectContaining({
       id: "lot-1", ingredientName: "ذرت", pricePerKg: 250000,
       currency: "IRR", version: 3, syncState: "synced"
@@ -174,7 +175,7 @@ describe("cloud workspace snapshot merge", () => {
         lot_id: "lot-1", tenant_id: "tenant-1", ingredient_id: "MAIZE_GRAIN",
         lot_code: "CLOUD-1", status: "verified", record_version: 2
       }],
-      analyses: [], prices: []
+      analyses: [], prices: [], drafts: []
     }, "tenant-1");
 
     expect(result.lots).toBe(0);
@@ -184,7 +185,7 @@ describe("cloud workspace snapshot merge", () => {
   it("rejects a cloud snapshot from a different tenant before any writes", async () => {
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
     await expect(mergeWorkspaceSyncSnapshot({
-      tenant_id: "tenant-2", lots: [], analyses: [], prices: [], catalog: []
+      tenant_id: "tenant-2", lots: [], analyses: [], prices: [], drafts: [], catalog: []
     }, "tenant-1")).rejects.toThrow("tenant");
     expect(lotsPut).not.toHaveBeenCalled();
   });
