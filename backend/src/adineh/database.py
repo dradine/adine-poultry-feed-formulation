@@ -871,3 +871,81 @@ async def fetch_v1_1_lot_matrix_snapshot(*, tenant_id: str, lot_id: str) -> dict
         "cost_currency": currency,
         "price": price,
     }
+
+
+async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
+    """Fetch a bounded, tenant-scoped cloud snapshot for offline-first client hydration."""
+    tenant = str(UUID(tenant_id))
+    url, key = _admin_config()
+    headers = _admin_headers(key)
+    page_size = 500
+    max_rows_per_table = 10000
+
+    async def fetch_pages(client: httpx.AsyncClient, table: str, select: str, order: str) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        offset = 0
+        while offset < max_rows_per_table:
+            params = {
+                "select": select,
+                "tenant_id": f"eq.{tenant}",
+                "order": order,
+                "limit": str(page_size),
+                "offset": str(offset),
+            }
+            response = await client.get(f"{url}/rest/v1/{table}", params=params, headers=headers)
+            if response.status_code >= 400:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"Workspace sync snapshot could not read {table}.",
+                )
+            page = response.json()
+            if not isinstance(page, list):
+                raise HTTPException(status_code=503, detail=f"Workspace sync snapshot returned invalid {table} data.")
+            rows.extend(page)
+            if len(page) < page_size:
+                return rows
+            offset += len(page)
+        raise HTTPException(
+            status_code=413,
+            detail=f"Workspace sync snapshot exceeds the {max_rows_per_table}-row safety limit for {table}.",
+        )
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        lots, analyses, prices = await __import__("asyncio").gather(
+            fetch_pages(
+                client,
+                "ingredient_lots",
+                "lot_id,tenant_id,ingredient_id,supplier_name,lot_code,origin_country,sample_id,dry_matter_fraction,coa_document_ref,status,record_version,created_at,updated_at,deleted_at,coa_review_status",
+                "updated_at.asc,lot_id.asc",
+            ),
+            fetch_pages(
+                client,
+                "ingredient_analyses",
+                "analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,energy_system,method,lab_name,uncertainty,sample_date,record_version,created_at,review_status,reviewed_by,reviewed_at,superseded_at",
+                "created_at.asc,analysis_id.asc",
+            ),
+            fetch_pages(
+                client,
+                "ingredient_lot_prices",
+                "price_id,tenant_id,lot_id,operation_id,price_per_kg_as_fed,currency,valid_from,valid_until,price_source,created_at",
+                "valid_from.asc,price_id.asc",
+            ),
+        )
+        catalog_response = await client.get(
+            f"{url}/rest/v1/ingredient_catalog",
+            params={"select": "ingredient_id,canonical_name", "order": "ingredient_id.asc"},
+            headers=headers,
+        )
+        if catalog_response.status_code >= 400:
+            raise HTTPException(status_code=503, detail="Ingredient catalogue could not be loaded for workspace sync.")
+        catalog = catalog_response.json()
+        if not isinstance(catalog, list):
+            raise HTTPException(status_code=503, detail="Ingredient catalogue response is invalid.")
+
+    return {
+        "tenant_id": tenant,
+        "lots": lots,
+        "analyses": analyses,
+        "prices": prices,
+        "catalog": catalog,
+    }
