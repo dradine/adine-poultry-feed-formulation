@@ -85,6 +85,12 @@ def test_canonical_total_phosphorus_maps_separately_from_available_phosphorus():
     assert result["assays"][0]["analyte_id"] == "P_total"
     assert result["assays"][0]["value"] == pytest.approx(0.65)
 
+def test_canonical_ndf_maps_to_v11_ndf_analyte():
+    row = assay("NDF", value=12.0, unit="%", digestibility_system="not_applicable")
+    result = adapt_approved_lot_analyses(lot(), [row])
+    assert result["assays"][0]["analyte_id"] == "NDF"
+    assert result["assays"][0]["value"] == pytest.approx(12.0)
+
 
 def test_converts_mcal_to_kcal_only_for_matching_amen():
     row = assay("AMEn", value=3.05, unit="Mcal/kg", energy_system="AMEn")
