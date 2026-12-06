@@ -588,8 +588,16 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       const lotId = String(row.lot_id ?? "");
       const value = Number(row.value);
       const sampleDate = row.sample_date == null ? "" : String(row.sample_date).slice(0, 10);
+      const nutrientId = String(row.nutrient_id ?? "");
+      const unit = String(row.unit ?? "");
+      const method = String(row.method ?? "");
+      const basisValue = String(row.basis ?? "");
+      const validSampleDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(sampleDate)
+        && Number.isFinite(Date.parse(sampleDate + "T00:00:00Z"))
+        && new Date(sampleDate + "T00:00:00Z").toISOString().slice(0, 10) === sampleDate;
       if (!id || !lotId || String(row.tenant_id ?? "") !== tenantId || protectedAnalysisIds.has(id)) continue;
-      if (row.value == null || !Number.isFinite(value) || !sampleDate) continue;
+      if (row.value == null || !Number.isFinite(value) || value < 0 || !validSampleDate
+        || !nutrientId || !unit || !method || !["as_fed", "dry_matter"].includes(basisValue)) continue;
       const local = localAnalysisById.get(id);
       if (local && local.syncState !== "synced") continue;
       const reviewValue = String(row.review_status ?? "pending");
@@ -602,13 +610,13 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         id,
         tenantId,
         lotId,
-        nutrientId: String(row.nutrient_id ?? ""),
+        nutrientId,
         value,
-        unit: String(row.unit ?? ""),
-        basis: row.basis === "dry_matter" ? "dry_matter" : "as_fed",
+        unit,
+        basis: basisValue as LocalIngredientAnalysis["basis"],
         digestibilitySystem: String(row.digestibility_system ?? "not_applicable"),
         energySystem: row.energy_system == null ? null : String(row.energy_system),
-        method: String(row.method ?? ""),
+        method,
         labName: row.lab_name == null ? null : String(row.lab_name),
         uncertainty: uncertaintyValue !== null && Number.isFinite(uncertaintyValue) && uncertaintyValue >= 0 ? uncertaintyValue : null,
         sampleDate,
