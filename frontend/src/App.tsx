@@ -7,7 +7,7 @@ import {
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { fetchV11LotMatrixPreview, tenantAuthHeaders } from "./lib/api";
-import { syncPendingOperations } from "./lib/sync";
+import { pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
 import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
@@ -279,6 +279,13 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     const refresh = async () => {
+      if (online && session?.access_token && workspace?.tenantId && apiBaseUrl) {
+        try {
+          await pullWorkspaceSnapshot(workspace.tenantId, session.access_token);
+        } catch (error) {
+          if (alive) setSyncMessage(error instanceof Error ? error.message : "دریافت نسخه ابری فضای کاری ناموفق بود.");
+        }
+      }
       const next = await getLocalCounts(localScopeId);
       const rows = await getLocalIngredientLots(localScopeId);
       const drafts = await getLocalFormulaDrafts(localScopeId);
@@ -294,7 +301,7 @@ export default function App() {
     };
     void refresh();
     return () => { alive = false; };
-  }, [localScopeId]);
+  }, [localScopeId, online, session?.access_token, workspace?.tenantId]);
 
 
 
@@ -402,10 +409,12 @@ export default function App() {
     void syncPendingOperations(workspace.tenantId, session.access_token)
       .then(async (summary) => {
         if (!alive) return;
+        await pullWorkspaceSnapshot(workspace.tenantId, session.access_token);
         setSyncMessage(`همگام‌سازی: ${summary.applied} موفق، ${summary.conflicts} تعارض، ${summary.failed} خطا.`);
         setCounts(await getLocalCounts(workspace.tenantId));
         setIngredients(await getLocalIngredientLots(workspace.tenantId));
         setFormulaDrafts(await getLocalFormulaDrafts(workspace.tenantId));
+        setAnalysisRecords(await getLocalIngredientAnalyses(workspace.tenantId));
       })
       .catch((error: unknown) => {
         if (alive) setSyncMessage(error instanceof Error ? error.message : "همگام‌سازی ناموفق بود.");
@@ -848,7 +857,8 @@ export default function App() {
     }
     try {
       const summary = await syncPendingOperations(workspace.tenantId, session.access_token);
-      setSyncMessage(`همگام‌سازی: ${summary.applied} موفق، ${summary.conflicts} تعارض، ${summary.failed} خطا، ${summary.pending} در انتظار.`);
+      const pulled = await pullWorkspaceSnapshot(workspace.tenantId, session.access_token);
+      setSyncMessage(`همگام‌سازی: ${summary.applied} موفق، ${summary.conflicts} تعارض، ${summary.failed} خطا، ${summary.pending} در انتظار؛ ${pulled.lots} محموله و ${pulled.analyses} آنالیز از فضای ابری دریافت شد.`);
       setCounts(await getLocalCounts(workspace.tenantId));
       setIngredients(await getLocalIngredientLots(workspace.tenantId));
       setFormulaDrafts(await getLocalFormulaDrafts(workspace.tenantId));
