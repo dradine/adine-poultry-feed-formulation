@@ -135,6 +135,52 @@ describe("cloud workspace snapshot merge", () => {
     })]);
   });
 
+
+
+  it("does not overwrite a local lot with a pending price or lot operation", async () => {
+    const localLot = {
+      id: "lot-1", tenantId: "tenant-1", ingredientId: "MAIZE_GRAIN",
+      ingredientName: "Local maize", lotCode: "LOCAL-1", supplierName: null,
+      originCountry: null, sampleId: null, dryMatterFraction: null,
+      pricePerKg: 123, currency: "IRR", coaDocumentRef: null,
+      status: "unverified" as const, coaReviewStatus: "not_submitted" as const,
+      version: 1, updatedAt: "2026-12-05T00:00:00Z", syncState: "queued" as const
+    };
+    vi.spyOn(localDb.outbox, "where").mockReturnValue({
+      equals: () => ({ toArray: async () => [{
+        opId: "op-1", tenantId: "tenant-1", entityType: "ingredient_lot_price",
+        entityId: "lot-1", action: "upsert", payload: {}, baseVersion: 1,
+        createdAt: "2026-12-06T00:00:00Z", status: "pending"
+      }] })
+    } as never);
+    vi.spyOn(localDb.ingredientLots, "where").mockReturnValue({
+      equals: () => ({ toArray: async () => [localLot] })
+    } as never);
+    vi.spyOn(localDb.ingredientAnalyses, "where").mockReturnValue({
+      equals: () => ({ toArray: async () => [] })
+    } as never);
+    const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
+    vi.spyOn(localDb.ingredientLots, "bulkDelete");
+    vi.spyOn(localDb.ingredientAnalyses, "bulkPut");
+    vi.spyOn(localDb, "transaction").mockImplementation(async (...args: unknown[]) => {
+      const callback = args[args.length - 1] as () => Promise<unknown>;
+      return callback() as never;
+    });
+
+    const result = await mergeWorkspaceSyncSnapshot({
+      tenant_id: "tenant-1",
+      catalog: [{ ingredient_id: "MAIZE_GRAIN", canonical_name: "Cloud maize" }],
+      lots: [{
+        lot_id: "lot-1", tenant_id: "tenant-1", ingredient_id: "MAIZE_GRAIN",
+        lot_code: "CLOUD-1", status: "verified", record_version: 2
+      }],
+      analyses: [], prices: []
+    }, "tenant-1");
+
+    expect(result.lots).toBe(0);
+    expect(lotsPut).not.toHaveBeenCalled();
+  });
+
   it("rejects a cloud snapshot from a different tenant before any writes", async () => {
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
     await expect(mergeWorkspaceSyncSnapshot({
