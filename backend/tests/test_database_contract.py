@@ -323,7 +323,7 @@ def test_atomic_price_migration_closes_old_window_and_restricts_rpc_execution():
     assert "SET valid_until = v_valid_from" in migration
     assert "operation_id = p_operation_id" in migration
     assert "GRANT EXECUTE" in migration and "TO service_role" in migration
-    assert "TO anon, authenticated" in migration
+    assert "FROM anon, authenticated" in migration
 
 
 def test_assay_review_supersedes_whole_cohort_when_sample_date_or_lab_changes():
