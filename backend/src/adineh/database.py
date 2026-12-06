@@ -923,7 +923,7 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
             fetch_pages(
                 client,
                 "ingredient_analyses",
-                "analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,energy_system,method,lab_name,uncertainty,sample_date,record_version,created_at,review_status,reviewed_by,reviewed_at,superseded_at",
+                "analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,energy_system,method,lab_name,uncertainty,sample_date,created_at,review_status,reviewed_by,reviewed_at,superseded_at",
                 "created_at.asc,analysis_id.asc",
             ),
             fetch_pages(
