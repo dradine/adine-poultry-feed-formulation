@@ -465,8 +465,8 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] مهاجرت جدید: `20261206130000_serialize_assay_cohort_review.sql`. این migration در branch ثبت شده، اما به دلیل نبود اتصال فعال Supabase هنوز روی پروژه زنده اعمال نشده است.
 
 ### نتیجه آزمون آخرین revision
-- [x] CI کامل موفق: run [47591411478](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47591411478)، commit `b78f6473cfad4962643f92a17082b0cfd6dc4b73`.
-- [x] Backend: 356 تست؛ frontend: 54 تست Vitest؛ Playwright: 2 تست.
+- [x] CI کامل موفق: run [47592401165](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47592401165)، commit `c338e45df376115b1b1283dfc0b157aaafa064d7`.
+- [x] Backend: 356 تست؛ frontend: 58 تست Vitest؛ Playwright: 2 تست.
 - [x] Archive/scientific asset integrity، compile، dependency audit، OpenAPI، Compose، Docker production image، container smoke، PWA build و HiGHS WASM smoke همگی موفق.
 - [x] pip-audit: no known vulnerabilities.
 
@@ -482,7 +482,8 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [x] snapshot همه assayها، از جمله rejected و superseded، را hydrate می‌کند و UI موجود آن‌ها را در فهرست رکوردهای آنالیز نمایش می‌دهد؛ آزمون real-device برای نمایش تاریخچه باقی است.
 - [ ] چند candidate مستقل با objectiveهای واقعاً متفاوت و مقایسه هزینه/حاشیه مواد مغذی/ریسک هنوز قابلیت نهایی‌شده نیست؛ کپی‌کردن یک جواب با نام متفاوت قابل قبول نیست.
 - [ ] مهاجرت `20261206130000` باید پس از اتصال مجاز Supabase روی پروژه زنده اعمال و migration history دوباره تطبیق داده شود.
-- [ ] آزمون واقعی دو tenant، دستگاه واقعی iOS/Safari، دریافت/بازکردن فایل COA در دستگاه دوم، COA/assay/price واقعی و اعتبارسنجی فارم باقی است.
+- [x] دانلود COA خصوصی از Storage در UI اضافه شد؛ مسیر object باید با tenant و lot فعال تطبیق داشته باشد، نام فایل اصلی از مسیر content-addressed بازیابی می‌شود و تست Storage/RLS + تست واحد اضافه شد.
+- [ ] آزمون واقعی دو tenant، دستگاه واقعی iOS/Safari، بازکردن COA در دستگاه دوم، COA/assay/price واقعی و اعتبارسنجی فارم باقی است.
 - [ ] PR #2 همچنان Draft است؛ production NO-GO تا بسته‌شدن release gates.
 
 
