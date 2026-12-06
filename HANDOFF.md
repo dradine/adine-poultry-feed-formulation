@@ -391,3 +391,11 @@ Latest fully tested code revision: `b78f6473cfad4962643f92a17082b0cfd6dc4b73`. F
 4. **Scale:** snapshot endpoint caps each table at 10,000 rows; larger workspaces need cursor-based incremental sync.
 
 PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim completion until the pending migration and the release gates above are resolved.
+
+
+### Additional release gates confirmed in the active formulation path
+- The active optimizer calls `resolve_ingredient_use_policy_map` before solving. Every selected ingredient must have exactly one approved policy whose source version is also approved and whose scope matches species, broiler class, strain, sex, age and market context. There are currently zero approved policies in the last live audit, so formulation is expected to stop before LP; do not bypass this guard or invent generic 0–1 inclusion bounds.
+- Policy create/review API routes exist, but the frontend has no policy authoring/review workflow. The routes require owner membership plus platform-source-reviewer authorization; the last known reviewer allowlist was empty. This must be resolved through an authorized governance path before users can configure policy records.
+- The last known live audit showed all 13 requirement profiles and all 52 source versions in draft. This is a workflow/metadata approval blocker, not a reason to re-extract or scientifically revalidate the user's already validated NASEM 2026 numeric values. Preserve those values exactly; resolve only the permitted approval metadata.
+- A proper policy UI must capture source version, evidence locator, species/production/strain/sex/age/market scope, inclusion min/max, rationale, supersession and reviewer audit. No default range may be represented as a safe scientific inclusion limit.
+
