@@ -17,7 +17,7 @@ export interface LocalIngredientLot {
   pricePerKg: number | null;
   currency: string;
   coaDocumentRef: string | null;
-  status: "unverified" | "provisional" | "verified" | "rejected";
+  status: "unverified" | "provisional" | "verified" | "rejected" | "expired";
   coaReviewStatus: "not_submitted" | "pending" | "approved" | "rejected";
   version: number;
   updatedAt: string;
@@ -416,6 +416,138 @@ export async function getLocalFormulaDrafts(tenantId: string) {
 export async function getLocalIngredientLots(tenantId: string) {
   const rows = await localDb.ingredientLots.where("tenantId").equals(tenantId).toArray();
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export interface WorkspaceSyncSnapshot {
+  tenant_id: string;
+  lots: Array<Record<string, unknown>>;
+  analyses: Array<Record<string, unknown>>;
+  prices: Array<Record<string, unknown>>;
+  catalog: Array<Record<string, unknown>>;
+}
+
+/**
+ * Merge a tenant-scoped cloud snapshot into IndexedDB without overwriting
+ * local edits that are pending, failed, or in conflict.
+ */
+export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot, tenantId: string) {
+  if (!tenantId.trim() || snapshot.tenant_id !== tenantId) {
+    throw new Error("Cloud snapshot tenant does not match the active workspace.");
+  }
+  const [outbox, existingLots, existingAnalyses] = await Promise.all([
+    localDb.outbox.where("tenantId").equals(tenantId).toArray(),
+    localDb.ingredientLots.where("tenantId").equals(tenantId).toArray(),
+    localDb.ingredientAnalyses.where("tenantId").equals(tenantId).toArray()
+  ]);
+  const activeOutbox = outbox.filter((op) => ["pending", "conflict", "failed"].includes(op.status));
+  const protectedLotIds = new Set(activeOutbox
+    .filter((op) => op.entityType === "ingredient_lot" || op.entityType === "ingredient_lot_price")
+    .map((op) => op.entityId));
+  const protectedAnalysisIds = new Set(activeOutbox
+    .filter((op) => op.entityType === "ingredient_analysis")
+    .map((op) => op.entityId));
+  const localLotById = new Map(existingLots.map((row) => [row.id, row]));
+  const localAnalysisById = new Map(existingAnalyses.map((row) => [row.id, row]));
+  const catalogNames = new Map(snapshot.catalog.map((row) => [
+    String(row.ingredient_id ?? ""),
+    String(row.canonical_name ?? row.ingredient_id ?? "")
+  ]));
+  const pricesByLot = new Map<string, Record<string, unknown>>();
+  const now = Date.now();
+  for (const price of [...snapshot.prices].sort((a, b) =>
+    String(b.valid_from ?? "").localeCompare(String(a.valid_from ?? ""))
+  )) {
+    const lotId = String(price.lot_id ?? "");
+    const validFrom = Date.parse(String(price.valid_from ?? ""));
+    if (!lotId || price.valid_until != null || !Number.isFinite(validFrom) || validFrom > now || pricesByLot.has(lotId)) continue;
+    pricesByLot.set(lotId, price);
+  }
+
+  const lotsToPut: LocalIngredientLot[] = [];
+  const deletedLotIds: string[] = [];
+  for (const row of snapshot.lots) {
+    const id = String(row.lot_id ?? "");
+    if (!id || String(row.tenant_id ?? "") !== tenantId || protectedLotIds.has(id)) continue;
+    if (row.deleted_at != null) {
+      deletedLotIds.push(id);
+      continue;
+    }
+    const local = localLotById.get(id);
+    if (local && local.syncState !== "synced") continue;
+    const price = pricesByLot.get(id);
+    const priceValue = price ? Number(price.price_per_kg_as_fed) : null;
+    const currencyValue = String(price?.currency ?? local?.currency ?? "IRR");
+    const currency = ["IRR", "USD", "EUR"].includes(currencyValue) ? currencyValue : "IRR";
+    const statusValue = String(row.status ?? "unverified");
+    const status: LocalIngredientLot["status"] =
+      ["unverified", "provisional", "verified", "rejected", "expired"].includes(statusValue)
+        ? statusValue as LocalIngredientLot["status"] : "unverified";
+    const coaStatusValue = String(row.coa_review_status ?? (row.coa_document_ref ? "pending" : "not_submitted"));
+    const coaReviewStatus: LocalIngredientLot["coaReviewStatus"] =
+      ["not_submitted", "pending", "approved", "rejected"].includes(coaStatusValue)
+        ? coaStatusValue as LocalIngredientLot["coaReviewStatus"] : "not_submitted";
+    lotsToPut.push({
+      id,
+      tenantId,
+      ingredientId: String(row.ingredient_id ?? ""),
+      ingredientName: catalogNames.get(String(row.ingredient_id ?? "")) ?? String(row.ingredient_id ?? ""),
+      lotCode: String(row.lot_code ?? ""),
+      supplierName: row.supplier_name == null ? null : String(row.supplier_name),
+      originCountry: row.origin_country == null ? null : String(row.origin_country),
+      sampleId: row.sample_id == null ? null : String(row.sample_id),
+      dryMatterFraction: row.dry_matter_fraction == null ? null : Number(row.dry_matter_fraction),
+      pricePerKg: priceValue !== null && Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null,
+      currency,
+      coaDocumentRef: row.coa_document_ref == null ? null : String(row.coa_document_ref),
+      status,
+      coaReviewStatus,
+      version: Math.max(1, Number(row.record_version ?? 1)),
+      updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
+      syncState: "synced"
+    });
+  }
+
+  const analysesToPut: LocalIngredientAnalysis[] = [];
+  for (const row of snapshot.analyses) {
+    const id = String(row.analysis_id ?? "");
+    const lotId = String(row.lot_id ?? "");
+    const value = Number(row.value);
+    const sampleDate = row.sample_date == null ? "" : String(row.sample_date).slice(0, 10);
+    if (!id || !lotId || String(row.tenant_id ?? "") !== tenantId || protectedAnalysisIds.has(id)) continue;
+    if (!Number.isFinite(value) || !sampleDate) continue;
+    const local = localAnalysisById.get(id);
+    if (local && local.syncState !== "synced") continue;
+    const reviewValue = String(row.review_status ?? "pending");
+    const reviewStatus: LocalIngredientAnalysis["reviewStatus"] =
+      ["pending", "approved", "rejected", "superseded"].includes(reviewValue)
+        ? reviewValue as LocalIngredientAnalysis["reviewStatus"] : "pending";
+    analysesToPut.push({
+      id,
+      tenantId,
+      lotId,
+      nutrientId: String(row.nutrient_id ?? ""),
+      value,
+      unit: String(row.unit ?? ""),
+      basis: row.basis === "dry_matter" ? "dry_matter" : "as_fed",
+      digestibilitySystem: String(row.digestibility_system ?? "not_applicable"),
+      energySystem: row.energy_system == null ? null : String(row.energy_system),
+      method: String(row.method ?? ""),
+      labName: row.lab_name == null ? null : String(row.lab_name),
+      uncertainty: row.uncertainty == null ? null : Number(row.uncertainty),
+      sampleDate,
+      version: Math.max(1, Number(row.record_version ?? 1)),
+      createdAt: String(row.created_at ?? (sampleDate + "T00:00:00.000Z")),
+      syncState: "synced",
+      reviewStatus
+    });
+  }
+
+  await localDb.transaction("rw", localDb.ingredientLots, localDb.ingredientAnalyses, async () => {
+    if (deletedLotIds.length) await localDb.ingredientLots.bulkDelete(deletedLotIds);
+    if (lotsToPut.length) await localDb.ingredientLots.bulkPut(lotsToPut);
+    if (analysesToPut.length) await localDb.ingredientAnalyses.bulkPut(analysesToPut);
+  });
+  return { lots: lotsToPut.length, analyses: analysesToPut.length, deletedLots: deletedLotIds.length };
 }
 
 export async function getPendingOutbox(tenantId: string) {
