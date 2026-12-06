@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import math
 import os
@@ -884,7 +885,7 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
     async def fetch_pages(client: httpx.AsyncClient, table: str, select: str, order: str) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         offset = 0
-        while offset < max_rows_per_table:
+        while True:
             params = {
                 "select": select,
                 "tenant_id": f"eq.{tenant}",
@@ -901,17 +902,18 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
             page = response.json()
             if not isinstance(page, list):
                 raise HTTPException(status_code=503, detail=f"Workspace sync snapshot returned invalid {table} data.")
+            if len(rows) + len(page) > max_rows_per_table:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"Workspace sync snapshot exceeds the {max_rows_per_table}-row safety limit for {table}.",
+                )
             rows.extend(page)
             if len(page) < page_size:
                 return rows
             offset += len(page)
-        raise HTTPException(
-            status_code=413,
-            detail=f"Workspace sync snapshot exceeds the {max_rows_per_table}-row safety limit for {table}.",
-        )
 
     async with httpx.AsyncClient(timeout=30.0) as client:
-        lots, analyses, prices = await __import__("asyncio").gather(
+        lots, analyses, prices = await asyncio.gather(
             fetch_pages(
                 client,
                 "ingredient_lots",
