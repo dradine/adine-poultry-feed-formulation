@@ -355,3 +355,33 @@ The shared v1.1 cohort validator is now called by both the v1.1 matrix preview a
 - Add immutable formulation input snapshots tied to exact lot/analysis/price versions.
 - Add tests for multi-lot selection, price changes, historical reproducibility, unsupported units/bases, missing values, mixed cohorts, and tenant isolation.
 - Continue engine adapter/optimizer parity work after this data-entry foundation. Keep production release gated on real-world validation and qualified review.
+
+
+## Deep audit continuation — 2026-12-06
+
+Latest implementation audit commit before this handoff note: `f5bc241983777e40bffeaf6cceacea2af945bc9d`. Full CI passed on run [47588671000](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47588671000): 354 backend tests, 50 frontend tests, 2 Playwright tests, archive integrity, PWA build, HiGHS WASM smoke, OpenAPI, Compose, production Docker build and container smoke.
+
+### Code corrections made
+- Local lot and assay validation now rejects malformed identifiers, non-positive prices, invalid dry-matter fractions, non-finite/negative assay values and uncertainty, and impossible ISO sample dates before they enter the outbox.
+- Assay UI now distinguishes canonical total-composition nutrient IDs from legacy active-optimizer amino-acid IDs that require explicit SID/digestible metadata. Compatible digestibility and energy systems are preselected.
+- Total amino-acid values are never silently relabelled as SID. They remain excluded from v1.1 LotMatrixBuilder preview until the actual runtime contract is proven by a golden test.
+- The v1.1 crosswalk was corrected against the actual bundled runtime: the builder reports `TOTAL_CA`, `AVAILABLE_P`, `NA`, and `CL` as required analyte identifiers. Static documentation labels such as `Ca`, `P_available`, `Na`, and `Cl` must not override runtime evidence.
+- Assay-cohort approval now locks the parent lot row before locking analysis rows. This closes the empty-cohort concurrency race. The approval path requires sample date and lab; rejection remains possible for incomplete records.
+
+### Pending database action
+- New migration: `supabase/migrations/20261206130000_serialize_assay_cohort_review.sql`.
+- It is committed and statically tested, but has **not** been applied to the live Supabase project because no eligible Supabase account connection is currently available in this session. The last known live migration audit was 75/75; this new migration is pending application and verification.
+
+### Scientific-data directive from the user
+- Preserve the NASEM 2026 numeric values already extracted and scientifically validated. Do not re-extract or revalidate those values, and do not alter them. Continue only technical compatibility checks: nutrient IDs, unit, basis, scope, resolver selection and engine consumption.
+- Draft status in database metadata is not, by itself, a reason to change scientific values or ask the user to repeat scientific review. Investigate workflow metadata separately.
+- User-entered lot-specific analysis, COA and price data must not be blocked by source-license metadata. Keep lot observations separate from reference values; never silently overwrite reference values.
+- Synthetic data is allowed only in tests/fixtures and must never be seeded into operational tables.
+
+### Newly confirmed unfinished architecture gaps
+1. **Cloud pull/hydration:** current offline outbox is push-oriented. App startup refreshes lots and assays from IndexedDB only; no tenant-scoped cloud snapshot/pull currently hydrates a second device. Implement pull with strict RLS/tenant scoping and do not overwrite local pending/conflict records.
+2. **Assay history UI:** there is no complete user-facing history view for superseded analyses comparable to price history.
+3. **Independent formulation alternatives:** multiple genuinely independent candidates with distinct objective functions and full independent validation are not yet a completed workflow.
+4. **Live acceptance:** two-tenant isolation, real lot/COA/assay/price end-to-end, real iOS/Safari offline behavior and farm validation remain open.
+
+PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim completion until the pending migration and the release gates above are resolved.
