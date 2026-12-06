@@ -90,7 +90,9 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue(emptyRows as never);
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut").mockResolvedValue([] as never);
     const analysesPut = vi.spyOn(localDb.ingredientAnalyses, "bulkPut").mockResolvedValue([] as never);
+    const draftsPut = vi.spyOn(localDb.formulaDrafts, "bulkPut").mockResolvedValue([] as never);
     vi.spyOn(localDb.ingredientLots, "bulkDelete").mockResolvedValue(0);
+    vi.spyOn(localDb.formulaDrafts, "bulkDelete").mockResolvedValue(0);
     vi.spyOn(localDb, "transaction").mockImplementation(async (...args: unknown[]) => {
       const callback = args[args.length - 1] as () => Promise<unknown>;
       return callback() as never;
@@ -109,7 +111,13 @@ describe("cloud workspace snapshot merge", () => {
         tenant_id: "tenant-1", lot_id: "lot-1", price_per_kg_as_fed: 250000, currency: "IRR",
         valid_from: "2026-12-05T00:00:00Z", valid_until: null
       }],
-      drafts: [],
+      drafts: [{
+        draft_id: "draft-1", tenant_id: "tenant-1", draft_name: "Starter",
+        strain_profile_id: "ROSS_308", age_day: 10, sex_basis: "as_hatched",
+        phase_code: "STARTER", target_market_weight_g: 2500,
+        payload: { market_class: "medium_large", live_weight_g: 800, early_developing: true, digestibility_preference: "SID", proxy_acknowledged: false },
+        record_version: 2, created_at: "2026-12-05T00:00:00Z", updated_at: "2026-12-06T00:00:00Z"
+      }],
       analyses: [{
         analysis_id: "analysis-1", tenant_id: "tenant-1", lot_id: "lot-1",
         nutrient_id: "CRUDE_PROTEIN", value: 21.5, unit: "%", basis: "as_fed",
@@ -126,7 +134,7 @@ describe("cloud workspace snapshot merge", () => {
 
     const result = await mergeWorkspaceSyncSnapshot(snapshot, "tenant-1");
 
-    expect(result).toEqual({ lots: 1, analyses: 1, drafts: 0, deletedLots: 0, deletedDrafts: 0 });
+    expect(result).toEqual({ lots: 1, analyses: 1, drafts: 1, deletedLots: 0, deletedDrafts: 0 });
     expect(lotsPut).toHaveBeenCalledWith([expect.objectContaining({
       id: "lot-1", ingredientName: "ذرت", pricePerKg: 250000,
       currency: "IRR", version: 3, syncState: "synced"
@@ -134,6 +142,11 @@ describe("cloud workspace snapshot merge", () => {
     expect(analysesPut).toHaveBeenCalledWith([expect.objectContaining({
       id: "analysis-1", nutrientId: "CRUDE_PROTEIN", value: 21.5,
       reviewStatus: "approved", syncState: "synced"
+    })]);
+    expect(draftsPut).toHaveBeenCalledWith([expect.objectContaining({
+      id: "draft-1", name: "Starter", strainProfileId: "ROSS_308",
+      digestibilityPreference: "SID", earlyDeveloping: true, version: 2,
+      syncState: "synced"
     })]);
   });
 
