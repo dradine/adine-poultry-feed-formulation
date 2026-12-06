@@ -227,3 +227,12 @@ export async function pullWorkspaceSnapshot(tenantId: string, accessToken: strin
   if (snapshot.tenant_id !== tenantId) throw new Error("Cloud snapshot tenant mismatch; local data was not changed.");
   return mergeWorkspaceSyncSnapshot(snapshot, tenantId);
 }
+
+
+export async function downloadIngredientCoa(objectPath: string) {
+  if (!objectPath.trim()) throw new Error("COA document reference is missing.");
+  const { data, error } = await supabase.storage.from("ingredient-coa").download(objectPath);
+  if (error || !data) throw new Error("COA could not be downloaded. Check workspace access and connectivity.");
+  const fileName = objectPath.split("/").filter(Boolean).pop() || "ingredient-coa";
+  return { blob: data, fileName, contentType: data.type || "application/octet-stream" };
+}
