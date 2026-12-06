@@ -33,11 +33,16 @@ describe("ingredient COA download", () => {
 
   it("does not return a file when storage access fails", async () => {
     downloadMock.mockResolvedValue({ data: null, error: { message: "denied" } });
-    await expect(downloadIngredientCoa("tenant-1/lot-1/private.pdf")).rejects.toThrow("COA could not be downloaded");
+    await expect(downloadIngredientCoa("tenant-1/lot-1/private.pdf", "tenant-1", "lot-1")).rejects.toThrow("COA could not be downloaded");
   });
 
   it("rejects empty object references", async () => {
-    await expect(downloadIngredientCoa(" ")).rejects.toThrow("reference is missing");
+    await expect(downloadIngredientCoa(" ", "tenant-1", "lot-1")).rejects.toThrow("reference is missing");
+    expect(fromMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an object path belonging to another tenant or lot", async () => {
+    await expect(downloadIngredientCoa("tenant-2/lot-1/file.pdf", "tenant-1", "lot-1")).rejects.toThrow("does not belong");
     expect(fromMock).not.toHaveBeenCalled();
   });
 });
