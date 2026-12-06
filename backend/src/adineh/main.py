@@ -33,6 +33,7 @@ from .database import (
     list_engine_runs,
     persist_engine_run,
     fetch_v1_1_lot_matrix_snapshot,
+    fetch_workspace_sync_snapshot,
     record_ingredient_lot_price,
     fetch_ingredient_lot_price_history,
 )
@@ -547,6 +548,16 @@ async def review_lot(
         tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
         lot_id=str(lot_id), decision=payload.decision, review_note=payload.review_note,
     )
+
+
+@app.get("/v1/sync/snapshot", tags=["sync"])
+async def sync_snapshot(
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Return a verified tenant-scoped cloud snapshot for offline client hydration."""
+    if not principal.user_id or not principal.tenant_id:
+        raise HTTPException(status_code=401, detail="A verified user and workspace are required for cloud sync")
+    return await fetch_workspace_sync_snapshot(tenant_id=principal.tenant_id)
 
 
 @app.post("/v1/sync/batch", tags=["sync"])
