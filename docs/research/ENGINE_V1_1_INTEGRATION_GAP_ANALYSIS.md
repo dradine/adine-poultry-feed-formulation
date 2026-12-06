@@ -225,11 +225,12 @@ Therefore:
 - The database now has a distinct canonical `NDF` nutrient, but database existence does not imply engine support.
 
 ### Current code/CI checkpoint
-- Code revision: `b78f6473cfad4962643f92a17082b0cfd6dc4b73`.
-- CI: [run 47591411478](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47591411478), all jobs green.
-- 356 backend tests, 54 frontend tests, 2 Playwright tests; archive integrity, OpenAPI, Compose, PWA, HiGHS WASM, Docker image and hardened container smoke all passed. Dependency audit found no known vulnerabilities.
+- Code revision: `c338e45df376115b1b1283dfc0b157aaafa064d7`.
+- CI: [run 47592401165](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47592401165), all jobs green.
+- 356 backend tests, 58 frontend tests, 2 Playwright tests; archive integrity, OpenAPI, Compose, PWA, HiGHS WASM, Docker image and hardened container smoke all passed. Dependency audit found no known vulnerabilities.
 - Cloud pull endpoint `GET /v1/sync/snapshot` now returns tenant-scoped lots, prices, all assay records (including superseded), ration drafts and catalog data. It is private/no-store and uses stable primary-key pagination with a 10,000-row-per-table safety cap.
 - IndexedDB merge is atomic with outbox reads; pending/conflicted/failed local operations, newer local versions, and lots with pending assay uploads are preserved. Multiple active prices or unknown currency are not silently selected.
+- Private COA download is wired to the `ingredient-coa` bucket with client-side tenant/lot path validation and independent Storage RLS membership checks; the original filename is restored from the content-addressed path. Unit tests cover success, storage failure, empty reference and cross-tenant path rejection.
 
 ### Non-negotiable scientific and release boundaries
 - NASEM 2026 numeric values already extracted and scientifically validated by the user remain unchanged; do not re-extract or revalidate them. Continue only technical compatibility checks.
