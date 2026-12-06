@@ -22,7 +22,7 @@ describe("ingredient COA download", () => {
     const blob = new Blob(["verified-coa"], { type: "application/pdf" });
     downloadMock.mockResolvedValue({ data: blob, error: null });
 
-    const result = await downloadIngredientCoa("tenant-1/lot-1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_report.pdf");
+    const result = await downloadIngredientCoa("tenant-1/lot-1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_report.pdf", "tenant-1", "lot-1");
 
     expect(fromMock).toHaveBeenCalledWith("ingredient-coa");
     expect(downloadMock).toHaveBeenCalledWith("tenant-1/lot-1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_report.pdf");
