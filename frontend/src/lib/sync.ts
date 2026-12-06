@@ -234,6 +234,7 @@ export async function downloadIngredientCoa(objectPath: string) {
   if (!supabase) throw new Error("Supabase client is not configured");
   const { data, error } = await supabase.storage.from("ingredient-coa").download(objectPath);
   if (error || !data) throw new Error("COA could not be downloaded. Check workspace access and connectivity.");
-  const fileName = objectPath.split("/").filter(Boolean).pop() || "ingredient-coa";
+  const leafName = objectPath.split("/").filter(Boolean).pop() || "ingredient-coa";
+  const fileName = leafName.replace(/^[a-f0-9]{64}_/i, "") || "ingredient-coa";
   return { blob: data, fileName, contentType: data.type || "application/octet-stream" };
 }
