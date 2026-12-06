@@ -198,3 +198,42 @@ Remaining: the active v0.10.2 solver still uses its own ingredient/requirement c
 The v1.1 package's own solve_least_cost interface currently supports nutrient-to-nutrient RatioConstraint with matching unit/basis/system metadata. It does not implement the backend's energy-normalized requirement contract (for example g/1000kcal_ME). The active backend v0.10.2 solver supports this correctly through NutrientRequirement.ratio_energy_nutrient_id, ratio_numerator_unit and ratio_denominator_unit, and test_ratio_requirements.py verifies the weighted nutrient/weighted energy calculation plus agreement with the independent validator.
 
 **Architecture decision:** do not replace the active optimizer with the v1.1 solver until energy-ratio parity and golden tests are implemented in v1.1. Continue using the v1.1 LotMatrixBuilder as the strict lot-assay matrix validator/preview and the backend optimizer as the candidate least-cost solver. Do not silently convert g/1000kcal requirements into fixed g/kg bounds.
+
+
+## Runtime integration findings — 2026-12-06 (supersedes the conceptual crosswalk above where they conflict)
+
+The earlier table describes conceptual `IngredientMatrix` field names from the workbook. It must not be used as the literal `LotAssay.analyte_id` contract. The exact bundled `LotMatrixBuilder` was exercised by backend golden tests, and its behavior takes precedence over static field names.
+
+### Confirmed runtime identifiers
+- Calcium total: database `CALCIUM_TOTAL` → runtime analyte `TOTAL_CA` → final matrix field `Ca`.
+- Available phosphorus: `AVAILABLE_P_BROILER` → `AVAILABLE_P` → `P_available`.
+- Sodium: `SODIUM` → `NA` → `Na`.
+- Chloride: `CHLORIDE` → `CL` → `Cl`.
+- Crude protein: `CRUDE_PROTEIN` → `CP`.
+- Energy: `ME`/ `AMEn` only with the matching energy-system metadata.
+- Potassium and linoleic acid were verified to survive into the final builder output using runtime IDs `K` and `LINOLEIC_ACID`.
+- Legacy digestible amino-acid IDs are passed only with compatible SID/digestible metadata and remain distinct from total composition.
+
+### Inputs the current builder silently drops
+Golden integration tests showed that the current builder can return an approved matrix while omitting the following inputs from `nutrients_per_kg`: `ETHER_EXTRACT` (EE), `CRUDE_FIBRE` (CF), `NDF`, `PHOSPHORUS_TOTAL` (P_total), `MAGNESIUM` (Mg), and all canonical total-amino-acid IDs such as `AA_LYS_TOTAL`.
+
+Therefore:
+- These values may still be stored as measured lot data in the database.
+- They are **not** to be passed as supported v1.1 formulation inputs until a new runtime version demonstrably retains them in the final matrix.
+- The adapter now reports them as excluded instead of silently forwarding values that the engine drops.
+- Total amino acids must never be renamed or treated as SID. The UI explicitly warns that total-AA records are stored but excluded from the current v1.1 preview.
+- The database now has a distinct canonical `NDF` nutrient, but database existence does not imply engine support.
+
+### Current code/CI checkpoint
+- Code revision: `b78f6473cfad4962643f92a17082b0cfd6dc4b73`.
+- CI: [run 47591411478](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47591411478), all jobs green.
+- 356 backend tests, 54 frontend tests, 2 Playwright tests; archive integrity, OpenAPI, Compose, PWA, HiGHS WASM, Docker image and hardened container smoke all passed. Dependency audit found no known vulnerabilities.
+- Cloud pull endpoint `GET /v1/sync/snapshot` now returns tenant-scoped lots, prices, all assay records (including superseded), ration drafts and catalog data. It is private/no-store and uses stable primary-key pagination with a 10,000-row-per-table safety cap.
+- IndexedDB merge is atomic with outbox reads; pending/conflicted/failed local operations, newer local versions, and lots with pending assay uploads are preserved. Multiple active prices or unknown currency are not silently selected.
+
+### Non-negotiable scientific and release boundaries
+- NASEM 2026 numeric values already extracted and scientifically validated by the user remain unchanged; do not re-extract or revalidate them. Continue only technical compatibility checks.
+- User-entered lot-specific analysis, COA and prices must not be blocked by source-license metadata. Keep manual lot data separate from reference data.
+- The v1.1 LotMatrixBuilder remains preview-only; it is not the active optimizer. Do not replace active v0.10.2 until energy-ratio parity and golden tests pass.
+- PR #2 remains Draft. Production remains NO-GO pending independent formulation alternatives, live application of migration `20261206130000_serialize_assay_cohort_review.sql`, real two-tenant/two-device tests, COA retrieval on a second device, real lot data and farm validation.
+
