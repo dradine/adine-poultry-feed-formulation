@@ -359,13 +359,14 @@ The shared v1.1 cohort validator is now called by both the v1.1 matrix preview a
 
 ## Deep audit continuation — 2026-12-06
 
-Latest implementation audit commit before this handoff note: `f5bc241983777e40bffeaf6cceacea2af945bc9d`. Full CI passed on run [47588671000](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47588671000): 354 backend tests, 50 frontend tests, 2 Playwright tests, archive integrity, PWA build, HiGHS WASM smoke, OpenAPI, Compose, production Docker build and container smoke.
+Latest fully tested code revision: `b78f6473cfad4962643f92a17082b0cfd6dc4b73`. Full CI passed on run [47591411478](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47591411478): 356 backend tests, 54 frontend Vitest tests, 2 Playwright tests, archive integrity, PWA build, HiGHS WASM smoke, OpenAPI, Compose, production Docker build and container smoke. Dependency audit reported no known vulnerabilities.
 
 ### Code corrections made
 - Local lot and assay validation now rejects malformed identifiers, non-positive prices, invalid dry-matter fractions, non-finite/negative assay values and uncertainty, and impossible ISO sample dates before they enter the outbox.
 - Assay UI now distinguishes canonical total-composition nutrient IDs from legacy active-optimizer amino-acid IDs that require explicit SID/digestible metadata. Compatible digestibility and energy systems are preselected.
 - Total amino-acid values are never silently relabelled as SID. They remain excluded from v1.1 LotMatrixBuilder preview until the actual runtime contract is proven by a golden test.
 - The v1.1 crosswalk was corrected against the actual bundled runtime: the builder reports `TOTAL_CA`, `AVAILABLE_P`, `NA`, and `CL` as required analyte identifiers. Static documentation labels such as `Ca`, `P_available`, `Na`, and `Cl` must not override runtime evidence.
+- Golden tests confirmed that K and linoleic acid survive into the final v1.1 matrix. EE, CF, NDF, total phosphorus, Mg, and total amino-acid analytes are silently dropped by the current builder; they are now excluded by the adapter rather than presented as supported inputs. Total amino acids remain stored in the user's data but are never relabelled as SID.
 - Assay-cohort approval now locks the parent lot row before locking analysis rows. This closes the empty-cohort concurrency race. The approval path requires sample date and lab; rejection remains possible for incomplete records.
 
 ### Pending database action
@@ -378,10 +379,15 @@ Latest implementation audit commit before this handoff note: `f5bc241983777e40bf
 - User-entered lot-specific analysis, COA and price data must not be blocked by source-license metadata. Keep lot observations separate from reference values; never silently overwrite reference values.
 - Synthetic data is allowed only in tests/fixtures and must never be seeded into operational tables.
 
-### Newly confirmed unfinished architecture gaps
-1. **Cloud pull/hydration:** current offline outbox is push-oriented. App startup refreshes lots and assays from IndexedDB only; no tenant-scoped cloud snapshot/pull currently hydrates a second device. Implement pull with strict RLS/tenant scoping and do not overwrite local pending/conflict records.
-2. **Assay history UI:** there is no complete user-facing history view for superseded analyses comparable to price history.
-3. **Independent formulation alternatives:** multiple genuinely independent candidates with distinct objective functions and full independent validation are not yet a completed workflow.
-4. **Live acceptance:** two-tenant isolation, real lot/COA/assay/price end-to-end, real iOS/Safari offline behavior and farm validation remain open.
+### Cloud pull now implemented; acceptance still open
+- `GET /v1/sync/snapshot` returns tenant-filtered lots, all price history, all analyses (including superseded), ration drafts and the ingredient catalogue. It uses `Cache-Control: no-store, private`, stable primary-key pagination and a 10,000-row-per-table safety cap.
+- Frontend pulls on startup, after push sync and on manual sync. Snapshot merge runs in one Dexie transaction including outbox reads, preserves pending/conflict/failed operations, protects local newer versions and pending assay parent lots, and refuses ambiguous active prices or unknown currencies. Superseded assays hydrate into the existing analysis list.
+- Golden tests found that v1.1 silently drops EE, CF, NDF, total phosphorus, Mg and total-AA analytes. Those are now excluded from the v1.1 adapter; K and linoleic acid were verified to survive. Never re-add an analyte to the active crosswalk without a real LotMatrixBuilder golden test.
+
+### Remaining architecture and release gaps
+1. **Independent formulation alternatives:** multiple genuinely independent candidates with distinct objective functions and full independent validation are not yet a completed workflow. Do not generate cosmetic variants or arbitrary cost perturbations.
+2. **Live acceptance:** two-tenant isolation, two-device sync, real iOS/Safari offline behavior, real lot/COA/assay/price end-to-end and farm validation remain open. COA binary download to a second device also needs verification.
+3. **Live database migration:** migration `20261206130000_serialize_assay_cohort_review.sql` is committed and CI-tested but not applied to Supabase because no eligible connection was available.
+4. **Scale:** snapshot endpoint caps each table at 10,000 rows; larger workspaces need cursor-based incremental sync.
 
 PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim completion until the pending migration and the release gates above are resolved.
