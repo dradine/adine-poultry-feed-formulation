@@ -69,3 +69,29 @@ export const INGREDIENT_ANALYSIS_NUTRIENTS: readonly IngredientAnalysisNutrientO
 export const INGREDIENT_ANALYSIS_NUTRIENT_IDS = new Set(
   INGREDIENT_ANALYSIS_NUTRIENTS.map((item) => item.id)
 );
+
+const LEGACY_DIGESTIBLE_AMINO_ACIDS = new Set([
+  "LYSINE", "METHIONINE", "MET_CYS", "THREONINE", "VALINE",
+  "ISOLEUCINE", "ARGININE", "TRYPTOPHAN", "LEUCINE"
+]);
+
+const TOTAL_SYSTEM_NUTRIENTS = new Set([
+  "CALCIUM_TOTAL", "PHOSPHORUS_TOTAL", "SODIUM", "CHLORIDE",
+  "POTASSIUM", "MAGNESIUM", "LINOLEIC_ACID",
+  ...INGREDIENT_ANALYSIS_NUTRIENTS
+    .filter((item) => item.id.startsWith("AA_") && item.id.endsWith("_TOTAL"))
+    .map((item) => item.id)
+]);
+
+export function defaultDigestibilitySystem(nutrientId: string): string {
+  if (LEGACY_DIGESTIBLE_AMINO_ACIDS.has(nutrientId)) return "SID";
+  if (nutrientId === "AVAILABLE_P_BROILER") return "available";
+  if (TOTAL_SYSTEM_NUTRIENTS.has(nutrientId)) return "total";
+  return "not_applicable";
+}
+
+export function defaultEnergySystem(nutrientId: string): string | null {
+  return nutrientId === "ME" || nutrientId === "AME" || nutrientId === "AMEn"
+    ? nutrientId
+    : null;
+}
