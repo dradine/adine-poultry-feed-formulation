@@ -485,3 +485,10 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] آزمون واقعی دو tenant، دستگاه واقعی iOS/Safari، دریافت/بازکردن فایل COA در دستگاه دوم، COA/assay/price واقعی و اعتبارسنجی فارم باقی است.
 - [ ] PR #2 همچنان Draft است؛ production NO-GO تا بسته‌شدن release gates.
 
+
+
+### گیت‌های علمی/سیاست مصرف که عمداً باز مانده‌اند
+- [ ] موتور فعال پیش از LP برای هر ماده به یک `ingredient_use_policy` تأییدشده با scope دقیق strain/sex/age/market و حداقل/حداکثر مصرف نیاز دارد. جدول policy در آخرین ممیزی خالی بود؛ allowlist بازبین پلتفرم نیز خالی گزارش شده و UI ساخت/بازبینی policy در frontend هنوز وجود ندارد. بنابراین endpoint جیره‌سازی به‌درستی fail-closed می‌ماند.
+- [ ] 13 requirement profile و source versionهای ثبت‌شده در آخرین ممیزی همگی draft بودند. مقادیر NASEM 2026 را دوباره استخراج یا اعتبارسنجی نکن؛ مسئله باقی‌مانده وضعیت workflow/مجوز بازبینی در metadata است. تا تأیید منبع/پروفایل توسط مسیر مجاز، solver نباید از آن‌ها به‌عنوان نیاز قطعی استفاده کند.
+- [ ] فرم مدیریت policy باید با فیلدهای منبع دقیق، scope، inclusion bounds، دلیل علمی، supersession و audit trail ساخته شود؛ هیچ بازه مصرف 0–1 یا حد عمومی نباید به‌صورت پیش‌فرض به‌عنوان حد ایمن ثبت شود.
+
