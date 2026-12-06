@@ -105,7 +105,7 @@ describe("cloud workspace snapshot merge", () => {
         coa_review_status: "approved"
       }],
       prices: [{
-        lot_id: "lot-1", price_per_kg_as_fed: 250000, currency: "IRR",
+        tenant_id: "tenant-1", lot_id: "lot-1", price_per_kg_as_fed: 250000, currency: "IRR",
         valid_from: "2026-12-05T00:00:00Z", valid_until: null
       }],
       analyses: [{
