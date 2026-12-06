@@ -91,12 +91,12 @@ describe("cloud workspace snapshot merge", () => {
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut").mockResolvedValue([] as never);
     const analysesPut = vi.spyOn(localDb.ingredientAnalyses, "bulkPut").mockResolvedValue([] as never);
     const draftsPut = vi.spyOn(localDb.formulaDrafts, "bulkPut").mockResolvedValue([] as never);
-    vi.spyOn(localDb.ingredientLots, "bulkDelete").mockResolvedValue(0);
-    vi.spyOn(localDb.formulaDrafts, "bulkDelete").mockResolvedValue(0);
-    vi.spyOn(localDb, "transaction").mockImplementation(async (...args: unknown[]) => {
+    vi.spyOn(localDb.ingredientLots, "bulkDelete").mockResolvedValue(undefined);
+    vi.spyOn(localDb.formulaDrafts, "bulkDelete").mockResolvedValue(undefined);
+    vi.spyOn(localDb, "transaction").mockImplementation((async (...args: any[]) => {
       const callback = args[args.length - 1] as () => Promise<unknown>;
-      return callback() as never;
-    });
+      return callback();
+    }) as never);
 
     const snapshot = {
       tenant_id: "tenant-1",
@@ -195,10 +195,10 @@ describe("cloud workspace snapshot merge", () => {
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
     vi.spyOn(localDb.ingredientLots, "bulkDelete");
     vi.spyOn(localDb.ingredientAnalyses, "bulkPut");
-    vi.spyOn(localDb, "transaction").mockImplementation(async (...args: unknown[]) => {
+    vi.spyOn(localDb, "transaction").mockImplementation((async (...args: any[]) => {
       const callback = args[args.length - 1] as () => Promise<unknown>;
-      return callback() as never;
-    });
+      return callback();
+    }) as never);
 
     const result = await mergeWorkspaceSyncSnapshot({
       tenant_id: "tenant-1",
@@ -253,10 +253,10 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.ingredientAnalyses, "bulkPut");
     vi.spyOn(localDb.formulaDrafts, "bulkDelete");
     vi.spyOn(localDb.formulaDrafts, "bulkPut");
-    vi.spyOn(localDb, "transaction").mockImplementation(async (...args: unknown[]) => {
+    vi.spyOn(localDb, "transaction").mockImplementation((async (...args: any[]) => {
       const callback = args[args.length - 1] as () => Promise<unknown>;
-      return callback() as never;
-    });
+      return callback();
+    }) as never);
 
     const result = await mergeWorkspaceSyncSnapshot({
       tenant_id: "tenant-1", lots: [{
