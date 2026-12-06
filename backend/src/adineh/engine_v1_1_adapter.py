@@ -20,6 +20,8 @@ class V11AdapterError(ValueError):
 
 # Canonical database nutrient IDs -> (v1.1 analyte ID, value kind, accepted system map).
 # Aliases are intentionally not guessed. Add a new ID only after the DB ontology is reviewed.
+# Legacy active-optimizer analyte IDs are retained explicitly for backward compatibility.
+# Canonical nutrient IDs below represent total composition and must never be relabelled SID.
 _DIGESTIBLE_ANALYTE_BY_NUTRIENT = {
     "LYSINE": "DIG_LYS",
     "METHIONINE": "DIG_MET",
@@ -33,7 +35,41 @@ _DIGESTIBLE_ANALYTE_BY_NUTRIENT = {
 }
 
 _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
+    # Proximate composition and minerals.
     "CRUDE_PROTEIN": ("CP", "percent", {"not_applicable": "NA"}),
+    "ETHER_EXTRACT": ("EE", "percent", {"not_applicable": "NA"}),
+    "CRUDE_FIBRE": ("CF", "percent", {"not_applicable": "NA"}),
+    "CALCIUM_TOTAL": ("Ca", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "PHOSPHORUS_TOTAL": ("P_total", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "AVAILABLE_P_BROILER": (
+        "P_available", "percent",
+        {"available_classical": "CLASSICAL_AVAILABLE_P", "available": "AVAILABLE_UNSPECIFIED"},
+    ),
+    "SODIUM": ("Na", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "CHLORIDE": ("Cl", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "POTASSIUM": ("K", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    "MAGNESIUM": ("Mg", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
+    # Canonical total amino-acid assays map only to v1.1 total analytes.
+    # A total concentration is never converted to SID/digestible content here.
+    "AA_LYS_TOTAL": ("Lys_total", "percent", {"total": "TOTAL"}),
+    "AA_MET_TOTAL": ("Met_total", "percent", {"total": "TOTAL"}),
+    "AA_MET_CYS_TOTAL": ("MetCys_total", "percent", {"total": "TOTAL"}),
+    "AA_THR_TOTAL": ("Thr_total", "percent", {"total": "TOTAL"}),
+    "AA_TRP_TOTAL": ("Trp_total", "percent", {"total": "TOTAL"}),
+    "AA_ARG_TOTAL": ("Arg_total", "percent", {"total": "TOTAL"}),
+    "AA_ILE_TOTAL": ("Ile_total", "percent", {"total": "TOTAL"}),
+    "AA_LEU_TOTAL": ("Leu_total", "percent", {"total": "TOTAL"}),
+    "AA_VAL_TOTAL": ("Val_total", "percent", {"total": "TOTAL"}),
+    "AA_HIS_TOTAL": ("His_total", "percent", {"total": "TOTAL"}),
+    "AA_PHE_TOTAL": ("Phe_total", "percent", {"total": "TOTAL"}),
+    "AA_GLY_TOTAL": ("Gly_total", "percent", {"total": "TOTAL"}),
+    "AA_SER_TOTAL": ("Ser_total", "percent", {"total": "TOTAL"}),
+    "AA_TYR_TOTAL": ("Tyr_total", "percent", {"total": "TOTAL"}),
+    "AA_ALA_TOTAL": ("Ala_total", "percent", {"total": "TOTAL"}),
+    "AA_ASP_TOTAL": ("Asp_total", "percent", {"total": "TOTAL"}),
+    "AA_GLU_TOTAL": ("Glu_total", "percent", {"total": "TOTAL"}),
+    "AA_PRO_TOTAL": ("Pro_total", "percent", {"total": "TOTAL"}),
+    # Legacy nutrient aliases retained for the existing active optimizer contract.
     "LYSINE": ("SID_LYS", "percent", {"SID": "SID"}),
     "METHIONINE": ("SID_MET", "percent", {"SID": "SID"}),
     "MET_CYS": ("SID_MET_CYS", "percent", {"SID": "SID"}),
@@ -43,14 +79,6 @@ _CROSSWALK: dict[str, tuple[str, str, dict[str, str]]] = {
     "ARGININE": ("SID_ARG", "percent", {"SID": "SID"}),
     "TRYPTOPHAN": ("SID_TRP", "percent", {"SID": "SID"}),
     "LEUCINE": ("SID_LEU", "percent", {"SID": "SID"}),
-    "CALCIUM_TOTAL": ("TOTAL_CA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
-    "AVAILABLE_P_BROILER": (
-        "AVAILABLE_P", "percent",
-        {"available_classical": "CLASSICAL_AVAILABLE_P", "available": "AVAILABLE_UNSPECIFIED"},
-    ),
-    "SODIUM": ("NA", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
-    "CHLORIDE": ("CL", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
-    "POTASSIUM": ("K", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "LINOLEIC_ACID": ("LINOLEIC_ACID", "percent", {"total": "TOTAL", "not_applicable": "TOTAL"}),
     "AMEn": ("AMEn", "energy", {"not_applicable": "AMEn"}),
     "ME": ("ME", "energy", {"not_applicable": "ME_UNSPECIFIED"}),
