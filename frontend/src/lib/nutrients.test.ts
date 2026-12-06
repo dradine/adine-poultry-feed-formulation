@@ -9,12 +9,14 @@ describe("canonical ingredient assay nutrient catalogue", () => {
     expect(INGREDIENT_ANALYSIS_NUTRIENT_IDS.size).toBe(ids.length);
   });
 
-  it("does not persist legacy display aliases as nutrient IDs", () => {
-    for (const legacy of ["LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE", "ARGININE", "TRYPTOPHAN", "LEUCINE", "PHOSPHORUS_AVAILABLE", "CHOLINE", "LINOLEIC_ACID"]) {
-      expect(INGREDIENT_ANALYSIS_NUTRIENT_IDS.has(legacy)).toBe(false);
-    }
+  it("keeps total nutrient IDs distinct from the active optimizer's explicit SID aliases", () => {
     expect(INGREDIENT_ANALYSIS_NUTRIENT_IDS.has("AA_LYS_TOTAL")).toBe(true);
+    expect(INGREDIENT_ANALYSIS_NUTRIENT_IDS.has("LYSINE")).toBe(true);
     expect(INGREDIENT_ANALYSIS_NUTRIENT_IDS.has("AVAILABLE_P_BROILER")).toBe(true);
+    expect(INGREDIENT_ANALYSIS_NUTRIENT_IDS.has("PHOSPHORUS_AVAILABLE")).toBe(false);
+    expect(INGREDIENT_ANALYSIS_NUTRIENT_IDS.has("CHOLINE")).toBe(false);
+    expect(INGREDIENT_ANALYSIS_NUTRIENTS.find((item) => item.id === "AA_LYS_TOTAL")?.label).toContain("کل");
+    expect(INGREDIENT_ANALYSIS_NUTRIENTS.find((item) => item.id === "LYSINE")?.label).toContain("SID");
   });
 
   it("keeps total amino-acid identity separate from digestibility metadata", () => {
