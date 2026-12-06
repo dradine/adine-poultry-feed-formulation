@@ -106,10 +106,20 @@ describe("cloud workspace snapshot merge", () => {
         lot_code: "M-1", supplier_name: "Supplier", status: "verified",
         record_version: 3, updated_at: "2026-12-06T00:00:00Z",
         coa_review_status: "approved"
+      }, {
+        lot_id: "lot-2", tenant_id: "tenant-1", ingredient_id: "MAIZE_GRAIN",
+        lot_code: "M-2", status: "unverified", record_version: 1,
+        updated_at: "2026-12-06T00:00:00Z"
       }],
       prices: [{
         tenant_id: "tenant-1", lot_id: "lot-1", price_per_kg_as_fed: 250000, currency: "IRR",
         valid_from: "2026-12-05T00:00:00Z", valid_until: null
+      }, {
+        tenant_id: "tenant-1", lot_id: "lot-2", price_per_kg_as_fed: 200000, currency: "IRR",
+        valid_from: "2026-12-05T00:00:00Z", valid_until: null
+      }, {
+        tenant_id: "tenant-1", lot_id: "lot-2", price_per_kg_as_fed: 210000, currency: "IRR",
+        valid_from: "2026-12-05T01:00:00Z", valid_until: null
       }],
       drafts: [{
         draft_id: "draft-1", tenant_id: "tenant-1", draft_name: "Starter",
@@ -134,11 +144,16 @@ describe("cloud workspace snapshot merge", () => {
 
     const result = await mergeWorkspaceSyncSnapshot(snapshot, "tenant-1");
 
-    expect(result).toEqual({ lots: 1, analyses: 1, drafts: 1, deletedLots: 0, deletedDrafts: 0 });
-    expect(lotsPut).toHaveBeenCalledWith([expect.objectContaining({
-      id: "lot-1", ingredientName: "ذرت", pricePerKg: 250000,
-      currency: "IRR", version: 3, syncState: "synced"
-    })]);
+    expect(result).toEqual({ lots: 2, analyses: 1, drafts: 1, deletedLots: 0, deletedDrafts: 0, ambiguousPrices: 1 });
+    expect(lotsPut).toHaveBeenCalledWith(expect.arrayContaining([
+      expect.objectContaining({
+        id: "lot-1", ingredientName: "ذرت", pricePerKg: 250000,
+        currency: "IRR", version: 3, syncState: "synced"
+      }),
+      expect.objectContaining({
+        id: "lot-2", pricePerKg: null, currency: "IRR", syncState: "synced"
+      })
+    ]));
     expect(analysesPut).toHaveBeenCalledWith([expect.objectContaining({
       id: "analysis-1", nutrientId: "CRUDE_PROTEIN", value: 21.5,
       reviewStatus: "approved", syncState: "synced"
