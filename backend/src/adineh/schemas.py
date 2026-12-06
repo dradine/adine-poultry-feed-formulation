@@ -267,13 +267,13 @@ class CoaMetadataRequest(StrictModel):
 
 
 class IngredientLotPriceCreateRequest(StrictModel):
-    operation_id: UUID
+    operation_id: UUID = Field(strict=False)
     price_per_kg_as_fed: float = Field(gt=0, allow_inf_nan=False)
     currency: Literal["IRR", "USD", "EUR"]
 
 
 class IngredientAnalysisPayload(StrictModel):
-    lot_id: UUID
+    lot_id: UUID = Field(strict=False)
     nutrient_id: str = Field(min_length=1, max_length=100)
     value: float = Field(ge=0, allow_inf_nan=False)
     unit: str = Field(min_length=1, max_length=40)
@@ -284,12 +284,12 @@ class IngredientAnalysisPayload(StrictModel):
     lab_name: str = Field(min_length=1, max_length=160)
     uncertainty: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     sample_date: date
-    source_version_id: UUID | None = None
+    source_version_id: UUID | None = Field(default=None, strict=False)
 
 
 class IngredientAnalysisSyncRequest(StrictModel):
-    operation_id: UUID
-    analysis_id: UUID
+    operation_id: UUID = Field(strict=False)
+    analysis_id: UUID = Field(strict=False)
     base_version: Literal[0] = 0
     payload: IngredientAnalysisPayload
 
