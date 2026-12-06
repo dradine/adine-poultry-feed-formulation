@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 
 import adineh.database as database_module
@@ -46,7 +47,7 @@ def test_sync_snapshot_requires_verified_tenant_and_passes_only_principal_tenant
     assert captured == {"tenant_id": tenant_id}
 
 
-async def test_cloud_snapshot_reads_all_sync_entities_with_tenant_filters(monkeypatch):
+def test_cloud_snapshot_reads_all_sync_entities_with_tenant_filters(monkeypatch):
     tenant_id = "11111111-1111-4111-8111-111111111111"
     calls = []
 
@@ -76,7 +77,7 @@ async def test_cloud_snapshot_reads_all_sync_entities_with_tenant_filters(monkey
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test-key")
     monkeypatch.setattr(database_module.httpx, "AsyncClient", lambda **kwargs: FakeAsyncClient())
 
-    snapshot = await database_module.fetch_workspace_sync_snapshot(tenant_id=tenant_id)
+    snapshot = asyncio.run(database_module.fetch_workspace_sync_snapshot(tenant_id=tenant_id))
 
     assert snapshot["tenant_id"] == tenant_id
     assert snapshot["catalog"][0]["ingredient_id"] == "MAIZE_GRAIN"
