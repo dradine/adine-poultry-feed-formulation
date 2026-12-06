@@ -213,7 +213,8 @@ def test_runs_real_v11_lot_matrix_builder_as_read_only_preview():
     assert result["nutrients_per_kg"]["CP"] == pytest.approx(200)
     assert result["nutrients_per_kg"]["ME"] == pytest.approx(3000)
     expected_optional = {"EE", "CF", "NDF", "P_total", "Mg"}
-    assert expected_optional.issubset(result["nutrients_per_kg"]), sorted(result["nutrients_per_kg"].keys())
+    missing_optional = expected_optional.difference(result["nutrients_per_kg"])
+    assert not missing_optional, {"missing": sorted(missing_optional), "available": sorted(result["nutrients_per_kg"].keys())}
     assert result["optimizer_connected"] is False
     assert result["production_eligible"] is False
     assert result["preview_only"] is True
