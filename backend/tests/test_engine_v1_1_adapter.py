@@ -77,17 +77,17 @@ def test_canonical_total_lysine_is_never_relabelled_as_sid():
     assert result["assays"] == []
     assert result["excluded_nutrient_ids"] == ["AA_LYS_TOTAL"]
 
-def test_canonical_total_phosphorus_maps_separately_from_available_phosphorus():
+def test_total_phosphorus_is_excluded_until_v11_builder_exposes_it_in_the_final_matrix():
     row = assay("PHOSPHORUS_TOTAL", value=6.5, unit="g/kg", digestibility_system="total")
     result = adapt_approved_lot_analyses(lot(), [row])
-    assert result["assays"][0]["analyte_id"] == "P_total"
-    assert result["assays"][0]["value"] == pytest.approx(0.65)
+    assert result["assays"] == []
+    assert result["excluded_nutrient_ids"] == ["PHOSPHORUS_TOTAL"]
 
-def test_canonical_ndf_maps_to_v11_ndf_analyte():
+def test_ndf_is_excluded_until_v11_builder_exposes_it_in_the_final_matrix():
     row = assay("NDF", value=12.0, unit="%", digestibility_system="not_applicable")
     result = adapt_approved_lot_analyses(lot(), [row])
-    assert result["assays"][0]["analyte_id"] == "NDF"
-    assert result["assays"][0]["value"] == pytest.approx(12.0)
+    assert result["assays"] == []
+    assert result["excluded_nutrient_ids"] == ["NDF"]
 
 
 def test_converts_mcal_to_kcal_only_for_matching_amen():
@@ -166,11 +166,6 @@ def _complete_arian_assays():
     specs = [
         ("ME", 3000.0, "kcal/kg", "not_applicable", "ME"),
         ("CRUDE_PROTEIN", 20.0, "%", "not_applicable", None),
-        ("ETHER_EXTRACT", 5.0, "%", "not_applicable", None),
-        ("CRUDE_FIBRE", 3.0, "%", "not_applicable", None),
-        ("NDF", 12.0, "%", "not_applicable", None),
-        ("PHOSPHORUS_TOTAL", 6.5, "g/kg", "total", None),
-        ("MAGNESIUM", 0.2, "%", "total", None),
         ("LYSINE", 1.0, "%", "digestible", None),
         ("METHIONINE", 0.5, "%", "digestible", None),
         ("MET_CYS", 0.9, "%", "digestible", None),
@@ -212,9 +207,7 @@ def test_runs_real_v11_lot_matrix_builder_as_read_only_preview():
     assert result["status"] == "APPROVED_LOT_MATRIX", {"message": result.get("message"), "missing_analytes": result.get("missing_analytes"), "metadata": result.get("nutrient_metadata")}
     assert result["nutrients_per_kg"]["CP"] == pytest.approx(200)
     assert result["nutrients_per_kg"]["ME"] == pytest.approx(3000)
-    expected_optional = {"EE", "CF", "NDF", "P_total", "Mg"}
-    missing_optional = expected_optional.difference(result["nutrients_per_kg"])
-    assert not missing_optional, {"missing": sorted(missing_optional), "available": sorted(result["nutrients_per_kg"].keys())}
+    assert {"K", "LINOLEIC_ACID"}.issubset(result["nutrients_per_kg"])
     assert result["optimizer_connected"] is False
     assert result["production_eligible"] is False
     assert result["preview_only"] is True
