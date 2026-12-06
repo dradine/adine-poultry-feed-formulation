@@ -858,7 +858,7 @@ export default function App() {
     try {
       const summary = await syncPendingOperations(workspace.tenantId, session.access_token);
       const pulled = await pullWorkspaceSnapshot(workspace.tenantId, session.access_token);
-      setSyncMessage(`همگام‌سازی: ${summary.applied} موفق، ${summary.conflicts} تعارض، ${summary.failed} خطا، ${summary.pending} در انتظار؛ ${pulled.lots} محموله و ${pulled.analyses} آنالیز از فضای ابری دریافت شد.`);
+      setSyncMessage(`همگام‌سازی: ${summary.applied} موفق، ${summary.conflicts} تعارض، ${summary.failed} خطا، ${summary.pending} در انتظار؛ ${pulled.lots} محموله، ${pulled.analyses} آنالیز و ${pulled.drafts} پیش‌نویس از فضای ابری دریافت شد.`);
       setCounts(await getLocalCounts(workspace.tenantId));
       setIngredients(await getLocalIngredientLots(workspace.tenantId));
       setFormulaDrafts(await getLocalFormulaDrafts(workspace.tenantId));
