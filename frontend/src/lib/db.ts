@@ -592,7 +592,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       const unit = String(row.unit ?? "");
       const method = String(row.method ?? "");
       const basisValue = String(row.basis ?? "");
-      const validSampleDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(sampleDate)
+      const validSampleDate = /^\d{4}-\d{2}-\d{2}$/.test(sampleDate)
         && Number.isFinite(Date.parse(sampleDate + "T00:00:00Z"))
         && new Date(sampleDate + "T00:00:00Z").toISOString().slice(0, 10) === sampleDate;
       if (!id || !lotId || String(row.tenant_id ?? "") !== tenantId || protectedAnalysisIds.has(id)) continue;
