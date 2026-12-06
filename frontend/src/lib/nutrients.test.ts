@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INGREDIENT_ANALYSIS_NUTRIENTS, INGREDIENT_ANALYSIS_NUTRIENT_IDS, defaultDigestibilitySystem, defaultEnergySystem } from "./nutrients";
+import { INGREDIENT_ANALYSIS_NUTRIENTS, INGREDIENT_ANALYSIS_NUTRIENT_IDS, defaultDigestibilitySystem, defaultEnergySystem, defaultAssayUnit } from "./nutrients";
 
 describe("canonical ingredient assay nutrient catalogue", () => {
   it("uses unique canonical IDs and provides a Persian label for every assay option", () => {
@@ -19,6 +19,9 @@ describe("canonical ingredient assay nutrient catalogue", () => {
     expect(defaultEnergySystem("AME")).toBe("AME");
     expect(defaultEnergySystem("AMEn")).toBe("AMEn");
     expect(defaultEnergySystem("AA_LYS_TOTAL")).toBeNull();
+    expect(defaultAssayUnit("AMEn")).toBe("kcal/kg");
+    expect(defaultAssayUnit("ZINC")).toBe("mg/kg");
+    expect(defaultAssayUnit("AA_LYS_TOTAL")).toBe("%");
   });
 
   it("keeps total nutrient IDs distinct from the active optimizer's explicit SID aliases", () => {
