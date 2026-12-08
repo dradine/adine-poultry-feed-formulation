@@ -460,3 +460,9 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 - اجرای اول patch تکمیلی به علت context اشتباه در hunk انتهای فایل تست متوقف شد؛ هیچ مرحله نصب، تست یا Docker build پس از آن اجرا نشد.
 - patch تکمیلی با diff واقعی از درخت 443-test به درخت 445-test بازتولید شد؛ هر دو patch در محیط تمیز با git apply --check و git apply اعمال شدند و 445/445 تست مجدداً PASS شد.
 - فایل `v163_active_app_source.patch` در GitHub اصلاح شد. اجرای بعدی workflow برای تأیید این اصلاح و سپس build کامل در انتظار است.
+
+
+## کاهش سطح patch و جداسازی تست provenance — 2026-12-09
+- patch تکمیلی فعال Lot به یک hunk محدود در formulation.py کاهش یافت؛ تست‌های operational و forged-source در `backend/tests/test_engine_v163_adapter.py` قرار دارند و از مسیر واقعی adapter تا solver اجرا می‌شوند.
+- حذف hunk افزوده‌شده به فایل تست vendor از تعارض context جلوگیری می‌کند؛ main patch همچنان 443 تست core را اجرا می‌کند و پنج تست adapter جداگانه اضافه شده‌اند.
+- هر دو patch در درخت تمیز با git apply --check و git apply موفق شدند؛ 443 تست Core در namespace نصب‌شده PASS شدند. اجرای CI بعدی باید adapter tests و Docker build را هم تأیید کند.
