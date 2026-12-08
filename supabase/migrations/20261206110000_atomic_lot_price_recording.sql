@@ -69,6 +69,22 @@ BEGIN
         RAISE EXCEPTION 'Ingredient lot not found in this workspace' USING ERRCODE = 'P0002';
     END IF;
 
+    -- Re-check the idempotency key after acquiring the lot lock. A concurrent
+    -- identical request may have committed while this transaction was waiting.
+    SELECT * INTO v_existing
+    FROM public.ingredient_lot_prices
+    WHERE operation_id = p_operation_id;
+
+    IF FOUND THEN
+        IF v_existing.tenant_id <> p_tenant_id
+           OR v_existing.lot_id <> p_lot_id
+           OR v_existing.price_per_kg_as_fed <> p_price_per_kg_as_fed
+           OR v_existing.currency <> p_currency THEN
+            RAISE EXCEPTION 'Price operation id was reused with a different payload' USING ERRCODE = '23505';
+        END IF;
+        RETURN to_jsonb(v_existing);
+    END IF;
+
     SELECT max(valid_from) INTO v_latest_valid_from
     FROM public.ingredient_lot_prices
     WHERE tenant_id = p_tenant_id AND lot_id = p_lot_id;
