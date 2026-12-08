@@ -400,3 +400,19 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 - The last known live audit showed all 13 requirement profiles and all 52 source versions in draft. This is a workflow/metadata approval blocker, not a reason to re-extract or scientifically revalidate the user's already validated NASEM 2026 numeric values. Preserve those values exactly; resolve only the permitted approval metadata.
 - A proper policy UI must capture source version, evidence locator, species/production/strain/sex/age/market scope, inclusion min/max, rationale, supersession and reviewer audit. No default range may be represented as a safe scientific inclusion limit.
 
+
+
+## v1.6.3 reconciliation checkpoint — 2026-12-08
+
+- New working branch: integration/v1.6.3-engine, based on feature/v0.10-foundation. Audit report: docs/audit/ADINEH_V1_6_3_RECONCILIATION_2026-12-08_FA.md.
+- Exact uploaded v1.6.3 archive was downloaded and extracted. SHA-256: e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743. Archive contains 301 ZIP entries / 269 extracted files.
+- Package checks: validate_bundle.py PASS; SQL lexical validator PASS for all seven package migrations; run_validation.sh PASS with 439 Core Engine tests and 5 Iranian Ingredient Bank tests; compileall PASS.
+- Package requirements-lock.txt does not contain SHA-256 hashes. Installation with --require-hashes fails at scipy==1.17.0. Do not bypass this by installing without hashes; backend/requirements.lock is the hash-verified dependency source for integration.
+- The package's seven SQL migrations are not compatible with the current live schema as written. They reuse public table names with incompatible primary-key/column contracts. Keep them archived; do not copy them into active supabase/migrations or execute them on the existing project.
+- Live Supabase read-only audit: 75 migration records; active branch has 78 migration files. Three local migrations are pending remotely: 20261206110000_atomic_lot_price_recording.sql, 20261206120000_assay_cohort_supersession.sql, 20261206130000_serialize_assay_cohort_review.sql.
+- Live public.adineh_record_lot_price RPC is absent although the active Backend calls it. The live adineh_review_ingredient_analysis RPC is an older implementation without lot-row locking and sample-date/lab cohort consistency. This must be resolved through a separate staging migration acceptance process.
+- Current Backend/Frontend are still v0.10.2. The v1.6.3 engine is not yet connected to production API/UI. Preserve the existing solver until parity is proven.
+- Local namespace-adaptation rehearsal (not yet committed as runtime source): combined Backend + v1.6.3 tests yielded 793 PASS; two PostgreSQL parser tests were deselected because pglast was unavailable in the local offline container. The GitHub Actions packaging attempt initially exposed duplicate test module names; unique v1.6.3 test prefixes and pathlib import preservation were added to the isolated harness, but a final green Actions run is still required.
+- Important parity gap: v1.6.3 RatioConstraint requires numerator/denominator to share unit/basis/system_id and therefore cannot directly replace the active backend's energy-normalized g/1000kcal_ME constraints. Add a dedicated extension and golden tests before any solver replacement.
+- No live Migration was executed and no Supabase data was changed during this audit. Production remains NO-GO and production_eligible=false.
+- Next: complete isolated namespace vendoring and full CI; implement explicit DTO/unit/basis/system adapters; add independent API persistence and manual workbench; reconcile existing migrations in a separate Staging project; only then connect the Persian UI.
