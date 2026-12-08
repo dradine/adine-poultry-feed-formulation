@@ -1,0 +1,129 @@
+name: Vendor and validate Adineh v1.6.3
+
+on:
+  push:
+    branches:
+      - integration/v1.6.3-engine
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vendor-v163-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vendor-and-test:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || 'integration/v1.6.3-engine' }}
+          path: active-app
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: active-app/backend/requirements.lock
+
+      - name: Download and verify canonical v1.6.3 package
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/dradine/adine-poultry-feed-formulation/main/Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip" \
+            --output "$RUNNER_TEMP/Adineh_v1_6_3.zip"
+          echo "e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743  $RUNNER_TEMP/Adineh_v1_6_3.zip" | sha256sum --check
+          unzip -tq "$RUNNER_TEMP/Adineh_v1_6_3.zip"
+
+      - name: Vendor isolated runtime, tests, source data and evidence
+        run: |
+          python active-app/backend/scripts/vendor_v163.py \
+            --archive "$RUNNER_TEMP/Adineh_v1_6_3.zip" \
+            --backend-dir active-app/backend
+
+      - name: Apply unit-safe ratio and price compatibility patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C active-app apply active-app/backend/scripts/v163_compat.patch
+          cat > active-app/backend/vendor/adineh_v163/PATCHES.md <<'EOF'
+          # v1.6.3 integration compatibility patches
+
+          The original vendor archive under package/ is immutable and hash-verified.
+          The runtime copy receives these narrow, regression-tested changes:
+          1. RatioConstraint supports separate numerator/denominator units, basis and nutrient systems, lower/upper bounds, and an explicit ratio scale. This supports constraints such as SID amino acid g/1000 kcal ME without pretending g/kg and kcal/kg are identical units.
+          2. Zero prices are blocked for ordinary operational and scenario formulations. The only exception is the internal ENTRY_PRICE_* scenario probe used by break-even ingredient-entry-price analysis.
+          3. Regression tests cover ratio scaling, both bounds, metadata mismatch and zero-price behavior.
+          No source values, NASEM tables, ingredient-bank data or vendor migrations are modified.
+          EOF
+          cat >> active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md <<'EOF'
+
+          ## اصلاحات سازگاری و آزمون‌های رگرسیون
+          - RatioConstraint با metadata مستقل numerator/denominator، نسبت‌های lower/upper و ratio_scale توسعه داده شد.
+          - Zero-price در فرمولاسیون عادی مسدود است؛ تنها probe داخلی ENTRY_PRICE_* برای تحلیل قیمت سربه‌سر مجاز می‌ماند.
+          - نسخه اصلی vendor بدون تغییر حفظ شده است؛ patch فقط روی runtime namespace اعمال می‌شود.
+          - گیت‌های API/UI parity، staging و تأیید علمی/میدانی همچنان باز هستند.
+          EOF
+
+      - name: Install hash-locked active application dependencies
+        working-directory: active-app/backend
+        run: |
+          python -m pip install --upgrade "pip==26.3"
+          python -m pip install --require-hashes -r requirements.lock
+
+      - name: Compile isolated v1.6.3 runtime and all tests
+        working-directory: active-app/backend
+        run: |
+          PYTHONPATH=src python -m compileall -q src/adineh_v163 tests/v1_6_3
+          PYTHONPATH=src python -m pytest -q
+
+      - name: Validate source manifests, ingredient bank and vendor SQL
+        working-directory: active-app/backend
+        run: |
+          python vendor/adineh_v163/package/core_engine/validate_bundle.py
+          python vendor/adineh_v163/package/core_engine/scripts/validate_sql_static.py
+          PYTHONPATH=vendor/adineh_v163/package/iran_ingredient_bank python -m pytest -q vendor/adineh_v163/package/iran_ingredient_bank/tests
+          python vendor/adineh_v163/package/iran_ingredient_bank/src/validate_bank.py
+          python vendor/adineh_v163/package/validate_transfer_package.py
+
+      - name: Build production API image with runtime data assets
+        working-directory: active-app/backend
+        run: docker build --pull --tag adineh-api:v163-integration .
+
+      - name: Upload integration evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: adineh-v1.6.3-integration-evidence
+          path: |
+            active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md
+            active-app/backend/vendor/adineh_v163/README.md
+            active-app/backend/vendor/adineh_v163/PATCHES.md
+            active-app/backend/vendor/adineh_v163/package/QA_RUN_REPORT.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit isolated vendor package to integration branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd active-app
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/src/adineh_v163 backend/vendor/adineh_v163 backend/tests/v1_6_3 \
+            backend/scripts/vendor_v163.py backend/scripts/v163_compat.patch \
+            backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md backend/vendor/adineh_v163/PATCHES.md \
+            backend/Dockerfile
+          if git diff --cached --quiet; then
+            echo "No vendor changes; integration branch already contains the verified package."
+            exit 0
+          fi
+          git commit -m "feat(engine): vendor v1.6.3 in isolated namespace"
+          git push origin HEAD:refs/heads/integration/v1.6.3-engine
