@@ -54,6 +54,30 @@ jobs:
             --archive "$RUNNER_TEMP/Adineh_v1_6_3.zip" \
             --backend-dir active-app/backend
 
+      - name: Apply unit-safe ratio and price compatibility patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C active-app apply active-app/backend/scripts/v163_compat.patch
+          cat > active-app/backend/vendor/adineh_v163/PATCHES.md <<'EOF'
+          # v1.6.3 integration compatibility patches
+
+          The original vendor archive under package/ is immutable and hash-verified.
+          The runtime copy receives these narrow, regression-tested changes:
+          1. RatioConstraint supports separate numerator/denominator units, basis and nutrient systems, lower/upper bounds, and an explicit ratio scale. This supports constraints such as SID amino acid g/1000 kcal ME without pretending g/kg and kcal/kg are identical units.
+          2. Zero prices are blocked for ordinary operational and scenario formulations. The only exception is the internal ENTRY_PRICE_* scenario probe used by break-even ingredient-entry-price analysis.
+          3. Regression tests cover ratio scaling, both bounds, metadata mismatch and zero-price behavior.
+          No source values, NASEM tables, ingredient-bank data or vendor migrations are modified.
+          EOF
+          cat >> active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md <<'EOF'
+
+          ## اصلاحات سازگاری و آزمون‌های رگرسیون
+          - RatioConstraint با metadata مستقل numerator/denominator، نسبت‌های lower/upper و ratio_scale توسعه داده شد.
+          - Zero-price در فرمولاسیون عادی مسدود است؛ تنها probe داخلی ENTRY_PRICE_* برای تحلیل قیمت سربه‌سر مجاز می‌ماند.
+          - نسخه اصلی vendor بدون تغییر حفظ شده است؛ patch فقط روی runtime namespace اعمال می‌شود.
+          - گیت‌های API/UI parity، staging و تأیید علمی/میدانی همچنان باز هستند.
+          EOF
+
       - name: Install hash-locked active application dependencies
         working-directory: active-app/backend
         run: |
@@ -86,6 +110,7 @@ jobs:
           path: |
             active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md
             active-app/backend/vendor/adineh_v163/README.md
+            active-app/backend/vendor/adineh_v163/PATCHES.md
             active-app/backend/vendor/adineh_v163/package/QA_RUN_REPORT.json
           if-no-files-found: error
           retention-days: 14
@@ -98,7 +123,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add backend/src/adineh_v163 backend/vendor/adineh_v163 backend/tests/v1_6_3 \
-            backend/scripts/vendor_v163.py backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md \
+            backend/scripts/vendor_v163.py backend/scripts/v163_compat.patch \
+            backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md backend/vendor/adineh_v163/PATCHES.md \
             backend/Dockerfile
           if git diff --cached --quiet; then
             echo "No vendor changes; integration branch already contains the verified package."
