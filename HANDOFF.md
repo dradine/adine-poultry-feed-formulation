@@ -416,3 +416,7 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 - Important parity gap: v1.6.3 RatioConstraint requires numerator/denominator to share unit/basis/system_id and therefore cannot directly replace the active backend's energy-normalized g/1000kcal_ME constraints. Add a dedicated extension and golden tests before any solver replacement.
 - No live Migration was executed and no Supabase data was changed during this audit. Production remains NO-GO and production_eligible=false.
 - Next: complete isolated namespace vendoring and full CI; implement explicit DTO/unit/basis/system adapters; add independent API persistence and manual workbench; reconcile existing migrations in a separate Staging project; only then connect the Persian UI.
+
+
+## ممیزی زنده آمادگی تولید — 2026-12-09
+گزارش جامع اتصال‌ها، CI، Supabase، migrationهای pending، وضعیت موتورهای v0.10.2/v1.1/v1.6.3 و گیت‌های NO-GO در `docs/audit/PRODUCTION_READINESS_AUDIT_2026-12-09_FA.md` ثبت شد. در این snapshot، CI برنامه فعال سبز است (356 Backend، 58 Frontend، 2 Playwright)، اما source موتور v1.6.3 هنوز وارد Backend نشده؛ 75/78 migration اعمال شده، RPC ثبت قیمت غایب است و هیچ Tenant/Lot/COA/Price/Analysis واقعی در دیتابیس وجود ندارد. Staging هنوز ایجاد نشده است؛ بنابراین migrationهای pending فقط پس از ایجاد Staging و تأیید آزمون اجرا شوند. Production همچنان NO-GO است.
