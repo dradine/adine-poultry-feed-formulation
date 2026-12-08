@@ -138,6 +138,10 @@ jobs:
           rsync -a --delete --exclude='__pycache__' --exclude='.pytest_cache' "$PACKAGE_DIR"/ active-app/backend/vendor/adineh_v163/package/
           rsync -a --delete --exclude='__pycache__' --exclude='.pytest_cache' "$PACKAGE_ROOT/src/adineh"/ active-app/backend/src/adineh_v163/
           rsync -a --delete --exclude='__pycache__' --exclude='.pytest_cache' "$PACKAGE_ROOT/tests"/ active-app/backend/tests/v1_6_3/
+          for test_file in active-app/backend/tests/v1_6_3/test_*.py; do
+            base="$(basename "$test_file")"
+            mv "$test_file" "$(dirname "$test_file")/test_v163_${base}"
+          done
 
       - name: Namespace-isolate v1.6.3 tests and runtime data paths
         shell: bash
