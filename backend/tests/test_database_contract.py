@@ -382,3 +382,19 @@ def test_finite_price_provenance_fields_are_required_before_operational_use():
     assert "ingredient_analyses_energy_digestibility_consistency_check" in migration
     assert "ingredient_lot_prices_price_finite_check" in migration
     assert migration.count("VALIDATE CONSTRAINT") == 4
+
+
+def test_pending_supabase_hardening_migrations_are_parseable_postgresql():
+    from pglast import parse_sql
+
+    migration_dir = ROOT.parent / "supabase/migrations"
+    paths = [
+        migration_dir / "20261206110000_atomic_lot_price_recording.sql",
+        migration_dir / "20261206120000_assay_cohort_supersession.sql",
+        migration_dir / "20261206130000_serialize_assay_cohort_review.sql",
+        migration_dir / "20261206140000_reject_nonfinite_numeric_inputs.sql",
+    ]
+    for path in paths:
+        sql = path.read_text(encoding="utf-8")
+        statements = parse_sql(sql)
+        assert statements, f"{path.name} contains no parseable PostgreSQL statements"
