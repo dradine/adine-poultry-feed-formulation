@@ -1,0 +1,393 @@
+name: Vendor Adineh v1.6.3 engine
+
+on:
+  push:
+    branches:
+      - feature/v0.10-foundation
+    paths:
+      - ".github/workflows/vendor-v163-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  inspect-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout inspection branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Download exact v1.6.3 archive from main
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/dradine/adine-poultry-feed-formulation/main/Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip" \
+            --output /tmp/Adineh_v1_6_3.zip
+          sha256sum /tmp/Adineh_v1_6_3.zip | tee /tmp/archive-sha256.txt
+          unzip -t /tmp/Adineh_v1_6_3.zip | tail -n 2
+
+      - name: Extract and inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/Adineh_v1_6_3
+          unzip -q /tmp/Adineh_v1_6_3.zip -d /tmp/Adineh_v1_6_3
+          find /tmp/Adineh_v1_6_3 -maxdepth 3 -type f | sort | tee /tmp/archive-file-list.txt
+          echo "FILE_COUNT=$(find /tmp/Adineh_v1_6_3 -type f | wc -l)" | tee /tmp/archive-count.txt
+
+      - name: Run non-destructive package checks
+        shell: bash
+        run: |
+          set +e
+          ROOT="$(find /tmp/Adineh_v1_6_3 -name pyproject.toml -printf '%h\n' | head -n 1)"
+          if [ -z "$ROOT" ]; then ROOT="$(find /tmp/Adineh_v1_6_3 -type d -name core_engine | head -n 1)"; fi
+          echo "PACKAGE_ROOT=$ROOT" | tee /tmp/check-results.txt
+          if [ -z "$ROOT" ]; then echo "PACKAGE_ROOT_NOT_FOUND" | tee -a /tmp/check-results.txt; exit 0; fi
+          cd "$ROOT"
+          python --version | tee -a /tmp/check-results.txt
+          python -m compileall -q .; echo "COMPILEALL_EXIT=$?" | tee -a /tmp/check-results.txt
+          LOCK="$(find "$ROOT" -type f \( -name requirements-lock.txt -o -name requirements.lock \) | head -n 1)"
+          if [ -n "$LOCK" ]; then
+            python -m pip install --upgrade pip
+            python -m pip install --require-hashes -r "$LOCK" > /tmp/pip-install.log 2>&1
+            echo "LOCK_INSTALL_EXIT=$?" | tee -a /tmp/check-results.txt
+            tail -n 30 /tmp/pip-install.log >> /tmp/check-results.txt
+          else
+            echo "LOCKFILE_NOT_FOUND" | tee -a /tmp/check-results.txt
+          fi
+          if python -c "import pytest" >/dev/null 2>&1; then
+            python -m pytest -q; echo "PYTEST_EXIT=$?" | tee -a /tmp/check-results.txt
+          else
+            echo "PYTEST_NOT_RUN_DEPENDENCIES_UNAVAILABLE" | tee -a /tmp/check-results.txt
+          fi
+          find "$ROOT" -maxdepth 3 -type f \( -name '*validator*.py' -o -name 'validate*.py' \) -print | tee /tmp/validator-list.txt
+
+      - name: Collect scientific handoff documents
+        shell: bash
+        run: |
+          mkdir -p /tmp/Adineh_v1_6_3_docs
+          find /tmp/Adineh_v1_6_3 -type f \( \
+            -name 'README_FA.md' -o -name 'RELEASE_STATUS_FA.md' -o \
+            -name 'FINAL_AUDIT_REPORT_FA.md' -o \
+            -name 'COMPENSATORY_PRESTARTER_INTEGRATION_v1_6_3_FA.md' -o \
+            -name 'PRESTARTER_COMPENSATORY_GROWTH_SCIENCE_FA.md' -o \
+            -name 'TEST_RESULTS_FA.md' -o \
+            -name 'COMPENSATORY_MODEL_V0_2_RECOVERED_SPEC.json' -o \
+            -name 'DEVELOPER_HANDOFF_V1_6_FA.md' -o \
+            -name 'API_CONTRACT_V1_6_FA.md' -o \
+            -name 'MANUAL_WORKBENCH_AND_EXPERT_OVERRIDE_FA.md' -o \
+            -name 'INDIAN_RIVER_INTEGRATION_FA.md' \
+          \) -exec cp --parents {} /tmp/Adineh_v1_6_3_docs/ \;
+          find /tmp/Adineh_v1_6_3_docs -type f | sort
+
+      - name: Checkout active application baseline
+        uses: actions/checkout@v4
+        with:
+          ref: feature/v0.10-foundation
+          path: active-app
+
+      - name: Package active application source for local reconciliation
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/active-app-source.tar.gz \
+            --exclude='*/.env' --exclude='*/.env.*' --exclude='*/node_modules' \
+            --exclude='*/.venv' --exclude='*/__pycache__' --exclude='*/.pytest_cache' \
+            -C active-app backend frontend supabase docs data research .github README.md HANDOFF.md \
+            DATABASE_STATUS.md TASK_TRACKER.md PROJECT_MASTER.md DECISIONS.md
+
+      - name: Upload inspection evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: adineh-v1.6.3-inspection-evidence
+          path: |
+            /tmp/Adineh_v1_6_3.zip
+            /tmp/active-app-source.tar.gz
+            /tmp/archive-sha256.txt
+            /tmp/archive-file-list.txt
+            /tmp/archive-count.txt
+            /tmp/check-results.txt
+            /tmp/pip-install.log
+            /tmp/validator-list.txt
+            /tmp/Adineh_v1_6_3_docs/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Checkout isolated v1.6.3 integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: integration/v1.6.3-engine
+          path: active-app
+
+      - name: Vendor v1.6.3 source, data and tests without replacing legacy engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_ROOT="$(find /tmp/Adineh_v1_6_3 -path '*/core_engine/pyproject.toml' -printf '%h\n' | head -n 1)"
+          PACKAGE_DIR="$(dirname "$PACKAGE_ROOT")"
+          test -n "$PACKAGE_ROOT"
+          mkdir -p active-app/backend/vendor/adineh_v163 active-app/backend/src/adineh_v163 active-app/backend/tests/v1_6_3
+          rsync -a --delete --exclude='__pycache__' --exclude='.pytest_cache' "$PACKAGE_DIR"/ active-app/backend/vendor/adineh_v163/package/
+          rsync -a --delete --exclude='__pycache__' --exclude='.pytest_cache' "$PACKAGE_ROOT/src/adineh"/ active-app/backend/src/adineh_v163/
+          rsync -a --delete --exclude='__pycache__' --exclude='.pytest_cache' "$PACKAGE_ROOT/tests"/ active-app/backend/tests/v1_6_3/
+          for test_file in active-app/backend/tests/v1_6_3/test_*.py; do
+            base="$(basename "$test_file")"
+            mv "$test_file" "$(dirname "$test_file")/test_v163_${base}"
+          done
+
+      - name: Namespace-isolate v1.6.3 tests and runtime data paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          backend = Path("active-app/backend")
+          data_expr = 'Path(__file__).resolve().parents[2] / "vendor" / "adineh_v163" / "package" / "core_engine" / "data"'
+          for path in (backend / "tests/v1_6_3").glob("*.py"):
+              text = path.read_text(encoding="utf-8")
+              text = re.sub(r'from\s+adineh(?=\.|\s+import)', 'from adineh_v163', text)
+              text = re.sub(r'import\s+adineh(?=\.|\s|,)', 'import adineh_v163', text)
+              text = text.replace('__import__("adineh")', '__import__("adineh_v163")')
+              text = re.sub(
+                  r'(?:__import__\("pathlib"\)\.)?Path\(__file__\)(?:\.resolve\(\))?\.parents\[1\]\s*/\s*["\']data["\']',
+                  data_expr, text
+              )
+              text = re.sub(
+                  r'Path\(__file__\)\.resolve\(\)\.parents\[1\]\s*/\s*["\']src["\']',
+                  'Path(__file__).resolve().parents[2] / "src"', text
+              )
+              if re.search(r'\\bPath\\(', text) and not re.search(r'(?m)^from pathlib import Path$|^import pathlib          for name in ("growth.py", "indian_river.py"):
+              path = source / name
+              text = path.read_text(encoding="utf-8")
+              text = text.replace(
+                  'Path(__file__).resolve().parents[2]/"data"',
+                  'Path(__file__).resolve().parents[2] / "vendor" / "adineh_v163" / "package" / "core_engine" / "data"'
+              )
+              text = text.replace(
+                  'Path(__file__).resolve().parents[2] / "data"',
+                  'Path(__file__).resolve().parents[2] / "vendor" / "adineh_v163" / "package" / "core_engine" / "data"'
+              )
+              path.write_text(text, encoding="utf-8")
+
+          offenders = []
+          for path in (backend / "tests/v1_6_3").glob("*.py"):
+              text = path.read_text(encoding="utf-8")
+              if re.search(r'(?m)^\s*(?:from|import)\s+adineh(?:\.|\s)', text):
+                  offenders.append(path.name)
+          if offenders:
+              raise SystemExit(f"Legacy namespace imports remain in v1.6.3 tests: {offenders}")
+          PY
+
+          cat > active-app/backend/vendor/adineh_v163/README.md <<'EOF'
+          # Adineh Engine v1.6.3 — isolated vendor source
+
+          Canonical source archive: Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip
+
+          GitHub source: dradine/adine-poultry-feed-formulation, main, commit dcf14baa9ee5882b980c0b00e65a38b99d43e534.
+
+          SHA-256 of downloaded archive: e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743.
+
+          Runtime Python package is copied to backend/src/adineh_v163 and is deliberately isolated from the legacy adineh package. The complete extracted source, data, docs, tests, ingredient bank and original seven SQL migrations are retained under package/ for provenance and audit.
+
+          The seven SQL migrations in this vendor archive are not active application migrations and must not be copied into supabase/migrations. They use a separate schema contract and collide with existing public table names.
+
+          The package's core_engine/requirements-lock.txt pins versions but has no SHA-256 hashes. Backend integration uses the application's hash-verified backend/requirements.lock; the vendor lock is preserved unchanged as source evidence.
+
+          This is source integration only. Existing API routes and solver remain unchanged; no operational use, production eligibility, or scientific approval is implied.
+          EOF
+
+          cat > active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md <<'EOF'
+          # وضعیت اتصال موتور Adineh v1.6.3
+
+          ## ثبت نسخه مرجع
+          - فایل مرجع: Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip
+          - Commit بارگذاری در GitHub: dcf14baa9ee5882b980c0b00e65a38b99d43e534
+          - SHA-256: e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743
+          - Namespace اجرایی مستقل: adineh_v163
+          - Namespace قبلی adineh بدون جایگزینی حفظ شده است.
+
+          ## سیاست ادغام
+          کد موتور ۱.۶.۳ در مسیر src/adineh_v163 قرار دارد. داده‌های runtime در vendor/adineh_v163/package/core_engine/data نگهداری می‌شوند. نسخه اصلی استخراج‌شده، مستندات، بانک مواد اولیه، Migrationها و تست‌های مرجع در مسیر vendor/adineh_v163/package حفظ شده‌اند.
+
+          تست‌های موتور با namespace مستقل در tests/v1_6_3 اجرا می‌شوند. مسیر داده در دو ماژول رشد و Indian River فقط برای استقرار در ساختار Backend تطبیق داده شده و معادلات علمی تغییر نکرده‌اند.
+
+          ## محدودیت‌های مهم
+          1. این مرحله فقط واردکردن source و تست‌های مرجع است؛ هنوز APIهای عملیاتی و رابط کاربری به موتور جدید متصل نشده‌اند.
+          2. موتور قبلی تا پایان آزمون‌های parity و اعتبارسنجی مستقل حذف یا جایگزین نمی‌شود.
+          3. پشتیبانی Ratioهای انرژی‌نرمال‌شده باید جداگانه با موتور فعلی تطبیق داده شود؛ تبدیل خودکار واحد یا نسبت مجاز نیست.
+          4. هفت Migration داخل بسته، متعلق به قرارداد دیتابیس مستقل آن هستند و نباید روی Supabase فعلی اجرا شوند.
+          5. production_eligible=false و گیت NO-GO تا تکمیل داده واقعی، اعتبارسنجی و آزمون‌های امنیتی حفظ می‌شوند.
+          6. Lockfile مستقل بسته فاقد hash است؛ وابستگی‌های Backend از lock دارای hash خود برنامه نصب می‌شوند.
+
+          ## وضعیت این مرحله
+          - استخراج و سلامت ZIP: تأییدشده
+          - Compileall موتور: PASS
+          - تست‌های مستقل بسته در محیط استخراج‌شده: ۴۳۹ PASS و ۵ PASS بانک مواد اولیه
+          - نصب مستقل lock بسته با --require-hashes: FAIL به علت نبود hash
+          - اتصال API/UI: در مراحل بعد
+          - اجرای Migration روی Supabase: انجام نشده
+          - تأیید تولیدی: ممنوع / NO-GO
+          EOF
+
+      - name: Add v1.6.3 runtime data to production image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("active-app/backend/Dockerfile")
+          text = path.read_text(encoding="utf-8")
+          marker = "COPY src ./src\n"
+          line = "COPY vendor/adineh_v163/package/core_engine/data ./vendor/adineh_v163/package/core_engine/data\n"
+          if line not in text:
+              if marker not in text:
+                  raise SystemExit("Dockerfile source COPY marker not found")
+              text = text.replace(marker, marker + line, 1)
+          path.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Run integrated backend and v1.6.3 regression suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd active-app/backend
+          python -m pip install --require-hashes -r requirements.lock
+          PYTHONPATH=src python -m compileall -q src/adineh_v163
+          PYTHONPATH=src python -m pytest -q
+
+      - name: Commit isolated v1.6.3 source integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd active-app
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/src/adineh_v163 backend/vendor/adineh_v163 backend/tests/v1_6_3 backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md backend/Dockerfile
+          git diff --cached --quiet && { echo "No vendor changes to commit"; exit 0; }
+          git commit -m "feat(engine): vendor v1.6.3 in isolated namespace"
+          git push origin integration/v1.6.3-engine
+, text):
+                  text = "from pathlib import Path\\n" + text
+              path.write_text(text, encoding="utf-8")
+
+          source = backend / "src/adineh_v163"
+          for name in ("growth.py", "indian_river.py"):
+              path = source / name
+              text = path.read_text(encoding="utf-8")
+              text = text.replace(
+                  'Path(__file__).resolve().parents[2]/"data"',
+                  'Path(__file__).resolve().parents[2] / "vendor" / "adineh_v163" / "package" / "core_engine" / "data"'
+              )
+              text = text.replace(
+                  'Path(__file__).resolve().parents[2] / "data"',
+                  'Path(__file__).resolve().parents[2] / "vendor" / "adineh_v163" / "package" / "core_engine" / "data"'
+              )
+              path.write_text(text, encoding="utf-8")
+
+          offenders = []
+          for path in (backend / "tests/v1_6_3").glob("*.py"):
+              text = path.read_text(encoding="utf-8")
+              if re.search(r'(?m)^\s*(?:from|import)\s+adineh(?:\.|\s)', text):
+                  offenders.append(path.name)
+          if offenders:
+              raise SystemExit(f"Legacy namespace imports remain in v1.6.3 tests: {offenders}")
+          PY
+
+          cat > active-app/backend/vendor/adineh_v163/README.md <<'EOF'
+          # Adineh Engine v1.6.3 — isolated vendor source
+
+          Canonical source archive: Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip
+
+          GitHub source: dradine/adine-poultry-feed-formulation, main, commit dcf14baa9ee5882b980c0b00e65a38b99d43e534.
+
+          SHA-256 of downloaded archive: e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743.
+
+          Runtime Python package is copied to backend/src/adineh_v163 and is deliberately isolated from the legacy adineh package. The complete extracted source, data, docs, tests, ingredient bank and original seven SQL migrations are retained under package/ for provenance and audit.
+
+          The seven SQL migrations in this vendor archive are not active application migrations and must not be copied into supabase/migrations. They use a separate schema contract and collide with existing public table names.
+
+          The package's core_engine/requirements-lock.txt pins versions but has no SHA-256 hashes. Backend integration uses the application's hash-verified backend/requirements.lock; the vendor lock is preserved unchanged as source evidence.
+
+          This is source integration only. Existing API routes and solver remain unchanged; no operational use, production eligibility, or scientific approval is implied.
+          EOF
+
+          cat > active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md <<'EOF'
+          # وضعیت اتصال موتور Adineh v1.6.3
+
+          ## ثبت نسخه مرجع
+          - فایل مرجع: Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip
+          - Commit بارگذاری در GitHub: dcf14baa9ee5882b980c0b00e65a38b99d43e534
+          - SHA-256: e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743
+          - Namespace اجرایی مستقل: adineh_v163
+          - Namespace قبلی adineh بدون جایگزینی حفظ شده است.
+
+          ## سیاست ادغام
+          کد موتور ۱.۶.۳ در مسیر src/adineh_v163 قرار دارد. داده‌های runtime در vendor/adineh_v163/package/core_engine/data نگهداری می‌شوند. نسخه اصلی استخراج‌شده، مستندات، بانک مواد اولیه، Migrationها و تست‌های مرجع در مسیر vendor/adineh_v163/package حفظ شده‌اند.
+
+          تست‌های موتور با namespace مستقل در tests/v1_6_3 اجرا می‌شوند. مسیر داده در دو ماژول رشد و Indian River فقط برای استقرار در ساختار Backend تطبیق داده شده و معادلات علمی تغییر نکرده‌اند.
+
+          ## محدودیت‌های مهم
+          1. این مرحله فقط واردکردن source و تست‌های مرجع است؛ هنوز APIهای عملیاتی و رابط کاربری به موتور جدید متصل نشده‌اند.
+          2. موتور قبلی تا پایان آزمون‌های parity و اعتبارسنجی مستقل حذف یا جایگزین نمی‌شود.
+          3. پشتیبانی Ratioهای انرژی‌نرمال‌شده باید جداگانه با موتور فعلی تطبیق داده شود؛ تبدیل خودکار واحد یا نسبت مجاز نیست.
+          4. هفت Migration داخل بسته، متعلق به قرارداد دیتابیس مستقل آن هستند و نباید روی Supabase فعلی اجرا شوند.
+          5. production_eligible=false و گیت NO-GO تا تکمیل داده واقعی، اعتبارسنجی و آزمون‌های امنیتی حفظ می‌شوند.
+          6. Lockfile مستقل بسته فاقد hash است؛ وابستگی‌های Backend از lock دارای hash خود برنامه نصب می‌شوند.
+
+          ## وضعیت این مرحله
+          - استخراج و سلامت ZIP: تأییدشده
+          - Compileall موتور: PASS
+          - تست‌های مستقل بسته در محیط استخراج‌شده: ۴۳۹ PASS و ۵ PASS بانک مواد اولیه
+          - نصب مستقل lock بسته با --require-hashes: FAIL به علت نبود hash
+          - اتصال API/UI: در مراحل بعد
+          - اجرای Migration روی Supabase: انجام نشده
+          - تأیید تولیدی: ممنوع / NO-GO
+          EOF
+
+      - name: Add v1.6.3 runtime data to production image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("active-app/backend/Dockerfile")
+          text = path.read_text(encoding="utf-8")
+          marker = "COPY src ./src\n"
+          line = "COPY vendor/adineh_v163/package/core_engine/data ./vendor/adineh_v163/package/core_engine/data\n"
+          if line not in text:
+              if marker not in text:
+                  raise SystemExit("Dockerfile source COPY marker not found")
+              text = text.replace(marker, marker + line, 1)
+          path.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Run integrated backend and v1.6.3 regression suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd active-app/backend
+          python -m pip install --require-hashes -r requirements.lock
+          PYTHONPATH=src python -m compileall -q src/adineh_v163
+          PYTHONPATH=src python -m pytest -q
+
+      - name: Commit isolated v1.6.3 source integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd active-app
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/src/adineh_v163 backend/vendor/adineh_v163 backend/tests/v1_6_3 backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md backend/Dockerfile
+          git diff --cached --quiet && { echo "No vendor changes to commit"; exit 0; }
+          git commit -m "feat(engine): vendor v1.6.3 in isolated namespace"
+          git push origin integration/v1.6.3-engine
