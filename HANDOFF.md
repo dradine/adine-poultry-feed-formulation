@@ -453,3 +453,10 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 - Patch دوم فقط APPROVED_LOT_ANALYSIS_SET را به allowlist موتور اضافه می‌کند؛ source IDهای arbitrary/client-supplied همچنان رد می‌شوند. دو تست رگرسیون برای مسیر معتبر و forged source افزوده شد.
 - تعداد تست‌های محلی namespace مستقل به 445 رسید و همه PASS شدند. Patchهای اصلی و تکمیلی جداگانه با git apply روی درخت تمیز آزموده شدند.
 - Workflow اکنون هر دو patch را به ترتیب اعمال می‌کند و هر دو را در Git نگه می‌دارد. اتصال API هنوز باید این source_id را فقط از نتیجه server-side fetch بسازد؛ هرگز از payload کاربر پذیرفته نشود.
+
+
+## اصلاح CI patch context — 2026-12-09
+- در اجرای واقعی GitHub Actions، vendor archive و دو Manifest با موفقیت verify شدند و 54 ماژول/20 فایل تست در namespace مستقل ساخته شدند.
+- اجرای اول patch تکمیلی به علت context اشتباه در hunk انتهای فایل تست متوقف شد؛ هیچ مرحله نصب، تست یا Docker build پس از آن اجرا نشد.
+- patch تکمیلی با diff واقعی از درخت 443-test به درخت 445-test بازتولید شد؛ هر دو patch در محیط تمیز با git apply --check و git apply اعمال شدند و 445/445 تست مجدداً PASS شد.
+- فایل `v163_active_app_source.patch` در GitHub اصلاح شد. اجرای بعدی workflow برای تأیید این اصلاح و سپس build کامل در انتظار است.
