@@ -1,0 +1,137 @@
+import pytest
+
+from adineh.engine_v163_adapter import V163AdapterError, formulate_v163_preview
+from adineh.schemas import (
+    FormulationRequest,
+    Ingredient,
+    NutrientRequirement,
+    NutrientValue,
+    SourceProvenance,
+)
+
+
+def provenance(evidence_class, source_id="SYNTHETIC", locator="fixtures/source"):
+    return SourceProvenance(
+        source_id=source_id,
+        source_version="fixture-v1",
+        source_hash="a" * 64,
+        locator=locator,
+        evidence_class=evidence_class,
+    )
+
+
+def ingredient(ingredient_id, cp, me, cost, *, operational=False, source_id="APPROVED_LOT_ANALYSIS_SET"):
+    if operational:
+        matrix_provenance = provenance(
+            "laboratory", source_id, f"ingredient_lots/lot-{ingredient_id}/approved-analyses"
+        )
+        price_provenance = provenance(
+            "price_quote", "FARM_PRICE", f"ingredient_lot_prices/price-{ingredient_id}"
+        )
+        lot_id = f"lot-{ingredient_id}"
+    else:
+        matrix_provenance = provenance("synthetic")
+        price_provenance = provenance("synthetic", "SYNTHETIC_PRICE", "fixtures/price")
+        lot_id = None
+    nutrient_provenance = matrix_provenance
+    nutrients = {
+        "CP": NutrientValue(
+            value=cp, unit="g/kg", basis="as_fed", digestibility_system="total",
+            provenance=nutrient_provenance,
+        ),
+        "ME": NutrientValue(
+            value=me, unit="kcal/kg", basis="as_fed", digestibility_system="not_applicable",
+            energy_system="ME", provenance=nutrient_provenance,
+        ),
+    }
+    return Ingredient(
+        ingredient_id=ingredient_id,
+        lot_id=lot_id,
+        canonical_name=f"Ingredient {ingredient_id}",
+        nutrients=nutrients,
+        cost_per_kg=cost,
+        cost_currency="IRR",
+        cost_basis="per_kg_as_fed",
+        min_inclusion=0,
+        max_inclusion=1,
+        provenance=matrix_provenance,
+        cost_provenance=price_provenance,
+    )
+
+
+def request(*, operational=False, source_id="APPROVED_LOT_ANALYSIS_SET", ratio=True):
+    evidence = "NASEM_minimum" if operational else "synthetic"
+    profile = provenance(evidence, "NASEM2026" if operational else "SYNTHETIC_PROFILE", "profiles/starter")
+    requirement_source = provenance(evidence, "NASEM2026" if operational else "SYNTHETIC_REQUIREMENT", "requirements/starter")
+    requirements = [
+        NutrientRequirement(
+            nutrient_id="CP",
+            unit="g/1000 kcal ME" if ratio else "g/kg",
+            basis="as_fed",
+            digestibility_system="total",
+            energy_system="ME" if ratio else None,
+            ratio_energy_nutrient_id="ME" if ratio else None,
+            ratio_numerator_unit="g/kg" if ratio else None,
+            ratio_denominator_unit="kcal/kg" if ratio else None,
+            lower=100 if ratio else 150,
+            upper=150 if ratio else None,
+            provenance=requirement_source,
+        )
+    ]
+    return FormulationRequest(
+        strain_profile_id="ROSS_308",
+        profile_version="NASEM2026-v1" if operational else "synthetic-v1",
+        profile_provenance=profile,
+        phase_code="starter",
+        age_day=14,
+        sex_basis="as_hatched",
+        requirement_policy="NASEM_minimum" if operational else "synthetic",
+        ingredients=[
+            ingredient("A", 200, 3000, 1.0, operational=operational, source_id=source_id),
+            ingredient("B", 400, 2800, 2.0, operational=operational, source_id=source_id),
+        ],
+        requirements=requirements,
+        currency="IRR",
+        decimals=5,
+    )
+
+
+def test_v163_synthetic_ratio_preview_is_candidate_only_and_double_validated(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    payload = formulate_v163_preview(request())
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["production_eligible"] is False
+    assert payload["approval_required"] is True
+    assert 100 - 1e-6 <= payload["ratio_values"]["CP/ME"] <= 150 + 1e-6
+    assert payload["independent_validation"]["valid"] is True
+    assert payload["rounded_validation"]["valid"] is True
+
+
+def test_v163_operational_mode_accepts_only_server_validated_active_lot_provenance():
+    payload = formulate_v163_preview(request(operational=True))
+    assert payload["run_mode"] == "OPERATIONAL"
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["production_eligible"] is False
+
+
+def test_v163_rejects_untrusted_client_supplied_lot_source_id():
+    payload = request(operational=True, source_id="CLIENT_SUPPLIED_COA")
+    with pytest.raises(V163AdapterError) as error:
+        formulate_v163_preview(payload)
+    assert error.value.code == "V163_UNVERIFIED_LOT_OR_PRICE_PROVENANCE"
+
+
+def test_v163_blocks_dry_matter_basis_until_explicit_conversion_is_implemented():
+    payload = request(ratio=False)
+    payload.requirements[0].basis = "dry_matter"
+    with pytest.raises(V163AdapterError) as error:
+        formulate_v163_preview(payload)
+    assert error.value.code == "V163_UNSUPPORTED_BASIS"
+
+
+def test_v163_blocks_missing_energy_denominator_instead_of_treating_it_as_zero():
+    payload = request()
+    del payload.ingredients[1].nutrients["ME"]
+    with pytest.raises(V163AdapterError) as error:
+        formulate_v163_preview(payload)
+    assert error.value.code == "V163_MISSING_RATIO_DENOMINATOR"
