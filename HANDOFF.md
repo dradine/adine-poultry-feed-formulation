@@ -429,3 +429,13 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 - اسکریپت تکرارپذیر و hash-pinned برای واردکردن نسخه مرجع به backend/scripts/vendor_v163.py اضافه شده است. این اسکریپت دو Manifest (268 و 193 فایل) را بررسی می‌کند، namespace قدیمی را حفظ می‌کند، داده runtime را به Docker image می‌افزاید و Migrationهای vendor را به مسیر فعال Supabase منتقل نمی‌کند.
 - Workflow اختصاصی vendoring/CI و triggerهای CI برای PR به feature/v0.10-foundation و push شاخه integration اضافه شده‌اند. نتیجه GitHub Actions هنوز باید پس از اجرای workflow تأیید شود.
 - وضعیت فعلی همچنان SOURCE-INTEGRATION IN PROGRESS؛ API/UI parity، تست کامل Backend پس از vendoring، Docker build، Staging و داده واقعی تولیدی هنوز gateهای باز هستند. Production NO-GO.
+
+
+## v1.6.3 integration patch — 2026-12-09
+- Added immutable, SHA-256-pinned vendoring workflow. The archive is verified against both embedded manifests before runtime copy; the original vendor package remains untouched.
+- Added `backend/scripts/v163_compat.patch`: explicit ratio numerator/denominator units, basis and systems; lower/upper energy-normalized ratios with scale (e.g. g/1000 kcal ME); independent validation of both metadata sides; zero-cost guard with narrowly scoped ENTRY_PRICE_* scenario exception.
+- Local isolated namespace regression suite: 443 passed; ingredient-bank tests: 5 passed; compileall, bundle validator, SQL static validator, bank validator and transfer validator passed. Runtime test coverage: 82% aggregate across 5,570 statements.
+- Patch was applied with git apply to a clean vendor staging tree and rerun: 443/443 passed.
+- The original package files under `backend/vendor/adineh_v163/package` are immutable evidence. Compatibility edits apply only to `backend/src/adineh_v163` and namespaced regression tests. Vendor SQL migrations are not promoted to Supabase.
+- Dedicated vendor workflow now runs on PR #4 synchronization, validates all package tests and builds the API image, then pushes the isolated runtime to the integration branch. Awaiting actual GitHub Actions execution result.
+- Still NO-GO: API adapter and UI wiring, active-engine parity, database staging migrations, real tenant/lot/COA/price data, device/offline E2E and veterinary nutritionist sign-off remain open.
