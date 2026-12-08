@@ -22,7 +22,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.13.5"
+          python-version: "3.13"
 
       - name: Download exact v1.6.3 archive from main
         shell: bash
@@ -54,7 +54,7 @@ jobs:
           cd "$ROOT"
           python --version | tee -a /tmp/check-results.txt
           python -m compileall -q .; echo "COMPILEALL_EXIT=$?" | tee -a /tmp/check-results.txt
-          LOCK="$(find "$ROOT" -name requirements-lock.txt -o -name requirements.lock | head -n 1)"
+          LOCK="$(find "$ROOT" -type f \( -name requirements-lock.txt -o -name requirements.lock \) | head -n 1)"
           if [ -n "$LOCK" ]; then
             python -m pip install --upgrade pip
             python -m pip install --require-hashes -r "$LOCK" > /tmp/pip-install.log 2>&1
