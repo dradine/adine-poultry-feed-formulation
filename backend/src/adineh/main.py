@@ -745,7 +745,11 @@ async def formulate_ration(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
-        if principal.role not in {"owner", "nutritionist"}:
+        can_formulate = principal.role in {"owner", "nutritionist"} or (
+            principal.role == "developer" and principal.auth_mode == "development_api_key"
+            and os.getenv("APP_ENV", "production").lower() in {"development", "test"}
+        )
+        if not can_formulate:
             raise HTTPException(status_code=403, detail="Only owners and nutritionists may formulate rations.")
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = formulate(payload)
@@ -772,7 +776,11 @@ async def formulate_ration_v163_preview(
 ):
     """Isolated v1.6.3 candidate preview; never a production-release endpoint."""
     try:
-        if principal.role not in {"owner", "nutritionist"}:
+        can_formulate = principal.role in {"owner", "nutritionist"} or (
+            principal.role == "developer" and principal.auth_mode == "development_api_key"
+            and os.getenv("APP_ENV", "production").lower() in {"development", "test"}
+        )
+        if not can_formulate:
             raise HTTPException(status_code=403, detail="Only owners and nutritionists may formulate rations.")
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = formulate_v163_preview(payload)
