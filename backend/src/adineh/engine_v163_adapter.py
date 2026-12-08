@@ -171,6 +171,9 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
                 or not item.provenance.source_version
                 or not item.provenance.locator
                 or item.cost_provenance.evidence_class != "price_quote"
+                or len(item.cost_provenance.source_hash) != 64
+                or not item.cost_provenance.source_version
+                or not item.cost_provenance.locator
             ):
                 raise V163AdapterError(
                     "V163_UNVERIFIED_LOT_OR_PRICE_PROVENANCE",
