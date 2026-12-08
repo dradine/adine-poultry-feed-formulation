@@ -1,0 +1,47 @@
+export type TenantHeaderOptions = {
+  json?: boolean;
+};
+
+export function tenantAuthHeaders(
+  accessToken: string,
+  tenantId: string,
+  options: TenantHeaderOptions = {}
+): Record<string, string> {
+  if (!accessToken.trim()) throw new Error("A valid access token is required.");
+  if (!tenantId.trim()) throw new Error("A tenant/workspace ID is required.");
+  return {
+    Authorization: `Bearer ${accessToken}`,
+    "X-Tenant-ID": tenantId,
+    ...(options.json ? { "Content-Type": "application/json" } : {})
+  };
+}
+
+
+export async function fetchV11LotMatrixPreview(
+  apiBaseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  lotId: string,
+  strainProductId: string
+): Promise<Record<string, unknown>> {
+  if (!apiBaseUrl.trim()) throw new Error("A secure API URL is required.");
+  const query = new URLSearchParams({ lot_id: lotId, strain_product_id: strainProductId });
+  let base = apiBaseUrl;
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  const response = await fetch(`${base}/v1/research/v1-1/lot-matrix-preview?${query.toString()}`, {
+    method: "GET",
+    headers: tenantAuthHeaders(accessToken, tenantId)
+  });
+  const body = await response.json().catch(() => ({} as Record<string, unknown>));
+  if (!response.ok) {
+    const detail = body && typeof body === "object" ? (body as Record<string, unknown>).detail : undefined;
+    const message = typeof detail === "string"
+      ? detail
+      : detail && typeof detail === "object"
+        ? [String((detail as Record<string, unknown>).code ?? ""), String((detail as Record<string, unknown>).message ?? "")]
+            .filter(Boolean).join(": ")
+        : "v1.1 lot-matrix preview failed.";
+    throw new Error(message);
+  }
+  return body as Record<string, unknown>;
+}

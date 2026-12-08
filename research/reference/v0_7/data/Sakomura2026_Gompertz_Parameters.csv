@@ -1,0 +1,25 @@
+strain_code,sex,component,Wi_g,Wm_value,Wm_unit,B_per_day,tstar_day,source_id,scope_note
+COBB500,male,whole_body,44.0,8.111,kg,0.042,40,Sakomura2026_Table1,Cobb500 research genotype; potential growth under optimal conditions
+COBB500,female,whole_body,45.3,6.565,kg,0.042,38,Sakomura2026_Table1,Cobb500 research genotype; potential growth under optimal conditions
+HUBBARD_UNSPECIFIED,male,whole_body,40.6,9.186,kg,0.037,45,Sakomura2026_Table1,Hubbard study genotype unspecified; NOT automatically Hubbard Efficiency Plus
+HUBBARD_UNSPECIFIED,female,whole_body,37.9,6.874,kg,0.039,42,Sakomura2026_Table1,Hubbard study genotype unspecified; NOT automatically Hubbard Efficiency Plus
+ROSS308,male,whole_body,43.7,8.376,kg,0.040,41,Sakomura2026_Table1,Ross308 research genotype; potential growth under optimal conditions
+ROSS308,female,whole_body,41.9,6.755,kg,0.040,41,Sakomura2026_Table1,Ross308 research genotype; potential growth under optimal conditions
+COBB500,male,body_protein,6.0,1.296,kg,0.043,42,Sakomura2026_Table1,Feather-free body protein mass
+COBB500,female,body_protein,6.2,0.910,kg,0.043,40,Sakomura2026_Table1,Feather-free body protein mass
+HUBBARD_UNSPECIFIED,male,body_protein,5.2,1.477,kg,0.036,48,Sakomura2026_Table1,Feather-free body protein mass; NOT automatically Hubbard Efficiency Plus
+HUBBARD_UNSPECIFIED,female,body_protein,5.0,0.950,kg,0.040,42,Sakomura2026_Table1,Feather-free body protein mass; NOT automatically Hubbard Efficiency Plus
+ROSS308,male,body_protein,5.5,1.266,kg,0.039,43,Sakomura2026_Table1,Feather-free body protein mass
+ROSS308,female,body_protein,5.4,0.900,kg,0.041,40,Sakomura2026_Table1,Feather-free body protein mass
+COBB500,male,feather,1.50,210,g,0.045,36,Sakomura2026_Table1,Whole feather mass
+COBB500,female,feather,1.75,195,g,0.047,34,Sakomura2026_Table1,Whole feather mass
+HUBBARD_UNSPECIFIED,male,feather,1.50,195,g,0.043,38,Sakomura2026_Table1,Whole feather mass; NOT automatically Hubbard Efficiency Plus
+HUBBARD_UNSPECIFIED,female,feather,1.63,188,g,0.051,33,Sakomura2026_Table1,Whole feather mass; NOT automatically Hubbard Efficiency Plus
+ROSS308,male,feather,1.75,240,g,0.039,42,Sakomura2026_Table1,Whole feather mass
+ROSS308,female,feather,1.75,201,g,0.042,38,Sakomura2026_Table1,Whole feather mass
+COBB500,male,feather_protein,1.37,190,g,0.045,36,Sakomura2026_Table1,Feather protein mass
+COBB500,female,feather_protein,1.56,175,g,0.047,34,Sakomura2026_Table1,Feather protein mass
+HUBBARD_UNSPECIFIED,male,feather_protein,1.37,177,g,0.042,39,Sakomura2026_Table1,Feather protein mass; NOT automatically Hubbard Efficiency Plus
+HUBBARD_UNSPECIFIED,female,feather_protein,1.49,170,g,0.050,33,Sakomura2026_Table1,Feather protein mass; NOT automatically Hubbard Efficiency Plus
+ROSS308,male,feather_protein,1.58,217,g,0.039,42,Sakomura2026_Table1,Feather protein mass
+ROSS308,female,feather_protein,1.57,180,g,0.042,38,Sakomura2026_Table1,Feather protein mass

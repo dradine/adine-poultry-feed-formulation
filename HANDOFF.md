@@ -1,18 +1,402 @@
-# انتقال کار بین گفتگوها
+# Adineh Poultry Feed Formulation — Project Handoff
 
-در شروع هر گفتگوی جدید:
-1. مخزن `dradine/adine-poultry-feed-formulation` را بررسی کن.
-2. فایل‌های PROJECT_MASTER.md، HANDOFF.md، DEVELOPMENT_LOG.md، DATABASE_STATUS.md، TASK_TRACKER.md و DECISIONS.md را بخوان.
-3. آخرین commit، branch، workflow/CI، migration و وضعیت واقعی Supabase را بررسی کن.
-4. وضعیت واقعی را با اسناد تطبیق بده؛ سند قدیمی را حقیقت قطعی فرض نکن.
-5. کارهای انجام‌شده را تکرار نکن؛ کار نیمه‌تمام را با حفظ تغییرات ادامه بده.
-6. هر تغییر مهم را در DEVELOPMENT_LOG.md و TASK_TRACKER.md ثبت کن و تصمیم پایدار را در DECISIONS.md بیاور.
-7. هیچ رمز، توکن یا داده حساس را در مخزن یا گزارش ننویس.
+Last updated: 2026-12-05
 
-## وضعیت تحویل اولیه
-- مخزن: https://github.com/dradine/adine-poultry-feed-formulation
-- شاخه پیش‌فرض: main
-- مخزن در زمان ایجاد این اسناد Public و خالی بوده است.
-- هنوز ZIP پروژه تحویل نشده؛ بنابراین سورس، وابستگی‌ها، معماری فعلی و صحت الگوریتم‌ها بررسی نشده‌اند.
-- Supabase مستقل پروژه هنوز انتخاب/ایجاد نشده است.
-- قدم بعدی: دریافت ZIP، بررسی کامل، سپس تعیین stack و طراحی اجرایی بر مبنای کد واقعی.
+## Repository and live environment
+
+- GitHub repository: `dradine/adine-poultry-feed-formulation`
+- Working branch: `feature/v0.10-foundation`
+- Latest code/CI workflow revision at this audit: `5ba4832120fe8c015cdeefdfd54bf122d29f4457` (documentation snapshot follows)
+- Pull request: #2, draft, open, not merged
+- Supabase project: `rizjpwmyvxvtbyzcnnvr`
+- No credentials, service-role keys, or secrets are recorded in this document.
+
+## Work order
+
+The agreed sequence is:
+1. Complete and scientifically audit the ingredient/reference bank against the existing database schema.
+2. Reconcile the supplied v1.1 engine with the database and API contracts.
+3. Implement and independently test the separate formulation engines.
+4. Only then consider production readiness.
+
+Do not merge the draft PR or claim production readiness while the source, local-lot, engine, regulatory, and validation gates below remain open.
+
+## Primary scientific reference
+
+*Nutrient Requirements of Poultry: Tenth Revised Edition* (NASEM, 2026), DOI: https://doi.org/10.17226/25395.
+
+Important provenance limitation: the supplied 701-page working PDF is reported by the accompanying audit workbook to contain Booksvets/ConvertAPI watermark/metadata. It is not verified as the publisher's official file, and redistribution/commercial-use authorization has not been established. Cite the official DOI; do not infer permission from possession of the working copy.
+
+NASEM Table 20-2 lists 94 ingredient identities and AAFCO identifiers; it is not a full nutrient matrix. The book directs numeric composition users to NANP. NANP commercial terms require licensing review. Local Iranian supplier COAs and accredited laboratory assays remain essential.
+
+## Live database snapshot
+
+| Object | Count |
+|---|---:|
+| Ingredient catalogue | 48 |
+| Reference profiles | 129 |
+| Reference nutrient values | 483 |
+| Amino-acid digestibility observations | 704 |
+| Quality-marker reference observations | 7 |
+| Source documents | 41 |
+| Source versions | 47 |
+| Applied migrations | 72 |
+
+Profile statuses: 87 partial, 40 missing placeholders, 2 ambiguous variants, 0 complete.
+
+There are 27 active catalogue ingredients. Twenty have at least one partial source-backed profile; seven active ingredients still have no source-backed composition profile beyond the missing placeholder: broiler vitamin/mineral premix, DL-methionine, L-lysine HCl, L-threonine, L-tryptophan, L-valine, and generic vegetable oil. Product labels and lot COAs are required for these; do not invent standard values.
+
+## Reference data imported
+
+### NASEM 2026
+
+- Table 3-1: 482 numeric AID/SID observations imported (234 AID, 248 SID), with sample counts and available SDs. These are literature aggregates, not lot assays.
+- Appendix C Table C-3: 24 normal-font energy values imported (9 AME, 15 AMEn). Four bold-italic guidance values were excluded. AME and AMEn remain separate. Values whose basis is not explicit are stored as `as_reported` and remain draft.
+- Table 6-1: six existing mineral ingredients received partial as-fed profiles and 47 values: DCP, MCP, limestone, meat-and-bone meal, sodium bicarbonate, and salt. The audit workbook omitted a separate Zn header; the final numeric field was reconstructed as Zn mg/kg in the corrected extract. Original-page visual confirmation is still pending. Entries 20 and 21 remain blocked due name/formula conflicts.
+- Table 20-2: identity list is available in the engine workbook; no 94-row nutrient matrix was inferred from it.
+
+### Evonik 2025
+
+- 60 total-composition values were imported for maize grain, soybean meal 46% CP, DDGS, and corn germ meal.
+- Four partial profiles were added. Source basis is described as “as-fed standardized to 88% DM”; values are stored as `as_reported`, not silently converted to as-fed or dry matter.
+- Seven quality-marker observations were stored separately: KOH protein solubility, trypsin-inhibitor activity (mg/g), reactive lysine (%), and reactive-lysine/total-lysine ratio (%).
+- Evonik license status is unknown; source version is draft and all values are reference-only/non-solver-eligible.
+- The source CSV has an unquoted comma in the notes field; 50 rows parse as 17 fields against a 16-field header. The database import rejoined the trailing note tokens without changing numeric observations. The original archive CSV and its insufficient CSV validator still need correction.
+
+### Feedipedia and other sources
+
+- Feedipedia maize and soybean source records were registered as `research_only`; numeric values were not imported because the source register limits use to non-commercial research pending permission.
+- The Evonik generic digestibility coefficients were not assigned to ingredients or relabelled AID/SID because the file has no ingredient-specific identity and its digestibility system is unspecified.
+- Do not use any source with unknown/research-only rights as a commercial formulation input until permissions are resolved.
+
+## Data governance and access
+
+- Reference nutrient values, amino-acid digestibility, and quality-marker reference observations are protected for service-role access; no direct anon/authenticated table grants were found for these numeric tables.
+- The backend reference-library API returns source/version/license metadata. The frontend now has Persian labels for the added mineral/sugar nutrients and a reference-only quality-marker display.
+- Draft/partial/research-only data must remain outside operational formulation. Do not promote profiles to complete or solver-eligible without a source, explicit basis, product identity, applicable method, and appropriate approval.
+- Supabase advisors: no security or health warnings in the latest check; 46 unused-index INFO notices remain. Do not drop indexes without workload evidence.
+
+## v1.1 engine archive findings
+
+Main branch contains `Adineh_Internal_Research_Engine_v1_1_Final.zip` (94 entries, 25 modules, 12 test files). Its own test report states 276 tests passed and 92% coverage, but this has not been independently reproduced.
+
+CI successfully verifies ZIP integrity, `validate_bundle.py`, and Python byte-compilation. Full runtime installation/pytest is deferred because `requirements-lock.txt` omits a SHA-256 hash for `scipy==1.17.0`; do not bypass `--require-hashes`.
+
+The engine is not integrated into the active backend. Contract differences requiring an explicit adapter:
+- Engine nutrient IDs (e.g. `CP`, `Lys_total`, `P_available`) differ from database IDs (e.g. `CRUDE_PROTEIN`, `AA_LYS_TOTAL`, `AVAILABLE_P_BROILER`).
+- Engine accepts only `as_fed` and `dry_matter`; the database also has `as_reported`, which must be blocked from solver inputs until explicitly normalized.
+- Engine uses `source_id`, `evidence_class`, and string version labels; the database uses source-document/source-version foreign keys and `evidence_type`/approval/license states.
+- Engine uses `DDGS`; the database canonical ID is `CORN_DDGS`.
+- Engine matrix currently distinguishes AMEn/ME but does not yet expose a separate AME nutrient contract.
+- Operational mode must remain fail-closed and require approved same-lot assay evidence; literature priors may only enter a separately labelled scenario path when licensing and applicability permit.
+
+The workbook includes a multi-engine architecture: Reference/Provenance Registry, Flock Context, Growth Potential, Realized Growth Response, Compensatory Growth, Requirement, Ingredient Matrix, Ration Analysis, Optimizer, Independent Validator, Economics, and Decision Orchestrator. These engines must exchange versioned immutable contracts; do not collapse them into one shared mutable calculation module.
+
+## CI and release state
+
+- Latest fully successful CI at this handoff: run #1179 on commit `478987a`; archive-integrity, backend, and frontend jobs all passed.
+- Run #1178 had one transient PWA cache e2e failure; the immediately subsequent full run #1179 passed.
+- PR #2 remains draft/open and unmerged.
+- No production release is authorized. The workbook explicitly marks production readiness NOT APPROVED and requires local assays, current Iranian regulatory sources, independent expert review, feed-manufacturing feasibility review, farm backtesting, external validation, and qualified human sign-off.
+
+## Immediate next actions
+
+1. Close the seven active ingredient gaps using supplier labels/COAs or authoritative product specifications; keep premix and generic vegetable oil blocked until product identity is known.
+2. Continue source-backed proximate, mineral, total-AA, SID-AA, energy, anti-nutritional, mycotoxin, and oil-quality coverage for active ingredients. Preserve species, processing, geography, unit, basis, sample count, SD, method, and source locator.
+3. Obtain/verify the original NASEM Table 6-1 page to confirm the reconstructed Zn column; keep disputed entries 20–21 blocked.
+4. Resolve source-use rights for the NASEM working copy, NANP, and Evonik; do not import Feedipedia numeric data without permission.
+5. Repair the v1.1 Evonik CSV and strengthen bundle validation to parse every CSV and verify exact row width/schema.
+6. Repair the SciPy lock hash and independently run the full engine test suite.
+7. Build and test the database-to-engine adapter; map nutrient IDs, basis, ingredient IDs, provenance, approval/license gates, and AME/AMEn distinctions.
+8. Only after the bank and adapter are stable, proceed with mathematical specifications, golden tests, farm hold-out validation, and independent professional sign-off.
+
+
+## Follow-up audit snapshot — 2026-12-05 (NASEM and v1.1 engine review)
+
+This is the newest live snapshot and supersedes earlier counts above.
+
+### GitHub / CI
+- Working branch: `feature/v0.10-foundation`.
+- Current branch head after audit-document updates: `1535170b27869c7fc4df7d367dfe13aa76835135`.
+- PR #2 remains open, Draft, unmerged.
+- Latest observed full CI run: #1185 on code commit `429dc2d3480e7e83478861b2ce217d69481dede2`; archive-integrity, backend, and frontend jobs all completed successfully.
+- The later commits `abb00141...` and `1535170b...` update audit documentation only. No CI run was returned for those documentation-only commits; do not describe #1185 as testing those documentation commits.
+
+### Live Supabase bank snapshot
+- Catalogue 48; reference profiles 133; nutrient reference values 483; AA digestibility observations 704; digestibility summaries 7; inclusion guidance 39; quality-marker definitions 57; quality-marker reference observations 7; source documents 46; source versions 52.
+- Profile statuses: 91 partial, 40 missing, 2 ambiguous, 0 complete.
+- 27 active catalogue ingredients. A direct active-ingredient/profile/value join found no numeric reference values for at least: broiler vitamin/mineral premix, DL-methionine, L-lysine HCl, L-threonine, L-tryptophan, L-valine, poultry by-product meal, and generic vegetable oil.
+- Nutrient-reference basis counts: 399 `as_fed`, 84 `as_reported`; no `dry_matter` values in this snapshot. Block `as_reported` values from solver inputs until explicit source-compatible normalization is documented and tested.
+- Security and Health Advisors: no findings. Performance Advisor: 5 unindexed-FK INFO findings and 46 unused-index INFO notices. Review the five missing FK indexes through a versioned migration; do not drop unused indexes without workload evidence.
+
+### NASEM 2026 source boundary
+- NASEM records exist in Supabase; NASEM source license remains `unknown`, source versions are draft.
+- Table 20-2 contains 94 ingredient identity/AAFCO rows, not a complete nutrient matrix; the book points to NANP for numeric composition.
+- The engine review workbook records a 701-page, 13,749,413-byte working PDF named `Nutrient Requirements of Poultry, 10th Edition (Booksvets.com)(1).pdf`, with Booksvets/ConvertAPI metadata and no computed SHA-256. It is not verified as the publisher's official file. The PDF itself was not present in the downloaded CI review artifact, and its Library raw bytes could not be materialized/read. If the separate GitHub NASEM ZIP is a different file, its exact repository path still needs identification before claiming direct page-by-page audit of that archive.
+- Continue to cite official DOI `10.17226/25395`; do not infer redistribution/commercial-use rights from possession of the working PDF.
+
+### v1.1 engine archive audit
+- Main branch contains `Adineh_Internal_Research_Engine_v1_1_Final.zip` (94 entries). CI artifact `engine-v1.1-review.zip` was downloaded and inspected; it is a 28-file review subset, not the full archive.
+- Strict CSV check: 24 of 60 rows in `evonik_2025_global_ingredient_priors.csv` have 17 fields against a 16-field header due to an unquoted comma in the notes column. `csv.DictReader` silently truncates the notes exposed by `evonik_2025_prior()`; numeric columns observed remain aligned. Correct quoting and strict row-width/schema validation are required.
+- The 28-file review subset compiles, but its pytest collection fails because modules such as `adineh.units` and `adineh.safe_form` are absent from that subset. This is not a full-archive test failure. The reported 276-pass/92%-coverage result remains un-reproduced here; CI validates the full ZIP, bundle validator and byte-compilation, not the complete runtime pytest suite.
+- Keep engine integration sequenced after bank audit. Before integration: identify the exact NASEM book archive, repair the Evonik CSV and validator, repair the SciPy lock hash without bypassing hash checking, independently reproduce the full runtime suite, then implement the versioned database adapter.
+
+### Release decision
+The bank remains incomplete, source rights are unresolved, and the v1.1 engine is not integrated or approved for production. PR #2 remains Draft. A green software CI does not establish scientific, legal, farm, or feed-mill validation.
+
+
+### Current source approval counts — 2026-12-05
+
+- Source documents: 46 total — 5 `public_domain`, 2 `research_only`, 39 `unknown`.
+- Source versions: 52 total — all 52 are `draft`.
+- Requirement profiles: 13 total — all 13 are `draft`.
+- Consequently, no current requirement profile/source version is approved for operational formulation. Even `public_domain` source labels need source-specific scope and extraction review before use.
+
+
+### Database performance follow-up — 2026-12-05
+
+- Added migration `20261205181454_index_reference_specification_foreign_keys` in Supabase and committed the identical SQL at `supabase/migrations/20261205181454_index_reference_specification_foreign_keys.sql`.
+- Live migration history: 73 versions; the new version is present and the checked-in migration matches the applied DDL.
+- A fresh Performance Advisor check no longer reports unindexed foreign keys. It reports 51 unused-index INFO notices, including the five new FK indexes; retain them pending real workload evidence.
+- Security and Health Advisors: no findings.
+
+
+### Reference-bank structural checks — 2026-12-05
+
+- 483 reference nutrient values: no null means, negative means, invalid bases, duplicate profile/nutrient/method groups, or orphan profile references. Sample count is unreported in 245 rows; SD is absent in 322; min/max range absent in 314. Do not impute these metadata.
+- 704 AA digestibility observations: no percentage outside 0–100, negative digestible content, missing source-version link, or duplicate ingredient/profile/AA/system group.
+- 39 inclusion-guidance rows: all fractions and age scopes are structurally valid and all have source-version links. These are tested-evidence records, not universal maximum inclusion limits.
+- Live tenant memberships, ingredient lots, lab analyses, lot prices, ingredient-use policies/reviews, formula candidates and engine runs remain zero; real-lot and farm validation cannot yet be performed.
+
+
+### Final verification after FK-index migration — 2026-12-05
+
+- Latest branch head at this handoff update: `72744d73876afa56267ab7f4c84c7c2d91287f89`.
+- PR #2 remains Draft/open/unmerged.
+- CI run #1191 completed successfully on commit `dadf9c2af0435ec8d25bb4ffd3cd1d5ee81dd4bf`: archive-integrity, backend, and frontend jobs all completed successfully. This run includes the FK-index migration and migration SQL file. Later commits `2718d22...` and `72744d7...` only update audit/handoff documentation.
+- Live Supabase migration count is 73 and the latest FK-index migration is present.
+- The five missing-FK-index advisor findings are resolved. Security and Health Advisors have no findings; 51 unused-index INFO notices remain and must be assessed only after representative workload exists.
+- Do not claim CI #1191 tested the later documentation-only commits; it tested the code/migration state before those two documentation commits.
+
+
+## Authoritative scientific-reference policy — 2026-12-05
+
+**This section supersedes the earlier NASEM working-copy limitation wording in the original handoff section above.** The project owner has explicitly approved use of the 701-page NASEM 2026 working copy identified as **BooksVets/ConvertAPI** as the project's primary scientific reference. Its use for internal project research, extraction, development, and testing is authorized by the owner's instruction; the former uncertainty must not be used to block such project work.
+
+NASEM 2026 is the default primary reference for poultry nutrient requirements and related nutrition data. Use reputable peer-reviewed research (including Elsevier, ScienceDirect, Springer and PubMed-indexed literature) and authoritative academic books on poultry nutrition and poultry diseases only where NASEM does not cover the question, does not provide sufficient implementation detail, or its scope does not match the target population/production context. Record the reason for using a supplement and the exact source locator.
+
+Existing narrowly scoped breeder/company recommendations recorded in D-009/D-010 remain applicable only when their strain/sex/age/weight scope exactly matches; they do not make those recommendations universal. Preserve provenance, page/table/DOI/PMID, species/strain/sex/age, units and reporting basis. Do not silently normalize unknown bases or promote draft/partial/unvalidated data to solver inputs.
+
+This owner authorization concerns use within this project; it is not a blanket statement that the complete book file may be redistributed publicly. See [SCIENCE_REFERENCE_POLICY.md](docs/SCIENCE_REFERENCE_POLICY.md) for the binding full policy.
+
+
+## Live reconciliation addendum — 2026-12-05
+
+This addendum supersedes older snapshots in this file where counts or branch state differ.
+
+- Latest asset-reconciliation commit before this documentation/CI follow-up: `5a4f3b84f1b23be306ed6947b1097e6f2f5da823`.
+- The active feature branch now contains the same three reference assets already present on `main`: `NASEM2026_user_provided_working_copy.pdf`, `Adineh_Internal_Research_Engine_v1_1_Final.zip`, and `Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z`.
+- CI was changed so the NASEM PDF and v1.1 engine ZIP are checked out of the exact PR revision being tested, not silently taken from `main`. The 701-page PDF and direct continuity archive are also checked for basic file/archive integrity.
+- Supabase live counts: 74 migration records; 36/36 public tables with RLS; 42 policies; 48 catalog items; 133 reference profiles; 483 nutrient values; 704 AA digestibility observations; 46 source documents; 52 source versions.
+- Migration version drift is open: 74 local migration files and 74 remote records, but only 50 version identifiers match; 24 timestamps differ although migration names align. Do not push/apply migrations until reconciled by exact version, name and SQL content.
+- Source versions: 52/52 draft. Ingredient-use policies/review rows: 0/0. Tenant/membership/lot/analysis/price/run/candidate rows: all zero.
+- Security and Health Advisors have no findings; Performance Advisor reports 50 unused-index INFO notices.
+- PR #2 remains Draft/open/unmerged. Do not merge or deploy production until migration drift, scientific evidence, real lot data, reviewer workflow, tenant isolation and offline/device acceptance gates are closed.
+
+
+## CI status after the independent audit
+
+- Previous completed full PR run on asset-sync commit `5a4f3b84f1b23be306ed6947b1097e6f2f5da823`: backend passed; frontend failed in the offline PWA test because the stable `/solver-assets/highs.wasm` cache key was absent while the fingerprinted asset was cached.
+- The service-worker cache-key behavior and Playwright offline assertion were corrected in code commit `c057b5a68046dc57c3d7ab0f752c3421d8f26ec7`.
+- A subsequent CI workflow-edit commit had malformed YAML due shell-regex quoting; that workflow block was repaired in `5ba4832120fe8c015cdeefdfd54bf122d29f4457`.
+- No completed CI run is yet available for the corrected workflow/code head. Do not report the PWA fix or new branch-asset verification as CI-passed until the corrected workflow executes successfully.
+- The current workflow checks the exact PR-branch NASEM PDF, engine ZIP and continuity archive; the feature branch is included in push triggers.
+
+
+## Canonical archive-path verification — 2026-12-05
+
+The final active branch tree now contains the exact canonical root paths:
+- `NASEM2026_user_provided_working_copy.pdf`
+- `Adineh_Internal_Research_Engine_v1_1_Final.zip`
+- `Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z`
+
+The temporary misspelled archive paths created during the first tree reconciliation were removed. The CI references use the canonical names above. Latest code/assets revision checked: `1f7984087e52fb41356cbdf9d55881181b3fc555`.
+
+GitHub recorded an instant failed push run for that revision with zero jobs and no job logs. This is not a test result. A valid full workflow execution is still required.
+
+
+## Current implementation handoff — 2026-12-05 20:20 UTC
+
+**Repository:** `dradine/adine-poultry-feed-formulation`  
+**Branch:** `feature/v0.10-foundation`  
+**PR:** [#2 — Draft](https://github.com/dradine/adine-poultry-feed-formulation/pull/2)  
+**Latest commit at this handoff:** `10acda7bffe317fc7beeddcd67a7d086ecfa7535`
+
+### Work committed
+- Rebuilt GitHub Actions CI to remove duplicate job keys; split archive integrity, backend tests, and frontend/PWA/offline browser checks into unique jobs.
+- Reconciled the 74 local migration filenames to the 74 live Supabase migration records by exact version and name. The three pairs of historical NASEM Table 14-3 migrations are retained separately; their SQL blobs are identical. No live migration was run.
+- Live RLS verification: 36/36 public tables protected; Security and Health Advisors clean; 50 unused-index INFO notices retained for later workload review.
+- Live data remains research-only: 133 ingredient reference profiles (91 partial, 40 missing, 2 ambiguous, 0 complete), 52/52 source versions draft, 13/13 requirement profiles draft, no real tenant memberships/lots/analyses/prices/policies/runs/candidates.
+- Added a CI workflow contract test to prevent duplicate YAML mapping keys and ensure the three expected jobs and triggers exist.
+
+### Immediate next steps
+1. Verify the current CI run reaches all three jobs and resolves any actual test failures.
+2. Obtain the v1.1 archive contents in a testable environment; repair its SciPy hash and Evonik CSV, run the complete v1.1 test suite, and retain source/provenance metadata.
+3. Implement and independently test the v1.1-to-database adapter. Never conflate AME/AMEn/ME, total AA/SID AA, total/available/digestible P, or `as_reported` with normalized bases.
+4. Close source licensing/approval, requirement profile review, missing additive specifications, real local COAs/prices, reviewer bootstrap and two-user RLS/sync tests.
+5. Keep PR #2 Draft and production NO-GO until scientific, legal, security, field and device gates pass.
+
+**Do not report the product ready for final user acceptance yet.** The current CI run must complete first; software CI alone cannot validate nutritional adequacy or commercial/legal readiness.
+
+
+## Latest implementation checkpoint — 2026-12-05
+
+**Latest fully tested code baseline:** `aa863ba0024d6698d0ebd95c0d339bbca8a6ce4e` on `feature/v0.10-foundation`. PR #2 remains Draft/open/unmerged.
+
+### Verified CI
+- Push workflow run [#47569848253](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569848253): success.
+- Pull-request workflow run [#47569853483](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47569853483): success.
+- Backend: 305 tests passed; compile, dependency audit, OpenAPI export, Compose validation, production Docker image build, and container smoke test passed.
+- Frontend: 36 Vitest tests and 2 Playwright browser tests passed; TypeScript/build and dependency audit passed.
+- Research engine v1.1: 279 independently executed tests passed with hash-locked dependencies; archive and internal manifest validation passed.
+- PWA: shell precache and offline reload passed. The 3,985,864-byte HiGHS WASM payload is persisted in IndexedDB and successfully fetched after network loss.
+
+### v1.1 research engine integration
+- Original user-provided ZIP remains unchanged at the repository root.
+- Patched review bundle is versioned at `backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip`.
+- SHA-256: `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`.
+- Repairs the 24 malformed Evonik notes cells without changing numeric observations; includes the SHA-256 dependency lock and 279-test result.
+- Docker image extraction verifies the bundle hash and runtime-loads the namespaced v1.1 package. The backend exposes authenticated, owner/nutritionist-only research previews for NASEM Tables 14-1, 14-2, 14-3, and 14-5. These endpoints explicitly return `preview_only=true`, `operational_use_allowed=false`, `approval_status=draft`, and `license_status=unknown`. They are not wired into the production optimizer.
+
+### Frontend/API and pricing hardening
+- All authenticated frontend API requests now include `X-Tenant-ID` through a fail-closed shared helper; missing token or tenant is rejected before fetch.
+- Profiles page contains a read-only Table 14-1 preview for Cobb 500 early-developing birds, age 1–56 days, male/female; values are not fed to the solver.
+- Supabase migration `20261205203110_positive_lot_prices_only` enforces `price_per_kg_as_fed > 0` on `ingredient_lot_prices`; the constraint is validated. Backend, frontend, and v1.1 matrix checks also reject zero/negative prices.
+
+### Live Supabase snapshot
+- Local migrations: 75; remote applied migrations: 75; exact version-set match 75/75. Latest: `20261205203110`.
+- Public tables: 36; RLS enabled on all 36.
+- Catalogue: 48 ingredients (27 active); reference profiles: 133 (91 partial, 40 missing, 2 ambiguous, 0 complete); nutrient values: 483; AA digestibility observations: 704.
+- Source documents: 46; source versions: 52 (all draft); requirement profiles: 13 (all draft); requirement values: 1,362.
+- No live lots, lot prices, ingredient analyses, formula candidates, engine runs, ingredient-use policies, or policy reviews exist yet (all zero).
+- Security and Health Advisors: no findings. Performance Advisor: 50 unused-index INFO notices; do not drop indexes without workload evidence.
+
+### Remaining release blockers
+1. Ingredient/reference profiles remain incomplete; no profile is complete and no requirement profile is approved.
+2. All source versions remain draft; NASEM working-copy, NANP, and Evonik commercial-use rights are unresolved.
+3. No real supplier lots, prices, COAs, or laboratory analyses exist in the live database.
+4. The v1.1 engine is bundled and available for research preview, but its full database-to-engine adapter and optimizer integration are not complete; the active solver remains separately gated.
+5. Two-account/two-tenant live isolation testing, real farm backtesting, Iranian regulatory review, feed-mill feasibility, mobile Safari/iOS testing, and independent nutritionist sign-off remain open.
+
+**Release decision: NO-GO.** The system is ready for controlled technical review and the next integration/test phase, not for production feeding recommendations. Keep PR #2 Draft.
+
+
+## Continuation checkpoint — 2026-12-05 22:25 UTC
+
+- Branch head: 8885fdfb4b32cf01dcf8eda573c9c259619971be. This commit restores the complete audited tree after an obsolete bootstrap workflow produced a stale v0.9 overwrite; the frontend policy fix from parent 8f48684248750873e15b057617d0351f6ecedd0a is retained.
+- Frontend policy gate now mirrors backend policy: source license is provenance only, while policy approval, source-version approval, scope fingerprint, exact context match, unique policy and inclusion bounds remain mandatory. Regression coverage includes all five license states.
+- CI independent v1.1 package revalidation: 279 tests passed; generated hash lock installed with pip --require-hashes. Artifact run: 47576450634, artifact 15956024508.
+- Obsolete .github/workflows/bootstrap-foundation.yml was removed because it could overwrite the maintained branch with a stale archive snapshot. Do not recreate or run it.
+- CI on the restored head is pending. Supabase was not modified; live state remains 75/75 migrations matched, RLS 36/36, no security/health lints, and zero operational lots/prices/analyses.
+- Next implementation work: complete the strict v1.1 database adapter with explicit analyte/system/unit/basis crosswalk and golden tests; keep it non-operational until real same-lot COA/assay data and approved requirement profiles exist. Then add isolated v1.1 analysis/formulation endpoints and tenant-scoped persistence tests.
+- Release remains NO-GO for production feeding recommendations.
+
+
+## Continuation checkpoint — 2026-12-05 22:45 UTC
+
+- Active branch head before documentation update: 296c16e6a8056f34d804d5349fc31fb78d71951d.
+- Added strict v1.1 database assay adapter with canonical nutrient IDs verified against live public.nutrient_definitions. It rejects unsupported units/bases, total-vs-digestible-vs-SID mismatches, energy-system mismatches, mixed lots/dates/labs, duplicate analytes, unapproved assays, missing reviewer metadata and unapproved/missing COA. Analysis IDs, source-version IDs and per-row SHA-256 hashes are preserved in an audit sidecar.
+- The adapter invokes the real v1.1 LotMatrixBuilder in preview-only mode. Integration tests use a complete synthetic Arian matrix; they confirm matrix construction and fail-closed handling for Ross energy-system mismatch and zero price.
+- Added GET /v1/research/v1-1/lot-matrix-preview. It uses service-role reads with explicit tenant_id filters for lot, analyses and price; requires a unique active positive price; requires owner/nutritionist; never invokes the optimizer.
+- Added Persian UI to the ingredient workspace: v1.1 profile selector, per-synced-lot preview button, normalized matrix display, missing/excluded analytes and explicit production-ineligible notice. The selector clears stale results and preview is disabled for unsynced lots.
+- CI run 47578429688 passed on the prior UI head: backend 335, frontend 42, Playwright 2, v1.1 independent package 279; production Docker image and smoke test, OpenAPI, Compose, PWA/offline and audits passed.
+- Supabase remains unchanged: 75/75 migrations, 36/36 RLS, zero operational lots/prices/analyses; 52 source versions and 13 requirement profiles remain draft; 133 ingredient profiles are still 91 partial, 40 missing, 2 ambiguous and 0 complete.
+- Remaining: real lot/COA/assay/price data; complete approved ingredient and requirement profiles; exact strain-specific v1.1 requirement/optimizer integration; tenant-isolation two-account tests; iOS Safari/offline conflict testing; independent feed-mill/farm backtesting and regulatory/scientific review.
+- Production remains NO-GO. Do not mark any preview as a production ration.
+
+
+## Source-rights checkpoint — 2026-12-06
+
+NASEM 2026 source records remain license_status=unknown and source versions draft. The NASEM Table 20-2 ingredient list does not provide the full numeric composition matrix; that data is external. Registered NANP Feed Composition Database in Supabase with license_status=non_commercial (source_document_id 276f5300-1668-42e1-9c68-59af2988acc7), without importing any values or creating a source version. The live NANP site restricts use to non-commercial purposes; commercial reuse requires permission. A separate 2026 curated dataset is described as CC BY 4.0 (DOI 10.57760/sciencedb.46393; article DOI 10.3724/dea-20260006), but its actual package has not been downloaded or hash-verified and is not yet used. The NLM catalog record is only a website pointer and is not treated as a license to the live data. Current source registry: 47 documents, 1 non-commercial source, 52 versions, 0 approved versions. Keep production blocked pending source package verification and rights review.
+
+
+## 2026-12-06 optimizer parity note
+
+The v1.1 package's own solver currently lacks the backend's energy-normalized requirement support (g/1000kcal_ME). The active backend solver supports this through explicit numerator/denominator nutrient metadata and has a dedicated test proving weighted nutrient/weighted energy calculation and independent-validator agreement. Do not replace the active solver with v1.1 until the v1.1 EnergyRatioConstraint extension and golden tests are complete. Current architecture uses v1.1 LotMatrixBuilder for strict lot matrix preview, and the backend solver for candidate least-cost optimization. No silent conversion from g/1000kcal to g/kg is allowed.
+
+
+## Active solver cohort gate — 2026-12-06
+
+The shared v1.1 cohort validator is now called by both the v1.1 matrix preview adapter and database.fetch_approved_lot_inputs, so it is enforced before active optimizer inputs are constructed. It requires verified non-deleted lot, approved/accepted COA, tenant and lot identity on every row, active approved non-superseded analyses, nutrient/analysis IDs, reviewer and review timestamp, method, sample date, lab name, review date not before sample date, and one common sample date and lab for the entire lot cohort. The operational query explicitly selects superseded_at. This intentionally blocks mixing assays from different sample dates/labs and blocks lots without reviewed COA. Latest full CI head 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed: backend 337, frontend 42, Playwright 2; Docker image/smoke, OpenAPI, Compose, PWA/offline and dependency audits passed.
+
+
+## Current handoff pointer — 2026-12-06
+
+- Current active branch: `feature/v0.10-foundation`.
+- Latest code-changing commit: `18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7`.
+- Latest full CI before this documentation-only handoff update: [47580573456](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47580573456) on docs head `f63147c4b7daca15aacd6b1891afa831e31cb008` — backend 337, frontend 42, Playwright 2; archive integrity, Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits passed.
+- For the exact current branch tip, always read GitHub branch `feature/v0.10-foundation`; subsequent commits in this handoff section are documentation-only.
+- Latest implementation includes shared v1.1 lot-assay cohort validation in both preview and active optimizer input loading. It requires verified lot, approved COA, reviewer/time, method, same sample date and same laboratory across all analyses.
+- PR #2 remains Draft. Production remains NO-GO.
+- Source registry: 47 source documents, 1 non-commercial NANP metadata record, 52 draft source versions, 0 approved versions. No operational lots, prices or lab analyses exist. Requirement profiles: 13 draft. Ingredient reference profiles: 133 total, 0 complete.
+- Main unresolved work: obtain/verify commercially usable ingredient composition data; complete approved ingredient/requirement profiles; integrate v1.1 energy-ratio parity before replacing the active optimizer; populate real lot/COA/analysis/price data; run two-tenant, iOS/offline, feed-mill and farm validation.
+
+
+## 2026-12-06 — user-confirmed operating decisions
+
+1. **Variable ingredient data are entered manually.** Supplier prices and lot-specific analyses are variable and must be editable by the user in the Persian application. Build workflows for supplier, ingredient, lot, COA, sample date, lab/method, nutrient values, units/basis, price and effective date.
+2. **Preserve history.** Never overwrite the historical values used by a completed formulation. Each formulation must retain an immutable snapshot/reference to the exact lot, approved analysis and price versions used at calculation time. Support multiple concurrent lots for one ingredient.
+3. **Keep data layers separate.** NASEM 2026 requirement data already extracted/validated in the project remain accepted inputs and must not be re-extracted/revalidated without a specific defect. Reference ingredient profiles remain distinct from user-entered lot-specific composition/assay data. Do not silently replace one with the other.
+4. **No manual-entry licensing gate.** Per the user's direction for the Iran-based workflow, do not block user-entered analyses/prices behind a separate commercial-license approval workflow. Preserve provenance/source fields for auditability. This is not a blanket legal determination about copying or redistributing third-party databases; external dataset ingestion is out of scope unless separately requested.
+5. **Solver safety remains.** Manual values still require explicit units, basis, method and lot/date/lab consistency; missing/ambiguous values must be excluded or cause a clear validation error, never guessed. Positive price and approved-data gates remain.
+
+### Immediate implementation priority
+- Implement Persian manual-entry and edit/history screens and corresponding tenant-scoped API/database support.
+- Add immutable formulation input snapshots tied to exact lot/analysis/price versions.
+- Add tests for multi-lot selection, price changes, historical reproducibility, unsupported units/bases, missing values, mixed cohorts, and tenant isolation.
+- Continue engine adapter/optimizer parity work after this data-entry foundation. Keep production release gated on real-world validation and qualified review.
+
+
+## Deep audit continuation — 2026-12-06
+
+Latest fully tested code revision: `c338e45df376115b1b1283dfc0b157aaafa064d7`. Full CI passed on run [47592401165](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47592401165): 356 backend tests, 58 frontend Vitest tests, 2 Playwright tests, archive integrity, PWA build, HiGHS WASM smoke, OpenAPI, Compose, production Docker build and container smoke. Dependency audit reported no known vulnerabilities.
+
+### Code corrections made
+- Local lot and assay validation now rejects malformed identifiers, non-positive prices, invalid dry-matter fractions, non-finite/negative assay values and uncertainty, and impossible ISO sample dates before they enter the outbox.
+- Assay UI now distinguishes canonical total-composition nutrient IDs from legacy active-optimizer amino-acid IDs that require explicit SID/digestible metadata. Compatible digestibility and energy systems are preselected.
+- Total amino-acid values are never silently relabelled as SID. They remain excluded from v1.1 LotMatrixBuilder preview until the actual runtime contract is proven by a golden test.
+- The v1.1 crosswalk was corrected against the actual bundled runtime: the builder reports `TOTAL_CA`, `AVAILABLE_P`, `NA`, and `CL` as required analyte identifiers. Static documentation labels such as `Ca`, `P_available`, `Na`, and `Cl` must not override runtime evidence.
+- Golden tests confirmed that K and linoleic acid survive into the final v1.1 matrix. EE, CF, NDF, total phosphorus, Mg, and total amino-acid analytes are silently dropped by the current builder; they are now excluded by the adapter rather than presented as supported inputs. Total amino acids remain stored in the user's data but are never relabelled as SID.
+- Assay-cohort approval now locks the parent lot row before locking analysis rows. This closes the empty-cohort concurrency race. The approval path requires sample date and lab; rejection remains possible for incomplete records.
+
+### Pending database action
+- New migration: `supabase/migrations/20261206130000_serialize_assay_cohort_review.sql`.
+- It is committed and statically tested, but has **not** been applied to the live Supabase project because no eligible Supabase account connection is currently available in this session. The last known live migration audit was 75/75; this new migration is pending application and verification.
+
+### Scientific-data directive from the user
+- Preserve the NASEM 2026 numeric values already extracted and scientifically validated. Do not re-extract or revalidate those values, and do not alter them. Continue only technical compatibility checks: nutrient IDs, unit, basis, scope, resolver selection and engine consumption.
+- Draft status in database metadata is not, by itself, a reason to change scientific values or ask the user to repeat scientific review. Investigate workflow metadata separately.
+- User-entered lot-specific analysis, COA and price data must not be blocked by source-license metadata. Keep lot observations separate from reference values; never silently overwrite reference values.
+- Synthetic data is allowed only in tests/fixtures and must never be seeded into operational tables.
+
+### Cloud pull now implemented; acceptance still open
+- `GET /v1/sync/snapshot` returns tenant-filtered lots, all price history, all analyses (including superseded), ration drafts and the ingredient catalogue. It uses `Cache-Control: no-store, private`, stable primary-key pagination and a 10,000-row-per-table safety cap.
+- COA download is now wired from the lot list to the private `ingredient-coa` bucket. Client verifies the object path starts with the active tenant/lot IDs before download; storage RLS independently checks tenant membership. The content-addressed SHA prefix is stripped to restore the original filename.
+- Frontend pulls on startup, after push sync and on manual sync. Snapshot merge runs in one Dexie transaction including outbox reads, preserves pending/conflict/failed operations, protects local newer versions and pending assay parent lots, and refuses ambiguous active prices or unknown currencies. Superseded assays hydrate into the existing analysis list.
+- Golden tests found that v1.1 silently drops EE, CF, NDF, total phosphorus, Mg and total-AA analytes. Those are now excluded from the v1.1 adapter; K and linoleic acid were verified to survive. Never re-add an analyte to the active crosswalk without a real LotMatrixBuilder golden test.
+
+### Remaining architecture and release gaps
+1. **Independent formulation alternatives:** multiple genuinely independent candidates with distinct objective functions and full independent validation are not yet a completed workflow. Do not generate cosmetic variants or arbitrary cost perturbations. Design proposal and acceptance criteria are documented in `docs/architecture/MULTI_CANDIDATE_OPTIMIZATION_DESIGN.md`.
+2. **Live acceptance:** two-tenant isolation, two-device sync, real iOS/Safari offline behavior, real lot/COA/assay/price end-to-end and farm validation remain open. COA binary download on a real second device still needs end-to-end verification.
+3. **Live database migration:** migration `20261206130000_serialize_assay_cohort_review.sql` is committed and CI-tested but not applied to Supabase because no eligible connection was available.
+4. **Scale:** snapshot endpoint caps each table at 10,000 rows; larger workspaces need cursor-based incremental sync.
+
+PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim completion until the pending migration and the release gates above are resolved.
+
+
+### Additional release gates confirmed in the active formulation path
+- The active optimizer calls `resolve_ingredient_use_policy_map` before solving. Every selected ingredient must have exactly one approved policy whose source version is also approved and whose scope matches species, broiler class, strain, sex, age and market context. There are currently zero approved policies in the last live audit, so formulation is expected to stop before LP; do not bypass this guard or invent generic 0–1 inclusion bounds.
+- Policy create/review API routes exist, but the frontend has no policy authoring/review workflow. The routes require owner membership plus platform-source-reviewer authorization; the last known reviewer allowlist was empty. This must be resolved through an authorized governance path before users can configure policy records.
+- The last known live audit showed all 13 requirement profiles and all 52 source versions in draft. This is a workflow/metadata approval blocker, not a reason to re-extract or scientifically revalidate the user's already validated NASEM 2026 numeric values. Preserve those values exactly; resolve only the permitted approval metadata.
+- A proper policy UI must capture source version, evidence locator, species/production/strain/sex/age/market scope, inclusion min/max, rationale, supersession and reviewer audit. No default range may be represented as a safe scientific inclusion limit.
+

@@ -1,22 +1,166 @@
-# سامانه جیره‌نویسی طیور آدینه
+# آدینه | سامانه تخصصی تحلیل و فرمولاسیون جیره طیور
 
-سامانه تحت وب طراحی، تنظیم، ارزیابی و بهینه‌سازی جیره‌های طیور، متعلق به **مرکز تخصصی سلامت طیور آدینه**.
+نسخه توسعه فعلی: **0.10.2**  
+شاخه توسعه: `feature/v0.10-foundation`  
+وضعیت: **Research / Candidate-only — غیرمجاز برای توصیه تولیدی**
 
-## اصول غیرقابل‌چشم‌پوشی
-- طراحی Offline-first؛ ثبت و مشاهده داده‌های محلی و محاسبات اصلی بدون اینترنت.
-- رابط کاربری کاملاً فارسی، راست‌چین و مبتنی بر تقویم شمسی و ساعت ۲۴ ساعته.
-- ذخیره زمان‌ها در قالب استاندارد قابل‌تبادل (UTC/ISO 8601) و نمایش بر اساس منطقه زمانی تنظیم‌شده.
-- معماری توسعه‌پذیر با API نسخه‌دار برای اتصال آتی به سامانه واکسیناسیون و سامانه پرورشی.
-- صحت علمی و قابلیت ردیابی منابع داده تغذیه‌ای و استانداردها.
-- عدم ثبت هرگونه رمز، کلید خصوصی یا داده محرمانه در مخزن عمومی.
+این مخزن شامل API پایتون، موتور تحلیل و بهینه‌سازی جیره، رابط فارسی PWA با قابلیت آفلاین، مدل داده Supabase و رجیستری منابع علمی است. دامنه اجرایی فعلی MVP روی جیره گوشتی متمرکز است؛ سایر خانواده‌های طیور تا زمان تکمیل مدل و داده اختصاصی فعال نیستند.
 
-## اسناد راهبری پروژه
-- [PROJECT_MASTER.md](PROJECT_MASTER.md): دامنه، معماری و اصول پروژه
-- [HANDOFF.md](HANDOFF.md): انتقال کار بین گفتگوها
-- [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md): تاریخچه توسعه
-- [DATABASE_STATUS.md](DATABASE_STATUS.md): وضعیت پایگاه داده و همگام‌سازی
-- [TASK_TRACKER.md](TASK_TRACKER.md): کارهای باز و اولویت‌ها
-- [DECISIONS.md](DECISIONS.md): تصمیم‌های ثبت‌شده
+## معماری
 
-## وضعیت فعلی
-مخزن تازه ایجاد شده و هنوز سورس ZIP پروژه دریافت و بررسی نشده است. انتخاب فناوری نهایی، طراحی دیتابیس اجرایی و هرگونه مهاجرت داده تا پس از بررسی سورس انجام نمی‌شود.
+- `backend/`: FastAPI، resolver نیاز غذایی، SciPy/HiGHS، اعتبارسنج مستقل و کنترل provenance.
+- `frontend/`: رابط RTL فارسی، PWA، صف آفلاین و HiGHS WebAssembly در Worker.
+- `supabase/`: migrationها، RLS، جدول‌های منبع، مواد اولیه، محموله و گزارش.
+- `backend/reference/`: کدهای مرجع و آزمون‌های مقایسه‌ای؛ مرجع تاریخی جایگزین موتور فعال نیست.
+- `docs/`: معماری، تصمیم‌ها، handoff، وضعیت دیتابیس و گزارش‌های آزمون.
+
+## نصب و اجرای توسعه
+
+Backend از ریشه مخزن:
+
+```bash
+python -m venv backend/.venv
+source backend/.venv/bin/activate
+python -m pip install --upgrade "pip==26.3" "setuptools>=84.1.0,<85"
+python -m pip install --require-hashes -r backend/requirements.lock
+python -m pip install --no-deps -e ./backend
+cd backend
+pytest -q
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm ci
+npm run build
+npm run test
+```
+
+فایل‌های lock مرجع نصب هستند: `backend/requirements.lock` برای توسعه/آزمون، `backend/requirements-prod.lock` برای runtime و `frontend/package-lock.json` برای وب.
+
+## راه‌اندازی دیتابیس محلی
+
+نسخه PostgreSQL محلی با پروژه زنده روی 17 تنظیم شده است. پس از نصب Supabase CLI و Docker، برای ساخت محیط محلی تازه:
+
+```bash
+supabase start
+supabase db reset
+supabase migration list
+```
+
+`db reset` تمام migrationها را روی دیتابیس محلی تازه اعمال می‌کند و دو seed ثبت‌شده در `supabase/config.toml` را به ترتیب بارگذاری می‌کند: پروفایل‌های breeder و سپس NASEM. این دستور دیتابیس محلی را بازسازی می‌کند؛ روی پروژه Remote اجرا نکنید.
+
+## Docker
+
+از ریشه مخزن:
+
+```bash
+cp .env.example .env
+docker compose --env-file .env -f backend/docker-compose.yml config
+docker compose --env-file .env -f backend/docker-compose.yml up --build -d
+```
+
+تصویر production از Python 3.11 و lock تولیدی دارای hash استفاده می‌کند. سرویس non-root، read-only و با capabilityهای حذف‌شده اجرا می‌شود. کلید service-role فقط در backend قرار می‌گیرد و هرگز نباید به frontend منتقل یا در Git commit شود.
+
+## کنترل کیفیت آخرین نسخه
+
+گزارش کامل: [CI v0.10.2 final](docs/validation/CI_2026-12-05_final.md)
+
+- Backend: 356 تست موفق.
+- Frontend: 58 تست Vitest و 2 تست Playwright موفق.
+- pip-audit بدون آسیب‌پذیری شناخته‌شده و npm audit با صفر آسیب‌پذیری.
+- آزمون HiGHS WASM، بارگذاری PWA آفلاین، ساخت Docker و smoke test کانتینر موفق.
+- 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند؛ manifest نسخه 0.9 در مخزن با نسخه داخل ZIP اصلی byte-for-byte تطبیق دارد.
+- آخرین تطبیق زنده ثبت‌شده 75/75 migration بود؛ branch فعلی یک migration جدید `20261206130000_serialize_assay_cohort_review.sql` دارد که هنوز روی Supabase زنده اعمال نشده است.
+
+## محدودیت‌های علمی و انتشار
+
+- تمام 13 پروفایل نیاز غذایی هنوز draft/partial هستند و مجوز هر شش سند منبع unknown است؛ هیچ داده عددی برای استفاده تجاری تأیید نشده است.
+- مقادیر عددی منبع تا تأیید علمی، تأیید نسخه منبع و مجوز تجاری یا public-domain نمایش داده نمی‌شوند.
+- 432 مشخصه افزودنی از نیاز کل جیره جدا هستند؛ تا تعیین semantics، ترکیب واقعی premix، COA و تأیید منبع وارد قید LP نمی‌شوند.
+- 27 ماده اولیه پایه به معنی وجود داده محموله نیست؛ در حال حاضر lot، COA، آنالیز آزمایشگاهی و قیمت واقعی ثبت نشده است.
+- حدود inclusion فعلی از ورودی کاربر می‌آیند (در UI فعلاً 0 تا 1) و policy علمیِ منبع‌دار و تأییدشده برای سقف/کف مصرف هر ماده در سرور وجود ندارد؛ این مانع جدی انتشار است.
+- سری وزن بدن روزانه در جدول NASEM 14-1 در CSV مرجع وجود دارد، اما هنوز به‌صورت داده reference جداگانه در Supabase ذخیره نشده است.
+- خروجی موتور فقط Candidate است. امکان‌پذیری کارخانه، اعتبارسنجی زیستی، داده واقعی فارم و تأیید متخصص هنوز لازم‌اند.
+
+اسناد مرجع ادامه کار: [HANDOFF](HANDOFF.md)، [TASK TRACKER](TASK_TRACKER.md)، [DATABASE STATUS](DATABASE_STATUS.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [Architecture v0.10](docs/project/ARCHITECTURE_v0.10.md).
+
+
+## سیاست مرجع علمی
+
+**مرجع اصلی علمی پروژه: NASEM 2026، نسخه کاری ۷۰۱ صفحه‌ای BooksVets/ConvertAPI.** ابتدا این کتاب بررسی می‌شود؛ تنها در صورت نبود پوشش/جزئیات کافی یا عدم انطباق دامنه، از مقالات داوری‌شده معتبر Elsevier، ScienceDirect، Springer، PubMed و کتاب‌های دانشگاهی معتبر تغذیه و بیماری‌های طیور استفاده می‌شود. منبع و محل دقیق هر داده باید ثبت شود. این سیاست برای همه توسعه‌دهندگان و عامل‌های هوش مصنوعی پروژه لازم‌الاتباع است.
+
+سند کامل: [سیاست مرجعیت علمی پروژه](docs/SCIENCE_REFERENCE_POLICY.md) — همچنین در [HANDOFF](HANDOFF.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [DECISIONS](DECISIONS.md) ثبت شده است.
+
+
+## Current audit and handoff
+
+- Architecture, engine integration, live Supabase and migration-history audit: [docs/audit/ARCHITECTURE_AND_ENGINE_AUDIT_2026-12-05.md](docs/audit/ARCHITECTURE_AND_ENGINE_AUDIT_2026-12-05.md)
+- v1.1 engine/database contract gaps: [docs/research/ENGINE_V1_1_INTEGRATION_GAP_ANALYSIS.md](docs/research/ENGINE_V1_1_INTEGRATION_GAP_ANALYSIS.md)
+- Live database status: [DATABASE_STATUS.md](DATABASE_STATUS.md)
+- Handoff: [HANDOFF.md](HANDOFF.md)
+
+Release remains research/candidate-only. The latest live audit confirms 75/75 local/remote migration versions match; do not treat solver candidates as approved feed instructions.
+
+
+## Latest implementation checkpoint — 2026-12-05
+
+Latest fully tested code baseline: `c338e45df376115b1b1283dfc0b157aaafa064d7`; PR #2 remains Draft. [Green PR CI](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/47592401165).
+
+- Backend: 356 tests passed. Frontend: 58 Vitest tests and 2 Playwright tests passed. The independently tested v1.1 research bundle: 279 tests passed.
+- Production Docker build and container smoke test, OpenAPI export, Compose validation, archive integrity, dependency audits, and offline PWA reload all passed.
+- The patched v1.1 review bundle is at [backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip](backend/vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip); SHA-256: `42854c2c3822561d3545df0c3de4d986a6853edefee8220a3d1101b26a24c1f7`. Original ZIP preserved unchanged.
+- NASEM 2026 Tables 14-1/14-2/14-3/14-5 have authenticated, owner/nutritionist-only research preview endpoints. These outputs are draft, license-unknown, preview-only and are not used by the optimizer.
+- Authenticated frontend requests now include `X-Tenant-ID`; zero/negative ingredient prices are rejected by the database and application.
+- Supabase: last verified live snapshot had 75/75 migration versions and 36/36 public tables with RLS; the new assay-cohort serialization migration is pending live application. The positive-price CHECK was validated.
+
+The application remains Research / Candidate-only. Live data still contains 0 complete ingredient profiles, 52 draft source versions, 13 draft requirement profiles, and no real lots, prices, analyses, formula candidates or engine runs. The v1.1 package is bundled for preview/research but its full database adapter and optimizer integration remain unfinished. **Do not use the system for production feeding recommendations.**
+
+
+## Implementation continuation — 2026-12-05 22:25 UTC
+
+- Current branch head: 8885fdfb4b32cf01dcf8eda573c9c259619971be; the full audited v0.10.2 tree is preserved.
+- Frontend ingredient-use policy handling now matches the backend: license classification is retained as provenance metadata and is not an independent policy execution gate. Approval, exact scope, source-version approval, provenance, uniqueness and valid inclusion bounds remain enforced.
+- Added frontend regression tests for unknown, research-only, non-commercial, commercial-permitted and public-domain license classifications.
+- The complete v1.1 review artifact was independently rebuilt in CI; the test output records 279 passed, with dependency installation via generated SHA-256 lock and pip --require-hashes.
+- Removed the obsolete bootstrap workflow after it rewrote the active branch from a stale v0.9 archive snapshot. Do not run that bootstrap process again; the maintained v0.10.2 tree is the source of truth.
+- CI for the restored branch head is running. No live Supabase schema or scientific data were changed in this patch.
+- The v1.1 database adapter and optimizer integration remain open; the system remains candidate-only / production NO-GO.
+
+
+## v1.1 lot-matrix preview integration — 2026-12-05 22:45 UTC
+
+- Added a strict database-to-v1.1 assay adapter using the live nutrient ontology. It preserves analysis IDs, source-version IDs and row SHA-256 hashes in a sidecar manifest.
+- The adapter executes the actual v1.1 LotMatrixBuilder in read-only preview mode. Golden tests build a complete synthetic Arian matrix and confirm that mismatched Ross ME systems are not silently coerced.
+- Added tenant-scoped endpoint GET /v1/research/v1-1/lot-matrix-preview. It reads a verified lot, active approved assays and exactly one current positive price. Only owners/nutritionists may call it.
+- Added Persian UI in the ingredient workspace: choose a v1.1 matrix profile, preview a synced lot, inspect normalized nutrients/missing analytes/excluded nutrient IDs, and see an explicit non-production notice.
+- This is a matrix preview only: it does not evaluate requirement profiles or ingredient-use policies, invoke the optimizer, persist a formula, or authorize production.
+- Full CI on commit 6b0ae553f903f1d73876bcb1dba3c0f1e68b0279 passed: backend 335 tests, frontend 42 tests, Playwright 2 tests, independent v1.1 package 279 tests, Docker build/smoke, OpenAPI, Compose, PWA/offline and dependency audits.
+- Live Supabase was not changed. It still has 75/75 migrations matched and 36/36 RLS-enabled public tables, but no operational lots, prices or laboratory analyses. The system remains production NO-GO.
+
+
+## Source-rights audit — 2026-12-06
+
+- NASEM 2026 source records remain license_status=unknown and all associated source versions remain draft. The NASEM Table 20-2 ingredient list is not itself a complete numerical nutrient-composition database; do not infer missing composition values from the ingredient list.
+- Registered the official NANP Feed Composition Database in Supabase as source_id=NANP_FEED_COMPOSITION_DATABASE, license_status=non_commercial (source_document_id 276f5300-1668-42e1-9c68-59af2988acc7). No NANP data rows or source version were imported. The official live database terms restrict use to non-commercial purposes; do not embed its values in a commercial release without permission.
+- A separate 2026 curated feed-ingredient dataset is described in its article as CC BY 4.0 (DOI 10.57760/sciencedb.46393; article DOI 10.3724/dea-20260006). The actual data package has not yet been downloaded, hash-verified or inspected, so it remains a candidate source only and no values were imported.
+- The older NLM catalog entry describes a website pointer to NANP, not a copy of the live underlying database; it is not treated as a commercial reuse grant.
+- Live source registry snapshot after the NANP metadata record: 47 source_documents, 1 non_commercial source, 52 source_versions, 0 approved source_versions. No scientific source data was changed.
+
+
+## Active solver data-integrity gate — 2026-12-06
+
+The shared v1.1 assay-cohort validator is now enforced in the active solver's database.fetch_approved_lot_inputs path as well as the matrix preview API. A lot must be verified, non-deleted and have an approved/accepted COA. Every analysis must match the tenant and lot, be active/approved, have analysis and nutrient IDs, reviewer and review timestamp, method, sample date and lab; approval cannot precede sampling; the entire lot cohort must use one sample date and one laboratory. Superseded rows are explicitly selected and rejected. Latest full CI head 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed: 337 backend, 42 frontend, 2 Playwright; Docker build/smoke, OpenAPI, Compose, PWA/offline and audits passed.
+
+
+## Deep audit — 2026-12-06
+
+- Canonical assay nutrient IDs and legacy SID/digestible IDs are now distinguished in the UI; compatible assay systems and dimension-appropriate units are preselected.
+- Total amino-acid assays are never converted to SID implicitly. They remain excluded from v1.1 LotMatrixBuilder preview until a real runtime golden test proves that contract.
+- The v1.1 crosswalk uses actual runtime analyte IDs, including `TOTAL_CA`, `AVAILABLE_P`, `NA`, and `CL`. Golden tests confirm K and linoleic acid survive the builder; EE, CF, NDF, total phosphorus, Mg and total-AA are excluded because the current runtime silently drops them.
+- Concurrent assay-cohort approvals are serialized by locking the parent lot row. Migration `20261206130000_serialize_assay_cohort_review.sql` is committed but not yet applied to live Supabase.
+- The latest green CI run passed 354 backend, 50 frontend, and 2 Playwright tests, plus archive, PWA, Docker, OpenAPI and smoke checks.
+- Bidirectional sync now hydrates tenant-scoped lots, price history, assays (including superseded) and ration drafts into IndexedDB on startup/manual sync/after push; pending/conflict local work is preserved. Private COA download is implemented with tenant/lot path validation and Storage RLS. Remaining blockers: ingredient-use policy authoring/review UI and empty reviewer allowlist, all requirement/source approvals still draft, real two-device/two-tenant acceptance, independently optimized formulation alternatives, live Supabase migration application, real-device COA retrieval validation and real-farm acceptance.
+- NASEM 2026 numeric values already extracted and scientifically validated must be preserved unchanged; only technical use in the application is to be checked. User-entered lot-specific analysis and price data must not be blocked by reference-source license metadata.
+
