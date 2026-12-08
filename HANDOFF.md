@@ -420,3 +420,12 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 
 ## ممیزی زنده آمادگی تولید — 2026-12-09
 گزارش جامع اتصال‌ها، CI، Supabase، migrationهای pending، وضعیت موتورهای v0.10.2/v1.1/v1.6.3 و گیت‌های NO-GO در `docs/audit/PRODUCTION_READINESS_AUDIT_2026-12-09_FA.md` ثبت شد. در این snapshot، CI برنامه فعال سبز است (356 Backend، 58 Frontend، 2 Playwright)، اما source موتور v1.6.3 هنوز وارد Backend نشده؛ 75/78 migration اعمال شده، RPC ثبت قیمت غایب است و هیچ Tenant/Lot/COA/Price/Analysis واقعی در دیتابیس وجود ندارد. Staging هنوز ایجاد نشده است؛ بنابراین migrationهای pending فقط پس از ایجاد Staging و تأیید آزمون اجرا شوند. Production همچنان NO-GO است.
+
+
+## بازبینی اجرایی تکمیلی — 2026-12-09
+- بسته مرجع v1.6.3 از Library و GitHub بازیابی شد؛ SHA-256 واقعی با مقدار ثبت‌شده برابر است: e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743.
+- اجرای محلی کامل run_validation.sh موفق: Core Engine 439/439، بانک مواد اولیه ایران 5/5، compileall، bundle validator، SQL lexical validator، بانک مواد اولیه و transfer validator همگی PASS.
+- آزمون vendoring ایزوله در namespace adineh_v163 با 54 ماژول و 20 فایل تست انجام شد؛ 439/439 تست در مسیر نصب‌شده و بازنویسی‌شده نیز PASS.
+- اسکریپت تکرارپذیر و hash-pinned برای واردکردن نسخه مرجع به backend/scripts/vendor_v163.py اضافه شده است. این اسکریپت دو Manifest (268 و 193 فایل) را بررسی می‌کند، namespace قدیمی را حفظ می‌کند، داده runtime را به Docker image می‌افزاید و Migrationهای vendor را به مسیر فعال Supabase منتقل نمی‌کند.
+- Workflow اختصاصی vendoring/CI و triggerهای CI برای PR به feature/v0.10-foundation و push شاخه integration اضافه شده‌اند. نتیجه GitHub Actions هنوز باید پس از اجرای workflow تأیید شود.
+- وضعیت فعلی همچنان SOURCE-INTEGRATION IN PROGRESS؛ API/UI parity، تست کامل Backend پس از vendoring، Docker build، Staging و داده واقعی تولیدی هنوز gateهای باز هستند. Production NO-GO.
