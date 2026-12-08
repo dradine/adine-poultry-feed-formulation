@@ -24,10 +24,12 @@ BEGIN
     IF p_tenant_id IS NULL OR p_actor_user_id IS NULL OR p_lot_id IS NULL OR p_operation_id IS NULL THEN
         RAISE EXCEPTION 'Missing required price operation identity' USING ERRCODE = '22023';
     END IF;
-    IF p_price_per_kg_as_fed IS NULL OR p_price_per_kg_as_fed <= 0 THEN
+    IF p_price_per_kg_as_fed IS NULL
+       OR p_price_per_kg_as_fed <= 0
+       OR p_price_per_kg_as_fed::text IN ('NaN', 'Infinity', '-Infinity') THEN
         RAISE EXCEPTION 'Price must be strictly positive' USING ERRCODE = '22023';
     END IF;
-    IF p_currency NOT IN ('IRR', 'USD', 'EUR') THEN
+    IF p_currency IS NULL OR p_currency NOT IN ('IRR', 'USD', 'EUR') THEN
         RAISE EXCEPTION 'Unsupported currency' USING ERRCODE = '22023';
     END IF;
     IF NOT EXISTS (
