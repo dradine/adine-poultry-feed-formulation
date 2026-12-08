@@ -40,6 +40,7 @@ from .database import (
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
 from .engine_v1_1_adapter import V11AdapterError, build_v1_1_lot_matrix_preview
+from .engine_v163_adapter import V163AdapterError, formulate_v163_preview
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
@@ -760,6 +761,45 @@ async def formulate_ration(
     except Exception as exc:
         logger.exception("Unexpected formulation error")
         raise HTTPException(status_code=500, detail="Internal engine error") from exc
+
+
+@app.post("/v1/rations/formulate/v1.6.3-preview", tags=["ration"])
+async def formulate_ration_v163_preview(
+    payload: FormulationRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Isolated v1.6.3 candidate preview; never a production-release endpoint."""
+    try:
+        requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
+        result = formulate_v163_preview(payload)
+        result["requirement_resolution"] = requirement_resolution
+        result.update({
+            "source_snapshot_hash": request_snapshot_hash(payload),
+            "application_version": __version__,
+            "engine_version": "1.6.3+adapter.1",
+            "tenant_id": principal.tenant_id,
+            "engine_id": "ration_lp_v163_preview",
+        })
+        return await _persist_response(
+            payload,
+            result,
+            principal,
+            engine_id="ration_lp_v163_preview",
+            result_class="candidate_only",
+        )
+    except V163AdapterError as exc:
+        status_code = 503 if exc.code == "V163_RUNTIME_UNAVAILABLE" else 422
+        raise HTTPException(
+            status_code=status_code,
+            detail={"code": exc.code, "message": str(exc)},
+        ) from exc
+    except AdinehError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Unexpected v1.6.3 preview formulation error")
+        raise HTTPException(status_code=500, detail="Internal v1.6.3 preview engine error") from exc
 
 
 @app.get("/v1/reports", tags=["reports"])
