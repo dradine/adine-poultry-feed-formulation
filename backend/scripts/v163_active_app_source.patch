@@ -9,25 +9,3 @@
                  or not (isinstance(ing.source_version, str) and ing.source_version.strip())
                  or not (isinstance(ing.source_locator, str) and ing.source_locator.strip())
              ):
---- a/backend/tests/v1_6_3/test_v163_optimizer_validator_safety.py
-+++ b/backend/tests/v1_6_3/test_v163_optimizer_validator_safety.py
-@@ -358,3 +358,19 @@
-     with pytest.raises(FormulationError, match="numerator metadata mismatch"):
-         solve_least_cost(ingredients, [], ratio_constraints=[bad])
- 
-+
-+def test_lp_accepts_server_validated_active_app_lot_assay_provenance():
-+    ingredients = sample()
-+    ingredients[0] = replace(
-+        ingredients[0], source_id="APPROVED_LOT_ANALYSIS_SET",
-+        source_version="2026-12-01", source_locator="ingredient_lots/L1/approved-analyses",
-+    )
-+    result = solve_least_cost(ingredients, [cp_constraint()])
-+    assert result.status == "OPTIMAL"
-+
-+
-+def test_lp_rejects_untrusted_lot_assay_source_id():
-+    ingredients = sample()
-+    ingredients[0] = replace(ingredients[0], source_id="CLIENT_SUPPLIED_COA")
-+    with pytest.raises(FormulationError, match="same-lot assay provenance"):
-+        solve_least_cost(ingredients, [cp_constraint()])
