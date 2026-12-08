@@ -54,6 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           git -C active-app apply active-app/backend/scripts/v163_compat.patch
+          git -C active-app apply active-app/backend/scripts/v163_active_app_source.patch
           cat > active-app/backend/vendor/adineh_v163/PATCHES.md <<'EOF'
           # v1.6.3 integration compatibility patches
 
@@ -61,7 +62,8 @@ jobs:
           The runtime copy receives these narrow, regression-tested changes:
           1. RatioConstraint supports separate numerator/denominator units, basis and nutrient systems, lower/upper bounds, and an explicit ratio scale. This supports constraints such as SID amino acid g/1000 kcal ME without pretending g/kg and kcal/kg are identical units.
           2. Zero prices are blocked for ordinary operational and scenario formulations. The only exception is the internal ENTRY_PRICE_* scenario probe used by break-even ingredient-entry-price analysis.
-          3. Regression tests cover ratio scaling, both bounds, metadata mismatch and zero-price behavior.
+          3. The active app's APPROVED_LOT_ANALYSIS_SET provenance is accepted only after the backend has fetched and verified the same-tenant lot and approved assay cohort; arbitrary client-supplied source IDs remain rejected.
+          4. Regression tests cover ratio scaling, both bounds, metadata mismatch, zero-price behavior and the server-validated lot provenance contract.
           No source values, NASEM tables, ingredient-bank data or vendor migrations are modified.
           EOF
           cat >> active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md <<'EOF'
@@ -69,6 +71,7 @@ jobs:
           ## اصلاحات سازگاری و آزمون‌های رگرسیون
           - RatioConstraint با metadata مستقل numerator/denominator، نسبت‌های lower/upper و ratio_scale توسعه داده شد.
           - Zero-price در فرمولاسیون عادی مسدود است؛ تنها probe داخلی ENTRY_PRICE_* برای تحلیل قیمت سربه‌سر مجاز می‌ماند.
+          - منبع APPROVED_LOT_ANALYSIS_SET فقط پس از اعتبارسنجی cohort در Backend مجاز است؛ شناسه ساختگی کلاینت پذیرفته نمی‌شود.
           - نسخه اصلی vendor بدون تغییر حفظ شده است؛ patch فقط روی runtime namespace اعمال می‌شود.
           - گیت‌های API/UI parity، staging و تأیید علمی/میدانی همچنان باز هستند.
           EOF
@@ -119,6 +122,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add backend/src/adineh_v163 backend/vendor/adineh_v163 backend/tests/v1_6_3 \
             backend/scripts/vendor_v163.py backend/scripts/v163_compat.patch \
+            backend/scripts/v163_active_app_source.patch \
             backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md backend/vendor/adineh_v163/PATCHES.md \
             backend/Dockerfile
           if git diff --cached --quiet; then
