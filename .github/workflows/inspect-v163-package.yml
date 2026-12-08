@@ -88,12 +88,29 @@ jobs:
           \) -exec cp --parents {} /tmp/Adineh_v1_6_3_docs/ \;
           find /tmp/Adineh_v1_6_3_docs -type f | sort
 
+      - name: Checkout active application baseline
+        uses: actions/checkout@v4
+        with:
+          ref: feature/v0.10-foundation
+          path: /tmp/active-app
+
+      - name: Package active application source for local reconciliation
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/active-app-source.tar.gz \
+            --exclude='*/.env' --exclude='*/.env.*' --exclude='*/node_modules' \
+            --exclude='*/.venv' --exclude='*/__pycache__' --exclude='*/.pytest_cache' \
+            -C /tmp/active-app backend frontend supabase docs README.md HANDOFF.md \
+            DATABASE_STATUS.md TASK_TRACKER.md PROJECT_MASTER.md DECISIONS.md
+
       - name: Upload inspection evidence
         uses: actions/upload-artifact@v4
         with:
           name: adineh-v1.6.3-inspection-evidence
           path: |
             /tmp/Adineh_v1_6_3.zip
+            /tmp/active-app-source.tar.gz
             /tmp/archive-sha256.txt
             /tmp/archive-file-list.txt
             /tmp/archive-count.txt
