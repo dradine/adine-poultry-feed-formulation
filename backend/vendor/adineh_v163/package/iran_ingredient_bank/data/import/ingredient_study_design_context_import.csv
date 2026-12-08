@@ -1,0 +1,9 @@
+﻿source_id,field,value,notes
+IRAN_CANOLA_2026,Bird strain/sex,Hubbard male broilers,360 one-day-old male chicks
+IRAN_CANOLA_2026,Experimental design,4 treatments × 6 replicates × 15 birds,Completely randomized design
+IRAN_CANOLA_2026,Trial length,38 days,Starter d1-10; grower d11-22; finisher d23-38
+IRAN_CANOLA_2026,Cold stress schedule,32°C day 1; 25±1°C day 7; 20±1°C day 14; 15±1°C day 21 through day 38,"Cold stress is a study condition, not a farm recommendation"
+IRAN_CANOLA_2026,Canola meal inclusion,30% in all CM diets,"Experimental substitution/challenge, not universal maximum or recommendation"
+IRAN_CANOLA_2026,DEB calculation,Na + K - Cl (mEq/kg),"Paper converts percent element to mEq using percent × 10,000 / molecular weight"
+IRAN_CANOLA_2026,CM sample quality,Solvent-extracted; glucosinolate 20 μmol/g,One local provider sample
+IRAN_CANOLA_2026,Ingredient analysis method,"NIRS, Paya Amin Mehr, Tehran","CM, SBM, corn and wheat gluten; Table 1 provides CM and SBM profiles"

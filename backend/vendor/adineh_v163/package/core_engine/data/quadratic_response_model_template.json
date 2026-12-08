@@ -1,0 +1,18 @@
+{
+  "model_id": "USER_MODEL_ID",
+  "response_name": "USER_RESPONSE_NAME",
+  "output_unit": "USER_OUTPUT_UNIT",
+  "intercept": null,
+  "linear_coefficients": {},
+  "quadratic_coefficients": {},
+  "source_nutrient_metadata": {},
+  "intake_metadata": {},
+  "valid_intake_ranges": {},
+  "source_id": "USER_TRIAL_OR_SOURCE",
+  "source_version": "USER_SOURCE_VERSION",
+  "source_locator": "USER_SOURCE_LOCATOR",
+  "method_id": "DOCUMENTED_METHOD_ID",
+  "population_scope": "STRAIN_SEX_AGE_PHASE_ENVIRONMENT_SCOPE",
+  "model_status": "RESEARCH_ONLY",
+  "notes": "No coefficients are supplied by the software. Every coefficient and domain must come from a documented response study; all optimization results are scenario-only."
+}

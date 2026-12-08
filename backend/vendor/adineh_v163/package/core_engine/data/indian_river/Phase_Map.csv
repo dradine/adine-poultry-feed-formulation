@@ -1,0 +1,18 @@
+﻿profile_code,table,target_min_kg,target_max_kg,min_inclusive,max_inclusive,sex_basis,phase,start_day,end_day,source_page
+IR_STD_LE_2KG,Table 1,0,2,True,True,as_hatched,STARTER,0,10,3
+IR_STD_LE_2KG,Table 1,0,2,True,True,as_hatched,GROWER,11,24,3
+IR_STD_LE_2KG,Table 1,0,2,True,True,as_hatched,FINISHER,25,39,3
+IR_STD_2_0_TO_3_5KG,Table 2,2,3.5,True,True,as_hatched,STARTER,0,10,4
+IR_STD_2_0_TO_3_5KG,Table 2,2,3.5,True,True,as_hatched,GROWER,11,24,4
+IR_STD_2_0_TO_3_5KG,Table 2,2,3.5,True,True,as_hatched,FINISHER_1,25,39,4
+IR_STD_2_0_TO_3_5KG,Table 2,2,3.5,True,True,as_hatched,FINISHER_2,40,,4
+IR_STD_GT_3_5KG,Table 3,3.5,,False,False,as_hatched,STARTER,0,10,5
+IR_STD_GT_3_5KG,Table 3,3.5,,False,False,as_hatched,GROWER,11,24,5
+IR_STD_GT_3_5KG,Table 3,3.5,,False,False,as_hatched,FINISHER_1,25,39,5
+IR_STD_GT_3_5KG,Table 3,3.5,,False,False,as_hatched,FINISHER_2,40,51,5
+IR_STD_GT_3_5KG,Table 3,3.5,,False,False,as_hatched,FINISHER_3,52,,5
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),1.7,3.5,True,True,as_hatched,STARTER,0,10,3
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),1.7,3.5,True,True,as_hatched,GROWER_1,11,20,3
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),1.7,3.5,True,True,as_hatched,GROWER_2,21,30,3
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),1.7,3.5,True,True,as_hatched,FINISHER_1,31,40,3
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),1.7,3.5,True,True,as_hatched,FINISHER_2,41,,3

@@ -1,0 +1,43 @@
+{
+  "strain_product_id": "VERSIONED_STRAIN_PRODUCT",
+  "source_version": "EXPLICIT_SOURCE_VERSION",
+  "sex_basis": "MIXED",
+  "age_day": 21,
+  "target_weight_g": null,
+  "phase_id": "GROWER",
+  "run_mode": "SCENARIO",
+  "price_snapshot_id": null,
+  "budget_currency": "IRR",
+  "target_price_per_kg": null,
+  "total_budget": null,
+  "batch_size_kg": 1000,
+  "availability_mode": "MARKET_CONFIRMED",
+  "allow_generic_variant_availability": false,
+  "max_quality_score_age_days": null,
+  "max_supply_alternatives": 2,
+  "optional_ingredient_settings": {
+    "VITAMIN_PREMIX": true,
+    "MINERAL_PREMIX": true,
+    "PHYTASE": false,
+    "XYLANASE": false,
+    "TOXIN_BINDER": false
+  },
+  "unavailable_ingredient_ids": [],
+  "required_ingredient_ids": [],
+  "manual_edits": {
+    "add_ingredient_ids": [],
+    "remove_ingredient_ids": [],
+    "replace_ingredients": {},
+    "ingredient_overrides": {},
+    "ingredient_bounds": {},
+    "locked_inclusions_fraction": {},
+    "constraint_overrides": {},
+    "ratio_constraints": null,
+    "override_reasons": {},
+    "authorized_expert_override": false
+  },
+  "as_of_date": "2026-12-06",
+  "site_id": "AUTHENTICATED_SITE_ID",
+  "allow_global_quotes": false,
+  "allow_global_availability": false
+}

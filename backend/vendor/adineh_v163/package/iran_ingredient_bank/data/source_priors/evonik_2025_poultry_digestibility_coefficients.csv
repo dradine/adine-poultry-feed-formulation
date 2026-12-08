@@ -1,0 +1,13 @@
+﻿amino_acid,digestibility_coefficient_pct,species_group,source_id,source_locator,system_id,solver_eligible,notes
+MET,94,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+CYS,87,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+MET_CYS,91,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+LYS,88,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+THR,86,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+TRP,84,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+ARG,89,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+ILE,96,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+LEU,92,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+VAL,93,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+HIS,95,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition
+PHE,92,Poultry,EVONIK_FEED_REPORT_2025,PDF p.5,EVONIK_POULTRY_DIGESTIBILITY_UNSPECIFIED,false,Report calls these digestibility coefficients; do not relabel SID without method definition

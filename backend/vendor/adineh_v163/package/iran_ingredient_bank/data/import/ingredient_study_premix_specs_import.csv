@@ -1,0 +1,20 @@
+﻿source_id,premix_type,basis,component,value,unit
+IRAN_CANOLA_2026,MINERAL_PREMIX,per kg diet,MnSO4.H2O,60,mg/kg diet
+IRAN_CANOLA_2026,MINERAL_PREMIX,per kg diet,FeSO4.7H2O,80,mg/kg diet
+IRAN_CANOLA_2026,MINERAL_PREMIX,per kg diet,ZnO,51.74,mg/kg diet
+IRAN_CANOLA_2026,MINERAL_PREMIX,per kg diet,CuSO4.5H2O,8,mg/kg diet
+IRAN_CANOLA_2026,MINERAL_PREMIX,per kg diet,Iodized NaCl,0.8,mg/kg diet
+IRAN_CANOLA_2026,MINERAL_PREMIX,per kg diet,Na2SeO3,0.2,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Retinyl acetate,9000,IU/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Cholecalciferol,2000,IU/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,dl-alpha-tocopheryl acetate,12.5,IU/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Menadione sodium bisulfite,1.76,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Biotin,0.12,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Thiamine,1.2,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Riboflavin,3.2,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Calcium D-pantothenate,6.4,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Pyridoxine,1.97,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Nicotinic acid,28,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Cyanocobalamin,0.01,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Choline chloride,320,mg/kg diet
+IRAN_CANOLA_2026,VITAMIN_PREMIX,per kg diet,Folic acid,0.38,mg/kg diet

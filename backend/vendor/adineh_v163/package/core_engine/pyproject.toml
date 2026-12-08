@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adineh-motor-research"
+version = "1.6.3"
+description = "Auditable broiler ration formulation, expert workbench, price and inventory planning, manufacturing screening"
+requires-python = ">=3.11"
+dependencies = ["scipy>=1.11,<2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0,<10", "ruff>=0.6", "openpyxl>=3.1,<4", "coverage>=7.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100

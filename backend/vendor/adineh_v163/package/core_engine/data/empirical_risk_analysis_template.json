@@ -1,0 +1,9 @@
+{
+  "iterations": 10000,
+  "seed": 2026,
+  "as_of_date": "2026-12-06",
+  "max_sample_age_days": 30,
+  "require_approved_samples": true,
+  "sampling_method": "EMPIRICAL_ROW_BOOTSTRAP_WITHIN_INGREDIENT_AND_INDEPENDENT_INGREDIENT_DRAWS",
+  "note": "Supply at least two approved empirical sample rows per ingredient lot, with exact variant/lot, source, method, unit, basis and nutrient system. This is not a stochastic optimizer."
+}

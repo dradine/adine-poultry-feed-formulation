@@ -1,0 +1,13 @@
+﻿ingredient_group,core_analytes,additional_qc,rule
+GRAIN,"DM, CP, EE, CF, Ash, NDF, ADF, GE, starch, Ca, total P, Na, K, Cl","Aflatoxin, DON, fumonisins, zearalenone, ochratoxin, bulk density, damaged kernels",Energy system must be explicit; TMEn is not AMEn.
+SOYBEAN_MEAL,"DM, CP, EE, CF, Ash, NDF, Ca, total P, total AA","Urease, KOH solubility, trypsin inhibitor, reactive lysine, PDI, mycotoxins","Record extraction, residual oil, hull content and heat treatment."
+CANOLA_MEAL,"DM, CP, EE, CF, Ash, NDF, ADF, Ca, total P, total AA","Glucosinolates, sulfur, NIRS calibration evidence",One local NIRS sample is not a national mean; record glucosinolate.
+SUNFLOWER_MEAL,"DM, CP, EE, CF, Ash, NDF, ADF, lignin, Ca, total P, total AA","Hull fraction, chlorogenic acid, mycotoxins",Dehulled and hull-rich variants are distinct.
+RICE_BRAN,"DM, CP, EE, CF, Ash, NDF, ADF, Ca, total P","FFA, acid value, peroxide, anisidine, lipase/stabilization, insoluble ash",Full-fat and deoiled bran are distinct; stabilization history is mandatory.
+DDGS,"DM, CP, EE, CF, Ash, NDF, ADF, starch, GE, Ca, total P, total AA","Sulfur, reactive lysine, color/heat damage, solubles ratio, mycotoxins","Record ethanol process, solubles inclusion and residual oil."
+ANIMAL_PROTEIN,"DM, CP, EE, Ash, Ca, total P, GE, total AA","Pepsin digestibility, TVN/histamine for fish meal, oxidation, microbiology, species traceability",AME/AMEn/TME/TMEn must remain distinct.
+OIL_FAT,"DM, total fat, GE, fatty acid profile","FFA, peroxide, anisidine/TOTOX, MIU",Supplier grade and oxidation status are batch-specific.
+MINERAL,"DM, active mineral element(s), Ca, P, Na, Cl","Fluorine, heavy metals, insoluble matter, particle size, solubility",Total P is not available/digestible P.
+PREMIX_ENZYME,"Label active concentration, carrier, activity units, stability","Homogeneity, potency, shelf life",Product and batch specific; use the exact manufacturer COA.
+WHEAT_GLUTEN,"DM, CP, EE, Ash, total AA, GE","Reactive lysine, moisture, microbiology, supplier process and product identity",Do not map wheat gluten to corn gluten meal; the 2026 Hubbard paper identifies wheat gluten.
+FISH_MEAL,"DM, CP, EE, Ash, Ca, total P, GE, total AA","TVN/histamine, oxidation, microbiology, species identity and traceability",Global fish-meal 62% prior and Iranian Kilka study are separate variants.

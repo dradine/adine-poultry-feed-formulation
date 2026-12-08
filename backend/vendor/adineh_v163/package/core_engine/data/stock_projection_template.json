@@ -1,0 +1,33 @@
+{
+  "site_id": "SITE_ID_FROM_AUTHENTICATED_CONTEXT",
+  "horizon_days": 30,
+  "target_cover_days": 30,
+  "formula_inclusions": {
+    "STARTER_V1": {
+      "MAIZE_GRAIN": 0.55,
+      "SOYBEAN_MEAL_48": 0.3,
+      "OTHER_INGREDIENTS": 0.15
+    }
+  },
+  "daily_feed_production_kg": {
+    "STARTER_V1": 10000
+  },
+  "stock_records": {
+    "MAIZE_GRAIN": {
+      "site_id": "SITE_ID_FROM_AUTHENTICATED_CONTEXT",
+      "variant_id": "EXACT_VARIANT_ID",
+      "availability_status": "IN_STOCK",
+      "stock_kg": 0,
+      "lead_time_days": 0,
+      "safety_stock_days": 0,
+      "minimum_order_kg": 0,
+      "pack_size_kg": 0,
+      "supplier_max_purchase_kg": null,
+      "inbound_deliveries": [],
+      "checked_date": "2026-12-06"
+    }
+  },
+  "note": "Illustrative structure only. Ingredient inclusion fractions must sum to 1.0 per feed; no example stock value is a real observation.",
+  "as_of_date": "2026-12-06",
+  "max_stock_age_days": 7
+}

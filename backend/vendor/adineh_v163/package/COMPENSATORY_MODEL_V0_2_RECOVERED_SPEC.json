@@ -1,0 +1,60 @@
+{
+  "model_id": "ADINEH_COMPENSATORY_MODEL_V0_2_RESTORED",
+  "source_artifact": "Adineh_Engine_ReAudit_v0_2.xlsx",
+  "source_sheet": "Compensatory_Model",
+  "status": "STRUCTURE_RECOVERED_PARAMETERS_UNCALIBRATED",
+  "equations": [
+    {
+      "name": "ProteinGap",
+      "equation": "max(0, BP_potential - BP_actual)",
+      "unit": "kg body protein"
+    },
+    {
+      "name": "Activation",
+      "equation": "1 - exp(-RefeedDays / tau_on)",
+      "unit": "dimensionless"
+    },
+    {
+      "name": "ExtraBPD",
+      "equation": "min(cmax * ProteinGap * Activation, BPD_cap - BPD_base)",
+      "unit": "g body protein/day after explicit kg-to-g normalization"
+    },
+    {
+      "name": "ActualBPD",
+      "equation": "min(BPD_base + ExtraBPD, AA_limit, Energy_limit, Physiology_cap)",
+      "unit": "g body protein/day"
+    }
+  ],
+  "parameters": {
+    "cmax_per_day": {
+      "status": "OPEN_REQUIRES_EMPIRICAL_CALIBRATION"
+    },
+    "tau_on_days": {
+      "status": "OPEN_REQUIRES_EMPIRICAL_CALIBRATION"
+    },
+    "BPD_cap_g_day": {
+      "status": "OPEN_REQUIRES_PHYSIOLOGICAL_CALIBRATION"
+    },
+    "AA_limit_g_day": {
+      "status": "DERIVED_FROM_AMINO_ACID_SUPPLY_AND_UTILIZATION_MODEL"
+    },
+    "Energy_limit_g_day": {
+      "status": "DERIVED_FROM_ENERGY_SUPPLY_AND_UTILIZATION_MODEL"
+    },
+    "Physiology_cap_g_day": {
+      "status": "REQUIRES_BIOLOGICAL_EVIDENCE"
+    }
+  },
+  "dependencies": {
+    "BP_potential": "C03 Gompertz body-protein potential; research profile only",
+    "BP_actual": "measured body protein or validated body-composition estimate",
+    "BPD_base": "C03 baseline protein deposition",
+    "AA_limit": "AA supply/digestibility and protein-deposition efficiency model",
+    "Energy_limit": "ME/NE and energy partition model",
+    "Physiology_cap": "independent physiological limit"
+  },
+  "release": {
+    "production_eligible": false,
+    "reason": "No farm body-protein deposition dataset or independent farm holdout has been supplied; body-weight-only evidence cannot identify cmax/tau."
+  }
+}

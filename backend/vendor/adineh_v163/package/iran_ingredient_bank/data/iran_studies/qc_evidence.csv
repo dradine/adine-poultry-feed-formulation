@@ -1,0 +1,13 @@
+﻿source_id,matrix,analyte_or_endpoint,sample_n,positive_or_isolate_frequency_pct,range_or_result,unit,method,geography,notes_and_limitations
+IRAN_AFLATOXIN_2024,Corn,Aflatoxin B1,22,9.09,ND–0.45,ppb,HPLC/TLC,Central Iran; 10 feed mills; summer sampling,2023 summer sampling; 10 central Iranian feed mills; no sample above the paper's EU comparator.
+IRAN_AFLATOXIN_2024,Corn,Total aflatoxins B1+B2+G1+G2,22,9.09,ND–0.45,ppb,HPLC/TLC,Central Iran; 10 feed mills; summer sampling,"Study sample positivity, not national prevalence."
+IRAN_AFLATOXIN_2024,Soybean meal,Aflatoxin B1,22,13.63,ND–0.61,ppb,HPLC/TLC,Central Iran; 10 feed mills; summer sampling,"Study sample positivity, not national prevalence."
+IRAN_AFLATOXIN_2024,Soybean meal,Total aflatoxins B1+B2+G1+G2,22,40.91,ND–2.37,ppb,HPLC/TLC,Central Iran; 10 feed mills; summer sampling,"Study sample positivity, not national prevalence."
+IRAN_AFLATOXIN_2024,Mash feed,Aflatoxin B1,22,9.09,ND–0.42,ppb,HPLC/TLC,Central Iran; 10 feed mills; summer sampling,Finished feed; total aflatoxin positive 54.54%.
+IRAN_AFLATOXIN_2024,Mash feed,Total aflatoxins B1+B2+G1+G2,22,54.54,ND–3.31,ppb,HPLC/TLC,Central Iran; 10 feed mills; summer sampling,Finished feed; total aflatoxin maximum 3.31 ppb.
+IRAN_AFLATOXIN_2024,Pellet feed,Aflatoxin B1,19,26.32,ND–0.97,ppb,HPLC/TLC,Central Iran; 10 feed mills; summer sampling,Finished feed; higher frequency than corn/SBM/mash in this sample.
+IRAN_AFLATOXIN_2024,Pellet feed,Total aflatoxins B1+B2+G1+G2,19,57.89,ND–5.58,ppb,HPLC/TLC,Central Iran; 10 feed mills; summer sampling,Finished feed; maximum 5.58 ppb in this study.
+IRAN_AFLATOXIN_2024,Corn,Toxigenic Aspergillus isolates,22,64.2,not concentration,% isolates,Culture + morphological identification,Central Iran; 10 feed mills; summer sampling,Isolate frequency is not aflatoxin-positive sample frequency.
+IRAN_AFLATOXIN_2024,Soybean meal,Toxigenic Aspergillus isolates,22,12.5,not concentration,% isolates,Culture + morphological identification,Central Iran; 10 feed mills; summer sampling,Isolate frequency is not aflatoxin-positive sample frequency.
+IRAN_AFLATOXIN_2024,Mash feed,Toxigenic Aspergillus isolates,22,33.3,not concentration,% isolates,Culture + morphological identification,Central Iran; 10 feed mills; summer sampling,Isolate frequency is not aflatoxin-positive sample frequency.
+IRAN_AFLATOXIN_2024,Pellet feed,Toxigenic Aspergillus isolates,19,38.1,not concentration,% isolates,Culture + morphological identification,Central Iran; 10 feed mills; summer sampling,Isolate frequency is not aflatoxin-positive sample frequency.

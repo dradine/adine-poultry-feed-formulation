@@ -1,0 +1,25 @@
+strain_product_id,sex,component,initial_weight_g,mature_weight_kg,rate_per_day,inflection_age_day,source_id,source_locator,age_domain_day,evidence_class,production_eligible,notes
+COBB_500,MALE,whole_body,44.0,8.111,0.042,40,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Potential growth under optimal conditions; generic Cobb500 not Cobb800/MVx500
+COBB_500,FEMALE,whole_body,45.3,6.565,0.042,38,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Potential growth under optimal conditions
+HUBBARD,MALE,whole_body,40.6,9.186,0.037,45,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Hubbard line not specified; not Hubbard Efficiency Plus/EDGE
+HUBBARD,FEMALE,whole_body,37.9,6.874,0.039,42,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Hubbard line not specified
+ROSS_308,MALE,whole_body,43.7,8.376,0.040,41,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Older research genotype potential; current breeder targets differ
+ROSS_308,FEMALE,whole_body,41.9,6.755,0.040,41,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Older research genotype potential
+COBB_500,MALE,body_protein,6.0,1.296,0.043,42,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Curve-derived BP at hatch does not reproduce reported Wi; residual is exposed
+COBB_500,FEMALE,body_protein,6.2,0.910,0.043,40,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Curve-derived BP at hatch does not reproduce reported Wi; residual is exposed
+HUBBARD,MALE,body_protein,5.2,1.477,0.036,48,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Curve-derived BP at hatch does not reproduce reported Wi; residual is exposed
+HUBBARD,FEMALE,body_protein,5.0,0.950,0.040,42,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Curve-derived BP at hatch does not reproduce reported Wi; residual is exposed
+ROSS_308,MALE,body_protein,5.5,1.266,0.039,43,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Curve-derived BP at hatch does not reproduce reported Wi; residual is exposed
+ROSS_308,FEMALE,body_protein,5.4,0.900,0.041,40,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Curve-derived BP at hatch does not reproduce reported Wi; residual is exposed
+COBB_500,MALE,feather_weight,1.50,0.210,0.045,36,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather mass allometry parameters
+COBB_500,FEMALE,feather_weight,1.75,0.195,0.047,34,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather mass allometry parameters
+HUBBARD,MALE,feather_weight,1.50,0.195,0.043,38,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather mass allometry parameters
+HUBBARD,FEMALE,feather_weight,1.63,0.188,0.051,33,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather mass allometry parameters
+ROSS_308,MALE,feather_weight,1.75,0.240,0.039,42,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather mass allometry parameters
+ROSS_308,FEMALE,feather_weight,1.75,0.201,0.042,38,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather mass allometry parameters
+COBB_500,MALE,feather_protein,1.37,0.190,0.045,36,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather protein mass allometry parameters
+COBB_500,FEMALE,feather_protein,1.56,0.175,0.047,34,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather protein mass allometry parameters
+HUBBARD,MALE,feather_protein,1.37,0.177,0.042,39,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather protein mass allometry parameters
+HUBBARD,FEMALE,feather_protein,1.49,0.170,0.050,33,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather protein mass allometry parameters
+ROSS_308,MALE,feather_protein,1.58,0.217,0.039,42,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather protein mass allometry parameters
+ROSS_308,FEMALE,feather_protein,1.57,0.180,0.042,38,SAKOMURA_2026,Table 1 p.236,0-112,RESEARCH_GROWTH_POTENTIAL,false,Feather protein mass allometry parameters

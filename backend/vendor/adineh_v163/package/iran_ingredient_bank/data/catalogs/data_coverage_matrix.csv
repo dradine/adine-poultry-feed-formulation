@@ -1,0 +1,42 @@
+﻿ingredient_id,name_fa,priority,local_study_data,global_prior_data,status,operational_solver_eligible,gap
+MAIZE_GRAIN,ذرت دانه‌ای,P1,true,true,LOCAL_STUDY_PLUS_GLOBAL_PRIOR,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+WHEAT_GRAIN,گندم دانه‌ای,P1,false,false,MANUAL_COA_OR_FUTURE_RESEARCH_REQUIRED,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+BARLEY_GRAIN,جو دانه‌ای,P2,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+SORGHUM_GRAIN,سورگوم,P3,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+WHEAT_BRAN,سبوس گندم,P2,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+RICE_BRAN_LOW_OIL,سبوس برنج کم‌چرب,P3,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+RICE_BRAN_FULLFAT,سبوس برنج پرچرب,P3,false,false,MANUAL_COA_OR_FUTURE_RESEARCH_REQUIRED,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+SOYBEAN_MEAL_44,کنجاله سویا ۴۴٪,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+SOYBEAN_MEAL_46,کنجاله سویا ۴۶٪,P1,true,false,LOCAL_STUDY_ONLY_OR_SINGLE_SAMPLE,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+SOYBEAN_MEAL_48,کنجاله سویا ۴۸٪,P1,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+CANOLA_MEAL,کنجاله کلزا,P2,true,true,LOCAL_STUDY_PLUS_GLOBAL_PRIOR,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+SUNFLOWER_MEAL,کنجاله آفتابگردان,P2,true,true,LOCAL_STUDY_PLUS_GLOBAL_PRIOR,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+CORN_GLUTEN_MEAL,گلوتن ذرت,P2,true,false,LOCAL_STUDY_ONLY_OR_SINGLE_SAMPLE,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+CORN_GLUTEN_FEED,خوراک گلوتن ذرت,P3,false,false,MANUAL_COA_OR_FUTURE_RESEARCH_REQUIRED,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+CORN_DDGS,دی‌دی‌جی‌اس ذرت,P2,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+FISH_MEAL_KILKA,پودر ماهی کیلکا,P3,true,false,LOCAL_STUDY_ONLY_OR_SINGLE_SAMPLE,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+POULTRY_BYPRODUCT_MEAL,پودر ضایعات طیور,P2,true,false,LOCAL_STUDY_ONLY_OR_SINGLE_SAMPLE,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+MEAT_BONE_MEAL,پودر گوشت و استخوان,P3,true,false,LOCAL_STUDY_ONLY_OR_SINGLE_SAMPLE,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+SOYBEAN_OIL,روغن سویا,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+POULTRY_FAT,چربی طیور,P3,false,false,MANUAL_COA_OR_FUTURE_RESEARCH_REQUIRED,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+LIMESTONE,کربنات کلسیم,P1,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+DICALCIUM_PHOSPHATE,دی‌کلسیم فسفات,P1,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+MONOCALCIUM_PHOSPHATE,مونوکلسیم فسفات,P2,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+SODIUM_CHLORIDE,نمک,P1,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+SODIUM_BICARBONATE,بی‌کربنات سدیم,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+POTASSIUM_CARBONATE,کربنات پتاسیم,P2,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+DL_METHIONINE,دی‌ال متیونین,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+L_LYSINE_HCL,ال‌لیزین هیدروکلراید,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+L_THREONINE,ال‌ترئونین,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+L_TRYPTOPHAN,ال‌تریپتوفان,P2,false,false,MANUAL_COA_OR_FUTURE_RESEARCH_REQUIRED,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+L_VALINE,ال‌والین,P2,false,false,MANUAL_COA_OR_FUTURE_RESEARCH_REQUIRED,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+VITAMIN_PREMIX,پرمیکس ویتامینی,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+MINERAL_PREMIX,پرمیکس معدنی,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+CHOLINE_CHLORIDE,کولین کلراید,P2,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+PHYTASE,فیتاز,P1,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+XYLANASE,زایلاناز,P2,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+PROTEASE,پروتئاز,P2,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+TOXIN_BINDER,توکسین‌بایندر,P2,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+BETAINE,بتائین,P3,false,false,DIET_USE_OR_LABEL_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+FISH_MEAL,پودر ماهی,P3,false,true,GLOBAL_PRIOR_ONLY,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
+WHEAT_GLUTEN,گلوتن گندم,P2,true,false,LOCAL_STUDY_ONLY_OR_SINGLE_SAMPLE,false,Representative current Iranian lot assay; matching variant; required analytes; method/basis; validated inclusion constraints
