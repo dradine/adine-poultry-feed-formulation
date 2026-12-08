@@ -92,7 +92,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: feature/v0.10-foundation
-          path: /tmp/active-app
+          path: active-app
 
       - name: Package active application source for local reconciliation
         shell: bash
@@ -101,7 +101,7 @@ jobs:
           tar -czf /tmp/active-app-source.tar.gz \
             --exclude='*/.env' --exclude='*/.env.*' --exclude='*/node_modules' \
             --exclude='*/.venv' --exclude='*/__pycache__' --exclude='*/.pytest_cache' \
-            -C /tmp/active-app backend frontend supabase docs README.md HANDOFF.md \
+            -C active-app backend frontend supabase docs README.md HANDOFF.md \
             DATABASE_STATUS.md TASK_TRACKER.md PROJECT_MASTER.md DECISIONS.md
 
       - name: Upload inspection evidence
