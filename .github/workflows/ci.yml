@@ -6,12 +6,12 @@ on:
       - main
       - develop
       - feature/v0.10-foundation
-    paths-ignore:
-      - "backend/vendor/**"
+      - integration/v1.6.3-engine
   pull_request:
     branches:
       - main
       - develop
+      - feature/v0.10-foundation
   workflow_dispatch:
 
 permissions:
