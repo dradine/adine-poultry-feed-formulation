@@ -1,5 +1,10 @@
 import pytest
 
+from fastapi.testclient import TestClient
+
+from adineh.main import app
+from adineh.security import TenantPrincipal, require_tenant_context
+
 from adineh.engine_v163_adapter import V163AdapterError, formulate_v163_preview
 from adineh.schemas import (
     FormulationRequest,
@@ -135,3 +140,33 @@ def test_v163_blocks_missing_energy_denominator_instead_of_treating_it_as_zero()
     with pytest.raises(V163AdapterError) as error:
         formulate_v163_preview(payload)
     assert error.value.code == "V163_MISSING_RATIO_DENOMINATOR"
+
+
+def test_v163_preview_api_route_is_connected_and_candidate_only(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+
+    async def resolve_dev_requirements(payload, tenant_id):
+        assert tenant_id is None
+        return {"status": "DEVELOPMENT_SYNTHETIC", "decisions": [], "warnings": ["fixture only"]}
+
+    monkeypatch.setattr("adineh.main.resolve_request_requirements", resolve_dev_requirements)
+    app.dependency_overrides[require_tenant_context] = lambda: TenantPrincipal(
+        user_id=None, tenant_id=None, role="developer", auth_mode="development_api_key"
+    )
+    try:
+        response = TestClient(app).post(
+            "/v1/rations/formulate/v1.6.3-preview",
+            json=request().model_dump(mode="json"),
+        )
+    finally:
+        app.dependency_overrides.pop(require_tenant_context, None)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["engine_id"] == "ration_lp_v163_preview"
+    assert body["engine_version"] == "1.6.3+adapter.1"
+    assert body["result_class"] == "candidate_only"
+    assert body["production_eligible"] is False
+    assert body["approval_required"] is True
+    assert body["independent_validation"]["valid"] is True
+    assert body["rounded_validation"]["valid"] is True
