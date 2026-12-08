@@ -53,8 +53,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git -C active-app apply active-app/backend/scripts/v163_compat.patch
-          git -C active-app apply active-app/backend/scripts/v163_active_app_source.patch
+          git -C active-app apply backend/scripts/v163_compat.patch
+          git -C active-app apply backend/scripts/v163_active_app_source.patch
           cat > active-app/backend/vendor/adineh_v163/PATCHES.md <<'EOF'
           # v1.6.3 integration compatibility patches
 
