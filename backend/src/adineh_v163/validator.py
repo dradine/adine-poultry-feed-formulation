@@ -24,6 +24,7 @@ def validate_formula(
     nutrient_metadata: Mapping[str, Mapping[str, object]] | None = None,
     constraint_metadata: Mapping[str, object] | None = None,
     require_metadata: bool = True,
+    ratio_metadata: Mapping[str, Mapping[str, object]] | None = None,
 ) -> ValidationReport:
     errors: list[str] = []
     if not inclusions:
@@ -62,7 +63,7 @@ def validate_formula(
         errors.append('at least one nutrient or ratio constraint is required')
     nutrients_to_compute = set(constraints)
     for rc in ratio_constraints:
-        if len(rc) == 4:
+        if len(rc) in (4, 5):
             nutrients_to_compute.update((rc[0], rc[1]))
     for nutrient in sorted(nutrients_to_compute): 
         has_constraint = nutrient in constraints
@@ -115,14 +116,15 @@ def validate_formula(
     if require_metadata and ratio_constraints and nutrient_metadata is None:
         errors.append('ratio nutrient metadata is required')
     for rc in ratio_constraints:
-        if len(rc) != 4:
-            errors.append("ratio constraint must contain numerator, denominator, minimum ratio, denominator minimum")
+        if len(rc) not in (4, 5):
+            errors.append("ratio constraint must contain numerator, denominator, minimum ratio, denominator minimum and optional maximum ratio")
             continue
-        numerator, denominator, min_ratio, denominator_min = rc
+        numerator, denominator, min_ratio, denominator_min = rc[:4]
+        max_ratio = rc[4] if len(rc) == 5 else None
         if (
-            isinstance(min_ratio, bool) or isinstance(denominator_min, bool)
-            or not math.isfinite(min_ratio) or min_ratio < 0
-            or not math.isfinite(denominator_min) or denominator_min <= 0
+            isinstance(min_ratio, bool) or not isinstance(min_ratio, (int, float)) or not math.isfinite(min_ratio) or min_ratio < 0
+            or isinstance(denominator_min, bool) or not isinstance(denominator_min, (int, float)) or not math.isfinite(denominator_min) or denominator_min <= 0
+            or (max_ratio is not None and (isinstance(max_ratio, bool) or not isinstance(max_ratio, (int, float)) or not math.isfinite(max_ratio) or max_ratio < min_ratio))
         ):
             errors.append(f"ratio {numerator}/{denominator}: invalid ratio bounds")
             continue
@@ -132,14 +134,26 @@ def validate_formula(
             errors.append(f"ratio {numerator}/{denominator}: missing nutrient total")
         elif den <= denominator_min:
             errors.append(f"ratio {numerator}/{denominator}: denominator not positive/above epsilon")
-        elif num / den + tol < min_ratio:
-            errors.append(f"ratio {numerator}/{denominator}: {num/den} below {min_ratio}")
+        else:
+            observed_ratio = num / den
+            if observed_ratio + tol < min_ratio:
+                errors.append(f"ratio {numerator}/{denominator}: {observed_ratio} below {min_ratio}")
+            if max_ratio is not None and observed_ratio - tol > max_ratio:
+                errors.append(f"ratio {numerator}/{denominator}: {observed_ratio} above {max_ratio}")
         if require_metadata and nutrient_metadata is not None:
+            expected = (ratio_metadata or {}).get(f"{numerator}/{denominator}")
             for ing in inclusions:
                 profile = nutrient_metadata.get(ing, {})
                 nmeta, dmeta = profile.get(numerator), profile.get(denominator)
                 if nmeta is None or dmeta is None:
                     errors.append(f"{ing}: ratio metadata missing for {numerator}/{denominator}")
+                elif expected:
+                    n_expected = expected.get("numerator", {})
+                    d_expected = expected.get("denominator", {})
+                    if (getattr(nmeta, "unit", None), getattr(nmeta, "basis", None), getattr(nmeta, "system_id", None)) != (n_expected.get("unit"), n_expected.get("basis"), n_expected.get("system_id")):
+                        errors.append(f"{ing}: ratio numerator unit/basis/system mismatch")
+                    if (getattr(dmeta, "unit", None), getattr(dmeta, "basis", None), getattr(dmeta, "system_id", None)) != (d_expected.get("unit"), d_expected.get("basis"), d_expected.get("system_id")):
+                        errors.append(f"{ing}: ratio denominator unit/basis/system mismatch")
                 elif (
                     getattr(nmeta, "unit", None), getattr(nmeta, "basis", None), getattr(nmeta, "system_id", None)
                 ) != (

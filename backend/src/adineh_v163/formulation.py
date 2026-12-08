@@ -53,8 +53,16 @@ class NutrientConstraint:
 class RatioConstraint:
     numerator_nutrient_id: str
     denominator_nutrient_id: str
-    minimum_ratio: float
+    minimum_ratio: float = 0.0
     denominator_minimum: float = 1e-9
+    maximum_ratio: float | None = None
+    ratio_scale: float = 1.0
+    numerator_unit: str | None = None
+    denominator_unit: str | None = None
+    numerator_basis: str | None = None
+    denominator_basis: str | None = None
+    numerator_system_id: str | None = None
+    denominator_system_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -140,15 +148,22 @@ def solve_least_cost(
         if ing.matrix_status == "APPROVED_LOT_ASSAY":
             if (
                 ing.evidence_class != "APPROVED_SAME_LOT_ASSAY"
-                or ing.source_id != "LAB_COA"
+                or ing.source_id not in {"LAB_COA", "APPROVED_LOT_ANALYSIS_SET"}
                 or not (isinstance(ing.source_version, str) and ing.source_version.strip())
                 or not (isinstance(ing.source_locator, str) and ing.source_locator.strip())
             ):
                 raise FormulationError(
                     f"{ing.ingredient_id}: APPROVED_LOT_ASSAY status lacks same-lot assay provenance"
                 )
-        if isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float)) or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0:
-            raise FormulationError(f"{ing.ingredient_id}: invalid cost_per_kg")
+        zero_cost_entry_probe = run_mode == "SCENARIO" and objective_name.startswith("ENTRY_PRICE_")
+        if (
+            isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float))
+            or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0
+            or (ing.cost_per_kg == 0 and not zero_cost_entry_probe)
+        ):
+            raise FormulationError(
+                f"{ing.ingredient_id}: invalid cost_per_kg; positive price is required except for the explicit entry-price probe"
+            )
         if not ing.cost_currency or not isinstance(ing.cost_currency, str):
             raise FormulationError(f"{ing.ingredient_id}: cost currency is required")
         currencies.add(ing.cost_currency)
@@ -204,19 +219,39 @@ def solve_least_cost(
         if (
             not rc.numerator_nutrient_id or not rc.denominator_nutrient_id
             or isinstance(rc.minimum_ratio, bool) or not isinstance(rc.minimum_ratio, (int, float)) or not math.isfinite(rc.minimum_ratio) or rc.minimum_ratio < 0
+            or (rc.maximum_ratio is not None and (
+                isinstance(rc.maximum_ratio, bool) or not isinstance(rc.maximum_ratio, (int, float))
+                or not math.isfinite(rc.maximum_ratio) or rc.maximum_ratio < 0
+                or rc.minimum_ratio > rc.maximum_ratio
+            ))
+            or isinstance(rc.ratio_scale, bool) or not isinstance(rc.ratio_scale, (int, float)) or not math.isfinite(rc.ratio_scale) or rc.ratio_scale <= 0
             or isinstance(rc.denominator_minimum, bool) or not isinstance(rc.denominator_minimum, (int, float)) or not math.isfinite(rc.denominator_minimum)
             or rc.denominator_minimum <= 0
         ):
-            raise FormulationError("ratio and denominator minimum must be finite; ratio >=0 and denominator minimum >0")
+            raise FormulationError("ratio bounds and denominator minimum must be finite; 0 <= minimum <= maximum and denominator minimum >0")
+        explicit_meta = (
+            rc.numerator_unit, rc.denominator_unit, rc.numerator_basis,
+            rc.denominator_basis, rc.numerator_system_id, rc.denominator_system_id,
+        )
+        has_explicit_meta = any(value is not None for value in explicit_meta)
+        if has_explicit_meta and not all(isinstance(value, str) and value.strip() for value in explicit_meta):
+            raise FormulationError("ratio metadata must provide both units, both bases and both nutrient systems")
         for ing in ingredients:
             for n in (rc.numerator_nutrient_id, rc.denominator_nutrient_id):
                 if n not in ing.nutrients_per_kg or n not in ing.nutrient_metadata:
                     raise FormulationError(f"{ing.ingredient_id}: ratio nutrient or metadata missing for {n}")
             nmeta = ing.nutrient_metadata[rc.numerator_nutrient_id]
             dmeta = ing.nutrient_metadata[rc.denominator_nutrient_id]
-            if (nmeta.unit, nmeta.basis, nmeta.system_id) != (dmeta.unit, dmeta.basis, dmeta.system_id):
+            if has_explicit_meta:
+                expected_n = (rc.numerator_unit, rc.numerator_basis, rc.numerator_system_id)
+                expected_d = (rc.denominator_unit, rc.denominator_basis, rc.denominator_system_id)
+                if (nmeta.unit, nmeta.basis, nmeta.system_id) != expected_n:
+                    raise FormulationError(f"{ing.ingredient_id}: ratio numerator metadata mismatch")
+                if (dmeta.unit, dmeta.basis, dmeta.system_id) != expected_d:
+                    raise FormulationError(f"{ing.ingredient_id}: ratio denominator metadata mismatch")
+            elif (nmeta.unit, nmeta.basis, nmeta.system_id) != (dmeta.unit, dmeta.basis, dmeta.system_id):
                 raise FormulationError(
-                    f"{ing.ingredient_id}: ratio numerator and denominator must share unit, basis and nutrient system"
+                    f"{ing.ingredient_id}: ratio numerator and denominator must share unit, basis and nutrient system unless explicit ratio metadata is supplied"
                 )
 
     try:
@@ -247,14 +282,22 @@ def solve_least_cost(
     for ratio_index, rc in enumerate(ratio_constraints):
         num = [i.nutrients_per_kg[rc.numerator_nutrient_id] for i in ingredients]
         den = [i.nutrients_per_kg[rc.denominator_nutrient_id] for i in ingredients]
-        # num/den >= r => -num + r*den <= 0; denominator positivity is separate.
-        A_ub.append([-n + rc.minimum_ratio * d for n, d in zip(num, den)])
+        ratio_id = f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}"
+        # num/den >= r => -num + r*den <= 0; numerator and denominator may use distinct units.
+        minimum_linear = rc.minimum_ratio / rc.ratio_scale
+        A_ub.append([-n + minimum_linear * d for n, d in zip(num, den)])
         b_ub.append(0.0)
-        ub_labels.append({"kind": "RATIO_MINIMUM", "ratio_id": f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}",
-                          "minimum_ratio": rc.minimum_ratio, "rhs_sign": 1})
+        ub_labels.append({"kind": "RATIO_MINIMUM", "ratio_id": ratio_id,
+                          "minimum_ratio": rc.minimum_ratio, "ratio_scale": rc.ratio_scale, "rhs_sign": 1})
+        if rc.maximum_ratio is not None:
+            maximum_linear = rc.maximum_ratio / rc.ratio_scale
+            A_ub.append([n - maximum_linear * d for n, d in zip(num, den)])
+            b_ub.append(0.0)
+            ub_labels.append({"kind": "RATIO_MAXIMUM", "ratio_id": ratio_id,
+                              "maximum_ratio": rc.maximum_ratio, "ratio_scale": rc.ratio_scale, "rhs_sign": 1})
         A_ub.append([-d for d in den])
         b_ub.append(-rc.denominator_minimum)
-        ub_labels.append({"kind": "RATIO_DENOMINATOR_MINIMUM", "ratio_id": f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}",
+        ub_labels.append({"kind": "RATIO_DENOMINATOR_MINIMUM", "ratio_id": ratio_id,
                           "denominator_minimum": rc.denominator_minimum, "rhs_sign": -1})
 
     res = linprog(
@@ -283,7 +326,7 @@ def solve_least_cost(
         numerator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.numerator_nutrient_id] for i in ingredients)
         denominator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.denominator_nutrient_id] for i in ingredients)
         ratios[f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}"] = (
-            numerator / denominator if denominator > 0 else math.nan
+            numerator / denominator * rc.ratio_scale if denominator > 0 else math.nan
         )
     status = "OPTIMAL" if run_mode == "OPERATIONAL" else "OPTIMAL_SCENARIO"
     actual_cost = sum(inclusions[i.ingredient_id] * float(i.cost_per_kg) for i in ingredients)

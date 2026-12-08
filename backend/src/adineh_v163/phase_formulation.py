@@ -193,11 +193,16 @@ def _independent_validate(result, ingredients: Sequence[Ingredient], constraints
     nutrient_meta={i.ingredient_id:dict(i.nutrient_metadata or {}) for i in ingredients}
     c_map={c.nutrient_id:(c.minimum_per_kg,c.maximum_per_kg) for c in constraints}
     c_meta={c.nutrient_id:NutrientMeta(c.unit,c.basis,c.system_id) for c in constraints}
-    ratio_tuples=tuple((r.numerator_nutrient_id,r.denominator_nutrient_id,r.minimum_ratio,r.denominator_minimum) for r in ratios)
+    ratio_tuples=tuple((r.numerator_nutrient_id,r.denominator_nutrient_id,r.minimum_ratio/r.ratio_scale,r.denominator_minimum,
+                        r.maximum_ratio/r.ratio_scale if r.maximum_ratio is not None else None) for r in ratios)
+    ratio_meta={f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}": {
+        "numerator": {"unit":r.numerator_unit,"basis":r.numerator_basis,"system_id":r.numerator_system_id},
+        "denominator": {"unit":r.denominator_unit,"basis":r.denominator_basis,"system_id":r.denominator_system_id},
+    } for r in ratios if r.numerator_unit is not None}
     return validate_formula(result.inclusion_fraction,nutrient_map,c_map,
         inclusion_bounds={i.ingredient_id:(i.min_inclusion,i.max_inclusion) for i in ingredients},
         ratio_constraints=ratio_tuples,nutrient_metadata=nutrient_meta,
-        constraint_metadata=c_meta,require_metadata=True)
+        constraint_metadata=c_meta,require_metadata=True,ratio_metadata=ratio_meta)
 
 
 def solve_phase_formula(*, profile_id: str, phase_code: str, source_id: str, source_version: str,

@@ -1,3 +1,4 @@
+from dataclasses import replace
 import builtins
 import pytest
 
@@ -301,3 +302,58 @@ def test_lp_custom_objective_keeps_actual_cost_separate():
     assert x.objective_name == "MAX_QUALITY_TEST"
     assert x.objective_value is not None
     assert x.objective_cost_per_kg == pytest.approx(2.0)
+
+
+
+def test_lp_blocks_zero_price_as_missing_or_invalid_price():
+    ingredients = sample()
+    ingredients[0] = replace(ingredients[0], cost_per_kg=0)
+    with pytest.raises(FormulationError, match="positive price is required"):
+        solve_least_cost(ingredients, [cp_constraint()])
+
+
+def test_lp_blocks_zero_price_in_regular_scenario_but_entry_price_probe_remains_supported():
+    ingredients = sample()
+    ingredients[0] = replace(ingredients[0], cost_per_kg=0)
+    with pytest.raises(FormulationError, match="positive price is required"):
+        solve_least_cost(ingredients, [cp_constraint()], run_mode="SCENARIO")
+
+
+def test_energy_normalized_ratio_supports_distinct_units_and_systems_with_independent_validation():
+    ingredients = sample()
+    ingredients = [replace(ingredients[0], cost_per_kg=2), replace(ingredients[1], cost_per_kg=1)]
+    ratio = RatioConstraint(
+        "CP", "ME", 100, 1, 150, 1000,
+        "g/kg", "kcal/kg", "as-fed", "as-fed", "NA", "ME_WPSA",
+    )
+    result = solve_least_cost(ingredients, [], ratio_constraints=[ratio])
+    assert result.status == "OPTIMAL"
+    observed = result.ratio_values["CP/ME"]
+    assert 100 - 1e-7 <= observed <= 150 + 1e-7
+
+    from adineh_v163.validator import validate_formula
+    nutrients = {i.ingredient_id: dict(i.nutrients_per_kg) for i in ingredients}
+    metadata = {i.ingredient_id: dict(i.nutrient_metadata) for i in ingredients}
+    ratio_metadata = {
+        "CP/ME": {
+            "numerator": {"unit": "g/kg", "basis": "as-fed", "system_id": "NA"},
+            "denominator": {"unit": "kcal/kg", "basis": "as-fed", "system_id": "ME_WPSA"},
+        }
+    }
+    checked = validate_formula(
+        result.inclusion_fraction, nutrients, {},
+        ratio_constraints=(("CP", "ME", .1, 1, .15),),
+        nutrient_metadata=metadata, constraint_metadata={},
+        ratio_metadata=ratio_metadata, require_metadata=True,
+    )
+    assert checked.passed, checked.errors
+
+
+def test_energy_normalized_ratio_rejects_inaccurate_explicit_metadata():
+    ingredients = sample()
+    bad = RatioConstraint(
+        "CP", "ME", 100, 1, None, 1000,
+        "g/kg", "kcal/kg", "as-fed", "as-fed", "SID", "ME_WPSA",
+    )
+    with pytest.raises(FormulationError, match="numerator metadata mismatch"):
+        solve_least_cost(ingredients, [], ratio_constraints=[bad])
