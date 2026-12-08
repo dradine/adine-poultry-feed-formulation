@@ -439,3 +439,10 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 - The original package files under `backend/vendor/adineh_v163/package` are immutable evidence. Compatibility edits apply only to `backend/src/adineh_v163` and namespaced regression tests. Vendor SQL migrations are not promoted to Supabase.
 - Dedicated vendor workflow now runs on PR #4 synchronization, validates all package tests and builds the API image, then pushes the isolated runtime to the integration branch. Awaiting actual GitHub Actions execution result.
 - Still NO-GO: API adapter and UI wiring, active-engine parity, database staging migrations, real tenant/lot/COA/price data, device/offline E2E and veterinary nutritionist sign-off remain open.
+
+
+## اجرای خودکار اتصال موتور — 2026-12-09
+- Workflow اختصاصی vendoring اکنون روی push به شاخه integration/v1.6.3-engine فعال است؛ workflow از SHA-256 ثابت بسته مرجع استفاده می‌کند، vendor package را بازسازی می‌کند، compatibility patch را با git apply اعمال می‌کند، 443 تست Core/API را اجرا می‌کند، بانک مواد اولیه و Migrationهای مرجع را static-validate می‌کند و Docker image را build می‌کند.
+- Root CI نیز در همین شاخه فعال شده و روی push اجرا می‌شود.
+- Commitهای workflow و CI در شاخه integration ثبت شده‌اند؛ این به‌روزرسانی HANDOFF اجرای واقعی GitHub Actions را آغاز می‌کند.
+- نتیجه نهایی تنها پس از مشاهده وضعیت واقعی jobها و لاگ‌ها اعلام می‌شود؛ تست محلی 443/443 به‌تنهایی تأییدیه GitHub یا Production نیست.
