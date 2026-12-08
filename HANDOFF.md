@@ -446,3 +446,10 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 - Root CI نیز در همین شاخه فعال شده و روی push اجرا می‌شود.
 - Commitهای workflow و CI در شاخه integration ثبت شده‌اند؛ این به‌روزرسانی HANDOFF اجرای واقعی GitHub Actions را آغاز می‌کند.
 - نتیجه نهایی تنها پس از مشاهده وضعیت واقعی jobها و لاگ‌ها اعلام می‌شود؛ تست محلی 443/443 به‌تنهایی تأییدیه GitHub یا Production نیست.
+
+
+## اتصال provenance موتور v1.6.3 به داده واقعی Lot — 2026-12-09
+- بررسی تابع fetch_approved_lot_inputs نشان داد منبع واقعی snapshot در Backend برابر APPROVED_LOT_ANALYSIS_SET است، نه LAB_COA. این منبع فقط پس از اعتبارسنجی tenant، lot status، cohort فعال و assayهای approved از دیتابیس ساخته می‌شود.
+- Patch دوم فقط APPROVED_LOT_ANALYSIS_SET را به allowlist موتور اضافه می‌کند؛ source IDهای arbitrary/client-supplied همچنان رد می‌شوند. دو تست رگرسیون برای مسیر معتبر و forged source افزوده شد.
+- تعداد تست‌های محلی namespace مستقل به 445 رسید و همه PASS شدند. Patchهای اصلی و تکمیلی جداگانه با git apply روی درخت تمیز آزموده شدند.
+- Workflow اکنون هر دو patch را به ترتیب اعمال می‌کند و هر دو را در Git نگه می‌دارد. اتصال API هنوز باید این source_id را فقط از نتیجه server-side fetch بسازد؛ هرگز از payload کاربر پذیرفته نشود.
