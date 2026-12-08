@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: vendor-v163-${{ github.event.pull_request.head.ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   vendor-and-test:
