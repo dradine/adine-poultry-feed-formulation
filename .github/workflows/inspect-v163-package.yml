@@ -1,0 +1,105 @@
+name: Inspect Adineh v1.6.3 package
+
+on:
+  push:
+    branches:
+      - intake/archive-inspection
+    paths:
+      - ".github/workflows/inspect-v163-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout inspection branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.5"
+
+      - name: Download exact v1.6.3 archive from main
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/dradine/adine-poultry-feed-formulation/main/Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip" \
+            --output /tmp/Adineh_v1_6_3.zip
+          sha256sum /tmp/Adineh_v1_6_3.zip | tee /tmp/archive-sha256.txt
+          unzip -t /tmp/Adineh_v1_6_3.zip | tail -n 2
+
+      - name: Extract and inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/Adineh_v1_6_3
+          unzip -q /tmp/Adineh_v1_6_3.zip -d /tmp/Adineh_v1_6_3
+          find /tmp/Adineh_v1_6_3 -maxdepth 3 -type f | sort | tee /tmp/archive-file-list.txt
+          echo "FILE_COUNT=$(find /tmp/Adineh_v1_6_3 -type f | wc -l)" | tee /tmp/archive-count.txt
+
+      - name: Run non-destructive package checks
+        shell: bash
+        run: |
+          set +e
+          ROOT="$(find /tmp/Adineh_v1_6_3 -name pyproject.toml -printf '%h\n' | head -n 1)"
+          if [ -z "$ROOT" ]; then ROOT="$(find /tmp/Adineh_v1_6_3 -type d -name core_engine | head -n 1)"; fi
+          echo "PACKAGE_ROOT=$ROOT" | tee /tmp/check-results.txt
+          if [ -z "$ROOT" ]; then echo "PACKAGE_ROOT_NOT_FOUND" | tee -a /tmp/check-results.txt; exit 0; fi
+          cd "$ROOT"
+          python --version | tee -a /tmp/check-results.txt
+          python -m compileall -q .; echo "COMPILEALL_EXIT=$?" | tee -a /tmp/check-results.txt
+          LOCK="$(find "$ROOT" -name requirements-lock.txt -o -name requirements.lock | head -n 1)"
+          if [ -n "$LOCK" ]; then
+            python -m pip install --upgrade pip
+            python -m pip install --require-hashes -r "$LOCK" > /tmp/pip-install.log 2>&1
+            echo "LOCK_INSTALL_EXIT=$?" | tee -a /tmp/check-results.txt
+            tail -n 30 /tmp/pip-install.log >> /tmp/check-results.txt
+          else
+            echo "LOCKFILE_NOT_FOUND" | tee -a /tmp/check-results.txt
+          fi
+          if python -c "import pytest" >/dev/null 2>&1; then
+            python -m pytest -q; echo "PYTEST_EXIT=$?" | tee -a /tmp/check-results.txt
+          else
+            echo "PYTEST_NOT_RUN_DEPENDENCIES_UNAVAILABLE" | tee -a /tmp/check-results.txt
+          fi
+          find "$ROOT" -maxdepth 3 -type f \( -name '*validator*.py' -o -name 'validate*.py' \) -print | tee /tmp/validator-list.txt
+
+      - name: Collect scientific handoff documents
+        shell: bash
+        run: |
+          mkdir -p /tmp/Adineh_v1_6_3_docs
+          find /tmp/Adineh_v1_6_3 -type f \( \
+            -name 'README_FA.md' -o -name 'RELEASE_STATUS_FA.md' -o \
+            -name 'FINAL_AUDIT_REPORT_FA.md' -o \
+            -name 'COMPENSATORY_PRESTARTER_INTEGRATION_v1_6_3_FA.md' -o \
+            -name 'PRESTARTER_COMPENSATORY_GROWTH_SCIENCE_FA.md' -o \
+            -name 'TEST_RESULTS_FA.md' -o \
+            -name 'COMPENSATORY_MODEL_V0_2_RECOVERED_SPEC.json' -o \
+            -name 'DEVELOPER_HANDOFF_V1_6_FA.md' -o \
+            -name 'API_CONTRACT_V1_6_FA.md' -o \
+            -name 'MANUAL_WORKBENCH_AND_EXPERT_OVERRIDE_FA.md' -o \
+            -name 'INDIAN_RIVER_INTEGRATION_FA.md' \
+          \) -exec cp --parents {} /tmp/Adineh_v1_6_3_docs/ \;
+          find /tmp/Adineh_v1_6_3_docs -type f | sort
+
+      - name: Upload inspection evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: adineh-v1.6.3-inspection-evidence
+          path: |
+            /tmp/Adineh_v1_6_3.zip
+            /tmp/archive-sha256.txt
+            /tmp/archive-file-list.txt
+            /tmp/archive-count.txt
+            /tmp/check-results.txt
+            /tmp/pip-install.log
+            /tmp/validator-list.txt
+            /tmp/Adineh_v1_6_3_docs/
+          if-no-files-found: warn
+          retention-days: 14
