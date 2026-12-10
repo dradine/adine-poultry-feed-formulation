@@ -78,26 +78,26 @@ def verify_overlay_tree(overlay_root: Path) -> int:
     core_manifest = overlay_root / "core_engine" / "MANIFEST_SHA256.csv"
     core_entries = _manifest_entries(core_manifest, "path")
     count = 0
+    errors: list[str] = []
     for path in sorted(overlay_root.rglob("*")):
         if path.is_symlink():
-            raise RuntimeError(f"Symlinks are not permitted in vendor overlays: {path}")
+            errors.append(f"symlink is not permitted: {path}")
+            continue
         if not path.is_file() or path == root_manifest:
             continue
         relative = path.relative_to(overlay_root).as_posix()
         actual = sha256_file(path)
         expected = root_entries.get(relative)
         if expected is None or actual != expected:
-            raise RuntimeError(
-                f"Vendor overlay root-manifest mismatch: {relative}; expected={expected}; actual={actual}"
-            )
+            errors.append(f"root manifest mismatch {relative}: expected={expected}; actual={actual}")
         if relative.startswith("core_engine/") and relative != "core_engine/MANIFEST_SHA256.csv":
             core_relative = relative[len("core_engine/"):]
             core_expected = core_entries.get(core_relative)
             if core_expected is None or actual != core_expected:
-                raise RuntimeError(
-                    f"Vendor overlay core-manifest mismatch: {relative}; expected={core_expected}; actual={actual}"
-                )
+                errors.append(f"core manifest mismatch {relative}: expected={core_expected}; actual={actual}")
         count += 1
+    if errors:
+        raise RuntimeError("Vendor overlay manifest validation failed: " + " | ".join(errors))
     return count
 
 
