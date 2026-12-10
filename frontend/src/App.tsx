@@ -519,9 +519,13 @@ export default function App() {
     }
   }
 
-  async function handleRunCandidate() {
+  async function handleRunCandidate(engine: "legacy" | "v163" = "legacy") {
     if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
       setCandidateMessage("گیت تأیید علمی منبع، سیاست مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
+      return;
+    }
+    if (engine === "v163" && !candidateCanRun) {
+      setCandidateMessage("پیش‌نمایش v1.6.3 فقط با اتصال آنلاین، نشست معتبر و عبور کامل از گیت‌های منبع/محموله اجرا می‌شود.");
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
@@ -741,7 +745,10 @@ export default function App() {
     setCandidateMessage("");
     setCandidateResult(null);
     try {
-      const response = await fetch(apiBaseUrl + "/v1/rations/formulate", {
+      const endpoint = engine === "v163"
+        ? "/v1/rations/formulate/v1.6.3-preview"
+        : "/v1/rations/formulate";
+      const response = await fetch(apiBaseUrl + endpoint, {
         method: "POST",
         headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
         body: JSON.stringify(payload)
@@ -1208,7 +1215,8 @@ export default function App() {
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
                       <span className="muted-note">{requirementPreview?.source_gates_passed ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-                      <button type="button" className="primary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate()}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای بهینه‌سازی آنلاین" : "محاسبه آفلاین Candidate"}</button>
+                      <button type="button" className="primary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای بهینه‌سازی آنلاین" : "محاسبه آفلاین Candidate"}</button>
+                      <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش موتور v1.6.3</button>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
