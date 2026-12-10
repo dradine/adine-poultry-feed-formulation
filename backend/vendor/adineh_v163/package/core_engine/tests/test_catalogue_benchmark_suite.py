@@ -202,6 +202,11 @@ def test_ross308_trial_metadata_cannot_be_promoted_to_sid_or_amen():
     energy = [r for r in rows if r["nutrient_id"] == "ME"]
     assert len(energy) == 3 and all(r["energy_system"] == "AME" for r in energy)
     assert all(r["solver_eligible"].lower() == "false" for r in rows)
+    trial_me = next(r for r in rows if r["nutrient_id"] == "ME")
+    assert trial_me["energy_system"] == "AME"
+    ross_me = resolver.resolve("ROSS_BROILER_2022", ">3.5kg", "STARTER", "ME", "2022")
+    assert ross_me["nutrient_system"] == "ME_WPSA"
+    assert trial_me["energy_system"] != ross_me["nutrient_system"]
 
 
 def test_ross_cobb_hubbard_profiles_keep_distinct_amino_acid_semantics(resolver):
