@@ -14,7 +14,7 @@ from adineh.schemas import (
     NutrientValue,
     SourceProvenance,
 )
-from adineh_v163.breeder_specs import BreederSpecResolver
+from adineh_v163.breeder_specs import BreederSpecError, BreederSpecResolver
 
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -243,3 +243,12 @@ def test_hubbard_ratio_conversion_requires_an_explicit_selected_me_density():
     assert converted == pytest.approx(12.267)
     with pytest.raises(ValueError):
         RESOLVER.hubbard_g_per_1000kcal_to_g_per_kg(lysine_g_per_1000_kcal, 0)
+
+
+@pytest.mark.parametrize(
+    "strain",
+    ["ROSS_708", "COBB_800", "HUBBARD_EDGE", "INDIAN_RIVER"],
+)
+def test_unintegrated_or_separate_strains_never_fall_back_to_nearest_profile(strain):
+    with pytest.raises(BreederSpecError):
+        RESOLVER.resolve(strain, "ALL_MARKETS", "STARTER", "ME", "2022")
