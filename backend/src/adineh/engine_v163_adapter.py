@@ -4,6 +4,9 @@ import os
 import re
 from typing import Any
 
+import numpy as np
+
+from .engine import _milp_rounding_repair, _rounding_impact
 from .rounding import round_inclusions_with_mass_balance
 from .validation import independently_validate
 
@@ -400,8 +403,55 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         currency=request.currency,
         tolerance=1e-8,
     )
-    rounded = round_inclusions_with_mass_balance(fractions, request.ingredients, request.decimals)
-    rounded_cost = float(sum(rounded[item.ingredient_id] * item.cost_per_kg for item in request.ingredients))
+    independent_validation = _active_validation_payload(raw_active, v163_raw)
+    costs = np.asarray([item.cost_per_kg for item in request.ingredients], dtype=float)
+    rounded = None
+    rounded_cost = None
+    rounded_validation = None
+    rounding_decimals_used = request.decimals
+    rounding_repair_used = False
+    for precision in range(request.decimals, 9):
+        trial = round_inclusions_with_mass_balance(
+            fractions, request.ingredients, precision
+        )
+        trial_cost = float(sum(
+            trial[item.ingredient_id] * item.cost_per_kg
+            for item in request.ingredients
+        ))
+        trial_active = independently_validate(
+            {"currency": request.currency, "inclusions": trial, "cost_per_kg_as_fed": trial_cost},
+            request.ingredients,
+            request.requirements,
+            currency=request.currency,
+            tolerance=1e-8,
+        )
+        trial_v163 = _v163_validate(
+            trial, ingredients, constraints, ratios, validate_formula
+        )
+        trial_validation = _active_validation_payload(trial_active, trial_v163)
+        rounded, rounded_cost, rounded_validation = trial, trial_cost, trial_validation
+        rounding_decimals_used = precision
+        if trial_validation["valid"]:
+            break
+
+        repaired = _milp_rounding_repair(request, costs, precision)
+        if repaired is not None:
+            repaired_fractions, repaired_cost, repaired_active = repaired
+            repaired_v163 = _v163_validate(
+                repaired_fractions, ingredients, constraints, ratios, validate_formula
+            )
+            repaired_validation = _active_validation_payload(
+                repaired_active, repaired_v163
+            )
+            if repaired_validation["valid"]:
+                rounded = repaired_fractions
+                rounded_cost = repaired_cost
+                rounded_validation = repaired_validation
+                rounding_decimals_used = precision
+                rounding_repair_used = True
+                break
+
+    assert rounded is not None and rounded_cost is not None and rounded_validation is not None
     v163_rounded = _v163_validate(rounded, ingredients, constraints, ratios, validate_formula)
     rounded_active = independently_validate(
         {"currency": request.currency, "inclusions": rounded, "cost_per_kg_as_fed": rounded_cost},
@@ -410,8 +460,10 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         currency=request.currency,
         tolerance=1e-8,
     )
-    independent_validation = _active_validation_payload(raw_active, v163_raw)
     rounded_validation = _active_validation_payload(rounded_active, v163_rounded)
+    rounding_impact = _rounding_impact(
+        fractions, rounded, request.ingredients, request.requirements
+    )
 
     status = "CANDIDATE_NOT_APPROVED"
     if not independent_validation["valid"]:
@@ -426,6 +478,18 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         "inclusions": fractions,
         "rounded_inclusions": rounded,
         "rounded_cost_per_kg_as_fed": rounded_cost,
+        "rounding_decimals_used": rounding_decimals_used,
+        "rounding_repair_used": rounding_repair_used,
+        "rounding_impact": rounding_impact,
+        "rounding_policy": {
+            "requested_fraction_decimals": request.decimals,
+            "used_fraction_decimals": rounding_decimals_used,
+            "grid_step_fraction": 10 ** (-rounding_decimals_used),
+            "grid_step_percentage_points": 100 * (10 ** (-rounding_decimals_used)),
+            "nutrient_tolerance_relaxed": False,
+            "independent_validation_tolerance": 1e-8,
+            "critical_rule": "No rounded candidate is accepted unless both the active validator and isolated v1.6.3 validator pass every original nutrient, ratio, mass-balance and inclusion-bound constraint.",
+        },
         "nutrient_totals": dict(result.nutrient_totals or {}),
         "ratio_values": dict(result.ratio_values or {}),
         "analysis": _analysis(request, result, v163_raw),
