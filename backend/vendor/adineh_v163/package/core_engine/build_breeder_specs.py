@@ -192,7 +192,7 @@ for row in rows:
         row['age_min_day'], row['age_max_day'] = m.group(1), m.group(2)
     else:
         m = re.match(r'^(\d+)-(?:market|end)
-generated = R/'data'/'breeder_nutrition_specs_2022_generated.csv'
+generated = R/'data'/'breeder_nutrition_specs_generated.csv'
 with generated.open('w',newline='',encoding='utf-8-sig') as f:
     w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 
@@ -215,7 +215,7 @@ print(f'Generated {len(rows)} 2022 breeder rows + {len(arian_rows)} Arian 1399 r
             row['age_min_day'], row['age_max_day'] = m.group(1), ''
         else:
             gt = re.match(r'^>(\d+)
-generated = R/'data'/'breeder_nutrition_specs_2022_generated.csv'
+generated = R/'data'/'breeder_nutrition_specs_generated.csv'
 with generated.open('w',newline='',encoding='utf-8-sig') as f:
     w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 
@@ -235,7 +235,7 @@ with master.open('w',newline='',encoding='utf-8-sig') as f:
 print(f'Generated {len(rows)} 2022 breeder rows + {len(arian_rows)} Arian 1399 rows = {len(all_rows)} total')
 , str(row.get('age_days','')).strip())
             row['age_min_day'], row['age_max_day'] = (str(int(gt.group(1)) + 1), '') if gt else ('', '')
-generated = R/'data'/'breeder_nutrition_specs_2022_generated.csv'
+generated = R/'data'/'breeder_nutrition_specs_generated.csv'
 with generated.open('w',newline='',encoding='utf-8-sig') as f:
     w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 
