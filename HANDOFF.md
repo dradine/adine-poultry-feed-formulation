@@ -479,3 +479,12 @@ Live database checks: 36/36 public tables have RLS; Security and Health Advisors
 GitHub Actions: Root CI run 48179421258 SUCCESS; isolated v1.6.3 validation run 48179421125 SUCCESS on the audited commit.
 
 Critical remaining blockers: frontend does not call /v1/rations/formulate/v1.6.3-preview; only the backend isolated preview exists. Requirement/source approvals, ingredient-use policies, real local lots/COAs/lab analyses/prices, two-tenant and real-device offline acceptance, feed-mill validation, and independent scientific/farm validation remain open. Keep the legacy solver in place until the new engine passes these gates. Do not merge PR #4 or claim production readiness.
+
+
+## Handoff addendum — 2026-12-10 (price write security + UI preview)
+
+A live security review found authenticated direct INSERT on ingredient_lot_prices, which could bypass the atomic/idempotent RPC. New migration `20261210005728_backend_only_lot_price_writes` revoked INSERT from anon/authenticated and removed the direct INSERT policy. Verified live privileges: authenticated SELECT only, no INSERT/UPDATE; anon has no INSERT; direct insert policy count is zero. The backend price endpoint uses the service-role-only RPC, and a backend contract test covers the API-to-RPC path.
+
+The frontend now has an explicit v1.6.3 Preview button. The legacy formulation route remains the default and is not deleted. A unit test covers both endpoint paths. CI for head `96ec8fc9723edf0dc8092665a85d1b41a01f2c30` is pending at the time of this note.
+
+Supabase migration history is now 80; all 36 public tables retain RLS. Security/Health Advisors have no findings; 50 unused-index INFO notices remain. No tenant memberships, ingredient lots, COAs, assays, lot prices, ingredient-use policies, approved source versions or approved requirement profiles exist yet. Keep production NO-GO and do not remove the legacy engine.
