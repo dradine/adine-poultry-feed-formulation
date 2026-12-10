@@ -26,9 +26,11 @@
 
 ## وضعیت واقعی NASEM Table 3-1 برای SBM 44 و 48
 
-در Supabase دو profile با نام‌های `NASEM2026_TABLE3_1_SOYBEAN_MEAL_44` و `NASEM2026_TABLE3_1_SOYBEAN_MEAL_48` وجود داشتند، اما هر دو **صفر ردیف عددی** در `ingredient_reference_values` داشتند. این جدول NASEM مربوط به AID/SID amino-acid digestibility است، نه یک ماتریس کامل proximate یا digestible AA به g/kg. تا زمان استخراج ردیف‌به‌ردیف، ثبت نمونه، SD، locator و بررسی مجوز، نباید این profileها به‌صورت «partial usable» نمایش داده شوند.
+در Supabase دو profile با نام‌های `NASEM2026_TABLE3_1_SOYBEAN_MEAL_44` و `NASEM2026_TABLE3_1_SOYBEAN_MEAL_48` در `ingredient_reference_profiles` وجود دارند و هر دو در `ingredient_reference_values` صفر ردیف دارند؛ این به معنی فقدان داده digestibility نیست. **داده‌های عددی این جدول در ساختار تخصصی `ingredient_aa_digestibility` ذخیره شده‌اند** تا AID و SID، نمونه‌شماری و SD مستقل باقی بمانند.
 
-Migration `20261210171000_mark_empty_nasem_soy_digestibility_profiles_missing.sql` هر دو را فقط در صورت نداشتن numeric rows به وضعیت `missing` منتقل می‌کند. این تغییر داده عددی تولید نمی‌کند و هیچ پروفایلی را solver-eligible نمی‌کند.
+برای هر یک از SBM 44 و SBM 48، 36 رکورد (18 اسیدآمینه × دو سیستم AID/SID) در این جدول وجود دارد؛ `digestible_content_g_kg` عمداً NULL است، چون Table 3-1 ضریب digestibility می‌دهد، نه مقدار کل اسیدآمینه همان محموله. رکوردهای AID/SID نباید با هم ادغام شوند و هیچ‌یک lot assay یا داده solver-eligible نیستند.
+
+**هشدار تطبیق منبع:** در داده‌های فعلی، تمام 36 زوج SBM 44 و SBM 48 از نظر `digestibility_pct`، `sd_pct` و `sample_count` دقیقاً یکسان‌اند. این یکسانی در فایل normalized extract نیز وجود دارد. تا مقابله مستقیم سلول‌به‌سلول با تصویر اصلی Table 3-1 در صفحه PDF 79، نباید فرض شود که دو گرید مستقل، دو مجموعه داده مستقل دارند. این موضوع به‌عنوان source-crosswalk issue باز می‌ماند؛ داده‌ها تغییر داده نشدند.
 
 ## تکمیل آمار پراکندگی منبع Evonik 2025 برای SBM 46
 
