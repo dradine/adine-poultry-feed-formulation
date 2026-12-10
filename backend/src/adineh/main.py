@@ -651,9 +651,10 @@ async def _persist_response(
         and result.get("independent_validation", {}).get("valid") is True
         and result.get("rounded_validation", {}).get("valid") is True
     ):
+        final_inclusions = result.get("final_inclusions") or result.get("rounded_inclusions") or result["inclusions"]
         lines = []
         for ingredient in request.ingredients:
-            fraction = result["inclusions"].get(ingredient.ingredient_id)
+            fraction = final_inclusions.get(ingredient.ingredient_id)
             if fraction is None:
                 continue
             lines.append({
@@ -663,7 +664,7 @@ async def _persist_response(
             })
         candidate_core = {
             "source_snapshot_hash": request_snapshot_hash(request),
-            "inclusions": result["inclusions"],
+            "inclusions": final_inclusions,
             "lines": lines,
         }
         candidate_payload = {
@@ -674,6 +675,8 @@ async def _persist_response(
             ),
             "candidate_hash": sha256_snapshot(candidate_core),
             "validation_status": "valid",
+            "final_inclusions": final_inclusions,
+            "rounding_policy": result.get("rounding_policy"),
             "validation_report": {
                 "independent": result.get("independent_validation"),
                 "rounded": result.get("rounded_validation"),
