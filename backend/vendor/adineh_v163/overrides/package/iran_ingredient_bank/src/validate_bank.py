@@ -41,7 +41,7 @@ def validate():
     assert len(premix)==19, f"premix count {len(premix)}"
     assert len(qc_evidence)==12, f"QC evidence count {len(qc_evidence)}"
     assert len(samples)==15, f"study sample registry count {len(samples)}"
-    assert len(issues)==6, f"source issue count {len(issues)}"
+    assert len(issues)==10, f"source issue count {len(issues)}"
     assert len(quarantine)==84, f"quarantine count {len(quarantine)}"
     assert len(iids)==len(set(iids)), "duplicate ingredient_id"
     assert len(vids)==len(set(vids)), "duplicate variant_id"
