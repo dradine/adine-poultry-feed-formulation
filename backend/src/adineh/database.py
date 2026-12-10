@@ -143,7 +143,7 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
     url, key = _admin_config()
     params = {
         "select": (
-            "requirement_profile_id,evidence_class,policy_label,source_selection_note,approval_status,scope,priority,market_weight_min_g,market_weight_max_g,market_class,"
+            "requirement_profile_id,profile_version_id,evidence_class,policy_label,source_selection_note,approval_status,scope,priority,market_weight_min_g,market_weight_max_g,market_class,"
             "strain_profile_versions!inner(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),"
             "source_versions!inner(version_label,sha256,locator,approval_status,"
             "source_documents!inner(source_id,title,publication_year,license_status,canonical_url)),"
@@ -180,6 +180,7 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
             scope.setdefault("market_class", row.get("market_class"))
         profiles.append({
             "requirement_profile_id": row["requirement_profile_id"],
+            "profile_version_id": row["profile_version_id"],
             "evidence_class": row["evidence_class"],
             "policy_label": row["policy_label"],
             "source_selection_note": row.get("source_selection_note"),
@@ -203,6 +204,64 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
             "values": row.get("requirement_values") or [],
         })
     return profiles
+
+
+async def fetch_engine_version(engine_id: str, semantic_version: str) -> dict[str, Any] | None:
+    """Return a registered, evidence-linked engine version; never infer registration from code."""
+    if not engine_id.strip() or not semantic_version.strip():
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_ENGINE_VERSION_IDENTITY"},
+        )
+    url, key = _admin_config()
+    params = {
+        "select": "engine_id,semantic_version,approval_status,code_commit,test_report_hash",
+        "engine_id": f"eq.{engine_id}",
+        "semantic_version": f"eq.{semantic_version}",
+        "limit": "1",
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/engine_versions",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ENGINE_VERSION_REGISTRY_UNAVAILABLE"},
+        )
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ENGINE_VERSION_REGISTRY_INVALID_RESPONSE"},
+        )
+    return rows[0] if rows else None
+
+
+async def fetch_added_supplement_specs(profile_version_id: str) -> list[dict[str, Any]]:
+    """Read breeder-specified added vitamin/mineral doses for a source profile version."""
+    if not isinstance(profile_version_id, str) or not profile_version_id.strip():
+        raise HTTPException(status_code=422, detail="A valid profile_version_id is required for supplement lookup")
+    url, key = _admin_config()
+    params = {
+        "select": "nutrient_id,age_day_min,age_day_max,value,unit,basis,source_locator,scope,approval_status",
+        "profile_version_id": f"eq.{profile_version_id}",
+        "order": "nutrient_id.asc,age_day_min.asc",
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/added_supplement_specs",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Breeder added-supplement specifications could not be loaded")
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(status_code=503, detail="Breeder added-supplement response was invalid")
+    return rows
 
 
 async def persist_engine_run(

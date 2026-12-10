@@ -4,27 +4,85 @@ on:
   push:
     branches:
       - integration/v1.6.3-engine
+      - fix/precision-aware-batch-validation-2026-12-10
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: vendor-v163-${{ github.event.pull_request.head.ref || github.ref }}
+  group: vendor-v163-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
+  supabase-migration-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout migrations
+        uses: actions/checkout@v5
+      - name: Set up Supabase CLI v3
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+      - name: Start isolated local Supabase stack
+        run: supabase start
+      - name: Apply every migration and seed to a clean local database
+        run: supabase db reset
+      - name: Verify local migration history and schema
+        run: |
+          supabase migration list
+          supabase status
+      - name: Discover and stop local Supabase stack
+        if: always()
+        run: |
+          supabase stop --help
+          supabase stop
+
   vendor-and-test:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout integration branch
+      - name: Checkout workflow branch
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.pull_request.head.ref || 'integration/v1.6.3-engine' }}
+          ref: ${{ github.ref_name }}
           path: active-app
           persist-credentials: true
+
+      - name: Render NASEM Table 3-1, 14-1 and 14-3 source pages for visual audit
+        working-directory: active-app
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils tesseract-ocr
+          pdfinfo NASEM2026_user_provided_working_copy.pdf | grep -E 'Pages:|Page size:'
+          pdftotext -f 79 -l 79 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table3-1-page79.txt"
+          echo "----- Embedded PDF text: page 79 -----"
+          cat "$RUNNER_TEMP/nasem-table3-1-page79.txt"
+          pdftoppm -f 79 -l 79 -png -r 300 -singlefile NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table3-1-page79"
+          echo "----- OCR fallback: page 79 -----"
+          tesseract "$RUNNER_TEMP/nasem-table3-1-page79.png" stdout 2>/dev/null | tee "$RUNNER_TEMP/nasem-table3-1-page79-ocr.txt"
+          pdftotext -f 381 -l 382 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table14-1-pages381-382.txt"
+          pdftotext -f 385 -l 386 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table14-3-pages385-386.txt"
+          pdftoppm -f 381 -l 382 -png -r 300 NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table14-1"
+          pdftoppm -f 385 -l 386 -png -r 300 NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table14-3"
+          for page in 381 382; do
+            tesseract "$RUNNER_TEMP/nasem-table14-1-$page.png" stdout 2>/dev/null
+          done | tee "$RUNNER_TEMP/nasem-table14-1-pages381-382-ocr.txt"
+          for page in 385 386; do
+            tesseract "$RUNNER_TEMP/nasem-table14-3-$page.png" stdout 2>/dev/null
+          done | tee "$RUNNER_TEMP/nasem-table14-3-pages385-386-ocr.txt"
+          pdftotext -f 179 -l 179 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table6-1-page179.txt"
+          pdftotext -f 688 -l 690 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-appendix-c3-pages688-690.txt"
+          for page in 179 688 689 690; do
+            pdftoppm -f "$page" -l "$page" -png -r 300 -singlefile NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-page-$page"
+            tesseract "$RUNNER_TEMP/nasem-page-$page.png" stdout 2>/dev/null | tee "$RUNNER_TEMP/nasem-page-$page-ocr.txt"
+          done
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -42,6 +100,11 @@ jobs:
             --output "$RUNNER_TEMP/Adineh_v1_6_3.zip"
           echo "e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743  $RUNNER_TEMP/Adineh_v1_6_3.zip" | sha256sum --check
           unzip -tq "$RUNNER_TEMP/Adineh_v1_6_3.zip"
+
+      - name: Regenerate version-controlled overlay manifests
+        run: |
+          python active-app/backend/scripts/rebuild_v163_overlay_manifests.py \
+            --overlay-root active-app/backend/vendor/adineh_v163/overrides/package
 
       - name: Vendor isolated runtime, tests, source data and evidence
         run: |
@@ -88,6 +151,20 @@ jobs:
           PYTHONPATH=src python -m compileall -q src/adineh_v163 tests/v1_6_3
           PYTHONPATH=src python -m pytest -q
 
+      - name: Set up Python 3.13 for the core-engine suite
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: active-app/backend/vendor/adineh_v163/package/core_engine/requirements-lock.txt
+
+      - name: Run complete v1.6.3 core-engine test suite
+        working-directory: active-app/backend/vendor/adineh_v163/package/core_engine
+        run: |
+          python -m pip install --upgrade "pip==26.3"
+          python -m pip install -r requirements-lock.txt
+          python -m pytest -q --junitxml="$RUNNER_TEMP/adineh-core-engine-tests.xml"
+
       - name: Validate source manifests, ingredient bank and vendor SQL
         working-directory: active-app/backend
         run: |
@@ -108,8 +185,31 @@ jobs:
           path: |
             active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md
             active-app/backend/vendor/adineh_v163/README.md
+            active-app/backend/vendor/adineh_v163/MANIFEST_RECONCILIATION.md
             active-app/backend/vendor/adineh_v163/PATCHES.md
             active-app/backend/vendor/adineh_v163/package/QA_RUN_REPORT.json
+            ${{ runner.temp }}/adineh-core-engine-tests.xml
+            ${{ runner.temp }}/nasem-table3-1-page79.txt
+            ${{ runner.temp }}/nasem-table3-1-page79-ocr.txt
+            ${{ runner.temp }}/nasem-table3-1-page79.png
+            ${{ runner.temp }}/nasem-table14-1-pages381-382.txt
+            ${{ runner.temp }}/nasem-table14-1-pages381-382-ocr.txt
+            ${{ runner.temp }}/nasem-table14-1-381.png
+            ${{ runner.temp }}/nasem-table14-1-382.png
+            ${{ runner.temp }}/nasem-table14-3-pages385-386.txt
+            ${{ runner.temp }}/nasem-table14-3-pages385-386-ocr.txt
+            ${{ runner.temp }}/nasem-table14-3-385.png
+            ${{ runner.temp }}/nasem-table14-3-386.png
+            ${{ runner.temp }}/nasem-page-179.png
+            ${{ runner.temp }}/nasem-page-179-ocr.txt
+            ${{ runner.temp }}/nasem-page-688.png
+            ${{ runner.temp }}/nasem-page-688-ocr.txt
+            ${{ runner.temp }}/nasem-page-689.png
+            ${{ runner.temp }}/nasem-page-689-ocr.txt
+            ${{ runner.temp }}/nasem-page-690.png
+            ${{ runner.temp }}/nasem-page-690-ocr.txt
+            ${{ runner.temp }}/nasem-table6-1-page179.txt
+            ${{ runner.temp }}/nasem-appendix-c3-pages688-690.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -121,7 +221,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add backend/src/adineh_v163 backend/vendor/adineh_v163 backend/tests/v1_6_3 \
-            backend/scripts/vendor_v163.py backend/scripts/v163_compat.patch \
+            backend/scripts/vendor_v163.py backend/scripts/rebuild_v163_overlay_manifests.py backend/scripts/v163_compat.patch \
+            backend/tests/test_vendor_v163_manifest.py backend/tests/test_rebuild_v163_overlay_manifests.py \
             backend/scripts/v163_active_app_source.patch \
             backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md backend/vendor/adineh_v163/PATCHES.md \
             backend/Dockerfile
@@ -130,4 +231,4 @@ jobs:
             exit 0
           fi
           git commit -m "feat(engine): vendor v1.6.3 in isolated namespace"
-          git push origin HEAD:refs/heads/integration/v1.6.3-engine
+          git push origin HEAD:refs/heads/${GITHUB_REF_NAME}

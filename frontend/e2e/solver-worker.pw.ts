@@ -40,7 +40,7 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
     const registration = await navigator.serviceWorker.getRegistration("/");
     const activeScriptURL = registration?.active?.scriptURL;
     if (!activeScriptURL || navigator.serviceWorker.controller?.scriptURL !== activeScriptURL) return false;
-    const cacheNames = (await caches.keys()).filter((key) => key.startsWith("adineh-static-v0.10.2-"));
+    const cacheNames = (await caches.keys()).filter((key) => key.startsWith("adineh-static-v0.10.3-"));
     if (cacheNames.length !== 1) return false;
     const cache = await caches.open(cacheNames[0]);
     const paths = (await cache.keys()).map((request) => new URL(request.url).pathname);
@@ -49,7 +49,7 @@ test("production PWA precaches its shell and HiGHS asset and reloads offline", a
 
   const cacheDiagnostics = await page.evaluate(async () => {
     const keys = await caches.keys();
-    const cacheName = keys.find((key) => key.startsWith("adineh-static-v0.10.2-"));
+    const cacheName = keys.find((key) => key.startsWith("adineh-static-v0.10.3-"));
     const cache = cacheName ? await caches.open(cacheName) : null;
     const cachedPaths = cache
       ? (await cache.keys()).map((request) => new URL(request.url).pathname)

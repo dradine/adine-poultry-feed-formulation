@@ -26,7 +26,7 @@ checks = {
     "data/growth/solka_2026_weekly_performance.csv": 45,
     "data/growth/prestarter_evidence_registry.csv": 1,
     "data/breeder_nutrition_specs_generated.csv": 1435,
-    "data/breeder_nutrition_specs.csv": 1643,
+    "data/breeder_nutrition_specs.csv": 1913,
     "data/benchmark_diets/cobb500_phytogenic_ne_2026_formulations.csv": 60,
     "data/benchmark_diets/cobb500_phytogenic_ne_2026_nutrients.csv": 60,
     "data/benchmark_diets/ross308_iran_zinc_2024_formulations.csv": 36,

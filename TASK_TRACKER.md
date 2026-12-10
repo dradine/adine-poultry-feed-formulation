@@ -568,3 +568,29 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - v1.6.3 integration/vendor workflow run 70: **SUCCESS** — active-app tests 820 passed; isolated/vendor tests 5 passed; runtime compile, manifests, ingredient bank/vendor SQL validation and Docker build passed.
 - The four synthetic ration tests now verify that raw LP solutions pass, while 5-decimal rounded solutions that cross constraints are safely withheld. This is a validated fail-closed behavior, not a released feeding formula.
 - CI green confirms automated software checks for this tested head only. Production remains NO-GO pending approved source/requirement/policy data, real lot/COA/assays/prices, operational tenant records, UI/API end-to-end, multi-tenant/offline/device tests, feed-mill validation and scientific/farm review.
+
+
+## وضعیت ممیزی جامع 2026-12-11
+
+### تکمیل‌شده
+- [x] Root CI run 2181: backend 930، frontend 63، Playwright 2؛ npm audit، PWA/HiGHS WASM، OpenAPI، Compose، Docker build و hardened-container smoke همگی PASS.
+- [x] Vendor v1.6.3 run 378: core engine 468، ingredient bank 5؛ canonical/overlay manifests، source manifest، ingredient bank، vendor SQL و Docker image PASS.
+- [x] Supabase local migration reset/history/schema check در CI PASS؛ هیچ migration روی Supabase زنده اعمال نشده است.
+- [x] 38 سناریوی synthetic source-derived برای فاز/کلاس‌های وزنی Ross، Arbor Acres، Cobb 500 و Cobb 700؛ حل LP و دو اعتبارسنج مستقل و post-rounding PASS.
+- [x] آزمون fail-closed برای Hubbard per-1000-kcal، Arian as-reported و Cobb700 digestible-lysine ratio؛ تبدیل Hubbard فقط با ME انتخاب‌شده.
+- [x] ممیزی read-only Supabase: RLS 36/36؛ 13 requirement profiles، 7 strain versions، 52 source versions و صفر approval؛ صفر policy، lot، assay، price، tenant، membership و Auth user.
+- [x] ثبت وضعیت علمی بانک پژوهشی: 41 variant، 35 source، 445 observation؛ 84 انرژی قرنطینه؛ 10 source issue؛ همه داده‌های مطالعه‌ای solver-ineligible.
+- [x] README و HANDOFF به‌روزرسانی شدند.
+
+### مسدودکننده‌های انتشار — باز
+- [ ] تأیید علمی/حقوقی نسخه‌دار برای source و requirement profiles.
+- [ ] تدوین، بازبینی و approval سیاست مصرف مواد اولیه برای هر ingredient/variant/مرحله.
+- [ ] reviewer مجاز و فرایند review؛ در Supabase فعلاً هیچ Auth user وجود ندارد.
+- [ ] ایجاد tenant و عضویت owner/nutritionist؛ ثبت lot، COA، assay تأییدشده و قیمت واقعی.
+- [ ] آزمون end-to-end با داده واقعی و حداقل دو tenant.
+- [ ] آزمون آفلاین روی دستگاه واقعی و همگام‌سازی/تعارض چنددستگاهی.
+- [ ] feed-mill feasibility، دقت توزین/میکس، pellet quality و backtest فارم.
+- [ ] استقرار میزبانی‌شده، secrets/CORS و URL عمومی؛ فعلاً deployment manifest/host فعال وجود ندارد.
+- [ ] بازبینی مستقل متخصص تغذیه و تأیید release.
+
+**تصمیم:** Automated QA = PASS؛ synthetic strain/phase solver QA = PASS؛ production feeding = **NO-GO**. PR #4 Draft بماند؛ موتور قدیمی حذف نشود؛ branch fix بدون reconciliation ادغام نشود.

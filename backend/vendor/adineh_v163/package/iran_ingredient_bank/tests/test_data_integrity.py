@@ -5,7 +5,7 @@ def test_full_bank_integrity():
     assert r["ingredient_count"]==41
     assert r["variant_count"]==41
     assert r["source_count"]==35
-    assert r["iran_and_global_observations"]==449
+    assert r["iran_and_global_observations"]==445
     assert r["nasem_table20_2_items"]==94
     assert r["study_diet_arms_checked"]==12
     assert r["all_12_study_diets_sum_to_100_percent"] is True

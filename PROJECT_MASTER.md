@@ -274,3 +274,19 @@ The active backend optimizer is intentionally retained for candidate least-cost 
 ## 2026-12-06 operational data validation checkpoint
 
 The active candidate optimizer and v1.1 matrix preview now share a fail-closed lot assay cohort validator. This requires an approved COA and consistent lot, tenant, sample date and laboratory across all approved active assays, with reviewer/time and method metadata present. This prevents mixing independent lab runs into a synthetic ingredient profile. The active optimizer remains the solver because its current contract supports energy-normalized constraints (g/1000kcal_ME); v1.1 remains the matrix builder/preview until its solver gains equivalent EnergyRatioConstraint support. Latest CI on 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed (337 backend, 42 frontend, 2 Playwright, Docker/smoke/OpenAPI/Compose/PWA/audits). Source rights and real-data gates remain open.
+
+
+## آخرین وضعیت اجرایی — 2026-12-11
+
+- شاخه ممیزی: `fix/precision-aware-batch-validation-2026-12-10`.
+- آخرین commit کد آزمون سویه‌ها: `46c9606adda3dbbf950835f6e69c73b436228a02`.
+- Root CI run 2181: backend 930، frontend 63، Playwright 2؛ همه موفق.
+- Vendor v1.6.3 run 378: core engine 468، ingredient bank 5؛ تمام Manifestها، source/ingredient validation و Docker build موفق.
+- Supabase local migration check موفق؛ هیچ migration جدیدی روی پروژه زنده اعمال نشده است.
+- 38 سناریوی synthetic source-derived برای Ross، Arbor Acres، Cobb 500 و Cobb 700 در تمام فازها/کلاس‌های ثبت‌شده اضافه و در CI اجرا شدند. Hubbard، Arian و Cobb700 lysine-relative ratio تا پشتیبانی تبدیل/DTO معتبر fail-closed هستند.
+- این آزمون‌ها اثبات‌کننده قابلیت solver و metadata mapping در سناریوی مصنوعی هستند، نه جیره‌های واقعی یا توصیه تغذیه‌ای.
+- Supabase زنده: 36/36 جدول public با RLS؛ 13 requirement profiles، 7 strain profile versions و 52 source versions، همگی صفر approved؛ صفر ingredient-use policy، lot، assay، price، tenant، membership و Auth user. Catalog: 27 active و 21 inactive؛ 133 reference profiles، 483 reference values و 432 added-supplement specs.
+- بانک پژوهشی: 41 ingredient variants، 35 sources، 445 observations؛ همه solver-ineligible؛ 84 انرژی قرنطینه و 10 source issue مستند.
+- Production release همچنان NO-GO؛ نیاز به approvals، داده واقعی lot/COA/assay/price، tenant onboarding، آزمون فارم/کارخانه و امضای متخصص دارد.
+- هیچ public deployment یا URL عمومی وجود ندارد. PR #4 Draft باقی بماند؛ موتور قدیمی حذف نشود و branch fix بدون reconciliation ادغام نشود.
+- جزئیات کامل: `HANDOFF.md`، `TASK_TRACKER.md`، `DATABASE_STATUS.md` و README.

@@ -1,4 +1,7 @@
+import asyncio
 from fastapi.testclient import TestClient
+import pytest
+from pydantic import ValidationError
 
 import adineh.main as main_module
 from adineh.engine_v163_adapter import V163AdapterError
@@ -24,6 +27,16 @@ def _provenance(source_id="SYNTHETIC", evidence_class="synthetic", locator="fixt
         locator=locator,
         evidence_class=evidence_class,
     )
+
+
+async def _registered_engine(engine_id, semantic_version):
+    return {
+        "engine_id": engine_id,
+        "semantic_version": semantic_version,
+        "approval_status": "test_passed",
+        "code_commit": "a" * 40,
+        "test_report_hash": "b" * 64,
+    }
 
 
 def _payload():
@@ -68,6 +81,7 @@ def test_existing_formulation_endpoint_also_restricts_viewers(monkeypatch):
 
 
 def test_v163_preview_resolves_tenant_data_and_persists_candidate_only(monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
     async def fake_resolve(payload, tenant_id):
         assert tenant_id == "tenant-1"
         return {"status": "RESOLVED"}
@@ -87,6 +101,7 @@ def test_v163_preview_resolves_tenant_data_and_persists_candidate_only(monkeypat
         assert principal.tenant_id == "tenant-1"
         assert kwargs["engine_id"] == "ration_lp_v163_preview"
         assert kwargs["result_class"] == "candidate_only"
+        assert kwargs["semantic_version"] == "1.6.3+adapter.1"
         return result
 
     monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
@@ -107,7 +122,52 @@ def test_v163_preview_resolves_tenant_data_and_persists_candidate_only(monkeypat
     assert payload["status"] == "CANDIDATE_NOT_APPROVED"
 
 
+def test_v163_persistence_uses_registered_semver_and_rounded_cost(monkeypatch):
+    captured = {}
+
+    async def fake_persist_engine_run(**kwargs):
+        captured.update(kwargs)
+        return {"persisted": True, "engine_run_id": "run-test", "formula_candidate_id": "candidate-test"}
+
+    monkeypatch.setattr(main_module, "persist_engine_run", fake_persist_engine_run)
+    result = {
+        "status": "CANDIDATE_NOT_APPROVED",
+        "inclusions": {"A": 1.0},
+        "currency": "IRR",
+        "cost_per_kg_as_fed": 1.0,
+        "rounded_cost_per_kg_as_fed": 0.98,
+        "independent_validation": {"valid": True},
+        "rounded_validation": {"valid": True},
+        "warnings": [],
+    }
+    persisted = asyncio.run(
+        main_module._persist_response(
+            _payload(),
+            result,
+            _principal(),
+            engine_id="ration_lp_v163_preview",
+            result_class="candidate_only",
+            semantic_version="1.6.3+adapter.1",
+        )
+    )
+    assert captured["engine_id"] == "ration_lp_v163_preview"
+    assert captured["semantic_version"] == "1.6.3+adapter.1"
+    assert captured["candidate"]["cost_per_kg_as_fed"] == pytest.approx(0.98)
+    assert persisted["persistence"]["persisted"] is True
+
+
+def test_formulation_request_accepts_only_positive_target_cost_ceiling():
+    valid_payload = {**_payload().model_dump(mode="json"), "max_cost_per_kg_as_fed": 1.5}
+    parsed = FormulationRequest.model_validate(valid_payload)
+    assert parsed.max_cost_per_kg_as_fed == 1.5
+
+    invalid_payload = {**_payload().model_dump(mode="json"), "max_cost_per_kg_as_fed": 0}
+    with pytest.raises(ValidationError):
+        FormulationRequest.model_validate(invalid_payload)
+
+
 def test_v163_preview_maps_adapter_failures_to_safe_http_errors(monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
     async def fake_resolve(_payload, _tenant_id):
         return {"status": "RESOLVED"}
 

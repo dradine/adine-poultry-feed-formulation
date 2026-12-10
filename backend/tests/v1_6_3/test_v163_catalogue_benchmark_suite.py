@@ -57,8 +57,8 @@ def test_ross308_iranian_trial_replays_three_balanced_published_diets():
 def test_ross308_trial_metadata_cannot_be_promoted_to_sid_or_amen(resolver):
     rows=read_csv(ROOT/"data"/"benchmark_diets"/"ross308_iran_zinc_2024_nutrients.csv"); aa=[r for r in rows if r["nutrient_id"] in {"TOTAL_LYS","TOTAL_MET","TOTAL_MET_CYS","TOTAL_THR"}]
     assert len(aa)==12 and all(r["digestibility_system"]=="total" for r in aa)
-    me=next(r for r in rows if r["nutrient_id"]=="ME"); ross=resolver.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","ME","2022")
-    assert me["energy_system"]=="AME" and ross["energy_system"]=="ME_WPSA" and all(r["solver_eligible"].lower()=="false" for r in rows)
+    me=next(r for r in rows if r["nutrient_id"]=="ME"); ross=resolver.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","AMEN","2022")
+    assert me["energy_system"]=="AME" and ross["energy_system"]=="AMEn" and all(r["solver_eligible"].lower()=="false" for r in rows)
 def test_ross_cobb_hubbard_profiles_keep_distinct_amino_acid_semantics(resolver):
     ross=resolver.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","SID_LYS","2022"); cob=resolver.resolve("COBB_500","MEDIUM_LARGE","STARTER","DIG_LYS","2022"); hub=resolver.resolve("HUBBARD_EFFICIENCY_PLUS","1.8-2.2kg","STARTER","DIG_LYS","2022")
     assert ross["digestibility_system"]=="SID" and cob["digestibility_system"]=="digestible_unspecified" and hub["digestibility_system"]=="digestible_unspecified"
@@ -103,7 +103,7 @@ def _exact(resolver, strain, market, phase, nutrient, version="2022", table=None
 
 
 def test_every_breeder_catalogue_row_roundtrips_without_implicit_fallback(resolver):
-    assert len(resolver.rows) == 1643
+    assert len(resolver.rows) == 1913
     for original in resolver.rows:
         resolved = _exact(
             resolver, original["strain_product_id"], original["market_weight_class"],
@@ -118,13 +118,13 @@ def test_every_breeder_catalogue_row_roundtrips_without_implicit_fallback(resolv
         assert resolved["evidence_class"] == "BREEDER_RECOMMENDATION"
 
 
-def test_registry_covers_exactly_six_numeric_breeder_profiles_and_blocks_unintegrated_variants(resolver):
+def test_registry_covers_exactly_seven_numeric_breeder_profiles_and_blocks_unintegrated_variants(resolver):
     registry = read_csv(ROOT / "data" / "strain_product_registry.csv")
     registered = {r["strain_product_id"]: r for r in registry}
     numeric = {r["strain_product_id"] for r in resolver.rows}
     assert numeric == {
         "ROSS_BROILER_2022", "ARBOR_ACRES_BROILER_2022", "COBB_500", "COBB_700",
-        "HUBBARD_EFFICIENCY_PLUS", "ARIAN_BROILER",
+        "HUBBARD_EFFICIENCY_PLUS", "ARIAN_BROILER", "COBB_800",
     }
     assert "INDIAN_RIVER" in registered and "INDIAN_RIVER" not in numeric
     assert all(r["proxy_allowed"].lower() == "false" for r in registry)
@@ -132,7 +132,7 @@ def test_registry_covers_exactly_six_numeric_breeder_profiles_and_blocks_uninteg
         with pytest.raises(BreederSpecError):
             _exact(resolver, product_id, "MEDIUM_LARGE", "STARTER", "SID_LYS", registered[product_id]["source_version"])
     # These are intentionally not aliases of their nearest related commercial line.
-    for product_id in ("ROSS_308", "ROSS_308_AP", "ROSS_708", "COBB_800",
+    for product_id in ("ROSS_308", "ROSS_308_AP", "ROSS_708",
                        "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"):
         assert product_id not in numeric
 
@@ -154,9 +154,10 @@ def test_ross_and_arbor_acres_all_weight_classes_and_all_phases_match_2022_table
                     "25-market" if market == "<2.0kg" and phase == "FINISHER1" else
                     "40-market" if market == "2.0-3.5kg" and phase == "FINISHER2" else age
                 }
-                energy = _exact(resolver, strain, market, phase, "ME", table=table)
+                energy = _exact(resolver, strain, market, phase, "AMEN", table=table)
                 assert float(energy["value"]) == pytest.approx(me)
-                assert energy["energy_system"] == "ME_WPSA"
+                assert energy["energy_system"] == "AMEn"
+                assert energy["nutrient_system"] == "AMEn"
                 assert energy["constraint_type"] == "TARGET"
                 for nutrient, value in zip(ROSS_AA_AA_IDS, aa):
                     row = _exact(resolver, strain, market, phase, nutrient, table=table)
@@ -426,3 +427,94 @@ def test_cobb700_open_ended_finisher3_is_not_used_on_day_52(resolver):
     assert resolver.resolve_by_age("COBB_700","ALL_MARKETS",53,"SID_LYS","2024")["phase"]=="FINISHER3"
     with pytest.raises(BreederSpecError):
         resolver.resolve_by_age("COBB_700","ALL_MARKETS",52,"SID_LYS","2024")
+
+
+def test_aviagen_2025_energy_interpretation_is_amen_not_me_wpsa(resolver):
+    rows = [
+        r for r in resolver.rows
+        if r["strain_product_id"] in {"ROSS_BROILER_2022", "ARBOR_ACRES_BROILER_2022"}
+        and r["source_version"] == "2022"
+        and r["nutrient_id"] == "AMEN"
+    ]
+    assert len(rows) == 24
+    assert all(r["energy_system"] == "AMEn" and r["nutrient_system"] == "AMEn" for r in rows)
+    assert all("2025 supplement p.4" in r["source_locator"] for r in rows)
+    assert all("WPSA 1989" in r["notes"] for r in rows)
+
+
+def test_aviagen_2025_ideal_aa_ratios_are_lysine_relative_guidance(resolver):
+    rows = [
+        r for r in resolver.rows
+        if r["source_id"] in {"AVIAGEN_ROSS_2025_SUPPLEMENT", "AVIAGEN_ARBOR_ACRES_2025_SUPPLEMENT"}
+    ]
+    assert len(rows) == 90
+    assert {r["source_version"] for r in rows} == {"2025"}
+    assert {r["phase"] for r in rows} == {
+        "AGE_0_10", "AGE_11_24", "AGE_25_39", "AGE_40_51", "AGE_53_PLUS"
+    }
+    assert {r["nutrient_id"] for r in rows} == {
+        "SID_LYS_RATIO", "SID_MET_RATIO", "SID_MET_CYS_RATIO", "SID_THR_RATIO",
+        "SID_VAL_RATIO", "SID_ILE_RATIO", "SID_ARG_RATIO", "SID_TRP_RATIO", "SID_LEU_RATIO"
+    }
+    assert all(r["basis"] == "ratio_to_digestible_lysine" for r in rows)
+    assert all(r["ratio_reference_system"] == "DIGESTIBLE_LYSINE" for r in rows)
+    assert all(r["constraint_type"] == "RATIO" for r in rows)
+    assert all(r["energy_system"] == "not_applicable" for r in rows)
+    assert all("not an independent absolute minimum" in r["notes"] for r in rows)
+
+
+def test_cobb800_2026_five_phase_numeric_profile_and_source_semantics(resolver):
+    phases = {
+        "STARTER": (0, 14, 3010, 1.32, 0.96, 0.58, 1700),
+        "GROWER1": (15, 29, 3054, 1.22, 0.80, 0.40, 1600),
+        "GROWER2": (30, 39, 3098, 1.11, 0.74, 0.37, 1500),
+        "FINISHER1": (40, 49, 3119, 0.98, 0.68, 0.34, 1400),
+        "FINISHER2": (51, None, 3130, 0.84, 0.64, 0.32, 1400),
+    }
+    rows = [r for r in resolver.rows if r["strain_product_id"] == "COBB_800"]
+    assert len(rows) == 180
+    assert {r["source_version"] for r in rows} == {"2026-05"}
+    for phase, (age_min, age_max, energy_value, lys, ca, avp, choline) in phases.items():
+        energy = _exact(resolver, "COBB_800", "ALL_MARKETS", phase, "AMEN", "2026-05")
+        assert float(energy["value"]) == pytest.approx(energy_value)
+        assert energy["energy_system"] == "AMEn"
+        assert energy["nutrient_system"] == "AMEn"
+        lysine = _exact(resolver, "COBB_800", "ALL_MARKETS", phase, "DIG_LYS", "2026-05")
+        assert float(lysine["value"]) == pytest.approx(lys)
+        assert lysine["digestibility_system"] == "digestible_unspecified"
+        assert _exact(resolver, "COBB_800", "ALL_MARKETS", phase, "TOTAL_CA", "2026-05")["parsed_value"] == pytest.approx(ca)
+        p = _exact(resolver, "COBB_800", "ALL_MARKETS", phase, "AVAILABLE_P", "2026-05")
+        assert p["parsed_value"] == pytest.approx(avp)
+        assert p["digestibility_system"] == "available_unspecified"
+        assert float(_exact(resolver, "COBB_800", "ALL_MARKETS", phase, "CHOLINE", "2026-05")["value"]) == pytest.approx(choline)
+        assert energy["age_min_day"] == str(age_min)
+        assert energy["age_max_day"] == ("" if age_max is None else str(age_max))
+    electrolyte_phases = {
+        r["phase"] for r in rows if r["nutrient_id"] in {"NA", "CL", "K"}
+    }
+    assert electrolyte_phases == {"GROWER2"}
+    assert resolver.resolve_by_age("COBB_800", "ALL_MARKETS", 51, "AMEN", "2026-05")["phase"] == "FINISHER2"
+    with pytest.raises(BreederSpecError):
+        resolver.resolve_by_age("COBB_800", "ALL_MARKETS", 50, "AMEN", "2026-05")
+
+
+def test_cobb800_digestible_lysine_ratios_and_added_micros_are_not_solver_minima(resolver):
+    ratios = [
+        r for r in resolver.rows
+        if r["strain_product_id"] == "COBB_800" and r["constraint_type"] == "RATIO"
+    ]
+    assert len(ratios) == 45
+    assert all(r["ratio_reference_system"] == "DIGESTIBLE_LYSINE" for r in ratios)
+    assert all(r["basis"] == "ratio_to_digestible_lysine" for r in ratios)
+    assert all(r["energy_system"] == "not_applicable" for r in ratios)
+
+    micros = [
+        r for r in resolver.rows
+        if r["strain_product_id"] == "COBB_800" and r["constraint_type"] == "ADDED_MICRONUTRIENT"
+    ]
+    assert len(micros) == 57
+    assert all("not a legal maximum" in r["notes"] for r in micros)
+    mn = _exact(resolver, "COBB_800", "ALL_MARKETS", "STARTER", "ADDED_MN", "2026-05")
+    assert float(mn["value"]) == pytest.approx(100)
+    assert mn["unit"] == "mg/kg feed"
+    assert "g/1000 kg" in mn["notes"]

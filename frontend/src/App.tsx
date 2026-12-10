@@ -12,6 +12,7 @@ import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type 
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
+import { DEFAULT_INGREDIENTS } from "./lib/ingredientCatalog";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "settings";
 
@@ -52,19 +53,7 @@ const referenceNutrientLabels: Record<string, string> = {
 };
 const referenceNutrientLabel = (id: string) => referenceNutrientLabels[id] ?? id;
 
-const DEFAULT_INGREDIENTS = [
-  ["MAIZE_GRAIN","ذرت دانه‌ای","grains"],["WHEAT_GRAIN","گندم","grains"],["BARLEY_GRAIN","جو","grains"],
-  ["SORGHUM_GRAIN","سورگوم","grains"],["RICE_BRAN","سبوس برنج","byproducts"],["WHEAT_BRAN","سبوس گندم","byproducts"],
-  ["SOYBEAN_MEAL_46","کنجاله سویا ۴۶٪","protein_meals"],["SOYBEAN_MEAL_48","کنجاله سویا ۴۸٪","protein_meals"],
-  ["SUNFLOWER_MEAL","کنجاله آفتابگردان","protein_meals"],["CANOLA_MEAL","کنجاله کانولا","protein_meals"],
-  ["FISH_MEAL","پودر ماهی","protein_meals"],["POULTRY_BYPRODUCT_MEAL","پودر ضایعات طیور","protein_meals"],
-  ["VEGETABLE_OIL","روغن گیاهی","oils"],["LIMESTONE","کربنات کلسیم","minerals"],
-  ["MONOCALCIUM_PHOSPHATE","مونوکلسیم فسفات","minerals"],["DICALCIUM_PHOSPHATE","دی‌کلسیم فسفات","minerals"],
-  ["SALT","نمک","minerals"],["SODIUM_BICARBONATE","بی‌کربنات سدیم","minerals"],
-  ["DL_METHIONINE","دی‌ال متیونین","amino_acids"],["L_LYSINE_HCL","ال‌لیزین هیدروکلراید","amino_acids"],
-  ["L_THR","ال‌ترئونین","amino_acids"],["L_TRP","ال‌تریپتوفان","amino_acids"],
-  ["L_VAL","ال‌والین","amino_acids"],["BROILER_VIT_MIN_PREMIX","پرمیکس ویتامین و مواد معدنی گوشتی","premixes"]
-].map(([ingredient_id, canonical_name, ingredient_group]) => ({ ingredient_id, canonical_name, ingredient_group }));
+
 
 
 function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>) {
@@ -172,6 +161,7 @@ export default function App() {
   const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
   const [draftPhase, setDraftPhase] = useState("grower");
   const [draftDecimals, setDraftDecimals] = useState("5");
+  const [draftMaxCostPerKg, setDraftMaxCostPerKg] = useState("");
   const [draftMarketWeight, setDraftMarketWeight] = useState("2800");
   const [draftMarketClass, setDraftMarketClass] = useState("medium_large");
   const [draftLiveWeight, setDraftLiveWeight] = useState("");
@@ -208,7 +198,11 @@ export default function App() {
     marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
     earlyDeveloping, digestibilityPreference: draftDigestibilityPreference, proxyAcknowledged: arianProxyAcknowledged
   });
-  const candidateContextKey = JSON.stringify({ requirementContextKey, decimals: Number(draftDecimals) });
+  const candidateContextKey = JSON.stringify({
+    requirementContextKey,
+    decimals: Number(draftDecimals),
+    maxCostPerKgAsFed: draftMaxCostPerKg.trim() ? Number(draftMaxCostPerKg) : null,
+  });
   const requirementCacheKey = workspace?.tenantId && session?.user.id
     ? `approvedRequirementPreview:${workspace.tenantId}:${session.user.id}` : null;
   const sourceSnapshotFresh = Boolean(
@@ -243,7 +237,7 @@ export default function App() {
   useEffect(() => {
     setCandidateResult(null);
     setCandidateMessage("");
-  }, [draftDecimals]);
+  }, [draftDecimals, draftMaxCostPerKg]);
 
   useEffect(() => {
     let alive = true;
@@ -593,6 +587,15 @@ export default function App() {
       return;
     }
     const isOnlineRun = Boolean(online && apiBaseUrl && session?.access_token);
+    const maxCostPerKg = draftMaxCostPerKg.trim() ? Number(draftMaxCostPerKg) : null;
+    if (maxCostPerKg !== null && (!Number.isFinite(maxCostPerKg) || maxCostPerKg <= 0)) {
+      setCandidateMessage("سقف قیمت هدف باید عددی مثبت و بر حسب همان ارز قیمت محموله‌ها به‌ازای هر کیلوگرم خوراک باشد.");
+      return;
+    }
+    if (maxCostPerKg !== null && !isOnlineRun) {
+      setCandidateMessage("قید سقف قیمت هدف در حل‌گر آفلاین پیاده‌سازی نشده است؛ برای جلوگیری از نادیده‌گرفتن قید، محاسبه را آنلاین اجرا کنید.");
+      return;
+    }
     if (!isOnlineRun) {
       if (decisions.some((decision) => !["as_fed", "dry_matter"].includes(decision.basis))) {
         setCandidateMessage("این پروفایل مبنایی دارد که حل‌گر آفلاین فعلی پشتیبانی نمی‌کند؛ برای محاسبه به API آنلاین متصل شوید.");
@@ -739,7 +742,8 @@ export default function App() {
       })),
       requirements,
       currency: selectedCurrencies[0],
-      decimals: Number(draftDecimals)
+      decimals: Number(draftDecimals),
+      max_cost_per_kg_as_fed: maxCostPerKg
     };
     setCandidateLoading(true);
     setCandidateMessage("");
@@ -1148,7 +1152,9 @@ export default function App() {
                   <label>جنسیت<select value={draftSex} onChange={(event) => setDraftSex(event.target.value as typeof draftSex)}><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">As-hatched</option></select></label>
                   <label>مرحله پرورش<select value={draftPhase} onChange={(event) => setDraftPhase(event.target.value)}><option value="starter">آغازین</option><option value="grower">رشد</option><option value="finisher">پایانی</option></select></label>
                   <label>دقت گرد کردن درصد ورود<select value={draftDecimals} onChange={(event) => setDraftDecimals(event.target.value)}><option value="5">۵ رقم اعشار</option><option value="6">۶ رقم اعشار</option><option value="7">۷ رقم اعشار</option><option value="8">۸ رقم اعشار</option></select></label>
+                  <label>سقف قیمت هدف خوراک / کیلوگرم (اختیاری)<input type="number" min="0.01" step="0.01" value={draftMaxCostPerKg} onChange={(event) => setDraftMaxCostPerKg(event.target.value)} placeholder={selectedCurrencies[0] ?? "ارز محموله"} /></label>
                 </div>
+                <p className="muted-note">سقف قیمت هدف یک قید حداکثر هزینه است، نه قیمت دقیق تحمیلی؛ حل‌گر همچنان به قیمت معتبر تک‌تک محموله‌ها نیاز دارد و این قید فقط در اجرای آنلاین اعمال می‌شود.</p>
                 <div className="form-grid source-context-grid">
                   <label>وزن هدف کشتار (گرم)<input type="number" min="500" max="8000" value={draftMarketWeight} onChange={(event) => setDraftMarketWeight(event.target.value)} /></label>
                   {draftStrain === "COBB500" && <label>طبقه بازار Cobb<select value={draftMarketClass} onChange={(event) => setDraftMarketClass(event.target.value)}><option value="medium_large">متوسط / درشت</option><option value="small">کوچک</option></select></label>}
@@ -1211,18 +1217,20 @@ export default function App() {
                     {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
-                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-                      <button type="button" className="primary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای بهینه‌سازی آنلاین" : "محاسبه آفلاین Candidate"}</button>
-                      <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش موتور v1.6.3</button>
+                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "موتور اصلی فعلی Legacy است؛ v1.6.3 تا تأیید علمی، داده‌ای و میدانی فقط در حالت Preview باقی می‌ماند." : "گیت تأیید علمی منبع یا پوشش کامل نیازمندی‌ها بسته است؛ هیچ Candidate تولیدی آزاد نمی‌شود."}</span>
+                      <button type="button" className="primary-button" disabled={(online && apiBaseUrl && session?.access_token ? !candidateCanRun : !candidateOfflineCanRun) || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای موتور فعلی (Legacy)" : "محاسبه آفلاین (Legacy)"}</button>
+                      <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش موتور v1.6.3 (غیرتولیدی)</button>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
                         <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
-                        {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
-                        {Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
+                        {(candidateResult.rounded_cost_per_kg_as_fed ?? candidateResult.cost_per_kg_as_fed) !== undefined && <p>هزینه هر کیلو خوراک{candidateResult.rounded_cost_per_kg_as_fed !== undefined ? " پس از گردکردن" : ""}: <strong>{Number(candidateResult.rounded_cost_per_kg_as_fed ?? candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
+                        {candidateResult.cost_cap_per_kg_as_fed !== undefined && candidateResult.cost_cap_per_kg_as_fed !== null && <p>سقف هزینه هدف: <strong>{Number(candidateResult.cost_cap_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong> · کنترل پس از گردکردن: {candidateResult.rounded_validation?.cost_cap_validation?.passed ? "موفق" : "ناموفق"}</p>}
+                        {Object.entries(candidateResult.rounded_inclusions ?? candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
+                        {candidateResult.rounded_inclusions && <small>مقادیر و هزینه نمایش‌داده‌شده مربوط به فرمول پس از گردکردن و اعتبارسنجی مستقل هستند.</small>}
                         <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>
                         {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>

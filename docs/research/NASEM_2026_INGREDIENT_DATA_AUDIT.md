@@ -201,3 +201,20 @@ Read-only integrity queries against the live database returned:
 - `ingredient_aa_digestibility`: 704 rows; zero digestibility percentages outside 0–100, zero negative digestible-AA content, zero missing source-version links, and zero duplicate groups on (ingredient, profile, amino acid, digestibility system).
 - `ingredient_inclusion_guidance`: 39 rows; zero invalid inclusion fractions, zero invalid age scopes, and zero missing source-version links. Tested inclusion levels are evidence observations, not universal safe maxima.
 - Live tenant memberships, ingredient lots, lab analyses, lot prices, approved ingredient-use policies/reviews, formula candidates, and engine runs are all zero. There is therefore no local-lot COA or real-farm/tenant end-to-end validation dataset yet.
+
+
+## Follow-up crosswalk finding — SBM 44/48 Table 3-1 coefficients (2026-12-10)
+
+A live database check confirms that the Table 3-1 soybean digestibility coefficients are stored in the dedicated `ingredient_aa_digestibility` table, not in `ingredient_reference_values`. The two `ingredient_reference_profiles` rows therefore having zero general nutrient-value rows is intentional; it does not mean the digestibility extract was not imported.
+
+- SBM 44: 36 rows = 18 amino acids × AID/SID.
+- SBM 48: 36 rows = 18 amino acids × AID/SID.
+- Sample count and SD are preserved independently for each AID/SID coefficient.
+- `digestible_content_g_kg` remains NULL by design. A digestibility percentage alone is not digestible amino-acid content; it must not be multiplied by an unrelated total-AA matrix or a different lot's COA.
+- AID and SID remain distinct systems and must never be merged or interchanged.
+
+**Source page verification completed:** the 701-page working PDF was inspected in CI. The embedded text layer on PDF page 79 contains only the BooksVets header, so the page was rendered at 300 dpi and OCR was used as a fallback. OCR confirms two separately printed blocks: “Soybean meal, solvent extracted, 48% CP” and “Soybean meal, solvent extracted, 44% CP”. The 18 amino-acid AID/SID means, sample counts and SD values are identical in both printed blocks. The normalized extract therefore reflects the source page; this is not a database mapping or import defect. The page's visual table has been independently OCR-reviewed, although OCR digit recognition itself is not used to overwrite the visually audited numeric extract.
+
+A direct CSV-to-Supabase comparison matched all 72 AID/SID observations (72/72, zero missing rows, zero mean/SD/n mismatches). Keep the 44% and 48% profiles separate as source classes, but do not treat their identical coefficients and shared sample counts as two independent biological datasets in meta-analysis or uncertainty aggregation. No values were edited and neither profile was promoted.
+
+A proposed migration that would have marked the two profiles missing was removed before application after confirming the dedicated digestibility table. The live database was not changed by that proposed migration.

@@ -184,6 +184,7 @@ class FormulationRequest(StrictModel):
     requirements: list[NutrientRequirement] = Field(min_length=1)
     currency: str = Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     decimals: int = Field(default=5, ge=2, le=8)
+    max_cost_per_kg_as_fed: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     proxy_declaration: ProxyDeclaration | None = None
     ingredient_use_policy_manifest: list[dict[str, Any]] = Field(default_factory=list)
 

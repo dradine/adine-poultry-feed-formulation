@@ -36,6 +36,7 @@ from .database import (
     fetch_workspace_sync_snapshot,
     record_ingredient_lot_price,
     fetch_ingredient_lot_price_history,
+    fetch_engine_version,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -71,6 +72,51 @@ from .security import (
     require_tenant_context,
     verify_supabase_access_token,
 )
+
+async def _ensure_engine_version_registered(engine_id: str, semantic_version: str) -> dict[str, Any]:
+    record = await fetch_engine_version(engine_id, semantic_version)
+    if record is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "ENGINE_VERSION_NOT_REGISTERED",
+                "engine_id": engine_id,
+                "semantic_version": semantic_version,
+                "message": "Engine version is not registered; apply the version-registry migration before enabling this route.",
+            },
+        )
+    status = record.get("approval_status")
+    if status not in {"test_passed", "approved"}:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "ENGINE_VERSION_NOT_RUNNABLE",
+                "engine_id": engine_id,
+                "semantic_version": semantic_version,
+                "approval_status": status or "unknown",
+                "message": "Engine version is blocked, retired, or has not passed its required test gate.",
+            },
+        )
+    if not re.fullmatch(r"[0-9a-f]{40}", str(record.get("code_commit") or "").lower()):
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "ENGINE_VERSION_EVIDENCE_INCOMPLETE",
+                "field": "code_commit",
+                "message": "Engine registry entry lacks a valid immutable code commit.",
+            },
+        )
+    if not re.fullmatch(r"[0-9a-f]{64}", str(record.get("test_report_hash") or "").lower()):
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "ENGINE_VERSION_EVIDENCE_INCOMPLETE",
+                "field": "test_report_hash",
+                "message": "Engine registry entry lacks a valid SHA-256 test-report hash.",
+            },
+        )
+    return record
+
 
 def _safe_coa_file_name(name: str) -> str:
     normalized = unicodedata.normalize("NFKD", name)
@@ -638,6 +684,7 @@ async def _persist_response(
     *,
     engine_id: str,
     result_class: str,
+    semantic_version: str | None = None,
 ):
     if not principal.user_id or not principal.tenant_id:
         result["persistence"] = {"persisted": False, "reason": "development_or_local_only"}
@@ -650,9 +697,10 @@ async def _persist_response(
         and result.get("independent_validation", {}).get("valid") is True
         and result.get("rounded_validation", {}).get("valid") is True
     ):
+        final_inclusions = result.get("final_inclusions") or result.get("rounded_inclusions") or result["inclusions"]
         lines = []
         for ingredient in request.ingredients:
-            fraction = result["inclusions"].get(ingredient.ingredient_id)
+            fraction = final_inclusions.get(ingredient.ingredient_id)
             if fraction is None:
                 continue
             lines.append({
@@ -662,15 +710,19 @@ async def _persist_response(
             })
         candidate_core = {
             "source_snapshot_hash": request_snapshot_hash(request),
-            "inclusions": result["inclusions"],
+            "inclusions": final_inclusions,
             "lines": lines,
         }
         candidate_payload = {
             "formula_name": f"{request.strain_profile_id} / {request.phase_code} / {request.age_day}d",
             "cost_currency": result["currency"],
-            "cost_per_kg_as_fed": result["cost_per_kg_as_fed"],
+            "cost_per_kg_as_fed": result.get(
+                "rounded_cost_per_kg_as_fed", result["cost_per_kg_as_fed"]
+            ),
             "candidate_hash": sha256_snapshot(candidate_core),
             "validation_status": "valid",
+            "final_inclusions": final_inclusions,
+            "rounding_policy": result.get("rounding_policy"),
             "validation_report": {
                 "independent": result.get("independent_validation"),
                 "rounded": result.get("rounded_validation"),
@@ -695,7 +747,7 @@ async def _persist_response(
             tenant_id=principal.tenant_id,
             actor_user_id=principal.user_id,
             engine_id=engine_id,
-            semantic_version=__version__,
+            semantic_version=semantic_version or __version__,
             source_snapshot_hash=request_snapshot_hash(request),
             input_snapshot=request.model_dump(mode="json"),
             output_snapshot=result,
@@ -721,12 +773,18 @@ async def analyze_ration(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
+        engine_registry = await _ensure_engine_version_registered("ration_analysis", __version__)
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = analyze(payload)
         result["requirement_resolution"] = requirement_resolution
         result.update({
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
+            "engine_registry": {
+                "approval_status": engine_registry["approval_status"],
+                "code_commit": engine_registry["code_commit"],
+                "test_report_hash": engine_registry["test_report_hash"],
+            },
             "tenant_id": principal.tenant_id,
         })
         return await _persist_response(payload, result, principal, engine_id="ration_analysis", result_class="analysis")
@@ -751,12 +809,18 @@ async def formulate_ration(
         )
         if not can_formulate:
             raise HTTPException(status_code=403, detail="Only owners and nutritionists may formulate rations.")
+        engine_registry = await _ensure_engine_version_registered("ration_lp", __version__)
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = formulate(payload)
         result["requirement_resolution"] = requirement_resolution
         result.update({
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
+            "engine_registry": {
+                "approval_status": engine_registry["approval_status"],
+                "code_commit": engine_registry["code_commit"],
+                "test_report_hash": engine_registry["test_report_hash"],
+            },
             "tenant_id": principal.tenant_id,
         })
         return await _persist_response(payload, result, principal, engine_id="ration_lp", result_class="candidate_only")
@@ -782,6 +846,10 @@ async def formulate_ration_v163_preview(
         )
         if not can_formulate:
             raise HTTPException(status_code=403, detail="Only owners and nutritionists may formulate rations.")
+        engine_registry = await _ensure_engine_version_registered(
+            "ration_lp_v163_preview",
+            "1.6.3+adapter.1",
+        )
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = formulate_v163_preview(payload)
         result["requirement_resolution"] = requirement_resolution
@@ -791,6 +859,11 @@ async def formulate_ration_v163_preview(
             "engine_version": "1.6.3+adapter.1",
             "tenant_id": principal.tenant_id,
             "engine_id": "ration_lp_v163_preview",
+            "engine_registry": {
+                "approval_status": engine_registry["approval_status"],
+                "code_commit": engine_registry["code_commit"],
+                "test_report_hash": engine_registry["test_report_hash"],
+            },
         })
         return await _persist_response(
             payload,
@@ -798,6 +871,7 @@ async def formulate_ration_v163_preview(
             principal,
             engine_id="ration_lp_v163_preview",
             result_class="candidate_only",
+            semantic_version=result["engine_version"],
         )
     except V163AdapterError as exc:
         status_code = 503 if exc.code == "V163_RUNTIME_UNAVAILABLE" else 422

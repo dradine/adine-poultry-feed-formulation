@@ -1,12 +1,16 @@
+import asyncio
+
 import pytest
 
 import adineh.engine_v163_adapter as adapter_module
 from fastapi.testclient import TestClient
 
 from adineh.main import app
+import adineh.main as main_module
 from adineh.security import TenantPrincipal, require_tenant_context
 
 from adineh.engine_v163_adapter import V163AdapterError, formulate_v163_preview
+from adineh.engine import formulate
 from adineh.schemas import (
     FormulationRequest,
     Ingredient,
@@ -14,6 +18,16 @@ from adineh.schemas import (
     NutrientValue,
     SourceProvenance,
 )
+
+
+async def _registered_engine(engine_id, semantic_version):
+    return {
+        "engine_id": engine_id,
+        "semantic_version": semantic_version,
+        "approval_status": "test_passed",
+        "code_commit": "a" * 40,
+        "test_report_hash": "b" * 64,
+    }
 
 
 def provenance(evidence_class, source_id="SYNTHETIC", locator="fixtures/source"):
@@ -65,7 +79,7 @@ def ingredient(ingredient_id, cp, me, cost, *, operational=False, source_id="APP
     )
 
 
-def request(*, operational=False, source_id="APPROVED_LOT_ANALYSIS_SET", ratio=True):
+def request(*, operational=False, source_id="APPROVED_LOT_ANALYSIS_SET", ratio=True, max_cost_per_kg_as_fed=None):
     evidence = "NASEM_minimum" if operational else "synthetic"
     profile = provenance(evidence, "NASEM2026" if operational else "SYNTHETIC_PROFILE", "profiles/starter")
     requirement_source = provenance(evidence, "NASEM2026" if operational else "SYNTHETIC_REQUIREMENT", "requirements/starter")
@@ -99,6 +113,7 @@ def request(*, operational=False, source_id="APPROVED_LOT_ANALYSIS_SET", ratio=T
         requirements=requirements,
         currency="IRR",
         decimals=5,
+        max_cost_per_kg_as_fed=max_cost_per_kg_as_fed,
     )
 
 
@@ -115,6 +130,141 @@ def test_v163_synthetic_ratio_preview_is_candidate_only_and_double_validated(mon
     assert payload["rounding_policy"]["independent_validation_tolerance"] == 1e-8
     assert payload["rounding_decimals_used"] >= 5
     assert "nutrient_changes" in payload["rounding_impact"]
+
+
+def test_legacy_and_v163_engines_are_numerically_comparable_on_same_synthetic_case(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    payload_request = request(max_cost_per_kg_as_fed=1.5)
+    legacy = formulate(payload_request)
+    v163 = formulate_v163_preview(payload_request)
+
+    assert legacy["status"] == "CANDIDATE_NOT_APPROVED"
+    assert v163["status"] == "CANDIDATE_NOT_APPROVED"
+    assert legacy["independent_validation"]["valid"] is True
+    assert v163["independent_validation"]["valid"] is True
+    assert legacy["rounded_validation"]["valid"] is True
+    assert v163["rounded_validation"]["valid"] is True
+
+    assert legacy["cost_per_kg_as_fed"] == pytest.approx(v163["cost_per_kg_as_fed"], abs=1e-8)
+    assert legacy["rounded_cost_per_kg_as_fed"] == pytest.approx(
+        v163["rounded_cost_per_kg_as_fed"], abs=1e-8
+    )
+    assert legacy["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
+    assert v163["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
+    assert legacy["rounded_validation"]["cost_cap_validation"]["passed"] is True
+    assert v163["rounded_validation"]["cost_cap_validation"]["passed"] is True
+    legacy_unrounded_ratio = next(
+        row["supply"] for row in legacy["unrounded_analysis"]["nutrients"] if row["nutrient_id"] == "CP"
+    )
+    assert legacy_unrounded_ratio == pytest.approx(v163["unrounded_ratio_values"]["CP/ME"], abs=1e-8)
+    legacy_rounded_ratio = next(
+        row["supply"] for row in legacy["analysis"]["nutrients"] if row["nutrient_id"] == "CP"
+    )
+    assert legacy_rounded_ratio == pytest.approx(legacy["ratio_values"]["CP/ME"], abs=1e-8)
+    assert legacy["final_inclusions"] == legacy["rounded_inclusions"]
+    assert legacy["final_cost_per_kg_as_fed"] == legacy["rounded_cost_per_kg_as_fed"]
+    assert legacy["rounded_inclusions"] == pytest.approx(v163["rounded_inclusions"], abs=1e-8)
+
+
+def test_candidate_persistence_uses_rounded_final_inclusions_and_hash(monkeypatch):
+    payload_request = request()
+    result = formulate(payload_request)
+    captured = {}
+
+    async def fake_persist_engine_run(**kwargs):
+        captured.update(kwargs)
+        return {"persisted": True, "ration_draft_id": "draft-test"}
+
+    monkeypatch.setattr(main_module, "persist_engine_run", fake_persist_engine_run)
+    principal = TenantPrincipal(
+        user_id="user-test",
+        tenant_id="tenant-test",
+        role="owner",
+        auth_mode="development_api_key",
+    )
+
+    async def run():
+        await main_module._persist_response(
+            payload_request,
+            result,
+            principal,
+            engine_id="ration_lp",
+            result_class="candidate_only",
+        )
+
+    asyncio.run(run())
+    candidate = captured["candidate"]
+    expected = result["rounded_inclusions"]
+    persisted_lines = {
+        row["ingredient_id"]: row["inclusion_fraction"]
+        for row in candidate["lines"]
+    }
+    assert persisted_lines == expected
+    assert candidate["final_inclusions"] == expected
+    assert candidate["cost_per_kg_as_fed"] == pytest.approx(result["rounded_cost_per_kg_as_fed"])
+    assert candidate["candidate_hash"] == main_module.sha256_snapshot({
+        "source_snapshot_hash": main_module.request_snapshot_hash(payload_request),
+        "inclusions": expected,
+        "lines": candidate["lines"],
+    })
+
+
+def test_legacy_engine_analysis_and_nutrient_totals_match_rounded_final_formula():
+    payload_request = request()
+    payload = formulate(payload_request)
+    rounded = payload["rounded_inclusions"]
+    expected_ratio = 1000 * (
+        rounded["A"] * 200 + rounded["B"] * 400
+    ) / (
+        rounded["A"] * 3000 + rounded["B"] * 2800
+    )
+    assert payload["analysis"]["nutrients"][0]["supply"] == pytest.approx(expected_ratio, abs=1e-8)
+    assert payload["ratio_values"]["CP/ME"] == pytest.approx(expected_ratio, abs=1e-8)
+    assert payload["nutrient_totals"]["CP"] == pytest.approx(
+        rounded["A"] * 200 + rounded["B"] * 400, abs=1e-8
+    )
+    assert payload["unrounded_analysis"]["nutrients"][0]["supply"] == pytest.approx(
+        payload["unrounded_ratio_values"]["CP/ME"], abs=1e-8
+    )
+
+
+def test_legacy_engine_target_cost_ceiling_is_enforced_and_reported():
+    payload = formulate(request(max_cost_per_kg_as_fed=1.5))
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
+    assert payload["rounded_cost_per_kg_as_fed"] <= 1.5 + 1e-8
+    assert payload["rounded_validation"]["cost_cap_validation"]["passed"] is True
+
+
+def test_legacy_engine_returns_no_candidate_when_target_cost_is_unreachable():
+    payload = formulate(request(max_cost_per_kg_as_fed=1.2))
+    assert payload["status"] == "NO_CANDIDATE"
+    assert payload["cost_cap_per_kg_as_fed"] == pytest.approx(1.2)
+
+
+def test_v163_target_cost_ceiling_is_enforced_before_and_after_rounding():
+    payload = formulate_v163_preview(request(max_cost_per_kg_as_fed=1.5))
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
+    assert payload["cost_per_kg_as_fed"] <= 1.5 + 1e-8
+    assert payload["rounded_cost_per_kg_as_fed"] <= 1.5 + 1e-8
+    assert payload["independent_validation"]["cost_cap_validation"]["passed"] is True
+    assert payload["rounded_validation"]["cost_cap_validation"]["passed"] is True
+
+
+def test_v163_target_cost_ceiling_below_minimum_cost_returns_no_candidate():
+    payload = formulate_v163_preview(request(max_cost_per_kg_as_fed=1.2))
+    assert payload["status"] == "NO_CANDIDATE"
+    assert payload["solver_status"] == "INFEASIBLE"
+    assert payload["cost_cap_per_kg_as_fed"] == pytest.approx(1.2)
+
+
+def test_v163_rounding_increases_precision_to_preserve_cost_ceiling():
+    payload = formulate_v163_preview(request(max_cost_per_kg_as_fed=1.454548))
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["rounding_decimals_used"] >= 6
+    assert payload["rounded_cost_per_kg_as_fed"] <= 1.454548 + 1e-8
+    assert payload["rounded_validation"]["cost_cap_validation"]["passed"] is True
 
 
 def test_v163_preview_increases_precision_when_initial_rounding_is_not_feasible(monkeypatch):
@@ -174,6 +324,7 @@ def test_v163_blocks_missing_energy_denominator_instead_of_treating_it_as_zero()
 
 
 def test_v163_preview_api_route_is_connected_and_candidate_only(monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
     monkeypatch.setenv("APP_ENV", "development")
 
     async def resolve_dev_requirements(payload, tenant_id):
@@ -216,3 +367,26 @@ def test_v163_adapter_preserves_all_explicit_digestibility_and_availability_syst
     with pytest.raises(V163AdapterError) as error:
         _system_id("available", None, "ambiguous available phosphorus")
     assert error.value.code == "V163_UNSUPPORTED_DIGESTIBILITY_SYSTEM"
+
+
+def test_v163_preview_uses_real_integer_grid_repair_when_rounding_crosses_ratio_boundary(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    payload_request = request()
+    payload_request.requirements[0].lower = 100.0005
+    payload = formulate_v163_preview(payload_request)
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["rounding_repair_used"] is True
+    assert payload["rounded_validation"]["valid"] is True
+    assert payload["rounding_policy"]["nutrient_tolerance_relaxed"] is False
+    assert payload["rounding_decimals_used"] == 5
+    rounded = payload["rounded_inclusions"]
+    ratio = 1000 * (
+        rounded["A"] * 200 + rounded["B"] * 400
+    ) / (
+        rounded["A"] * 3000 + rounded["B"] * 2800
+    )
+    assert ratio >= 100.0005 - 1e-8
+    assert payload["ratio_values"]["CP/ME"] == pytest.approx(ratio)
+    assert payload["analysis"][0]["supply"] == pytest.approx(ratio)
+    assert payload["final_inclusions"] == payload["rounded_inclusions"]
+    assert payload["final_cost_per_kg_as_fed"] == payload["rounded_cost_per_kg_as_fed"]
