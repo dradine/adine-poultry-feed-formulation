@@ -1,6 +1,6 @@
 # Manual ration scenario QA — 2026-12-10
 
-This fixture creates three software-only broiler scenarios (starter, grower, finisher) using explicitly synthetic nutrient matrices and illustrative Iranian market price inputs. It does **not** create ingredient lots, COAs, approved assays, approved requirements, approved ingredient-use policies, or operational prices in Supabase.
+This fixture creates four software-only broiler scenarios (pre-starter, starter, grower, finisher) using explicitly synthetic nutrient matrices and illustrative Iranian market price inputs. It does **not** create ingredient lots, COAs, approved assays, approved requirements, approved ingredient-use policies, or operational prices in Supabase.
 
 ## Illustrative input price basis
 All input prices are IRR/kg as required by the backend schema. The reference market observations were published as Toman/kg and multiplied by 10 for IRR conversion:
@@ -24,7 +24,7 @@ All ingredient nutrient concentrations, amino-acid digestibility values, inclusi
 Run from backend with the project's pinned lock:
 `pytest -q tests/test_manual_ration_scenarios.py`
 
-The tests assert three candidate solutions, mass balance, independent validation before and after rounding, and that every data row remains explicitly synthetic.
+The tests assert four candidate solutions, mass balance, independent validation before and after rounding, and that every data row remains explicitly synthetic.
 
 
 ## Independent numerical rehearsal (not a repository CI result)
@@ -48,7 +48,7 @@ All three independent numerical solutions had mass balance = 100.00000% after 5-
 | Soybean meal +15% | 83,292 | 82,353 | 81,266 |
 | Vegetable oil +20% | 78,816 | 78,551 | 78,151 |
 
-The cost objective responds in the expected direction to the tested price shocks. This does not establish that the assumed prices or synthetic composition are commercially accurate.
+The cost objective responds in the expected direction to the tested price shocks. Pre-starter cost under the same shocks was 78,799 / 85,511 / 84,054 / 79,079 Toman/kg respectively. This does not establish that the assumed prices or synthetic composition are commercially accurate.
 
 ### Public market references
 
@@ -59,7 +59,7 @@ The cost objective responds in the expected direction to the tested price shocks
 
 ### Execution status and limitations
 
-- Repository regression file added: `backend/tests/test_manual_ration_scenarios.py` (3 phase cases plus provenance guard).
+- Repository regression file added: `backend/tests/test_manual_ration_scenarios.py` (4 phase cases plus provenance guard).
 - GitHub Actions did not publish a run or status for the new commit created through the connected GitHub integration; therefore the newly added repository tests are **pending execution in CI**, not claimed as passed.
 - The independent SciPy reproduction above was executed separately in the analysis environment; it is not a substitute for running the repository's exact Python package and vendored v1.6.3 runtime.
 - No estimated prices or synthetic nutrient rows were inserted into the live Supabase operational tables.
