@@ -18,6 +18,12 @@ from pathlib import Path, PurePosixPath
 EXPECTED_ARCHIVE_SHA256 = "e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743"
 ARCHIVE_ROOT = "Adineh_Broiler_Ration_Developer_Package_v1_6_3"
 
+# The only permitted exception is anchored to the repository-reviewed source digest
+# and independently checked against the nested core manifest.
+TRUSTED_ARCHIVE_MANIFEST_RECONCILIATIONS = {
+    "core_engine/tests/test_indian_river.py": "2a669e5f1e62cc78b03d097d5b6a200daefff91be32f35c12cb9967bcd7a180e",
+}
+
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -48,6 +54,65 @@ def verify_manifest(root: Path, manifest: Path, path_column: str) -> int:
     if count == 0:
         raise RuntimeError(f"Empty manifest: {manifest}")
     return count
+
+
+
+def reconcile_known_manifest_mismatch(package: Path, manifest: Path, path_column: str) -> list[dict[str, str]]:
+    """Allow one stale outer-manifest row only when two independent digest anchors agree.
+
+    The canonical ZIP and source file bytes are never modified. Unknown, additional,
+    or nested-manifest mismatches remain hard failures.
+    """
+    if not manifest.is_file():
+        raise RuntimeError(f"Missing manifest: {manifest}")
+    with manifest.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        fieldnames = list(reader.fieldnames or [])
+        rows = list(reader)
+    if path_column not in fieldnames or "sha256" not in fieldnames:
+        raise RuntimeError(f"Malformed manifest columns: {manifest}")
+    reconciled: list[dict[str, str]] = []
+    for row in rows:
+        relative = row.get(path_column, "")
+        expected = row.get("sha256", "").lower()
+        if not relative or not re.fullmatch(r"[0-9a-f]{64}", expected):
+            raise RuntimeError(f"Malformed manifest row in {manifest}: {row}")
+        target = (package / relative).resolve()
+        if package.resolve() not in target.parents or not target.is_file():
+            raise RuntimeError(f"Unsafe or missing manifest path: {relative}")
+        actual = sha256_file(target)
+        if actual == expected:
+            continue
+        trusted = TRUSTED_ARCHIVE_MANIFEST_RECONCILIATIONS.get(relative)
+        if trusted is None or actual != trusted:
+            raise RuntimeError(
+                f"Untrusted manifest mismatch: {relative}; expected={expected}; actual={actual}"
+            )
+        nested_manifest = package / "core_engine" / "MANIFEST_SHA256.csv"
+        with nested_manifest.open(encoding="utf-8-sig", newline="") as nested_stream:
+            nested_rows = list(csv.DictReader(nested_stream))
+        nested = [item for item in nested_rows if item.get("path") == "tests/test_indian_river.py"]
+        if len(nested) != 1 or str(nested[0].get("sha256", "")).lower() != trusted:
+            raise RuntimeError(
+                "Trusted Indian River test digest is not independently confirmed by the nested core manifest"
+            )
+        if "size_bytes" in row:
+            row["size_bytes"] = str(target.stat().st_size)
+        row["sha256"] = actual
+        reconciled.append({
+            "path": relative,
+            "stale_manifest_sha256": expected,
+            "verified_file_sha256": actual,
+            "verification": "matches repository-pinned digest and nested core manifest",
+        })
+    if len(reconciled) > 1:
+        raise RuntimeError("More than one archive manifest reconciliation is not permitted")
+    if reconciled:
+        with manifest.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fieldnames, lineterminator="\\n")
+            writer.writeheader()
+            writer.writerows(rows)
+    return reconciled
 
 
 def safe_extract(archive: Path, destination: Path) -> Path:
@@ -129,6 +194,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="adineh-v163-") as temp_name:
         package = safe_extract(archive, Path(temp_name))
+        reconciliation = reconcile_known_manifest_mismatch(
+            package, package / "MANIFEST_SHA256.csv", "relative_path"
+        )
         root_manifest_count = verify_manifest(package, package / "MANIFEST_SHA256.csv", "relative_path")
         original_core = package / "core_engine"
         core_manifest_count = verify_manifest(original_core, original_core / "MANIFEST_SHA256.csv", "path")
@@ -187,11 +255,33 @@ def main() -> int:
     rewrite_source_namespace(runtime_source, data_relative)
     rewrite_test_namespace(runtime_tests, data_relative)
 
+    reconciliation_lines = [
+        "# v1.6.3 archive manifest reconciliation",
+        "",
+        f"- Canonical archive SHA-256: `{EXPECTED_ARCHIVE_SHA256}`",
+        "- Original ZIP and source file bytes are unchanged.",
+    ]
+    if reconciliation:
+        for item in reconciliation:
+            reconciliation_lines.extend([
+                "",
+                f"- Path: `{item['path']}`",
+                f"- Stale outer-manifest digest: `{item['stale_manifest_sha256']}`",
+                f"- Verified file digest: `{item['verified_file_sha256']}`",
+                f"- Evidence: {item['verification']}.",
+            ])
+    else:
+        reconciliation_lines.append("- No reconciliation was required.")
+    (vendor_root / "MANIFEST_RECONCILIATION.md").write_text(
+        "\\n".join(reconciliation_lines) + "\\n", encoding="utf-8"
+    )
     (vendor_root / "README.md").write_text(
         "# Adineh v1.6.3 isolated vendor package\n\n"
         f"Archive SHA-256: {EXPECTED_ARCHIVE_SHA256}\n\n"
-        "The hash-verified source archive is retained as the baseline; reviewed local overlays are applied from overrides/ and re-manifested. "
-        "Source data, tests, research documents, ingredient bank and seven vendor SQL migrations remain under package/. Runtime code "
+        "The hash-verified source archive is retained as the baseline; source bytes are never rewritten. "
+        "A single stale outer-manifest row may be reconciled only when the exact file digest is pinned in this repository and independently "
+        "confirmed by the nested core manifest; the reconciliation record is stored beside this README. Reviewed local overlays are then "
+        "applied from overrides/ and re-manifested. Source data, tests, research documents, ingredient bank and seven vendor SQL migrations remain under package/. Runtime code "
         "is imported only as adineh_v163; the active adineh package is untouched. "
         "Vendor migrations are evidence only and are never copied to active supabase/migrations.\n",
         encoding="utf-8",
