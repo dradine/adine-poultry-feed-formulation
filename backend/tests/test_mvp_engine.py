@@ -350,13 +350,15 @@ def test_requirement_evidence_classes_cannot_be_blended():
         RationAnalysisRequest.model_validate(payload)
 
 
-def test_rounding_violation_is_never_marked_approved():
+def test_integer_grid_rounding_repair_remains_unapproved():
     payload = sample_formulation_payload()
     payload["requirements"][0]["lower"] = 250.0
     payload["decimals"] = 5
     result = formulate(FormulationRequest.model_validate(payload))
-    assert result["status"] == "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION"
-    assert result["rounded_validation"]["valid"] is False
+    assert result["status"] == "CANDIDATE_NOT_APPROVED"
+    assert result["rounded_validation"]["valid"] is True
+    assert result["rounding_decimals_used"] == 5
+    assert result["rounding_repair_used"] is True
     assert result["approval_required"] is True
 
 
