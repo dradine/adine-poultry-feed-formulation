@@ -37,6 +37,7 @@ RAW_INGREDIENTS = [
 ]
 
 PHASES = {
+    "pre_starter": {"age": 7, "cp": (220, 235), "energy": 2900, "lys": 4.4, "mc": 2.8, "thr": 2.8, "ca": 9.0, "avp": 4.5, "na": 1.8},
     "starter": {"age": 10, "cp": (220, 235), "energy": 2950, "lys": 4.2, "mc": 2.6, "thr": 2.6, "ca": 9.0, "avp": 4.5, "na": 1.8},
     "grower": {"age": 24, "cp": (205, 220), "energy": 3050, "lys": 3.8, "mc": 2.4, "thr": 2.4, "ca": 8.0, "avp": 4.0, "na": 1.8},
     "finisher": {"age": 35, "cp": (190, 205), "energy": 3150, "lys": 3.4, "mc": 2.2, "thr": 2.2, "ca": 7.5, "avp": 3.5, "na": 1.8},
@@ -91,7 +92,7 @@ def _scenario(phase: str) -> FormulationRequest:
     )
 
 
-@pytest.mark.parametrize("phase", ["starter", "grower", "finisher"])
+@pytest.mark.parametrize("phase", ["pre_starter", "starter", "grower", "finisher"])
 def test_manual_broiler_phase_scenarios_generate_independently_validated_candidates(phase: str):
     result = formulate(_scenario(phase))
     assert result["status"] == "CANDIDATE_NOT_APPROVED"
