@@ -435,7 +435,11 @@ def _rounding_impact(raw_fractions, rounded_fractions, ingredients, requirements
             "rounded_inclusion_percent": rounded * 100.0,
             "delta_percentage_points": delta * 100.0,
             "relative_change_percent": (delta / raw * 100.0) if raw > 0 else None,
-            "small_inclusion_warning": bool(raw > 0 and abs(delta) / raw > 0.001),
+            "newly_introduced_by_rounding": bool(raw <= 0 and rounded > 0),
+            "small_inclusion_warning": bool(
+                (raw <= 0 and rounded > 0)
+                or (raw > 0 and abs(delta) / raw > 0.001)
+            ),
         })
 
     nutrient_rows = []
