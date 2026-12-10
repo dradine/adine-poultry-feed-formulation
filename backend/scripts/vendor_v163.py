@@ -28,26 +28,44 @@ def sha256_file(path: Path) -> str:
 
 
 def verify_manifest(root: Path, manifest: Path, path_column: str) -> int:
-    if not manifest.is_file():
-        raise RuntimeError(f"Missing manifest: {manifest}")
-    count = 0
+    if not manifest.is_file() or manifest.is_symlink():
+        raise RuntimeError(f"Missing or unsafe manifest: {manifest}")
+    root_resolved = root.resolve()
+    entries: dict[str, str] = {}
     with manifest.open(encoding="utf-8-sig", newline="") as stream:
         for row in csv.DictReader(stream):
             relative = row.get(path_column, "")
             expected = row.get("sha256", "").lower()
             if not relative or not re.fullmatch(r"[0-9a-f]{64}", expected):
                 raise RuntimeError(f"Malformed manifest row in {manifest}: {row}")
+            if relative in entries:
+                raise RuntimeError(f"Duplicate manifest path in {manifest}: {relative}")
             target = (root / relative).resolve()
-            if root.resolve() not in target.parents:
+            if root_resolved not in target.parents:
                 raise RuntimeError(f"Manifest path escapes package root: {relative}")
-            if not target.is_file():
-                raise RuntimeError(f"Manifest file missing: {relative}")
+            if not target.is_file() or target.is_symlink():
+                raise RuntimeError(f"Manifest file missing or unsafe: {relative}")
             if sha256_file(target) != expected:
                 raise RuntimeError(f"Manifest hash mismatch: {relative}")
-            count += 1
-    if count == 0:
+            entries[relative] = expected
+
+    if not entries:
         raise RuntimeError(f"Empty manifest: {manifest}")
-    return count
+
+    actual_files: set[str] = set()
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            raise RuntimeError(f"Symlink is not permitted in manifested tree: {path}")
+        if path.is_file() and path != manifest:
+            actual_files.add(path.relative_to(root).as_posix())
+
+    unmanifested = sorted(actual_files - set(entries))
+    missing = sorted(set(entries) - actual_files)
+    if unmanifested:
+        raise RuntimeError(f"Unmanifested files in package tree: {unmanifested}")
+    if missing:
+        raise RuntimeError(f"Manifest files missing from package tree: {missing}")
+    return len(entries)
 
 
 
