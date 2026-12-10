@@ -27,7 +27,7 @@ jobs:
           path: active-app
           persist-credentials: true
 
-      - name: Visually cross-check NASEM Table 3-1 soybean page against normalized extract
+      - name: Render NASEM Table 3-1 page 79 for visual source audit
         working-directory: active-app
         shell: bash
         run: |
