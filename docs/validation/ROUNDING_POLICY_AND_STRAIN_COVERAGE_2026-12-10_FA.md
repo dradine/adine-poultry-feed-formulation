@@ -71,3 +71,14 @@ Arian نیز از نظر وجود داده با «پروفایل تغذیه‌ا
 - Archive/scientific asset integrity، PWA verification، OpenAPI، Compose، production API image و hardened-container smoke test: SUCCESS.
 - Workflow اختصاصی vendoring v1.6.3 run 233 هنوز FAIL است و پیش از compile/test متوقف می‌شود: hash فایل `core_engine/tests/test_indian_river.py` داخل archive با `MANIFEST_SHA256.csv` همان archive تطبیق ندارد. به‌دلیل الزام حفظ ZIP اصلی و عدم دور زدن کنترل تمامیت، manifest check حذف یا نادیده گرفته نشده است. تا رفع این ناسازگاری در منبع آرشیو، آزمون کامل runtime مستقل v1.6.3 قابل اعلام نیست.
 - نتیجه: تست‌های نرم‌افزاری active backend و frontend روی commit فوق PASS؛ vendor v1.6.3 runtime هنوز BLOCKED؛ تأیید جیره‌های عملیاتی و Production همچنان NO-GO.
+
+## تفکیک دامنه تست کاتالوگ از تست واقعی فرمولاسیون
+
+برای جلوگیری از گزارش بیش‌ازحد خوش‌بینانه:
+
+- **Resolver/catalogue coverage:** هر شش پروفایل عددی breeder در ۱٬۶۴۳ ردیف منبع round-trip شده‌اند؛ فازها/کلاس‌های وزنی مربوط به هر پروفایل کنترل شده‌اند. چهار پروفایل Indian River جداگانه تست شده‌اند.
+- **Solver regression:** چهار fixture مصنوعی Pre-starter/Starter/Grower/Finisher و آزمون‌های adapter با داده synthetic اجرا شده‌اند. این تست‌ها صحت مسیر حل، گردکردن، تراز جرم و اعتبارسنجی را می‌سنجند؛ اثبات نمی‌کنند که برای هر نژاد، جیره واقعی تولیدی ساخته شده است.
+- **Published-diet replay:** داده‌های جیره پژوهشی Ross، Cobb و Hubbard بازپخش/کنترل ساختاری شده‌اند؛ این داده‌ها solver-ineligible باقی مانده‌اند و بازسازی مستقل جیره با ماتریس COA نیستند.
+- **Soybean:** ۹ variant شناسه‌دار فقط از نظر حفظ منشأ/مبنا/سیستم و جلوگیری از فعال‌سازی ناخواسته کنترل شده‌اند؛ هیچ‌کدام هنوز در حل‌گر عملیاتی مجاز نیستند.
+
+پس عبارت دقیق وضعیت این است: «پوشش رگرسیون کاتالوگ برای همه پروفایل‌های عددی موجود تکمیل شده؛ اما آزمون فرمولاسیون واقعی برای تمام نژادها × فازها × سویه‌های ژنتیکی/فرآوری سویا هنوز تکمیل نشده است.» این مرحله به ماتریس‌های معتبر مواد اولیه و COAهای مستقل نیاز دارد.
