@@ -29,6 +29,16 @@ def _provenance(source_id="SYNTHETIC", evidence_class="synthetic", locator="fixt
     )
 
 
+async def _registered_engine(engine_id, semantic_version):
+    return {
+        "engine_id": engine_id,
+        "semantic_version": semantic_version,
+        "approval_status": "test_passed",
+        "code_commit": "a" * 40,
+        "test_report_hash": "b" * 64,
+    }
+
+
 def _payload():
     p = _provenance()
     nutrients = {
@@ -71,6 +81,7 @@ def test_existing_formulation_endpoint_also_restricts_viewers(monkeypatch):
 
 
 def test_v163_preview_resolves_tenant_data_and_persists_candidate_only(monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
     async def fake_resolve(payload, tenant_id):
         assert tenant_id == "tenant-1"
         return {"status": "RESOLVED"}
@@ -156,6 +167,7 @@ def test_formulation_request_accepts_only_positive_target_cost_ceiling():
 
 
 def test_v163_preview_maps_adapter_failures_to_safe_http_errors(monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
     async def fake_resolve(_payload, _tenant_id):
         return {"status": "RESOLVED"}
 
