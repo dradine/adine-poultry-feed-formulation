@@ -293,7 +293,7 @@ def test_formulation_request_integrates_added_supplement_fail_closed_gate(monkey
             "approval_status": "approved",
         },
         "scope": {
-            "strain_profile_ids": ["ROSS_308_AP"], "sex_basis": ["as_hatched"],
+            "strain_profile_ids": ["ROSS_308_AP"], "sex_basis": "as_hatched",
             "age_day_min": 1, "age_day_max": 45, "coverage_status": "complete",
         },
         "values": [{
