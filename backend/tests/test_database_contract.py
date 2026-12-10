@@ -352,3 +352,59 @@ def test_assay_provenance_hash_excludes_mutable_supersession_state():
     assert '"review_status"' not in DATABASE[DATABASE.index("def _immutable_assay_snapshot"):DATABASE.index("def _validated_price_per_kg")]
     assert "sha256_snapshot(_immutable_assay_snapshot(row))" in DATABASE
     assert "_immutable_assay_snapshot(row) for row in rows" in DATABASE
+
+
+def test_atomic_price_rpc_rechecks_idempotency_after_serializing_on_lot():
+    migration = (ROOT.parent / "supabase/migrations/20261206110000_atomic_lot_price_recording.sql").read_text(encoding="utf-8")
+    initial_lookup = migration.index("SELECT * INTO v_existing")
+    lot_lock = migration.index("FOR UPDATE")
+    post_lock_lookup = migration.index("SELECT * INTO v_existing", lot_lock)
+    insert = migration.index("INSERT INTO public.ingredient_lot_prices", post_lock_lookup)
+    assert initial_lookup < lot_lock < post_lock_lookup < insert
+    assert "p_price_per_kg_as_fed::text IN ('NaN', 'Infinity', '-Infinity')" in migration
+    assert "p_currency IS NULL OR p_currency NOT IN" in migration
+
+
+def test_assay_review_rejects_nonfinite_values_and_future_sample_dates():
+    migration = (ROOT.parent / "supabase/migrations/20261206130000_serialize_assay_cohort_review.sql").read_text(encoding="utf-8")
+    assert "v_target.value IS NULL" in migration
+    assert "v_target.value::text IN ('NaN', 'Infinity', '-Infinity')" in migration
+    assert "v_target.uncertainty::text IN ('NaN', 'Infinity', '-Infinity')" in migration
+    assert "v_target.sample_date > current_date" in migration
+    assert "NULLIF(btrim(v_target.unit), '') IS NULL" in migration
+    assert "NULLIF(btrim(v_target.method), '') IS NULL" in migration
+
+
+def test_finite_price_provenance_fields_are_required_before_operational_use():
+    migration = (ROOT.parent / "supabase/migrations/20261206140000_reject_nonfinite_numeric_inputs.sql").read_text(encoding="utf-8")
+    assert "ingredient_analyses_value_finite_check" in migration
+    assert "ingredient_analyses_uncertainty_finite_check" in migration
+    assert "ingredient_analyses_energy_digestibility_consistency_check" in migration
+    assert "ingredient_lot_prices_price_finite_check" in migration
+    assert migration.count("VALIDATE CONSTRAINT") == 4
+
+
+def test_pending_supabase_hardening_migrations_are_parseable_postgresql():
+    from pglast import parse_sql
+
+    migration_dir = ROOT.parent / "supabase/migrations"
+    paths = [
+        migration_dir / "20261206110000_atomic_lot_price_recording.sql",
+        migration_dir / "20261206120000_assay_cohort_supersession.sql",
+        migration_dir / "20261206130000_serialize_assay_cohort_review.sql",
+        migration_dir / "20261206140000_reject_nonfinite_numeric_inputs.sql",
+    ]
+    for path in paths:
+        sql = path.read_text(encoding="utf-8")
+        statements = parse_sql(sql)
+        assert statements, f"{path.name} contains no parseable PostgreSQL statements"
+
+
+def test_lot_price_table_rejects_direct_authenticated_writes():
+    migration = (ROOT.parent / "supabase/migrations/20261210005728_backend_only_lot_price_writes.sql").read_text(encoding="utf-8")
+    assert "REVOKE INSERT ON TABLE public.ingredient_lot_prices FROM anon, authenticated" in migration
+    assert "DROP POLICY IF EXISTS ingredient_lot_prices_insert" in migration
+    main = (ROOT / "src/adineh/main.py").read_text(encoding="utf-8")
+    assert '"/v1/ingredients/lots/{lot_id}/price"' in main
+    database_source = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
+    assert 'await _rpc("adineh_record_lot_price"' in database_source

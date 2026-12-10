@@ -1,0 +1,7 @@
+﻿strain_product_id,source_id,source_version,interval_start_day,interval_end_day,feed_intake_increment_g_bird,mean_feed_intake_g_bird_day,body_weight_gain_g,mean_daily_gain_g_day,interval_fcr,derivation,production_eligible
+ARIAN_BROILER,ARIAN_BROILER_GUIDE_1399,1399,0,7,135,19.285714285714285,,,,Cumulative feed difference from day 0; BW gain not computed because day-0 BW absent,False
+ARIAN_BROILER,ARIAN_BROILER_GUIDE_1399,1399,7,14,387,55.285714285714285,260,37.142857142857146,1.4884615384615385,Derived by differencing adjacent cumulative weekly source rows; not directly printed in source,False
+ARIAN_BROILER,ARIAN_BROILER_GUIDE_1399,1399,14,21,586,83.71428571428571,382,54.57142857142857,1.5340314136125655,Derived by differencing adjacent cumulative weekly source rows; not directly printed in source,False
+ARIAN_BROILER,ARIAN_BROILER_GUIDE_1399,1399,21,28,956,136.57142857142858,555,79.28571428571429,1.7225225225225225,Derived by differencing adjacent cumulative weekly source rows; not directly printed in source,False
+ARIAN_BROILER,ARIAN_BROILER_GUIDE_1399,1399,28,35,1206,172.28571428571428,610,87.14285714285714,1.977049180327869,Derived by differencing adjacent cumulative weekly source rows; not directly printed in source,False
+ARIAN_BROILER,ARIAN_BROILER_GUIDE_1399,1399,35,42,1382,197.42857142857142,600,85.71428571428571,2.3033333333333332,Derived by differencing adjacent cumulative weekly source rows; not directly printed in source,False

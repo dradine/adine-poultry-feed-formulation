@@ -1,0 +1,19 @@
+strain_product_id,sex,component,log_intercept_a,exponent_b,body_protein_input_unit,component_output_unit,source_id,source_locator,evidence_class,production_eligible,notes
+COBB_500,FEMALE,water,1.967,0.914,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,Table footnote prints ln(a) although a is negative for lipid/ash; use log-intercept interpretation ln(Y)=a+b ln(BP)
+COBB_500,FEMALE,lipid,-1.446,1.208,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation; source equation typographical anomaly
+COBB_500,FEMALE,ash,-1.168,0.888,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation; source equation typographical anomaly
+COBB_500,MALE,water,1.975,0.913,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+COBB_500,MALE,lipid,-1.225,1.157,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+COBB_500,MALE,ash,-1.217,0.906,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+ROSS_308,FEMALE,water,1.967,0.908,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+ROSS_308,FEMALE,lipid,-1.228,1.208,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+ROSS_308,FEMALE,ash,-1.351,0.925,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+ROSS_308,MALE,water,2.001,0.909,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+ROSS_308,MALE,lipid,-1.247,1.157,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+ROSS_308,MALE,ash,-1.419,0.942,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+HUBBARD,FEMALE,water,2.002,0.908,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+HUBBARD,FEMALE,lipid,-1.414,1.208,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+HUBBARD,FEMALE,ash,-1.500,0.965,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+HUBBARD,MALE,water,2.001,0.909,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+HUBBARD,MALE,lipid,-1.357,1.157,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation
+HUBBARD,MALE,ash,-1.419,0.942,g,g,SAKOMURA_2026,Table 2 p.237,RESEARCH_ALLOMETRY,false,log-intercept interpretation

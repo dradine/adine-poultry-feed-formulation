@@ -283,6 +283,161 @@ def test_formulation_rejects_missing_nutrient():
         formulate(FormulationRequest.model_validate(payload))
 
 
+
+def cobb500_2026_published_starter_analysis_payload():
+    paper = source("literature_prior", "Khairunnesa et al. 2026, Table 1, starter")
+    profile = source("breeder_recommendation", "Cobb500 2022, medium/large, starter")
+    nutrients = {}
+
+    def n(value, digestibility="not_applicable", energy=None):
+        return {
+            "value": value, "unit": "%", "basis": "as_fed",
+            "digestibility_system": digestibility, "energy_system": energy,
+            "provenance": paper,
+        }
+
+    nutrients["CRUDE_PROTEIN"] = n(22.5)
+    for key, value in {
+        "DIG_LYS": 1.26, "DIG_MET": 0.636, "DIG_MET_CYS": 0.940,
+        "DIG_THR": 0.867, "DIG_ARG": 1.36, "DIG_TRP": 0.286,
+        "DIG_VAL": 0.959, "DIG_ILE": 0.855,
+    }.items():
+        nutrients[key] = n(value, "digestible_unspecified")
+    nutrients["TOTAL_CA"] = n(0.960)
+    nutrients["AVAILABLE_P"] = n(0.540, "available_unspecified")
+    nutrients["NA"] = n(0.170)
+    nutrients["CL"] = n(0.243)
+    nutrients["K"] = n(1.041)
+    nutrients["ME"] = {
+        "value": 2920, "unit": "kcal/kg", "basis": "as_fed",
+        "digestibility_system": "not_applicable", "energy_system": "AME",
+        "provenance": paper,
+    }
+
+    def req(nid, lower=None, upper=None, digestibility="not_applicable", energy=None):
+        return {
+            "nutrient_id": nid, "unit": "kcal/kg" if nid == "ME" else "%",
+            "basis": "as_fed", "digestibility_system": digestibility,
+            "energy_system": energy, "lower": lower, "upper": upper,
+            "provenance": profile,
+        }
+
+    requirements = [
+        req("CRUDE_PROTEIN", 21.0, 22.0),
+        req("DIG_LYS", 1.26, digestibility="digestible_unspecified"),
+        req("DIG_MET", 0.48, digestibility="digestible_unspecified"),
+        req("DIG_MET_CYS", 0.94, digestibility="digestible_unspecified"),
+        req("DIG_THR", 0.86, digestibility="digestible_unspecified"),
+        req("DIG_ARG", 1.36, digestibility="digestible_unspecified"),
+        req("DIG_TRP", 0.21, digestibility="digestible_unspecified"),
+        req("DIG_VAL", 0.96, digestibility="digestible_unspecified"),
+        req("DIG_ILE", 0.81, digestibility="digestible_unspecified"),
+        req("TOTAL_CA", 0.96),
+        req("NA", 0.16, 0.23),
+        req("CL", 0.16, 0.30),
+        req("K", 0.60, 0.95),
+    ]
+    return {
+        "strain_profile_id": "COBB_500",
+        "profile_version": "2022",
+        "profile_provenance": profile,
+        "phase_code": "STARTER",
+        "age_day": 5,
+        "sex_basis": "mixed",
+        "market_class": "MEDIUM_LARGE",
+        "requirement_policy": "breeder_recommendation",
+        "inclusions": {"cobb500_2026_starter_diet": 1.0},
+        "ingredients": [{
+            "ingredient_id": "cobb500_2026_starter_diet",
+            "canonical_name": "Published Cobb 500 2026 complete starter diet",
+            "nutrients": nutrients,
+            "cost_per_kg": 1.0,
+            "cost_currency": "IRR",
+            "cost_basis": "per_kg_as_fed",
+            "min_inclusion": 0.0,
+            "max_inclusion": 1.0,
+            "provenance": paper,
+            "cost_provenance": source("synthetic", "analysis-only placeholder; no price claim"),
+        }],
+        "requirements": requirements,
+    }
+
+
+def test_cobb500_2026_published_diet_analysis_exposes_catalogue_deviations():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    result = analyze(RationAnalysisRequest.model_validate(payload))
+    status = {x["nutrient_id"]: x["status"] for x in result["nutrients"]}
+    assert result["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+    assert result["mass_balance"] == pytest.approx(1.0)
+    assert status["DIG_LYS"] == "WITHIN_RANGE"
+    assert status["DIG_MET_CYS"] == "WITHIN_RANGE"
+    assert status["DIG_ARG"] == "WITHIN_RANGE"
+    assert status["TOTAL_CA"] == "WITHIN_RANGE"
+    assert status["NA"] == "WITHIN_RANGE"
+    assert status["CL"] == "WITHIN_RANGE"
+    # Deviations in the published NIRS table must not be hidden by the analyser.
+    assert status["CRUDE_PROTEIN"] == "HIGH"
+    assert status["K"] == "HIGH"
+    assert status["DIG_VAL"] == "LOW"
+
+
+
+def test_available_phosphorus_method_is_not_assumed_from_nirs_value():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["requirements"].append({
+        "nutrient_id": "AVAILABLE_P", "unit": "%", "basis": "as_fed",
+        "digestibility_system": "available_classical", "energy_system": None,
+        "lower": 0.58, "upper": None, "provenance": source("breeder_recommendation"),
+    })
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_cobb_digestible_unspecified_is_not_silently_treated_as_sid():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "SID"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_ame_published_diet_is_not_compared_as_cobb_amen():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["requirements"].append({
+        "nutrient_id": "ME", "unit": "kcal/kg", "basis": "as_fed",
+        "digestibility_system": "not_applicable", "energy_system": "AMEn",
+        "lower": 2900, "upper": None, "provenance": source("breeder_recommendation"),
+    })
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_total_amino_acid_cannot_satisfy_sid_requirement():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "total"
+    for requirement in payload["requirements"]:
+        if requirement["nutrient_id"] == "DIG_LYS":
+            requirement["digestibility_system"] = "SID"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+
+def test_me_wpsa_cannot_be_compared_as_ame():
+    payload = sample_analysis_payload()
+    for ingredient in payload["ingredients"]:
+        ingredient["nutrients"]["ME"]["energy_system"] = "ME_WPSA"
+    payload["requirements"][1]["energy_system"] = "AME"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_nirs_sid_provenance_is_not_silently_collapsed_to_sid():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "SID_NIRS_REPORTED"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
 def test_source_snapshot_hash_is_stable():
     value = {"b": 2, "a": 1}
     assert sha256_snapshot(value) == sha256_snapshot({"a": 1, "b": 2})
@@ -350,13 +505,15 @@ def test_requirement_evidence_classes_cannot_be_blended():
         RationAnalysisRequest.model_validate(payload)
 
 
-def test_rounding_violation_is_never_marked_approved():
+def test_integer_grid_rounding_repair_remains_unapproved():
     payload = sample_formulation_payload()
     payload["requirements"][0]["lower"] = 250.0
     payload["decimals"] = 5
     result = formulate(FormulationRequest.model_validate(payload))
-    assert result["status"] == "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION"
-    assert result["rounded_validation"]["valid"] is False
+    assert result["status"] == "CANDIDATE_NOT_APPROVED"
+    assert result["rounded_validation"]["valid"] is True
+    assert result["rounding_decimals_used"] == 5
+    assert result["rounding_repair_used"] is True
     assert result["approval_required"] is True
 
 

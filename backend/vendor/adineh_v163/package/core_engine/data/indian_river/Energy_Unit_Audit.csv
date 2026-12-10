@@ -1,0 +1,18 @@
+﻿profile_code,table,phase,kcal_per_kg_printed,MJ_per_kg_printed,kcal_per_lb_printed,MJ_per_kg_recomputed,kcal_per_lb_recomputed,rounded_MJ_recomputed,rounded_kcal_lb_recomputed,status,notes
+IR_STD_LE_2KG,Table 1,Starter,2975,12.4,1349,12.4474,1349.437300749251,12.4,1349,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_LE_2KG,Table 1,Grower,3050,12.8,1383,12.7612,1383.456728499232,12.8,1383,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_LE_2KG,Table 1,Finisher,3100,13,1406,12.9704,1406.136346999219,13,1406,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_2_0_TO_3_5KG,Table 2,Starter,2975,12.4,1349,12.4474,1349.437300749251,12.4,1349,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_2_0_TO_3_5KG,Table 2,Grower,3050,12.8,1383,12.7612,1383.456728499232,12.8,1383,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_2_0_TO_3_5KG,Table 2,Finisher 1,3100,13,1406,12.9704,1406.136346999219,13,1406,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_2_0_TO_3_5KG,Table 2,Finisher 2,3125,13,1406,13.075,1417.476156249213,13.1,1417,SOURCE_CONFLICT,Table 2 Finisher 2 conversion columns conflict with 3125 kcal/kg; preserve raw values and do not silently overwrite.
+IR_STD_GT_3_5KG,Table 3,Starter,2975,12.4,1349,12.4474,1349.437300749251,12.4,1349,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_GT_3_5KG,Table 3,Grower,3050,12.8,1383,12.7612,1383.456728499232,12.8,1383,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_GT_3_5KG,Table 3,Finisher 1,3100,13,1406,12.9704,1406.136346999219,13,1406,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_GT_3_5KG,Table 3,Finisher 2,3125,13.1,1417,13.075,1417.476156249213,13.1,1417,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_STD_GT_3_5KG,Table 3,Finisher 3,3150,13.2,1429,13.1796,1428.815965499207,13.2,1429,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),Starter,2975,12.4,1349,12.4474,1349.437300749251,12.4,1349,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),Grower 1,3050,12.8,1383,12.7612,1383.456728499232,12.8,1383,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),Grower 2,3075,12.9,1395,12.8658,1394.796537749226,12.9,1395,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),Finisher 1,3100,13,1406,12.9704,1406.136346999219,13,1406,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.
+IR_ALL_PLANT_1_7_TO_3_5KG,Table 1 (All Plant Protein-Based),Finisher 2,3125,13.1,1417,13.075,1417.476156249213,13.1,1417,PASS,Conversions recomputed using 1 kcal = 4.184 kJ and 1 kg = 2.20462262185 lb.

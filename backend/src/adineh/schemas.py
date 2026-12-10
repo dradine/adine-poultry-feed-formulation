@@ -8,9 +8,9 @@ import os
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Basis = Literal["as_fed", "dry_matter"]
-EnergySystem = Literal["ME", "AME", "AMEn", "NE"]
+EnergySystem = Literal["ME", "ME_WPSA", "ME_AS_REPORTED", "ME_UNSPECIFIED", "AME", "AME_NIRS_REPORTED", "AMEn", "AMEn_BROILER", "NE"]
 DigestibilitySystem = Literal[
-    "total", "AID", "SID", "available", "available_classical", "available_cobb_unspecified", "available_hubbard_unspecified", "digestible", "not_applicable"
+    "total", "AID", "SID", "available", "available_classical", "available_cobb_unspecified", "available_hubbard_unspecified", "available_unspecified", "digestible", "digestible_unspecified", "DIGESTIBLE_AS_REPORTED", "SID_NIRS_REPORTED", "not_applicable"
 ]
 
 

@@ -1,0 +1,8 @@
+ingredient_id,analyte,mean,sd,min,max,n,unit,basis,geography,source_id,source_locator,evidence_class,solver_eligible,notes
+SOYBEAN_MEAL_46,Protein_solubility_KOH,81.90,2.10,77.00,88.30,252,%,as-reported,USA 2025 crop,EVONIK_FEED_REPORT_2025,PDF p.6,PROCESS_QUALITY_PRIOR,false,Quality indicator; not direct nutrient value
+SOYBEAN_MEAL_46,Trypsin_inhibitor_activity,3.40,0.50,2.00,5.10,252,mg/g,as-reported,USA 2025 crop,EVONIK_FEED_REPORT_2025,PDF p.6,PROCESS_QUALITY_PRIOR,false,Heat/process quality indicator
+SOYBEAN_MEAL_46,Reactive_lysine,2.50,0.10,2.30,2.60,252,%,as-reported,USA 2025 crop,EVONIK_FEED_REPORT_2025,PDF p.6,PROCESS_QUALITY_PRIOR,false,Reactive lysine should be compared with total lysine on matched basis
+SOYBEAN_MEAL_46,Reactive_lysine_to_total_lysine,88.50,0.70,86.50,90.70,252,%,as-reported,USA 2025 crop,EVONIK_FEED_REPORT_2025,PDF p.6,PROCESS_QUALITY_PRIOR,false,Heat damage indicator
+DDGS,Protein_solubility_KOH,32.95,2.72,23.00,37.30,55,%,as-reported,USA 2025 crop,EVONIK_FEED_REPORT_2025,PDF p.6,PROCESS_QUALITY_PRIOR,false,Quality indicator
+DDGS,Reactive_lysine,0.70,0.07,0.59,0.85,55,%,as-reported,USA 2025 crop,EVONIK_FEED_REPORT_2025,PDF p.6,PROCESS_QUALITY_PRIOR,false,Quality indicator
+DDGS,Reactive_lysine_to_total_lysine,77.79,4.12,69.12,84.22,55,%,as-reported,USA 2025 crop,EVONIK_FEED_REPORT_2025,PDF p.6,PROCESS_QUALITY_PRIOR,false,Heat damage indicator

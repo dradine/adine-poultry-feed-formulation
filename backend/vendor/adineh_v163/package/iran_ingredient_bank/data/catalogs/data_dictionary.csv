@@ -1,0 +1,24 @@
+﻿term,allowed_value_or_unit,definition_and_rule
+basis,as-fed / dry-matter / as-reported,Every numeric value must declare basis; as-reported means the source does not establish a safe conversion.
+DM,Dry matter,As-fed percent; convert only using the DM of the same lot.
+CP,Crude protein,Record nitrogen method and N factor.
+CF,Crude fibre,Not interchangeable with NDF or ADF.
+NDF/ADF,Detergent fibre fractions,Record analytical method and corrections.
+GE,Gross energy,Bomb calorimetry; not metabolizable energy.
+AME/AMEn,Apparent metabolizable energy / nitrogen-corrected AME,"Keep bird, age, sex, method and correction status."
+TME/TMEn,True metabolizable energy / nitrogen-corrected TME,Do not substitute for AME/AMEn.
+ME,Metabolizable energy as reported,Do not assume AME or AMEn unless the source defines it.
+Total AA,Total amino acid concentration,Not digestible amino acids.
+AID/SID,Apparent/standardized ileal digestibility,Store the system and assay population; adult excreta digestibility is not SID.
+Total P,Total phosphorus,"Not equal to phytate, available, digestible or STTD P."
+Available P,Source-defined available phosphorus,Method/species-specific; do not infer from total P.
+NPR,Net protein ratio,Protein quality index; not digestibility or amino-acid concentration.
+PER,Protein efficiency ratio,Protein quality index; assay-specific.
+NFE,Nitrogen-free extract,By-difference estimate; method and calculation must be retained.
+DEB,Dietary electrolyte balance,"For the Hubbard study: Na + K - Cl, mEq/kg; source formula and unit conversions retained."
+NIRS,Near-infrared reflectance spectroscopy,"Store instrument, calibration population and reference chemistry."
+sample_n,Independent sample count,Do not confuse with analytical or bird replicates.
+replicate_n,Replicate count,Store separately from independent sample count.
+variant_id,Processing/grade identity,Dehulled vs hull-rich; SBM 44/46/48; full-fat vs deoiled bran.
+lot_id,Supplier batch identity,All operational assay values used together must refer to the same delivered lot.
+solver_eligible,Operational matrix eligibility,Only approved same-lot assay data can be operational in current architecture.

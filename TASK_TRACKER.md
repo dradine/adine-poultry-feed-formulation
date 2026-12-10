@@ -494,3 +494,77 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] 13 requirement profile و source versionهای ثبت‌شده در آخرین ممیزی همگی draft بودند. مقادیر NASEM 2026 را دوباره استخراج یا اعتبارسنجی نکن؛ مسئله باقی‌مانده وضعیت workflow/مجوز بازبینی در metadata است. تا تأیید منبع/پروفایل توسط مسیر مجاز، solver نباید از آن‌ها به‌عنوان نیاز قطعی استفاده کند.
 - [ ] فرم مدیریت policy باید با فیلدهای منبع دقیق، scope، inclusion bounds، دلیل علمی، supersession و audit trail ساخته شود؛ هیچ بازه مصرف 0–1 یا حد عمومی نباید به‌صورت پیش‌فرض به‌عنوان حد ایمن ثبت شود.
 
+
+
+## وضعیت پس از ممیزی رایگان 2026-12-10
+
+### انجام‌شده
+- [x] اجرای چهار migration سخت‌سازی lot price، assay cohort، serialization و finite numeric روی پروژه Free موجود.
+- [x] تطبیق 79 migration remote با نسخه/نام canonical در مخزن.
+- [x] تأیید 4 constraint عددی به‌صورت VALIDATED و smoke test رد قیمت صفر و Infinity.
+- [x] RLS روی 36/36 جدول public؛ Security/Health Advisor بدون finding.
+- [x] Root CI و workflow اختصاصی v1.6.3 روی commit a280f7e38759205228369132a96fb850e6daba71 موفق.
+
+### مسدودکننده‌های قطعی انتشار
+- [ ] اتصال واقعی UI به endpoint v1.6.3 و آزمون parity درخواست/پاسخ؛ UI هنوز مسیر قبلی/HiGHS محلی را دارد.
+- [ ] ایجاد tenant و membership واقعی و ثبت داده واقعی lot/COA/assay/price؛ تعداد همه این موارد فعلاً صفر است.
+- [ ] ثبت و تأیید علمی/حقوقی source_version و requirement_profile؛ مورد approved فعلاً صفر است.
+- [ ] ثبت inclusion policyهای دقیق و تأییدشده؛ تعداد policyهای عملیاتی صفر است.
+- [ ] آزمون واقعی دو tenant، دسترسی Storage/COA، هم‌زمانی و offline sync روی دو دستگاه.
+- [ ] تکمیل Pre-Starter، Compensatory Growth، Manual Workbench، Multi-Scenario، Robust/Multi-Blend، economics و feed-mill integration و golden tests مستقل.
+- [ ] اعتبارسنجی مستقل علمی، کارخانه خوراک، backtest فارم و پذیرش متخصص تغذیه طیور.
+
+Release status: NO-GO / Candidate-only.
+
+
+## اصلاح امنیت قیمت و اتصال preview — 2026-12-10
+
+- [x] رفع bypass ثبت قیمت: revoke INSERT مستقیم از anon/authenticated و حذف policy مستقیم جدول ingredient_lot_prices.
+- [x] تأیید زنده مجوزها: authenticated فقط SELECT؛ INSERT/UPDATE ندارد؛ anon INSERT ندارد؛ policy مستقیم INSERT صفر.
+- [x] تست قراردادی Backend برای مسیر API → service-role RPC و تست UI برای انتخاب endpoint legacy/v1.6.3.
+- [x] افزودن دکمه Preview موتور v1.6.3 در UI؛ مسیر legacy پیش‌فرض باقی مانده است.
+- [x] تاریخچه migration زنده: 80 نسخه.
+- [ ] CI روی head `96ec8fc9723edf0dc8092665a85d1b41a01f2c30` باید SUCCESS شود.
+- [ ] end-to-end با tenant و داده واقعی، parity کامل و field validation.
+
+Release status: NO-GO / Candidate-only.
+
+
+## Final automated verification — 2026-12-10
+
+- Root CI run 1691 on code commit `3ee760bea9b25b1c9dfcc583e2da32ca488db385`: SUCCESS. Backend 815 passed; frontend/Vitest 60 passed; Playwright 2 passed; archive/scientific asset integrity, production Docker build, hardened-container smoke, PWA verification and HiGHS WASM smoke all passed.
+- Isolated v1.6.3 workflow run 48: SUCCESS. Package verification, vendoring, compile/runtime tests, manifests, ingredient-bank/vendor SQL validation and Docker build all passed.
+- This confirms automated software/build validation for the tested commit only. It does not replace operational tenant/lot data, approved source/requirement/policy records, real-device offline acceptance, feed-mill validation or independent scientific/farm sign-off. Production remains NO-GO.
+
+
+## Manual ration scenario rehearsal — 2026-12-10
+
+- Added `backend/tests/test_manual_ration_scenarios.py` with synthetic starter/grower/finisher scenarios. It exercises CP bounds, AMEn, SID amino-acid ratios, Ca, available P, Na, positive IRR/kg prices, mass balance, independent validation, and 5-decimal post-rounding validation.
+- Added `docs/validation/MANUAL_RATION_SCENARIOS_2026-12-10.md` with price basis, source links, independent numerical output, sensitivity checks, and explicit limitations.
+- Market price inputs are QA-only: maize ~59,500 Toman/kg; soybean meal ~86,600; methionine ~1,840,000; lysine ~915,000; threonine ~1,775,000; phosphate ~305,200; limestone ~1,075. Vegetable oil 140,000, salt 15,000 and premix 250,000 are manually estimated placeholders. All are converted to IRR/kg for engine fixtures.
+- A separate SciPy/HiGHS reproduction returned balanced 5-decimal starter/grower/finisher candidates at approximately 78,328 / 77,767 / 77,050 Toman/kg under synthetic nutrient matrices and QA guard bands. These are not official nutrition specs or feeding recommendations.
+- Price stress tests: corn+soy +10%, soy +15%, and oil +20% all increased calculated feed cost as expected.
+- No estimated price or synthetic nutrient data was written to live Supabase tables.
+- GitHub Actions has not produced a run/status for the newly added test commit via the connected integration; repository tests remain pending CI execution. Do not mark the new regression file as passed.
+- No deployment manifest or frontend environment configuration exists in the checked branch; no verified live application URL can be supplied. The UI needs VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_API_BASE_URL; backend secrets must be set only on a server host.
+
+
+## Deployment readiness — 2026-12-10
+
+- No public URL is configured or verified on this branch. `vercel.json`, `frontend/vercel.json`, `render.yaml`, `fly.toml`, and `frontend/.env.production` are absent.
+- Frontend build-time configuration required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`. Backend secrets must be set only on the host: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, optional JWT secret, and exact `CORS_ORIGINS`.
+- Free-tier deployment proposal and release checks: `docs/DEPLOYMENT_STATUS_2026-12-10.md`. No hosting service has been provisioned and no cost incurred.
+- The unrelated poultry-health app domain must not be presented as the ration app URL.
+
+
+## Correction from manual-ration CI — 2026-12-10
+
+The first live workflow run for the four synthetic phase cases returned 4 assertion failures and 816 other tests passed. This was not an optimizer crash: all four unrounded LP candidates passed the independent validator, but 5-decimal rounding crossed at least one tightened synthetic requirement. The engine correctly set `CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION` and withheld a releasable candidate. The test originally expected `CANDIDATE_NOT_APPROVED`, which was an incorrect test expectation. It has been changed to assert raw validation PASS + rounded validation FAIL + safe withheld status. Corrected test commit: `08b7ba8a8754c4893204c36143205d849609e06e`. Fresh workflow run 66 and Root CI run 1722 are pending. Do not describe the four rounded formulas as validated or ready for feeding.
+
+
+## Final CI status — 2026-12-10
+
+- Root CI run 1729 on head `34bca290025e703ea4b6a30d6c4d41b180e1cc59`: **SUCCESS** — Backend 820 passed; Frontend/Vitest 60 passed; Playwright 2 passed; archive/scientific asset integrity, PWA/HiGHS WASM, production Docker build and hardened-container smoke test all passed.
+- v1.6.3 integration/vendor workflow run 70: **SUCCESS** — active-app tests 820 passed; isolated/vendor tests 5 passed; runtime compile, manifests, ingredient bank/vendor SQL validation and Docker build passed.
+- The four synthetic ration tests now verify that raw LP solutions pass, while 5-decimal rounded solutions that cross constraints are safely withheld. This is a validated fail-closed behavior, not a released feeding formula.
+- CI green confirms automated software checks for this tested head only. Production remains NO-GO pending approved source/requirement/policy data, real lot/COA/assays/prices, operational tenant records, UI/API end-to-end, multi-tenant/offline/device tests, feed-mill validation and scientific/farm review.

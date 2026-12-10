@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchV11LotMatrixPreview, tenantAuthHeaders } from "./api";
+import { fetchV11LotMatrixPreview, formulationEndpoint, tenantAuthHeaders } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -51,5 +51,17 @@ describe("fetchV11LotMatrixPreview", () => {
     await expect(fetchV11LotMatrixPreview(
       "https://api.example", "access-token", "tenant-123", "lot-123", "ARIAN_BROILER"
     )).rejects.toThrow("BLOCKED_NO_VALID_PRICE: No current price.");
+  });
+});
+
+
+describe("formulationEndpoint", () => {
+  it("keeps the existing formulation route as the default", () => {
+    expect(formulationEndpoint()).toBe("/v1/rations/formulate");
+    expect(formulationEndpoint("legacy")).toBe("/v1/rations/formulate");
+  });
+
+  it("routes the explicit v1.6.3 choice to the isolated preview endpoint", () => {
+    expect(formulationEndpoint("v163")).toBe("/v1/rations/formulate/v1.6.3-preview");
   });
 });

@@ -1,0 +1,8 @@
+﻿profile_code,profile_kind,target_min_kg,target_max_kg,min_inclusive,max_inclusive,table,age_domain_days
+IR_STD_LE_2KG,standard_corn_wheat_soy,0,2,True,True,Table 1,0–39
+IR_STD_2_0_TO_3_5KG,standard_corn_wheat_soy,2,3.5,True,True,Table 2,0–market
+IR_STD_GT_3_5KG,standard_corn_wheat_soy,3.5,,False,False,Table 3,0–market
+IR_ALL_PLANT_1_7_TO_3_5KG,all_plant_protein_based,1.7,3.5,True,True,All Plant Table 1,0–market
+RULE,Exactly 2.0 kg standard target,Explicit table choice required,,,,,
+RULE,All-plant profile,Separate profile; only 1.70–3.50 kg,,,,,
+RULE,Sex basis,as-hatched nutrient profile; sex timing separate,,,,,

@@ -164,3 +164,11 @@ The shared v1.1 assay-cohort validator is now enforced in the active solver's da
 - Bidirectional sync now hydrates tenant-scoped lots, price history, assays (including superseded) and ration drafts into IndexedDB on startup/manual sync/after push; pending/conflict local work is preserved. Private COA download is implemented with tenant/lot path validation and Storage RLS. Remaining blockers: ingredient-use policy authoring/review UI and empty reviewer allowlist, all requirement/source approvals still draft, real two-device/two-tenant acceptance, independently optimized formulation alternatives, live Supabase migration application, real-device COA retrieval validation and real-farm acceptance.
 - NASEM 2026 numeric values already extracted and scientifically validated must be preserved unchanged; only technical use in the application is to be checked. User-entered lot-specific analysis and price data must not be blocked by reference-source license metadata.
 
+
+
+## Deployment readiness — 2026-12-10
+
+- No public URL is configured or verified on this branch. `vercel.json`, `frontend/vercel.json`, `render.yaml`, `fly.toml`, and `frontend/.env.production` are absent.
+- Frontend build-time configuration required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`. Backend secrets must be set only on the host: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, optional JWT secret, and exact `CORS_ORIGINS`.
+- Free-tier deployment proposal and release checks: `docs/DEPLOYMENT_STATUS_2026-12-10.md`. No hosting service has been provisioned and no cost incurred.
+- The unrelated poultry-health app domain must not be presented as the ration app URL.

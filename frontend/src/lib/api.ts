@@ -45,3 +45,12 @@ export async function fetchV11LotMatrixPreview(
   }
   return body as Record<string, unknown>;
 }
+
+
+export type FormulationEngine = "legacy" | "v163";
+
+export function formulationEndpoint(engine: FormulationEngine = "legacy"): string {
+  return engine === "v163"
+    ? "/v1/rations/formulate/v1.6.3-preview"
+    : "/v1/rations/formulate";
+}

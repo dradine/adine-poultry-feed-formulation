@@ -1,0 +1,9 @@
+﻿source_semantics,default_solver_action,implementation_rule
+TARGET_REFERENCE,REFERENCE_ONLY,Hard/target/band only with explicit approved policy.
+SPECIFICATION_REFERENCE,REFERENCE_ONLY,Preserve source value; no implicit LP hard minimum.
+GUIDANCE_NOT_REQUIREMENT,GUIDANCE_ONLY,CP is not a breeder hard requirement; expert override must be explicit.
+RANGE,REFERENCE_RANGE_POLICY_REQUIRED,Keep min/max; hard range requires approved policy.
+ADDED_AMOUNT,ADDED_AMOUNT_ONLY,"Count supplemented amounts only, not natural plus added total."
+MINIMUM_TOTAL,TOTAL_MINIMUM_POLICY_REQUIRED,Sum all ingredient contributions before evaluating.
+MINIMUM,MINIMUM_POLICY_REQUIRED,Requires explicit policy.
+IDEAL_AA_RATIO,IDEAL_PROFILE_REFERENCE_ONLY,No default AA/Lys >= ratio; no source tolerance band.

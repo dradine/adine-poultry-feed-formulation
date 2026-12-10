@@ -1,0 +1,12 @@
+﻿amino_acid,ratio_to_sid_lys,ratio_source_or_note,source_locator
+Lysine (reference),1,Reference denominator,"NASEM Table 14-2, PDF 383–384"
+Methionine + Cyst(e)ine,0.76,Dozier & Mercier (2013),"NASEM Table 14-2, PDF 383–384"
+Methionine,0.41,General basis: Baker et al. (2002); Rostagno et al. (2011),"NASEM Table 14-2, PDF 383–384"
+Threonine,0.68,"Corzo et al. (2009); Dozier et al. (2015, 2016)","NASEM Table 14-2, PDF 383–384"
+Valine,0.77,"Corzo et al. (2007, 2008); Rostagno et al. (2011); Tavernari et al. (2013); Maynard et al. (2021)","NASEM Table 14-2, PDF 383–384"
+Isoleucine,0.69,Rostagno et al. (2011); Tavernari et al. (2012),"NASEM Table 14-2, PDF 383–384"
+Arginine,1.07,General basis: Baker et al. (2002); Rostagno et al. (2011),"NASEM Table 14-2, PDF 383–384"
+Tryptophan,0.17,General basis: Baker et al. (2002); Rostagno et al. (2011),"NASEM Table 14-2, PDF 383–384"
+Leucine,1.07,General basis: Baker et al. (2002); Rostagno et al. (2011),"NASEM Table 14-2, PDF 383–384"
+Histidine,0.37,General basis: Baker et al. (2002); Rostagno et al. (2011),"NASEM Table 14-2, PDF 383–384"
+Phenylalanine,0.63,General basis: Baker et al. (2002); Rostagno et al. (2011),"NASEM Table 14-2, PDF 383–384"

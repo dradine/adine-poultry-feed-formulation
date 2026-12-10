@@ -1,0 +1,13 @@
+﻿parameter,printed_value_equation,unit_basis,validity_domain_population,use_restriction,source
+SID Lys (%),1.265 − 0.000167 × BW + 0.0000000178 × BW²,BW in grams,"108–4,306 g midpoint BW",Quadratic equation from NASEM Table 14-3 footnote d; do not extrapolate.,"PDF p.386, footnote d"
+SID Lys (mg/day),328.1 + 0.979 × BW − 0.000133 × BW²,BW in grams,"108–4,306 g midpoint BW",Quadratic equation from NASEM Table 14-3 footnote e; do not extrapolate.,"PDF p.386, footnote e"
+Total-basis conversion note,Divide digestible Lys requirement percentage by 0.89,"Corn and soybean meal primary ingredients; feed-grade methionine, Lys and threonine used",Specific formulation context in footnote c,Not a universal SID-to-total conversion for every ingredient/diet.,"PDF p.386, footnote c"
+Other essential AA ratios,SAA 0.76; Met 0.41; Thr 0.68; Val 0.77; Ile 0.69; Arg 1.07; Trp 0.17; Leu 1.07; His 0.37; Phe 0.63,Ratio to SID Lys,All five BW bands in Table 14-3,Do not treat as ratios to total Lys or as total-AA percentages without the source conversion basis.,"PDF p.386, Table 14-3 and footnote a"
+Population,13 data sets from 10 experiments; male broilers; 7 Ross and 6 Cobb experiments,Study population,As described in Table 14-3 footnote a,Not validated as a universal model for females or all commercial strains.,"PDF p.386, footnote a"
+Research diet ME assumptions,,,,,
+BW category,BW range,ME diet (kcal/kg),Unit,Interpretation,Source
+0–600,0–600 g,3032,kcal/kg,Average ME used in diets in the research datasets for this BW category,"PDF p.386, footnote b"
+601–1600,"601–1,600 g",3125,kcal/kg,Average ME used in diets in the research datasets for this BW category,"PDF p.386, footnote b"
+1601–2800,"1,601–2,800 g",3164,kcal/kg,Average ME used in diets in the research datasets for this BW category,"PDF p.386, footnote b"
+2801–3600,"2,801–3,600 g",3168,kcal/kg,Average ME used in diets in the research datasets for this BW category,"PDF p.386, footnote b"
+3601–4300,"3,601–4,300 g",3220,kcal/kg,Average ME used in diets in the research datasets for this BW category,"PDF p.386, footnote b"

@@ -7,6 +7,8 @@ on:
       - develop
       - feature/v0.10-foundation
       - integration/v1.6.3-engine
+    paths-ignore:
+      - "backend/vendor/**"
   pull_request:
     branches:
       - main
@@ -316,6 +318,13 @@ jobs:
       - name: Export and verify OpenAPI
         working-directory: backend
         run: python scripts/export_openapi.py
+      - name: Upload generated OpenAPI specification
+        uses: actions/upload-artifact@v4
+        with:
+          name: adineh-openapi-${{ github.sha }}
+          path: backend/openapi.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Validate Compose configuration
         run: |
           cat > "$GITHUB_WORKSPACE/.env" <<'EOF'

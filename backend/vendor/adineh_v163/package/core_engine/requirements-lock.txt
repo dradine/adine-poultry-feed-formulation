@@ -1,0 +1,6 @@
+# Tested environment snapshot (Python 3.13.5, 2026-12-05)
+scipy==1.17.0
+pytest==9.0.2
+openpyxl==3.1.5
+coverage==7.13.3
+setuptools==82.0.1

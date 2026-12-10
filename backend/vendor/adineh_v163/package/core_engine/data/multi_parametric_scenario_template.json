@@ -1,0 +1,27 @@
+{
+  "run_mode": "SCENARIO",
+  "currency": "IRR",
+  "scenarios": [
+    {
+      "scenario_id": "LOWER_CORN_PRICE",
+      "ingredient_price_overrides": {
+        "MAIZE_GRAIN": 0
+      }
+    },
+    {
+      "scenario_id": "HIGHER_ENERGY_TARGET",
+      "nutrient_bound_overrides": {
+        "AMEn": {
+          "minimum_per_kg": 0
+        }
+      }
+    },
+    {
+      "scenario_id": "SOY_UNAVAILABLE",
+      "remove_ingredient_ids": [
+        "SOYBEAN_MEAL_48"
+      ]
+    }
+  ],
+  "note": "Replace all IDs and values with current, provenance-controlled records. Every case is fully re-solved and remains SCENARIO."
+}

@@ -24,10 +24,12 @@ BEGIN
     IF p_tenant_id IS NULL OR p_actor_user_id IS NULL OR p_lot_id IS NULL OR p_operation_id IS NULL THEN
         RAISE EXCEPTION 'Missing required price operation identity' USING ERRCODE = '22023';
     END IF;
-    IF p_price_per_kg_as_fed IS NULL OR p_price_per_kg_as_fed <= 0 THEN
+    IF p_price_per_kg_as_fed IS NULL
+       OR p_price_per_kg_as_fed <= 0
+       OR p_price_per_kg_as_fed::text IN ('NaN', 'Infinity', '-Infinity') THEN
         RAISE EXCEPTION 'Price must be strictly positive' USING ERRCODE = '22023';
     END IF;
-    IF p_currency NOT IN ('IRR', 'USD', 'EUR') THEN
+    IF p_currency IS NULL OR p_currency NOT IN ('IRR', 'USD', 'EUR') THEN
         RAISE EXCEPTION 'Unsupported currency' USING ERRCODE = '22023';
     END IF;
     IF NOT EXISTS (
@@ -65,6 +67,22 @@ BEGIN
 
     IF v_lot_id IS NULL THEN
         RAISE EXCEPTION 'Ingredient lot not found in this workspace' USING ERRCODE = 'P0002';
+    END IF;
+
+    -- Re-check the idempotency key after acquiring the lot lock. A concurrent
+    -- identical request may have committed while this transaction was waiting.
+    SELECT * INTO v_existing
+    FROM public.ingredient_lot_prices
+    WHERE operation_id = p_operation_id;
+
+    IF FOUND THEN
+        IF v_existing.tenant_id <> p_tenant_id
+           OR v_existing.lot_id <> p_lot_id
+           OR v_existing.price_per_kg_as_fed <> p_price_per_kg_as_fed
+           OR v_existing.currency <> p_currency THEN
+            RAISE EXCEPTION 'Price operation id was reused with a different payload' USING ERRCODE = '23505';
+        END IF;
+        RETURN to_jsonb(v_existing);
     END IF;
 
     SELECT max(valid_from) INTO v_latest_valid_from

@@ -15,6 +15,8 @@ RUN python -m pip install --no-cache-dir --upgrade "pip==26.3" \
     && python -m pip install --no-cache-dir --require-hashes -r requirements-prod.lock
 
 COPY src ./src
+COPY vendor/adineh_v163/package/core_engine/data ./vendor/adineh_v163/package/core_engine/data
+COPY vendor/adineh_v163/README.md ./vendor/adineh_v163/README.md
 COPY vendor/README.md ./vendor/README.md
 COPY vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip ./vendor/Adineh_Internal_Research_Engine_v1_1_Patched.zip
 

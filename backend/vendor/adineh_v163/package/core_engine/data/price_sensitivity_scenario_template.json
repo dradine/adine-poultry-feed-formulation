@@ -1,0 +1,14 @@
+{
+  "scenario_kind": "MULTIPLIER",
+  "run_mode": "SCENARIO",
+  "scenarios": {
+    "LOW": {
+      "MAIZE_GRAIN": 0.9
+    },
+    "BASE": {},
+    "HIGH": {
+      "MAIZE_GRAIN": 1.1
+    }
+  },
+  "note": "Replace example ingredient IDs with IDs in the active formulation; prices are fully re-optimized."
+}
