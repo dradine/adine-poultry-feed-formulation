@@ -133,3 +133,37 @@ def test_overlay_manifest_rejects_missing_listed_files(tmp_path: Path) -> None:
 
     with pytest.raises(RuntimeError, match="manifest entries missing"):
         vendor_script.verify_overlay_tree(overlay)
+
+
+def test_canonical_manifest_rejects_unmanifested_extra_files(tmp_path: Path) -> None:
+    package = tmp_path / "package"
+    package.mkdir()
+    tracked = package / "tracked.txt"
+    tracked.write_text("tracked\\n", encoding="utf-8")
+    digest = hashlib.sha256(tracked.read_bytes()).hexdigest()
+    manifest = package / "MANIFEST_SHA256.csv"
+    write_csv(manifest, ["relative_path", "sha256"], [{"relative_path": "tracked.txt", "sha256": digest}])
+    assert vendor_script.verify_manifest(package, manifest, "relative_path") == 1
+
+    (package / "untracked.txt").write_text("untracked\\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Unmanifested files"):
+        vendor_script.verify_manifest(package, manifest, "relative_path")
+
+
+def test_canonical_manifest_rejects_duplicate_paths(tmp_path: Path) -> None:
+    package = tmp_path / "package"
+    package.mkdir()
+    tracked = package / "tracked.txt"
+    tracked.write_text("tracked\\n", encoding="utf-8")
+    digest = hashlib.sha256(tracked.read_bytes()).hexdigest()
+    manifest = package / "MANIFEST_SHA256.csv"
+    write_csv(
+        manifest,
+        ["relative_path", "sha256"],
+        [
+            {"relative_path": "tracked.txt", "sha256": digest},
+            {"relative_path": "tracked.txt", "sha256": digest},
+        ],
+    )
+    with pytest.raises(RuntimeError, match="Duplicate manifest path"):
+        vendor_script.verify_manifest(package, manifest, "relative_path")
