@@ -27,25 +27,11 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def verify_manifest(
-    root: Path,
-    manifest: Path,
-    path_column: str,
-    *,
-    allowed_replaced_files: set[str] | None = None,
-) -> int:
-    """Verify a pinned package manifest, allowing only exact files replaced by verified overlays.
-
-    The archive SHA-256 remains the trust anchor. A stale embedded hash is tolerated
-    only when that exact relative path is covered by the separately verified overlay;
-    the merged package manifests are regenerated after the replacement is applied.
-    """
+def verify_manifest(root: Path, manifest: Path, path_column: str) -> int:
     if not manifest.is_file() or manifest.is_symlink():
         raise RuntimeError(f"Missing or unsafe manifest: {manifest}")
     root_resolved = root.resolve()
     entries: dict[str, str] = {}
-    mismatches: set[str] = set()
-    allowed = allowed_replaced_files or set()
     with manifest.open(encoding="utf-8-sig", newline="") as stream:
         for row in csv.DictReader(stream):
             relative = row.get(path_column, "")
@@ -60,18 +46,11 @@ def verify_manifest(
             if not target.is_file() or target.is_symlink():
                 raise RuntimeError(f"Manifest file missing or unsafe: {relative}")
             if sha256_file(target) != expected:
-                if relative not in allowed:
-                    raise RuntimeError(f"Manifest hash mismatch: {relative}")
-                mismatches.add(relative)
+                raise RuntimeError(f"Manifest hash mismatch: {relative}")
             entries[relative] = expected
 
     if not entries:
         raise RuntimeError(f"Empty manifest: {manifest}")
-    if mismatches != allowed:
-        raise RuntimeError(
-            f"Expected exact overlay-replaced manifest mismatches {sorted(allowed)}, "
-            f"observed {sorted(mismatches)} in {manifest}"
-        )
 
     actual_files: set[str] = set()
     for path in root.rglob("*"):
@@ -87,7 +66,6 @@ def verify_manifest(
     if missing:
         raise RuntimeError(f"Manifest files missing from package tree: {missing}")
     return len(entries)
-
 
 
 
@@ -265,14 +243,12 @@ def main() -> int:
             package,
             package / "MANIFEST_SHA256.csv",
             "relative_path",
-            allowed_replaced_files=set(),
         )
         original_core = package / "core_engine"
         core_manifest_count = verify_manifest(
             original_core,
             original_core / "MANIFEST_SHA256.csv",
             "path",
-            allowed_replaced_files={"tests/test_indian_river.py"},
         )
 
         vendor_root = backend / "vendor" / "adineh_v163"
@@ -337,8 +313,8 @@ def main() -> int:
         "# v1.6.3 overlay manifest rebuild",
         "",
         f"- Canonical archive SHA-256: `{EXPECTED_ARCHIVE_SHA256}`",
-        "- The pinned archive hash was verified; one exact stale embedded test-file hash was allowed only because the independently manifested overlay replaces that file before runtime use.",
-        "- All other archive manifest entries, path inventories, ZIP CRCs and package contents were verified; merged manifests were regenerated after overlay application.",
+        "- The canonical archive root and core manifests passed before overlays were applied.",
+        "- Overlay manifest entries were independently verified before copying; merged manifests were regenerated after overlay application.",
         f"- Version-controlled overlay files independently verified: {overlay_file_count}",
         "- Overlay manifest files were not copied over canonical manifests.",
         "- Root and core manifests were regenerated from the merged, verified package tree.",
