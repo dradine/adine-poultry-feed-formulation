@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 
 from adineh import engine_guard
+from adineh.schemas import FormulationRequest
 from adineh.engine_guard import validate_formulation_coverage, validate_source_license
 
 
@@ -235,3 +236,102 @@ def test_formulation_blocks_breeder_added_supplement_specs_until_premix_engine_i
 
 def test_formulation_added_supplement_guard_accepts_profiles_without_added_specs():
     engine_guard.validate_added_supplement_coverage([])
+
+
+def test_formulation_request_integrates_added_supplement_fail_closed_gate(monkeypatch):
+    digest = "a" * 64
+
+    class CopyableIngredient:
+        def __init__(self, **values):
+            self.__dict__.update(values)
+
+        def model_copy(self, update=None):
+            return CopyableIngredient(**{**self.__dict__, **(update or {})})
+
+    ingredient = CopyableIngredient(
+        ingredient_id="CORN",
+        nutrients={
+            "CP": SimpleNamespace(
+                value=8.5, unit="%", basis="as_fed",
+                digestibility_system="not_applicable", energy_system=None,
+            )
+        },
+        min_inclusion=0.0, max_inclusion=1.0,
+    )
+    requirement = SimpleNamespace(
+        nutrient_id="CP", unit="%", basis="as_fed",
+        digestibility_system="not_applicable", energy_system=None,
+        ratio_energy_nutrient_id=None, ratio_numerator_unit=None,
+        ratio_denominator_unit=None, lower=8.0, upper=None,
+        provenance=SimpleNamespace(
+            evidence_class="breeder_recommendation", source_id="ROSS_NUTRITION_2022",
+            source_version="2022", source_hash=digest, locator="Ross table",
+        ),
+    )
+    request = FormulationRequest.model_construct(
+        requirement_policy="breeder_recommendation",
+        strain_profile_id="ROSS_308_AP",
+        profile_version="2022",
+        profile_provenance=SimpleNamespace(
+            evidence_class="breeder_recommendation", source_id="ROSS_NUTRITION_2022",
+            source_version="2022", source_hash=digest, locator="Ross official page",
+        ),
+        ingredients=[ingredient], requirements=[requirement],
+        sex_basis="as_hatched", age_day=20, target_market_weight_g=2500,
+        live_weight_g=None, market_class=None, early_developing=False,
+        proxy_declaration=None, digestibility_preference=None,
+        ingredient_use_policy_manifest=[], currency="USD",
+    )
+
+    profile = {
+        "requirement_profile_id": "ROSS_AP_2022_STARTER",
+        "profile_version_id": "profile-version-ross-ap-2022",
+        "evidence_class": "breeder_recommendation",
+        "strain_profile_id": "ROSS_308_AP",
+        "strain_profile_versions": {
+            "strain_profile_id": "ROSS_308_AP", "version_label": "2022",
+            "approval_status": "approved",
+        },
+        "scope": {
+            "strain_profile_ids": ["ROSS_308_AP"], "sex_basis": ["as_hatched"],
+            "age_day_min": 1, "age_day_max": 45, "coverage_status": "complete",
+        },
+        "values": [{
+            "nutrient_id": "CP", "lower_value": 8.0, "target_value": None,
+            "upper_value": None, "age_day_min": 1, "age_day_max": 45,
+            "bw_g_min": None, "bw_g_max": None, "unit": "%",
+            "basis": "as_fed", "digestibility_system": "not_applicable",
+            "energy_system": None, "source_locator": "Ross table",
+        }],
+        "source_id": "ROSS_NUTRITION_2022", "source_version": "2022",
+        "source_hash": digest, "approval_status": "approved",
+        "source_version_approval_status": "approved",
+        "strain_profile_approval_status": "approved",
+        "license_status": "unknown", "priority": 10,
+    }
+
+    async def approved_lots(**kwargs):
+        return kwargs["supplied_ingredients"]
+
+    async def profiles(**_kwargs):
+        return [profile]
+
+    async def supplement_specs(_profile_version_id):
+        return [{
+            "nutrient_id": "VITAMIN_A_ADDED", "value": 13000,
+            "unit": "IU/kg", "basis": "added_per_kg_feed",
+        }]
+
+    monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", approved_lots)
+    monkeypatch.setattr(engine_guard, "fetch_ingredient_use_policies", lambda *_a, **_k: asyncio.sleep(0, result=[]))
+    monkeypatch.setattr(
+        engine_guard, "resolve_ingredient_use_policy_map",
+        lambda *_a, **_k: {"CORN": {"min_inclusion": 0.0, "max_inclusion": 1.0}},
+    )
+    monkeypatch.setattr(engine_guard, "fetch_requirement_profiles", profiles)
+    monkeypatch.setattr(engine_guard, "fetch_added_supplement_specs", supplement_specs)
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "BLOCKED_ADDED_SUPPLEMENT_SPECS_NOT_INTEGRATED"
