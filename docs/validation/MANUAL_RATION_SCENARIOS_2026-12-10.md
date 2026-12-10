@@ -25,3 +25,42 @@ Run from backend with the project's pinned lock:
 `pytest -q tests/test_manual_ration_scenarios.py`
 
 The tests assert three candidate solutions, mass balance, independent validation before and after rounding, and that every data row remains explicitly synthetic.
+
+
+## Independent numerical rehearsal (not a repository CI result)
+
+A separate SciPy/HiGHS reproduction of the fixture LP was executed with the same ingredient vectors, bounds, constraints, and price basis. The optimizer was given small QA-only safety margins (energy +1 kcal/kg; SID ratios +0.01 g/1000 kcal; Ca and available P +0.02 g/kg; CP upper bound -0.5 g/kg) so 5-decimal rounding would not sit directly on a binding numerical boundary.
+
+| Phase scenario | Corn % | Soybean meal % | Oil % | Limestone % | MCP % | Salt % | DL-Met % | Lys-HCl % | Premix % | Cost (Toman/kg) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Starter | 53.284 | 41.132 | 1.798 | 1.364 | 1.483 | 0.500 | 0.128 | 0.111 | 0.200 | 78,328 |
+| Grower | 56.481 | 37.281 | 2.790 | 1.217 | 1.278 | 0.500 | 0.126 | 0.127 | 0.200 | 77,767 |
+| Finisher | 59.437 | 33.474 | 3.861 | 1.202 | 1.074 | 0.500 | 0.121 | 0.131 | 0.200 | 77,050 |
+
+All three independent numerical solutions had mass balance = 100.00000% after 5-decimal rounding. The resulting rounded values met the synthetic test bands for CP, AMEn, SID lysine, SID Met+Cys, SID threonine, calcium, available phosphorus and sodium. This is a numerical demonstration only; the nutrient matrix and phase bands are synthetic and are not feeding specifications.
+
+### Price sensitivity check (Toman/kg of finished feed)
+
+| Price shock | Starter | Grower | Finisher |
+|---|---:|---:|---:|
+| Base assumptions | 78,328 | 77,767 | 77,050 |
+| Corn and soybean +10% | 85,036 | 84,345 | 83,474 |
+| Soybean meal +15% | 83,292 | 82,353 | 81,266 |
+| Vegetable oil +20% | 78,816 | 78,551 | 78,151 |
+
+The cost objective responds in the expected direction to the tested price shocks. This does not establish that the assumed prices or synthetic composition are commercially accurate.
+
+### Public market references
+
+- Feed market board (ITPNews-linked; observations dated 17–18 Azar 1405): https://zeitoonisfahan.ir/feed-prices
+- Converted Toman/kg table and unit explanation: https://nabzgheymat.ir/
+- Itemized ITPNews rial/kg observations for amino acids, phosphate and limestone: https://nerkhzan.ir/commodities/category/مکمل‌ها%20و%20ریزمغذی‌ها
+- Methionine market page (older dated observation, used only as cross-check): https://dangram.ir/prices/methionine
+
+### Execution status and limitations
+
+- Repository regression file added: `backend/tests/test_manual_ration_scenarios.py` (3 phase cases plus provenance guard).
+- GitHub Actions did not publish a run or status for the new commit created through the connected GitHub integration; therefore the newly added repository tests are **pending execution in CI**, not claimed as passed.
+- The independent SciPy reproduction above was executed separately in the analysis environment; it is not a substitute for running the repository's exact Python package and vendored v1.6.3 runtime.
+- No estimated prices or synthetic nutrient rows were inserted into the live Supabase operational tables.
+- No verified public deployment URL, Vercel/Render deployment configuration, or frontend build-time environment values are present in this repository branch. The frontend requires `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL`; the backend requires server-only Supabase credentials. Thus a working public app URL cannot yet be supplied from repository evidence.
