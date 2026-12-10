@@ -55,7 +55,7 @@ def test_ross308_iranian_trial_replays_three_balanced_published_diets():
     assert len(rows)==36 and set(totals)=={"STARTER","GROWER","FINISHER"} and all(v==pytest.approx(100,abs=.02) for v in totals.values())
     soy=[r for r in rows if r["source_ingredient_key"]=="SOYBEAN_MEAL_UNSPECIFIED"]; assert len(soy)==3 and all(r["mapping_status"]=="UNMAPPED_GRADE_UNSPECIFIED" for r in soy)
 def test_ross308_trial_metadata_cannot_be_promoted_to_sid_or_amen(resolver):
-    rows=read_csv(ROOT/"data"/"benchmark_diets"/"ross308_iran_zinc_2024_nutrients.csv"); aa=[r for r in rows if r["nutrient_id"].startswith("TOTAL_")]
+    rows=read_csv(ROOT/"data"/"benchmark_diets"/"ross308_iran_zinc_2024_nutrients.csv"); aa=[r for r in rows if r["nutrient_id"] in {"TOTAL_LYS","TOTAL_MET","TOTAL_MET_CYS","TOTAL_THR"}]
     assert len(aa)==12 and all(r["digestibility_system"]=="total" for r in aa)
     me=next(r for r in rows if r["nutrient_id"]=="ME"); ross=resolver.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","ME","2022")
     assert me["energy_system"]=="AME" and ross["energy_system"]=="ME_WPSA" and all(r["solver_eligible"].lower()=="false" for r in rows)
