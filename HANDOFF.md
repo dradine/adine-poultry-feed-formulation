@@ -488,3 +488,10 @@ A live security review found authenticated direct INSERT on ingredient_lot_price
 The frontend now has an explicit v1.6.3 Preview button. The legacy formulation route remains the default and is not deleted. A unit test covers both endpoint paths. CI for head `96ec8fc9723edf0dc8092665a85d1b41a01f2c30` is pending at the time of this note.
 
 Supabase migration history is now 80; all 36 public tables retain RLS. Security/Health Advisors have no findings; 50 unused-index INFO notices remain. No tenant memberships, ingredient lots, COAs, assays, lot prices, ingredient-use policies, approved source versions or approved requirement profiles exist yet. Keep production NO-GO and do not remove the legacy engine.
+
+
+## Final automated verification — 2026-12-10
+
+- Root CI run 1691 on code commit `3ee760bea9b25b1c9dfcc583e2da32ca488db385`: SUCCESS. Backend 815 passed; frontend/Vitest 60 passed; Playwright 2 passed; archive/scientific asset integrity, production Docker build, hardened-container smoke, PWA verification and HiGHS WASM smoke all passed.
+- Isolated v1.6.3 workflow run 48: SUCCESS. Package verification, vendoring, compile/runtime tests, manifests, ingredient-bank/vendor SQL validation and Docker build all passed.
+- This confirms automated software/build validation for the tested commit only. It does not replace operational tenant/lot data, approved source/requirement/policy records, real-device offline acceptance, feed-mill validation or independent scientific/farm sign-off. Production remains NO-GO.
