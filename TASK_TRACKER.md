@@ -515,3 +515,16 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] اعتبارسنجی مستقل علمی، کارخانه خوراک، backtest فارم و پذیرش متخصص تغذیه طیور.
 
 Release status: NO-GO / Candidate-only.
+
+
+## اصلاح امنیت قیمت و اتصال preview — 2026-12-10
+
+- [x] رفع bypass ثبت قیمت: revoke INSERT مستقیم از anon/authenticated و حذف policy مستقیم جدول ingredient_lot_prices.
+- [x] تأیید زنده مجوزها: authenticated فقط SELECT؛ INSERT/UPDATE ندارد؛ anon INSERT ندارد؛ policy مستقیم INSERT صفر.
+- [x] تست قراردادی Backend برای مسیر API → service-role RPC و تست UI برای انتخاب endpoint legacy/v1.6.3.
+- [x] افزودن دکمه Preview موتور v1.6.3 در UI؛ مسیر legacy پیش‌فرض باقی مانده است.
+- [x] تاریخچه migration زنده: 80 نسخه.
+- [ ] CI روی head `96ec8fc9723edf0dc8092665a85d1b41a01f2c30` باید SUCCESS شود.
+- [ ] end-to-end با tenant و داده واقعی، parity کامل و field validation.
+
+Release status: NO-GO / Candidate-only.
