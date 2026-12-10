@@ -119,6 +119,31 @@ def test_v163_synthetic_ratio_preview_is_candidate_only_and_double_validated(mon
     assert "nutrient_changes" in payload["rounding_impact"]
 
 
+def test_legacy_and_v163_engines_are_numerically_comparable_on_same_synthetic_case(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    payload_request = request(max_cost_per_kg_as_fed=1.5)
+    legacy = formulate(payload_request)
+    v163 = formulate_v163_preview(payload_request)
+
+    assert legacy["status"] == "CANDIDATE_NOT_APPROVED"
+    assert v163["status"] == "CANDIDATE_NOT_APPROVED"
+    assert legacy["independent_validation"]["valid"] is True
+    assert v163["independent_validation"]["valid"] is True
+    assert legacy["rounded_validation"]["valid"] is True
+    assert v163["rounded_validation"]["valid"] is True
+
+    assert legacy["cost_per_kg_as_fed"] == pytest.approx(v163["cost_per_kg_as_fed"], abs=1e-8)
+    assert legacy["rounded_cost_per_kg_as_fed"] == pytest.approx(
+        v163["rounded_cost_per_kg_as_fed"], abs=1e-8
+    )
+    assert legacy["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
+    assert v163["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
+    assert legacy["rounded_validation"]["cost_cap_validation"]["passed"] is True
+    assert v163["rounded_validation"]["cost_cap_validation"]["passed"] is True
+    assert legacy["ratio_values"]["CP/ME"] == pytest.approx(v163["ratio_values"]["CP/ME"], abs=1e-8)
+    assert legacy["rounded_inclusions"] == pytest.approx(v163["rounded_inclusions"], abs=1e-8)
+
+
 def test_legacy_engine_target_cost_ceiling_is_enforced_and_reported():
     payload = formulate(request(max_cost_per_kg_as_fed=1.5))
     assert payload["status"] == "CANDIDATE_NOT_APPROVED"
