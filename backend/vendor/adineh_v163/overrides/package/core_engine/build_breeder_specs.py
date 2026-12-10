@@ -38,6 +38,7 @@ for product,source in [('ROSS_BROILER_2022','AVIAGEN_ROSS_2022'),('ARBOR_ACRES_B
  for market,phase_names in [('<2.0kg',['STARTER','GROWER','FINISHER1']),('2.0-3.5kg',['STARTER','GROWER','FINISHER1','FINISHER2']),('>3.5kg',['STARTER','GROWER','FINISHER1','FINISHER2','FINISHER3'])]:
   for pn in phase_names:
    age,me,aa,ca,avp=phases[pn]
+   if market=='<2.0kg' and pn=='FINISHER1': age='25-market'  # Table 1 finisher is 25-market, not 25-39
    if market=='2.0-3.5kg' and pn=='FINISHER2': age='40-market'
    add(product,source,'2022',market,pn,age,'ME',me,'kcal/kg','as-fed','ME_WPSA','TARGET')
    for n,v in zip(aminos,aa):add(product,source,'2022',market,pn,age,n,v,'%','as-fed','SID','MINIMUM','Aviagen text describes SID assays; do not convert to total AA')
@@ -62,7 +63,7 @@ for pn,age,me,aa,cp,ca,avp in cobb_phases:
  for n,v in zip(['DIG_LYS','DIG_MET','DIG_MET_CYS','DIG_TRP','DIG_THR','DIG_ARG','DIG_VAL','DIG_ILE','DIG_LEU'],aa):add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,n,v,'%','as-fed','DIGESTIBLE_UNSPECIFIED','MINIMUM')
  add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'CRUDE_PROTEIN',f'{cp[0]}-{cp[1]}','%','as-fed','NA','RANGE')
  add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'TOTAL_CA',ca,'%','as-fed','NA')
- add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'AVAILABLE_P',avp,'%','as-fed','CLASSICAL_AVAILABLE_P','MINIMUM')
+ add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'AVAILABLE_P',avp,'%','as-fed','AVAILABLE_P_UNSPECIFIED','MINIMUM','Cobb supplement does not identify a classical availability system; do not infer one')
  for n,v in [('NA','0.16-0.23'),('CL','0.16-0.30'),('K','0.60-0.95')]:add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,n,v,'%','as-fed','NA','RANGE')
  lin=[1.20,1.20,1.00,1.00,1.00][['STARTER','GROWER1','GROWER2','FINISHER1','FINISHER2'].index(pn)]
  add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'LINOLEIC_ACID',lin,'%','as-fed','NA','MINIMUM')
@@ -73,7 +74,7 @@ for pn,age,me,aa,cp,ca,avp in small:
  for n,v in zip(['DIG_LYS','DIG_MET','DIG_MET_CYS','DIG_TRP','DIG_THR','DIG_ARG','DIG_VAL','DIG_ILE','DIG_LEU'],aa):add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,n,v,'%','as-fed','DIGESTIBLE_UNSPECIFIED','MINIMUM')
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'CRUDE_PROTEIN',f'{cp[0]}-{cp[1]}','%','as-fed','NA','RANGE')
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'TOTAL_CA',ca,'%','as-fed','NA')
- add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'AVAILABLE_P',avp,'%','as-fed','CLASSICAL_AVAILABLE_P','MINIMUM')
+ add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'AVAILABLE_P',avp,'%','as-fed','AVAILABLE_P_UNSPECIFIED','MINIMUM','Cobb supplement does not identify a classical availability system; do not infer one')
 # Cobb500 supplementary vitamin/trace premix values from Table 10, converted from per-tonne to per-kg feed.
 cobb_supp={
  'ADDED_VIT_A':('IU/kg feed',{'STARTER':'10000-13000','GROWER_ANY':'10000','FINISHER_ANY':'10000'}),
