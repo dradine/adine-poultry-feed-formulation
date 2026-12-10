@@ -1,7 +1,7 @@
 -- Register only CI-tested engine builds. This is not production approval.
--- Code commit: 141c526f84ad6f7cd67dde0affddd8e84df8cd11
+-- Code commit: ebb6cf323f701fae96971ad33bdc1d84186a9921
 -- SHA-256 of GitHub Actions integration-evidence artifact:
--- 9af84f32994ef4596e411daeafe6d96386029f82f7f0589721a8c048c148175f
+-- 3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534
 
 
 insert into public.engine_versions (
