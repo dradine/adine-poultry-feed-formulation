@@ -215,7 +215,11 @@ def test_ross_cobb_hubbard_profiles_keep_distinct_amino_acid_semantics(resolver)
     hubbard = resolver.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "DIG_LYS", "2022")
     assert ross["nutrient_system"] == "SID"
     assert cobb["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
-    assert hubbard["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
+    assert hubbard["digestibility_system"] == "digestible_unspecified"
+    assert hubbard["energy_normalization_system"] == "ME"
+    assert hubbard["energy_system"] == "not_applicable"
+    assert ross["digestibility_system"] == "SID"
+    assert cobb["digestibility_system"] == "digestible_unspecified"
     assert ross["unit"] == cobb["unit"] == "%"
     assert hubbard["unit"] == "g/1000 kcal ME"
     assert float(ross["value"]) == pytest.approx(1.32)
