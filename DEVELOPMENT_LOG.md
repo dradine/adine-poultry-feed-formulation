@@ -353,3 +353,10 @@ The same strict lot assay cohort validator now protects both the v1.1 matrix pre
 - تاریخچه Supabase اکنون 80 migration است. 36/36 جدول public دارای RLS؛ Security/Health Advisor بدون finding؛ 50 unused-index فقط INFO.
 - CI commit نهایی `96ec8fc9723edf0dc8092665a85d1b41a01f2c30` در زمان ثبت این یادداشت در حال اجراست؛ تا نتیجه نهایی، تغییر UI جدید تأییدشده تلقی نمی‌شود.
 - Release همچنان NO-GO به دلیل نبود tenant/lot/COA/assay/price/policy و approved source/requirement data، و نبود آزمون میدانی/دو دستگاه.
+
+
+## Final automated verification — 2026-12-10
+
+- Root CI run 1691 on code commit `3ee760bea9b25b1c9dfcc583e2da32ca488db385`: SUCCESS. Backend 815 passed; frontend/Vitest 60 passed; Playwright 2 passed; archive/scientific asset integrity, production Docker build, hardened-container smoke, PWA verification and HiGHS WASM smoke all passed.
+- Isolated v1.6.3 workflow run 48: SUCCESS. Package verification, vendoring, compile/runtime tests, manifests, ingredient-bank/vendor SQL validation and Docker build all passed.
+- This confirms automated software/build validation for the tested commit only. It does not replace operational tenant/lot data, approved source/requirement/policy records, real-device offline acceptance, feed-mill validation or independent scientific/farm sign-off. Production remains NO-GO.
