@@ -14,7 +14,15 @@ BANK = (
 
 
 def read_rows(relative_path: str) -> list[dict[str, str]]:
-    with (BANK / relative_path).open(encoding="utf-8-sig", newline="") as stream:
+    overlay = (
+        BANK.parents[1]
+        / "overrides"
+        / "package"
+        / "iran_ingredient_bank"
+        / relative_path
+    )
+    source = overlay if overlay.is_file() else BANK / relative_path
+    with source.open(encoding="utf-8-sig", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
