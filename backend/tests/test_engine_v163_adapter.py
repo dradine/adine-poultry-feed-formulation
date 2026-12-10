@@ -216,3 +216,22 @@ def test_v163_adapter_preserves_all_explicit_digestibility_and_availability_syst
     with pytest.raises(V163AdapterError) as error:
         _system_id("available", None, "ambiguous available phosphorus")
     assert error.value.code == "V163_UNSUPPORTED_DIGESTIBILITY_SYSTEM"
+
+
+def test_v163_preview_uses_real_integer_grid_repair_when_rounding_crosses_ratio_boundary(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    payload_request = request()
+    payload_request.requirements[0].lower = 100.0005
+    payload = formulate_v163_preview(payload_request)
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["rounding_repair_used"] is True
+    assert payload["rounded_validation"]["valid"] is True
+    assert payload["rounding_policy"]["nutrient_tolerance_relaxed"] is False
+    assert payload["rounding_decimals_used"] == 5
+    rounded = payload["rounded_inclusions"]
+    ratio = 1000 * (
+        rounded["A"] * 200 + rounded["B"] * 400
+    ) / (
+        rounded["A"] * 3000 + rounded["B"] * 2800
+    )
+    assert ratio >= 100.0005 - 1e-8
