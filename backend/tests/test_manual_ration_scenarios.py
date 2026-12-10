@@ -110,6 +110,14 @@ def test_manual_broiler_phase_scenarios_generate_independently_validated_candida
     assert impact["method"] == "independent_before_after_recalculation"
     assert impact["nutrient_tolerance_relaxed"] is False
     assert len(impact["ingredient_changes"]) == len(_scenario(phase).ingredients)
+    assert impact["newly_introduced_ingredient_count"] == sum(
+        1 for row in impact["ingredient_changes"]
+        if row["newly_introduced_by_rounding"]
+    )
+    assert impact["small_inclusion_warning_count"] == sum(
+        1 for row in impact["ingredient_changes"]
+        if row["small_inclusion_warning"]
+    )
     assert {row["nutrient_id"] for row in impact["nutrient_changes"]} == {
         requirement.nutrient_id for requirement in _scenario(phase).requirements
     }
