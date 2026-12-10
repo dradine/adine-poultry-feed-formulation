@@ -37,5 +37,14 @@
 - حفظ تعارض‌های منبع و gateهای تولید؛ عدم ادعای اتصال کامل LP یا اعتبارسنجی زیستی.
 
 
+## v1.6.3 — breeder catalogue audit (10 December 2026)
+- Corrected Ross/Arbor Acres <=2.0 kg finisher age domain to 25-market.
+- Completed Cobb 500 Small phase electrolyte and linoleic-acid rows; fixed open-ended >29/>50 age parsing.
+- Removed unsupported classical available-P assumption from Cobb 500; added explicit Cobb-specific unspecified availability metadata.
+- Added a separate Cobb 700 source-versioned profile with AMEn, SID AA, SID ratios and page-8 micronutrient conversions.
+- Added exhaustive golden and negative tests across all six numeric breeder profiles and all four Indian River profiles.
+- Corrected Arian nutrient-specific phase overlap test; added adapter mappings for digestible/available unspecified systems.
+- No production approval is granted; unverified variants remain blocked and all breeder records remain non-production-eligible.
+
 ## v1.6.2 — 8 December 2026
 - Added scenario-only compensatory growth module; pre-starter/Starter extension guards; Indian River fail-closed gates; Factorial AA Model 2 source conflict guard.
