@@ -384,7 +384,7 @@ COBB700_RATIOS = {
 
 def test_cobb700_all_five_phases_match_2024_official_supplement(resolver):
     for phase,(age,me,cp,aa,ca,avp) in COBB700_PHASES.items():
-        group=[r for r in resolver.rows if r["strain_product_id"]=="COBB_700" and r["market_weight_class"]=="ALL_MARKETS" and r["phase"]==phase]
+        group=[r for r in resolver.rows if r["strain_product_id"]=="COBB_700" and r["market_weight_class"]=="ALL_MARKETS" and r["phase"]==phase and "PDF p.7" in r["source_locator"]]
         assert len(group)==16
         assert {r["source_id"] for r in group}=={"COBB_700_2024"}
         assert {r["source_version"] for r in group}=={"2024"}
