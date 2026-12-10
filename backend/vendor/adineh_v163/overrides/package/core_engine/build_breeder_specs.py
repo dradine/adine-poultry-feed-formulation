@@ -129,8 +129,50 @@ for row in rows:
     if m:
         row['age_min_day'], row['age_max_day'] = m.group(1), m.group(2)
     else:
-        m = re.match(r'^(\d+)-(?:market|end)$', str(row.get('age_days','')), re.I)
-        row['age_min_day'], row['age_max_day'] = (m.group(1), '') if m else ('', '')
+        m = re.match(r'^(\d+)-(?:market|end)
+generated = R/'data'/'breeder_nutrition_specs_2022_generated.csv'
+with generated.open('w',newline='',encoding='utf-8-sig') as f:
+    w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+
+arian_path = R/'data'/'arian_broiler_nutrition_1399.csv'
+with arian_path.open(encoding='utf-8-sig',newline='') as f:
+    arian_rows = list(csv.DictReader(f))
+for row in arian_rows:
+    row.update(semantic_metadata(row))
+all_rows = rows + arian_rows
+fields = list(rows[0].keys())
+master = R/'data'/'breeder_nutrition_specs.csv'
+with master.open('w',newline='',encoding='utf-8-sig') as f:
+    w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')
+    w.writeheader()
+    for row in all_rows:
+        w.writerow({k:row.get(k,'') for k in fields})
+print(f'Generated {len(rows)} 2022 breeder rows + {len(arian_rows)} Arian 1399 rows = {len(all_rows)} total')
+, str(row.get('age_days','')), re.I)
+        if m:
+            row['age_min_day'], row['age_max_day'] = m.group(1), ''
+        else:
+            gt = re.match(r'^>(\d+)
+generated = R/'data'/'breeder_nutrition_specs_2022_generated.csv'
+with generated.open('w',newline='',encoding='utf-8-sig') as f:
+    w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+
+arian_path = R/'data'/'arian_broiler_nutrition_1399.csv'
+with arian_path.open(encoding='utf-8-sig',newline='') as f:
+    arian_rows = list(csv.DictReader(f))
+for row in arian_rows:
+    row.update(semantic_metadata(row))
+all_rows = rows + arian_rows
+fields = list(rows[0].keys())
+master = R/'data'/'breeder_nutrition_specs.csv'
+with master.open('w',newline='',encoding='utf-8-sig') as f:
+    w=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')
+    w.writeheader()
+    for row in all_rows:
+        w.writerow({k:row.get(k,'') for k in fields})
+print(f'Generated {len(rows)} 2022 breeder rows + {len(arian_rows)} Arian 1399 rows = {len(all_rows)} total')
+, str(row.get('age_days','')).strip())
+            row['age_min_day'], row['age_max_day'] = (str(int(gt.group(1)) + 1), '') if gt else ('', '')
 generated = R/'data'/'breeder_nutrition_specs_2022_generated.csv'
 with generated.open('w',newline='',encoding='utf-8-sig') as f:
     w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
