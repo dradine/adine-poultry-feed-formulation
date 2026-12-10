@@ -65,7 +65,7 @@ def ingredient(ingredient_id, cp, me, cost, *, operational=False, source_id="APP
     )
 
 
-def request(*, operational=False, source_id="APPROVED_LOT_ANALYSIS_SET", ratio=True):
+def request(*, operational=False, source_id="APPROVED_LOT_ANALYSIS_SET", ratio=True, max_cost_per_kg_as_fed=None):
     evidence = "NASEM_minimum" if operational else "synthetic"
     profile = provenance(evidence, "NASEM2026" if operational else "SYNTHETIC_PROFILE", "profiles/starter")
     requirement_source = provenance(evidence, "NASEM2026" if operational else "SYNTHETIC_REQUIREMENT", "requirements/starter")
@@ -99,6 +99,7 @@ def request(*, operational=False, source_id="APPROVED_LOT_ANALYSIS_SET", ratio=T
         requirements=requirements,
         currency="IRR",
         decimals=5,
+        max_cost_per_kg_as_fed=max_cost_per_kg_as_fed,
     )
 
 
@@ -115,6 +116,31 @@ def test_v163_synthetic_ratio_preview_is_candidate_only_and_double_validated(mon
     assert payload["rounding_policy"]["independent_validation_tolerance"] == 1e-8
     assert payload["rounding_decimals_used"] >= 5
     assert "nutrient_changes" in payload["rounding_impact"]
+
+
+def test_v163_target_cost_ceiling_is_enforced_before_and_after_rounding():
+    payload = formulate_v163_preview(request(max_cost_per_kg_as_fed=1.5))
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
+    assert payload["cost_per_kg_as_fed"] <= 1.5 + 1e-8
+    assert payload["rounded_cost_per_kg_as_fed"] <= 1.5 + 1e-8
+    assert payload["independent_validation"]["cost_cap_validation"]["passed"] is True
+    assert payload["rounded_validation"]["cost_cap_validation"]["passed"] is True
+
+
+def test_v163_target_cost_ceiling_below_minimum_cost_returns_no_candidate():
+    payload = formulate_v163_preview(request(max_cost_per_kg_as_fed=1.2))
+    assert payload["status"] == "NO_CANDIDATE"
+    assert payload["solver_status"] == "INFEASIBLE"
+    assert payload["cost_cap_per_kg_as_fed"] == pytest.approx(1.2)
+
+
+def test_v163_rounding_increases_precision_to_preserve_cost_ceiling():
+    payload = formulate_v163_preview(request(max_cost_per_kg_as_fed=1.454548))
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["rounding_decimals_used"] >= 6
+    assert payload["rounded_cost_per_kg_as_fed"] <= 1.454548 + 1e-8
+    assert payload["rounded_validation"]["cost_cap_validation"]["passed"] is True
 
 
 def test_v163_preview_increases_precision_when_initial_rounding_is_not_feasible(monkeypatch):
