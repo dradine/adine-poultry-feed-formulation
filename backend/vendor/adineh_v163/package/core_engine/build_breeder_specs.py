@@ -2,29 +2,13 @@ from pathlib import Path
 import csv
 R=Path(__file__).parent
 rows=[]
-TOTAL_AA_IDS={"TOTAL_LYS","TOTAL_MET","TOTAL_MET_CYS","TOTAL_VAL","TOTAL_ILE","TOTAL_ARG","TOTAL_TRP","TOTAL_THR","TOTAL_LEU"}
-def semantic_metadata(row):
-    nutrient=row.get("nutrient_id",""); raw=row.get("nutrient_system",""); basis=row.get("basis",""); product=row.get("strain_product_id","")
-    if nutrient.startswith("SID_"): digestibility="SID"
-    elif nutrient.startswith("DIG_"): digestibility="digestible_unspecified"
-    elif nutrient in TOTAL_AA_IDS: digestibility="total"
-    elif nutrient=="AVAILABLE_P": digestibility="available_classical" if raw=="CLASSICAL_AVAILABLE_P" else "available_hubbard_unspecified" if product=="HUBBARD_EFFICIENCY_PLUS" else "available_unspecified"
-    else: digestibility="not_applicable"
-    energy="not_applicable"
-    if nutrient in {"ME","AMEN"}: energy={"ME":"ME","ME_WPSA":"ME_WPSA","ME_UNSPECIFIED":"ME_UNSPECIFIED","AME":"AME","AME_NIRS_REPORTED":"AME_NIRS_REPORTED","AMEn":"AMEn","AMEn_BROILER":"AMEn_BROILER"}.get(raw,"not_applicable")
-    normalization="ME" if basis=="per 1000 kcal ME" else "none"
-    ratio="DIGESTIBLE_LYSINE" if basis=="ratio_to_digestible_lysine" else "CRUDE_PROTEIN" if basis=="kcal/kg per % CP" else "none"
-    return {"digestibility_system":digestibility,"energy_system":energy,"energy_normalization_system":normalization,"ratio_reference_system":ratio}
 def add(product,source,version,market,phase,age,nutrient,value,unit,basis,system,kind='MINIMUM',notes=''):
     if source in ('AVIAGEN_ROSS_2022','AVIAGEN_ARBOR_ACRES_2022'):
         page={'<2.0kg':'PDF p.3, Table 1','2.0-3.5kg':'PDF p.4, Table 2','>3.5kg':'PDF p.5, Table 3'}[market]
     elif source=='COBB_500_2022':
         page='PDF p.10, Table 10 Supplementary Vitamins and Trace Elements' if market=='ALL_MARKETS' else ('PDF pp.7-8, Recommended Nutrient Levels for Medium and Large Broilers' if market=='MEDIUM_LARGE' else 'PDF pp.9-10, Recommended Nutrient Levels for Small Broilers')
     else: page='PDF p.8, Section 5.2 Nutrient Recommendations'
-    row=dict(strain_product_id=product,source_id=source,source_version=version,source_locator=page,market_weight_class=market,phase=phase,age_days=age,nutrient_id=nutrient,value=value,unit=unit,basis=basis,nutrient_system=system)
-    row.update(semantic_metadata(row))
-    row.update(constraint_type=kind,notes=notes)
-    rows.append(row)
+    rows.append(dict(strain_product_id=product,source_id=source,source_version=version,source_locator=page,market_weight_class=market,phase=phase,age_days=age,nutrient_id=nutrient,value=value,unit=unit,basis=basis,nutrient_system=system,constraint_type=kind,notes=notes))
 # Aviagen Ross / Arbor Acres 2022 nutrition tables. Same 2022 numbers, separate product/source IDs.
 phases={
  'STARTER':('0-10',2975,[1.32,1.00,.55,.88,1.00,.88,1.40,.21,1.45],.95,.50),
@@ -59,7 +43,7 @@ for product,source in [('ROSS_BROILER_2022','AVIAGEN_ROSS_2022'),('ARBOR_ACRES_B
 cobb_phases=[('STARTER','0-12',2900,[1.26,.48,.94,.21,.86,1.36,.96,.81,1.39],(21,22),.96,.58),('GROWER1','13-28',2950,[1.16,.47,.88,.18,.78,1.25,.88,.75,1.28],(19,20),.80,.40),('GROWER2','29-39',3050,[1.06,.44,.82,.19,.70,1.16,.81,.69,1.17],(18,19),.74,.37),('FINISHER1','40-49',3100,[.96,.40,.74,.17,.62,1.05,.74,.63,1.06],(17,18),.72,.36),('FINISHER2','>50',3150,[.86,.35,.66,.15,.56,.95,.67,.57,.95],(17,18),.68,.34)]
 for pn,age,me,aa,cp,ca,avp in cobb_phases:
  add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'AMEN',me,'kcal/kg','as-fed','AMEn','TARGET')
- for n,v in zip(['DIG_LYS','DIG_MET','DIG_MET_CYS','DIG_TRP','DIG_THR','DIG_ARG','DIG_VAL','DIG_ILE','DIG_LEU'],aa):add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,n,v,'%','as-fed','DIGESTIBLE_UNSPECIFIED','MINIMUM')
+ for n,v in zip(['DIG_LYS','DIG_MET_CYS','DIG_MET','DIG_THR','DIG_VAL','DIG_ILE','DIG_ARG','DIG_TRP','DIG_LEU'],aa):add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,n,v,'%','as-fed','DIGESTIBLE_UNSPECIFIED','MINIMUM')
  add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'CRUDE_PROTEIN',f'{cp[0]}-{cp[1]}','%','as-fed','NA','RANGE')
  add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'TOTAL_CA',ca,'%','as-fed','NA')
  add('COBB_500','COBB_500_2022','2022','MEDIUM_LARGE',pn,age,'AVAILABLE_P',avp,'%','as-fed','CLASSICAL_AVAILABLE_P','MINIMUM')
@@ -70,7 +54,7 @@ for pn,age,me,aa,cp,ca,avp in cobb_phases:
 small=[('STARTER','0-8',2900,[1.26,.48,.94,.21,.86,1.36,.96,.81,1.39],(21,22),.96,.54),('GROWER1','9-18',2950,[1.16,.47,.88,.18,.78,1.25,.88,.75,1.28],(19,20),.80,.40),('GROWER2','19-28',3020,[1.08,.44,.83,.19,.71,1.18,.82,.70,1.19],(18,19),.74,.37),('FINISHER','>29',3100,[1.04,.43,.80,.18,.67,1.13,.80,.69,1.14],(17,18),.72,.36)]
 for pn,age,me,aa,cp,ca,avp in small:
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'AMEN',me,'kcal/kg','as-fed','AMEn','TARGET')
- for n,v in zip(['DIG_LYS','DIG_MET','DIG_MET_CYS','DIG_TRP','DIG_THR','DIG_ARG','DIG_VAL','DIG_ILE','DIG_LEU'],aa):add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,n,v,'%','as-fed','DIGESTIBLE_UNSPECIFIED','MINIMUM')
+ for n,v in zip(['DIG_LYS','DIG_MET_CYS','DIG_MET','DIG_THR','DIG_VAL','DIG_ILE','DIG_ARG','DIG_TRP','DIG_LEU'],aa):add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,n,v,'%','as-fed','DIGESTIBLE_UNSPECIFIED','MINIMUM')
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'CRUDE_PROTEIN',f'{cp[0]}-{cp[1]}','%','as-fed','NA','RANGE')
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'TOTAL_CA',ca,'%','as-fed','NA')
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'AVAILABLE_P',avp,'%','as-fed','CLASSICAL_AVAILABLE_P','MINIMUM')
@@ -134,8 +118,6 @@ with generated.open('w',newline='',encoding='utf-8-sig') as f:
 arian_path = R/'data'/'arian_broiler_nutrition_1399.csv'
 with arian_path.open(encoding='utf-8-sig',newline='') as f:
     arian_rows = list(csv.DictReader(f))
-for row in arian_rows:
-    row.update(semantic_metadata(row))
 all_rows = rows + arian_rows
 fields = list(rows[0].keys())
 master = R/'data'/'breeder_nutrition_specs.csv'

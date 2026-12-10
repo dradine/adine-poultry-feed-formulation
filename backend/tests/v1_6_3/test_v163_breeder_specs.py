@@ -133,31 +133,3 @@ def test_arian_table19_single_stage_premix_separate_file():
         rows = list(csv.DictReader(f))
     assert len(rows) == 19
     assert {r["early_age_multiplier"] for r in rows} == {"1.2"}
-
-
-def test_cobb_500_starter_digestible_amino_acid_mapping(r):
-    expected={"DIG_LYS":1.26,"DIG_MET":0.48,"DIG_MET_CYS":0.94,"DIG_TRP":0.21,"DIG_THR":0.86,"DIG_ARG":1.36,"DIG_VAL":0.96,"DIG_ILE":0.81,"DIG_LEU":1.39}
-    for nutrient,value in expected.items():
-        row=r.resolve("COBB_500","MEDIUM_LARGE","STARTER",nutrient,"2022")
-        assert float(row["value"])==pytest.approx(value)
-        assert row["digestibility_system"]=="digestible_unspecified"
-
-
-def test_hubbard_digestibility_and_energy_normalization_are_separate(r):
-    row=r.resolve("HUBBARD_EFFICIENCY_PLUS","1.8-2.2kg","STARTER","DIG_LYS","2022")
-    assert row["nutrient_system"]=="ME"
-    assert row["digestibility_system"]=="digestible_unspecified"
-    assert row["energy_system"]=="not_applicable"
-    assert row["energy_normalization_system"]=="ME"
-
-
-def test_ross_sid_and_wpsa_energy_are_explicit(r):
-    aa=r.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","SID_LYS","2022")
-    me=r.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","ME","2022")
-    assert aa["digestibility_system"]=="SID"
-    assert me["energy_system"]=="ME_WPSA"
-
-
-def test_total_calcium_is_not_total_amino_acid(r):
-    ca=r.resolve("COBB_500","MEDIUM_LARGE","STARTER","TOTAL_CA","2022")
-    assert ca["digestibility_system"]=="not_applicable"

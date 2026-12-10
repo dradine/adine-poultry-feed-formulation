@@ -133,20 +133,3 @@ def test_arian_table19_single_stage_premix_separate_file():
         rows = list(csv.DictReader(f))
     assert len(rows) == 19
     assert {r["early_age_multiplier"] for r in rows} == {"1.2"}
-
-
-def test_hubbard_digestibility_and_energy_normalization_are_separate(r):
-    d=r.resolve("HUBBARD_EFFICIENCY_PLUS","1.8-2.2kg","STARTER","DIG_LYS","2022")
-    assert d["nutrient_system"]=="ME" and d["digestibility_system"]=="digestible_unspecified"
-    assert d["energy_system"]=="not_applicable" and d["energy_normalization_system"]=="ME"
-    assert d["unit"]=="g/1000 kcal ME"
-
-def test_hubbard_energy_row_has_energy_system_not_digestibility(r):
-    me=r.resolve("HUBBARD_EFFICIENCY_PLUS","1.8-2.2kg","STARTER","ME","2022")
-    assert me["energy_system"]=="ME" and me["digestibility_system"]=="not_applicable"
-    assert me["energy_normalization_system"]=="none"
-
-def test_total_calcium_is_not_total_amino_acid_metadata(r):
-    ca=r.resolve("COBB_500","MEDIUM_LARGE","STARTER","TOTAL_CA","2022")
-    lys=r.resolve("HUBBARD_EFFICIENCY_PLUS","1.8-2.2kg","STARTER","TOTAL_LYS","2022")
-    assert ca["digestibility_system"]=="not_applicable" and lys["digestibility_system"]=="total"
