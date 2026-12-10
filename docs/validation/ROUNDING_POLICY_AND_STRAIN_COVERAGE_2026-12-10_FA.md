@@ -62,10 +62,10 @@ Arian نیز از نظر وجود داده با «پروفایل تغذیه‌ا
 
 این تغییرات، گزارش‌پذیری اثر گردکردن و پوشش رگرسیون داده‌های منبع را بهتر می‌کنند. تست‌های خودکار فقط پس از اجرای CI روی commit همین شاخه قابل اعلام هستند. هیچ‌یک از تست‌های نرم‌افزاری به‌تنهایی جای COA واقعی، داده قیمت معتبر، تأیید سیاست مصرف مواد، ارزیابی کارخانه، آزمون فارم و بازبینی مستقل متخصص تغذیه را نمی‌گیرد. تا بسته شدن این موانع، Production = NO-GO و خروجی‌ها candidate-only هستند.
 
-## اجرای CI پس از اصلاحات — commit `061962755a8e2103db16627a1cacad95880eda07`
+## اجرای CI نهایی پس از اصلاحات — commit `84705db382f7fc0df0367eb50e891a3aee51d6e2`
 
-- Root CI push run 1903 و PR run 1904 هر دو SUCCESS.
-- Backend: **865 passed**؛ شامل چهار سناریوی synthetic چهارمرحله‌ای با گزارش اثر گردکردن و تست دقیق وضعیت تعارض Indian River.
+- Root CI push run 1917 و PR run 1918 هر دو SUCCESS.
+- Backend: **866 passed**؛ شامل چهار سناریوی synthetic چهارمرحله‌ای با گزارش اثر گردکردن و تست دقیق وضعیت تعارض Indian River.
 - Frontend/Vitest: **60 passed**.
 - Playwright: **2 passed**.
 - Archive/scientific asset integrity، PWA verification، OpenAPI، Compose، production API image و hardened-container smoke test: SUCCESS.
