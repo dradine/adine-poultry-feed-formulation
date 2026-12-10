@@ -57,8 +57,8 @@ def test_ross308_iranian_trial_replays_three_balanced_published_diets():
 def test_ross308_trial_metadata_cannot_be_promoted_to_sid_or_amen(resolver):
     rows=read_csv(ROOT/"data"/"benchmark_diets"/"ross308_iran_zinc_2024_nutrients.csv"); aa=[r for r in rows if r["nutrient_id"] in {"TOTAL_LYS","TOTAL_MET","TOTAL_MET_CYS","TOTAL_THR"}]
     assert len(aa)==12 and all(r["digestibility_system"]=="total" for r in aa)
-    me=next(r for r in rows if r["nutrient_id"]=="ME"); ross=resolver.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","ME","2022")
-    assert me["energy_system"]=="AME" and ross["energy_system"]=="ME_WPSA" and all(r["solver_eligible"].lower()=="false" for r in rows)
+    me=next(r for r in rows if r["nutrient_id"]=="ME"); ross=resolver.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","AMEN","2022")
+    assert me["energy_system"]=="AME" and ross["energy_system"]=="AMEn" and all(r["solver_eligible"].lower()=="false" for r in rows)
 def test_ross_cobb_hubbard_profiles_keep_distinct_amino_acid_semantics(resolver):
     ross=resolver.resolve("ROSS_BROILER_2022",">3.5kg","STARTER","SID_LYS","2022"); cob=resolver.resolve("COBB_500","MEDIUM_LARGE","STARTER","DIG_LYS","2022"); hub=resolver.resolve("HUBBARD_EFFICIENCY_PLUS","1.8-2.2kg","STARTER","DIG_LYS","2022")
     assert ross["digestibility_system"]=="SID" and cob["digestibility_system"]=="digestible_unspecified" and hub["digestibility_system"]=="digestible_unspecified"
