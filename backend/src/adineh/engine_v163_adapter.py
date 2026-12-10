@@ -313,10 +313,16 @@ def _active_validation_payload(report: dict[str, Any], v163_report: Any) -> dict
     }
 
 
-def _analysis(request: Any, result: Any, report: Any) -> list[dict[str, Any]]:
+def _analysis(
+    request: Any,
+    result: Any,
+    report: Any,
+    *,
+    ratio_values: dict[str, float] | None = None,
+) -> list[dict[str, Any]]:
     rows = []
     totals = dict(report.nutrient_totals)
-    ratios = dict(result.ratio_values or {})
+    ratios = dict(result.ratio_values or {}) if ratio_values is None else dict(ratio_values)
     for requirement in request.requirements:
         if requirement.ratio_energy_nutrient_id:
             supply = ratios.get(f"{requirement.nutrient_id}/{requirement.ratio_energy_nutrient_id}")
@@ -464,6 +470,22 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
     rounding_impact = _rounding_impact(
         fractions, rounded, request.ingredients, request.requirements
     )
+    rounded_ratio_values: dict[str, float] = {}
+    for requirement in request.requirements:
+        if not requirement.ratio_energy_nutrient_id:
+            continue
+        numerator_supply = sum(
+            rounded[item.ingredient_id] * float(item.nutrients[requirement.nutrient_id].value)
+            for item in request.ingredients
+        )
+        denominator_supply = sum(
+            rounded[item.ingredient_id] * float(item.nutrients[requirement.ratio_energy_nutrient_id].value)
+            for item in request.ingredients
+        )
+        if denominator_supply > 0:
+            rounded_ratio_values[
+                f"{requirement.nutrient_id}/{requirement.ratio_energy_nutrient_id}"
+            ] = 1000.0 * numerator_supply / denominator_supply
 
     status = "CANDIDATE_NOT_APPROVED"
     if not independent_validation["valid"]:
@@ -476,8 +498,11 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         "status": status,
         "cost_per_kg_as_fed": cost,
         "inclusions": fractions,
+        "unrounded_inclusions": fractions,
         "rounded_inclusions": rounded,
+        "final_inclusions": rounded,
         "rounded_cost_per_kg_as_fed": rounded_cost,
+        "final_cost_per_kg_as_fed": rounded_cost,
         "rounding_decimals_used": rounding_decimals_used,
         "rounding_repair_used": rounding_repair_used,
         "rounding_impact": rounding_impact,
@@ -490,9 +515,13 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
             "independent_validation_tolerance": 1e-8,
             "critical_rule": "No rounded candidate is accepted unless both the active validator and isolated v1.6.3 validator pass every original nutrient, ratio, mass-balance and inclusion-bound constraint.",
         },
-        "nutrient_totals": dict(result.nutrient_totals or {}),
-        "ratio_values": dict(result.ratio_values or {}),
-        "analysis": _analysis(request, result, v163_raw),
+        "nutrient_totals": dict(v163_rounded.nutrient_totals),
+        "ratio_values": rounded_ratio_values,
+        "unrounded_nutrient_totals": dict(result.nutrient_totals or {}),
+        "unrounded_ratio_values": dict(result.ratio_values or {}),
+        "analysis": _analysis(
+            request, result, v163_rounded, ratio_values=rounded_ratio_values
+        ),
         "independent_validation": independent_validation,
         "rounded_validation": rounded_validation,
         "v163_sensitivity_report": result.sensitivity_report,
