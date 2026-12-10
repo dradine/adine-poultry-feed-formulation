@@ -1,8 +1,8 @@
 {
   "package_version": "1.6.3",
-  "date": "2026-12-08",
+  "date": "2026-12-10",
   "core_engine_pytest": {
-    "passed": 439,
+    "passed": 877,
     "failed": 0
   },
   "iran_ingredient_bank_pytest": {
@@ -66,16 +66,35 @@
     "same-lot COA/assay and premix analysis",
     "feed-mill/mixer/microdosing validation",
     "Factorial AA Model 2 source conflict resolution",
-    "Supabase Staging migration/RLS and application E2E"
+    "Supabase Staging migration/RLS and application E2E",
+    "scientific approval of strain-specific source profiles and complete micronutrient/premix dosing",
+    "same-lot COA/assay, quality markers and approved inclusion policies",
+    "feed-mill weighing-step, mixer and microdosing validation",
+    "Supabase migration execution in staging and authenticated application E2E",
+    "independent farm validation against longitudinal performance data"
   ],
   "core_bundle_validator": "PASS",
   "transfer_package_validator": "PASS",
-  "core_manifest_files": 193,
-  "root_manifest_files": 268,
+  "core_manifest_files": 199,
+  "root_manifest_files": 275,
   "zip_integrity": "PASS",
   "zip_entry_count": 301,
   "zip_test_methods": [
     "zipfile.testzip",
     "unzip -t"
-  ]
+  ],
+  "active_backend_pytest": {
+    "passed": 468,
+    "failed": 0
+  },
+  "integration_ci": {
+    "workflow": "Vendor and validate Adineh v1.6.3",
+    "run_id": 48582286286,
+    "tested_commit": "ebb6cf323f701fae96971ad33bdc1d84186a9921",
+    "evidence_artifact_id": 16423526005,
+    "evidence_artifact_sha256": "3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534",
+    "docker_image_build": "PASS",
+    "full_core_engine_test_suite": "PASS",
+    "vendor_manifest_verification": "PASS"
+  }
 }
