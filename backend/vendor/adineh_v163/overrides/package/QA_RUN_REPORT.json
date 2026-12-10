@@ -1,0 +1,80 @@
+{
+  "package_version": "1.6.3",
+  "date": "2026-12-08",
+  "core_engine_pytest": {
+    "passed": 439,
+    "failed": 0
+  },
+  "iran_ingredient_bank_pytest": {
+    "passed": 5,
+    "failed": 0
+  },
+  "compileall": "PASS",
+  "ingredient_bank_validation": {
+    "ingredient_count": 41,
+    "variant_count": 41,
+    "source_count": 35,
+    "iran_and_global_observations": 449,
+    "nasem_table20_2_items": 94,
+    "qc_analytes": 55,
+    "study_diet_formula_rows": 180,
+    "study_diet_nutrient_rows": 240,
+    "study_diet_arms_checked": 12,
+    "study_premix_components": 19,
+    "qc_evidence_rows": 12,
+    "study_sample_registry_rows": 15,
+    "source_issues": 9,
+    "quarantined_energy_rows": 84,
+    "all_research_and_study_data_solver_ineligible": true,
+    "all_12_study_diets_sum_to_100_percent": true,
+    "inclusion_bounds_unset": true,
+    "soy_classification_quarantines": 3
+  },
+  "empirical_recovery_model": {
+    "model_id": "SOLKA_2026_ROSS308_MALE_WEEKLY_ADG_RIDGE_V1",
+    "training_cells": 40,
+    "heldout_treatment_arms": 8,
+    "nested_leave_one_treatment_arm_out": {
+      "n": 40,
+      "mae_g_bird_day": 3.5658713741302366,
+      "rmse_g_bird_day": 4.86045666723062,
+      "bias_g_bird_day": 0.34916866123178686
+    },
+    "zero_delta_baseline": {
+      "n": 40,
+      "mae_g_bird_day": 5.384549999999999,
+      "rmse_g_bird_day": 6.884225094373367,
+      "bias_g_bird_day": -3.598550000000001
+    },
+    "mae_improvement_pct": 33.78,
+    "rmse_improvement_pct": 29.4,
+    "production_eligible": false
+  },
+  "integration_tests": {
+    "starter_all_source_nutrients_with_premix_lp_and_independent_validator": "PASS_SYNTHETIC_MATRIX",
+    "starter_extension_days_11_to_14": "PASS_SYNTHETIC_MATRIX",
+    "custom_prestarter_lp_and_independent_validator": "PASS_SYNTHETIC_PROFILE",
+    "mechanistic_compensatory_equations": "PASS",
+    "c03_gompertz_to_c05_connection": "PASS_RESEARCH_ONLY",
+    "mechanistic_parameter_calibration_pipeline": "PASS_SYNTHETIC_DATA_ONLY"
+  },
+  "production_release": false,
+  "blocking_items": [
+    "local longitudinal BP/BPD measurements and independent farm holdout",
+    "strain-specific breeder-approved Pre-Starter profile",
+    "same-lot COA/assay and premix analysis",
+    "feed-mill/mixer/microdosing validation",
+    "Factorial AA Model 2 source conflict resolution",
+    "Supabase Staging migration/RLS and application E2E"
+  ],
+  "core_bundle_validator": "PASS",
+  "transfer_package_validator": "PASS",
+  "core_manifest_files": 193,
+  "root_manifest_files": 268,
+  "zip_integrity": "PASS",
+  "zip_entry_count": 301,
+  "zip_test_methods": [
+    "zipfile.testzip",
+    "unzip -t"
+  ]
+}
