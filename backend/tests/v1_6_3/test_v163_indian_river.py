@@ -84,7 +84,17 @@ def test_all_four_indian_river_profiles_have_complete_phase_and_37_nutrient_cove
             assert {r["profile_code"] for r in rows} == {profile}
             assert {r["phase_code"] for r in rows} == {phase}
             assert all(r["source_id"] and r["source_table"] and r["source_page_printed"] for r in rows)
-            assert all(r["record_status"] == "RAW_AS_PUBLISHED" for r in rows)
+            for row in rows:
+                expected_status = (
+                    "SOURCE_CONFLICT_CONVERSION"
+                    if (
+                        profile == "IR_STD_2_0_TO_3_5KG"
+                        and phase == "FINISHER_2"
+                        and row["nutrient_code"] == "AMEn"
+                    )
+                    else "RAW_AS_PUBLISHED"
+                )
+                assert row["record_status"] == expected_status
 
 
 def test_indian_river_live_weight_boundaries_are_explicit_and_non_overlapping():
