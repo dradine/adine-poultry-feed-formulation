@@ -82,6 +82,7 @@ async def _ensure_engine_version_registered(engine_id: str, semantic_version: st
                 "code": "ENGINE_VERSION_NOT_REGISTERED",
                 "engine_id": engine_id,
                 "semantic_version": semantic_version,
+                "message": "Engine version is not registered; apply the version-registry migration before enabling this route.",
             },
         )
     status = record.get("approval_status")
@@ -93,17 +94,26 @@ async def _ensure_engine_version_registered(engine_id: str, semantic_version: st
                 "engine_id": engine_id,
                 "semantic_version": semantic_version,
                 "approval_status": status or "unknown",
+                "message": "Engine version is blocked, retired, or has not passed its required test gate.",
             },
         )
     if not re.fullmatch(r"[0-9a-f]{40}", str(record.get("code_commit") or "").lower()):
         raise HTTPException(
             status_code=503,
-            detail={"code": "ENGINE_VERSION_EVIDENCE_INCOMPLETE", "field": "code_commit"},
+            detail={
+                "code": "ENGINE_VERSION_EVIDENCE_INCOMPLETE",
+                "field": "code_commit",
+                "message": "Engine registry entry lacks a valid immutable code commit.",
+            },
         )
     if not re.fullmatch(r"[0-9a-f]{64}", str(record.get("test_report_hash") or "").lower()):
         raise HTTPException(
             status_code=503,
-            detail={"code": "ENGINE_VERSION_EVIDENCE_INCOMPLETE", "field": "test_report_hash"},
+            detail={
+                "code": "ENGINE_VERSION_EVIDENCE_INCOMPLETE",
+                "field": "test_report_hash",
+                "message": "Engine registry entry lacks a valid SHA-256 test-report hash.",
+            },
         )
     return record
 
