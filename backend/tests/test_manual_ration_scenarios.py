@@ -71,21 +71,23 @@ def _scenario(phase: str) -> FormulationRequest:
             provenance=SOURCE, cost_provenance=SOURCE,
         ))
 
+    # Small numerical guard bands keep the 5-decimal displayed formula away from LP boundaries.
+    cp_lower, cp_upper = spec["cp"]
     requirements = [
-        NutrientRequirement(nutrient_id="CRUDE_PROTEIN", unit="g/kg", basis="as_fed", lower=spec["cp"][0], upper=spec["cp"][1], provenance=SOURCE),
-        NutrientRequirement(nutrient_id="AMEn", unit="kcal/kg", basis="as_fed", energy_system="AMEn", lower=spec["energy"], provenance=SOURCE),
-        NutrientRequirement(nutrient_id="AA_LYS_SID", unit="g/1000kcal", basis="as_fed", digestibility_system="SID", ratio_energy_nutrient_id="AMEn", ratio_numerator_unit="g/kg", ratio_denominator_unit="kcal/kg", energy_system="AMEn", lower=spec["lys"], provenance=SOURCE),
-        NutrientRequirement(nutrient_id="AA_MET_CYS_SID", unit="g/1000kcal", basis="as_fed", digestibility_system="SID", ratio_energy_nutrient_id="AMEn", ratio_numerator_unit="g/kg", ratio_denominator_unit="kcal/kg", energy_system="AMEn", lower=spec["mc"], provenance=SOURCE),
-        NutrientRequirement(nutrient_id="AA_THR_SID", unit="g/1000kcal", basis="as_fed", digestibility_system="SID", ratio_energy_nutrient_id="AMEn", ratio_numerator_unit="g/kg", ratio_denominator_unit="kcal/kg", energy_system="AMEn", lower=spec["thr"], provenance=SOURCE),
-        NutrientRequirement(nutrient_id="CALCIUM_TOTAL", unit="g/kg", basis="as_fed", lower=spec["ca"], provenance=SOURCE),
-        NutrientRequirement(nutrient_id="AVAILABLE_P_BROILER", unit="g/kg", basis="as_fed", digestibility_system="available_classical", lower=spec["avp"], provenance=SOURCE),
-        NutrientRequirement(nutrient_id="SODIUM", unit="g/kg", basis="as_fed", lower=spec["na"], provenance=SOURCE),
+        NutrientRequirement(nutrient_id="CRUDE_PROTEIN", unit="g/kg", basis="as_fed", lower=cp_lower, upper=cp_upper - 0.5, provenance=SOURCE),
+        NutrientRequirement(nutrient_id="AMEn", unit="kcal/kg", basis="as_fed", energy_system="AMEn", lower=spec["energy"] + 1.0, provenance=SOURCE),
+        NutrientRequirement(nutrient_id="AA_LYS_SID", unit="g/1000kcal", basis="as_fed", digestibility_system="SID", ratio_energy_nutrient_id="AMEn", ratio_numerator_unit="g/kg", ratio_denominator_unit="kcal/kg", energy_system="AMEn", lower=spec["lys"] + 0.01, provenance=SOURCE),
+        NutrientRequirement(nutrient_id="AA_MET_CYS_SID", unit="g/1000kcal", basis="as_fed", digestibility_system="SID", ratio_energy_nutrient_id="AMEn", ratio_numerator_unit="g/kg", ratio_denominator_unit="kcal/kg", energy_system="AMEn", lower=spec["mc"] + 0.01, provenance=SOURCE),
+        NutrientRequirement(nutrient_id="AA_THR_SID", unit="g/1000kcal", basis="as_fed", digestibility_system="SID", ratio_energy_nutrient_id="AMEn", ratio_numerator_unit="g/kg", ratio_denominator_unit="kcal/kg", energy_system="AMEn", lower=spec["thr"] + 0.01, provenance=SOURCE),
+        NutrientRequirement(nutrient_id="CALCIUM_TOTAL", unit="g/kg", basis="as_fed", lower=spec["ca"] + 0.02, provenance=SOURCE),
+        NutrientRequirement(nutrient_id="AVAILABLE_P_BROILER", unit="g/kg", basis="as_fed", digestibility_system="available_classical", lower=spec["avp"] + 0.02, provenance=SOURCE),
+        NutrientRequirement(nutrient_id="SODIUM", unit="g/kg", basis="as_fed", lower=spec["na"] + 0.02, provenance=SOURCE),
     ]
     return FormulationRequest(
         strain_profile_id="ROSS_308", profile_version="synthetic-qa",
         profile_provenance=SOURCE, phase_code=phase.upper(), age_day=spec["age"],
         sex_basis="as_hatched", requirement_policy="synthetic",
-        ingredients=ingredients, requirements=requirements, currency="IRR", decimals=8,
+        ingredients=ingredients, requirements=requirements, currency="IRR", decimals=5,
     )
 
 
@@ -99,6 +101,8 @@ def test_manual_broiler_phase_scenarios_generate_independently_validated_candida
     assert abs(sum(result["rounded_inclusions"].values()) - 1.0) <= 1e-8
     assert result["cost_per_kg_as_fed"] > 0
     assert result["rounded_cost_per_kg_as_fed"] > 0
+    assert result["approval_required"] is True
+    assert result["plant_feasibility"] == "NOT_ASSESSED"
     assert all(row["status"] == "WITHIN_RANGE" for row in result["analysis"]["nutrients"])
 
 
