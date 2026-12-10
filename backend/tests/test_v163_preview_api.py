@@ -89,6 +89,7 @@ def test_v163_preview_resolves_tenant_data_and_persists_candidate_only(monkeypat
         assert principal.tenant_id == "tenant-1"
         assert kwargs["engine_id"] == "ration_lp_v163_preview"
         assert kwargs["result_class"] == "candidate_only"
+        assert kwargs["semantic_version"] == "1.6.3+adapter.1"
         return result
 
     monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
