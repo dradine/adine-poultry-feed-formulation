@@ -669,7 +669,9 @@ async def _persist_response(
         candidate_payload = {
             "formula_name": f"{request.strain_profile_id} / {request.phase_code} / {request.age_day}d",
             "cost_currency": result["currency"],
-            "cost_per_kg_as_fed": result["cost_per_kg_as_fed"],
+            "cost_per_kg_as_fed": result.get(
+                "rounded_cost_per_kg_as_fed", result["cost_per_kg_as_fed"]
+            ),
             "candidate_hash": sha256_snapshot(candidate_core),
             "validation_status": "valid",
             "validation_report": {
