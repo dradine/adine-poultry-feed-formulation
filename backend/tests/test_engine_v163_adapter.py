@@ -1,5 +1,6 @@
 import pytest
 
+import adineh.engine_v163_adapter as adapter_module
 from fastapi.testclient import TestClient
 
 from adineh.main import app
@@ -110,6 +111,34 @@ def test_v163_synthetic_ratio_preview_is_candidate_only_and_double_validated(mon
     assert 100 - 1e-6 <= payload["ratio_values"]["CP/ME"] <= 150 + 1e-6
     assert payload["independent_validation"]["valid"] is True
     assert payload["rounded_validation"]["valid"] is True
+    assert payload["rounding_impact"]["nutrient_tolerance_relaxed"] is False
+    assert payload["rounding_policy"]["independent_validation_tolerance"] == 1e-8
+    assert payload["rounding_decimals_used"] >= 5
+    assert "nutrient_changes" in payload["rounding_impact"]
+
+
+def test_v163_preview_increases_precision_when_initial_rounding_is_not_feasible(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    original_rounder = adapter_module.round_inclusions_with_mass_balance
+    attempted = []
+
+    def force_first_precision_to_fail(fractions, ingredients, decimals):
+        attempted.append(decimals)
+        if decimals == 5:
+            return {"A": 1.0, "B": 0.0}
+        return original_rounder(fractions, ingredients, decimals)
+
+    monkeypatch.setattr(
+        adapter_module, "round_inclusions_with_mass_balance",
+        force_first_precision_to_fail,
+    )
+    monkeypatch.setattr(adapter_module, "_milp_rounding_repair", lambda *_args: None)
+    payload = formulate_v163_preview(request())
+    assert attempted == [5, 6]
+    assert payload["rounding_decimals_used"] == 6
+    assert payload["rounding_repair_used"] is False
+    assert payload["rounded_validation"]["valid"] is True
+    assert payload["rounding_policy"]["grid_step_percentage_points"] == pytest.approx(0.0001)
 
 
 def test_v163_operational_mode_accepts_only_server_validated_active_lot_provenance():
