@@ -51,6 +51,12 @@ jobs:
           for page in 385 386; do
             tesseract "$RUNNER_TEMP/nasem-table14-3-$page.png" stdout 2>/dev/null
           done | tee "$RUNNER_TEMP/nasem-table14-3-pages385-386-ocr.txt"
+          pdftotext -f 179 -l 179 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table6-1-page179.txt"
+          pdftotext -f 688 -l 690 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-appendix-c3-pages688-690.txt"
+          for page in 179 688 689 690; do
+            pdftoppm -f "$page" -l "$page" -png -r 300 -singlefile NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-page-$page"
+            tesseract "$RUNNER_TEMP/nasem-page-$page.png" stdout 2>/dev/null | tee "$RUNNER_TEMP/nasem-page-$page-ocr.txt"
+          done
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -168,6 +174,16 @@ jobs:
             ${{ runner.temp }}/nasem-table14-3-pages385-386-ocr.txt
             ${{ runner.temp }}/nasem-table14-3-385.png
             ${{ runner.temp }}/nasem-table14-3-386.png
+            ${{ runner.temp }}/nasem-page-179.png
+            ${{ runner.temp }}/nasem-page-179-ocr.txt
+            ${{ runner.temp }}/nasem-page-688.png
+            ${{ runner.temp }}/nasem-page-688-ocr.txt
+            ${{ runner.temp }}/nasem-page-689.png
+            ${{ runner.temp }}/nasem-page-689-ocr.txt
+            ${{ runner.temp }}/nasem-page-690.png
+            ${{ runner.temp }}/nasem-page-690-ocr.txt
+            ${{ runner.temp }}/nasem-table6-1-page179.txt
+            ${{ runner.temp }}/nasem-appendix-c3-pages688-690.txt
           if-no-files-found: error
           retention-days: 14
 
