@@ -15,23 +15,23 @@ values
     (
         'ration_lp',
         '0.10.3',
-        '141c526f84ad6f7cd67dde0affddd8e84df8cd11',
+        'ebb6cf323f701fae96971ad33bdc1d84186a9921',
         'test_passed',
-        '9af84f32994ef4596e411daeafe6d96386029f82f7f0589721a8c048c148175f'
+        '3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534'
     ),
     (
         'ration_analysis',
         '0.10.3',
-        '141c526f84ad6f7cd67dde0affddd8e84df8cd11',
+        'ebb6cf323f701fae96971ad33bdc1d84186a9921',
         'test_passed',
-        '9af84f32994ef4596e411daeafe6d96386029f82f7f0589721a8c048c148175f'
+        '3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534'
     ),
     (
         'ration_lp_v163_preview',
         '1.6.3+adapter.1',
-        '141c526f84ad6f7cd67dde0affddd8e84df8cd11',
+        'ebb6cf323f701fae96971ad33bdc1d84186a9921',
         'test_passed',
-        '9af84f32994ef4596e411daeafe6d96386029f82f7f0589721a8c048c148175f'
+        '3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534'
     )
 on conflict (engine_id, semantic_version)
 do update set
