@@ -60,3 +60,13 @@ Arian نیز از نظر وجود داده با «پروفایل تغذیه‌ا
 ## وضعیت تأیید
 
 این تغییرات، گزارش‌پذیری اثر گردکردن و پوشش رگرسیون داده‌های منبع را بهتر می‌کنند. تست‌های خودکار فقط پس از اجرای CI روی commit همین شاخه قابل اعلام هستند. هیچ‌یک از تست‌های نرم‌افزاری به‌تنهایی جای COA واقعی، داده قیمت معتبر، تأیید سیاست مصرف مواد، ارزیابی کارخانه، آزمون فارم و بازبینی مستقل متخصص تغذیه را نمی‌گیرد. تا بسته شدن این موانع، Production = NO-GO و خروجی‌ها candidate-only هستند.
+
+## اجرای CI پس از اصلاحات — commit `061962755a8e2103db16627a1cacad95880eda07`
+
+- Root CI push run 1903 و PR run 1904 هر دو SUCCESS.
+- Backend: **865 passed**؛ شامل چهار سناریوی synthetic چهارمرحله‌ای با گزارش اثر گردکردن و تست دقیق وضعیت تعارض Indian River.
+- Frontend/Vitest: **60 passed**.
+- Playwright: **2 passed**.
+- Archive/scientific asset integrity، PWA verification، OpenAPI، Compose، production API image و hardened-container smoke test: SUCCESS.
+- Workflow اختصاصی vendoring v1.6.3 run 233 هنوز FAIL است و پیش از compile/test متوقف می‌شود: hash فایل `core_engine/tests/test_indian_river.py` داخل archive با `MANIFEST_SHA256.csv` همان archive تطبیق ندارد. به‌دلیل الزام حفظ ZIP اصلی و عدم دور زدن کنترل تمامیت، manifest check حذف یا نادیده گرفته نشده است. تا رفع این ناسازگاری در منبع آرشیو، آزمون کامل runtime مستقل v1.6.3 قابل اعلام نیست.
+- نتیجه: تست‌های نرم‌افزاری active backend و frontend روی commit فوق PASS؛ vendor v1.6.3 runtime هنوز BLOCKED؛ تأیید جیره‌های عملیاتی و Production همچنان NO-GO.
