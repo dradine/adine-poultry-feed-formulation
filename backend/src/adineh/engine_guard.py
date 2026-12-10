@@ -280,16 +280,6 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         and str(profile.get("source_hash", "")).lower() == profile_provenance.source_hash.lower()
     ]
     expected_profile_evidence = "owner_proxy" if is_arian_proxy else None
-    if isinstance(request, FormulationRequest):
-        profile_version_ids = sorted({
-            profile.get("profile_version_id")
-            for profile in profile_matches
-            if isinstance(profile.get("profile_version_id"), str) and profile.get("profile_version_id")
-        })
-        for profile_version_id in profile_version_ids:
-            supplement_specs = await fetch_added_supplement_specs(profile_version_id)
-            validate_added_supplement_coverage(supplement_specs)
-
     if not profile_matches or (
         expected_profile_evidence is not None
         and profile_provenance.evidence_class != expected_profile_evidence
@@ -377,6 +367,16 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
                 "message": "A higher-priority source profile exists for this scope but has not passed approval; NASEM fallback is not used to bypass pending breeder-source review.",
             },
         )
+
+    if isinstance(request, FormulationRequest):
+        profile_version_ids = sorted({
+            profile.get("profile_version_id")
+            for profile in profile_matches
+            if isinstance(profile.get("profile_version_id"), str) and profile.get("profile_version_id")
+        })
+        for profile_version_id in profile_version_ids:
+            supplement_specs = await fetch_added_supplement_specs(profile_version_id)
+            validate_added_supplement_coverage(supplement_specs)
 
     partial = [item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"]
     if isinstance(request, FormulationRequest):
