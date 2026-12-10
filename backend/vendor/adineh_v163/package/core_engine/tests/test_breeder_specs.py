@@ -40,6 +40,14 @@ def test_cobb_digestible_not_sid(r):
     assert x["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
 
 
+
+def test_total_calcium_is_not_total_amino_acid_metadata(r):
+    ca = r.resolve("COBB_500", "MEDIUM_LARGE", "STARTER", "TOTAL_CA", "2022")
+    lys = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "TOTAL_LYS", "2022")
+    assert ca["digestibility_system"] == "not_applicable"
+    assert lys["digestibility_system"] == "total"
+
+
 def test_hubbard_total_and_digestible_are_distinct(r):
     t = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "TOTAL_LYS", "2022")
     d = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "DIG_LYS", "2022")
