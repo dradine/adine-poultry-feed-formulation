@@ -71,8 +71,8 @@
 | Choline minimum in complete feed (mg/kg) | 1700 | 1600 | 1500 | 1400 | 1400 |
 
 - انرژی صریحاً AMEn است.
-- منبع فقط عبارت Digestible Amino Acids را به‌کار می‌برد و روش SID/AID را مشخص نمی‌کند؛ بنابراین `digestible_unspecified` ثبت شده و SID فرض نشده است.
-- روش available-P مشخص نشده؛ بنابراین `available_unspecified` ثبت شده و به classical یا Cobb500 نگاشت نشده است.
+- منبع فقط عبارت Digestible Amino Acids را به‌کار می‌برد و روش SID/AID را مشخص نمی‌کند؛ بنابراین در کاتالوگ CSV مقدار `digestible_unspecified` ثبت شده و SID فرض نشده است. در مدل فعلی Supabase این وضعیت با کد عمومی `digestible` به‌همراه `amino_acid_digestibility_method_specified=false` ذخیره می‌شود.
+- روش available-P مشخص نشده؛ بنابراین در CSV مقدار `available_unspecified` ثبت شده و به classical یا Cobb500 نگاشت نشده است. در Supabase کد عمومی `available` همراه با `available_phosphorus_method_specified=false` ذخیره می‌شود.
 - برچسب منبع برای Ca فقط Calcium است؛ تفسیر total-Ca در این پروفایل Draft است و نیاز به بازبینی متخصص دارد.
 - Na، Cl و K فقط برای Grower 2 ارائه شده‌اند: Na 0.18–0.23%، Cl 0.18–0.30% و K 0.60–0.95%. این مقادیر به فازهای دیگر کپی نشده‌اند.
 - مقادیر CP به‌صورت reference/monitor نگهداری شده‌اند و قید حداقل سخت نیستند.
