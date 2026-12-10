@@ -104,6 +104,68 @@ for nutrient,(unit,values) in cobb_supp.items():
     for phase,val in values.items():
         add('COBB_500','COBB_500_2022','2022','ALL_MARKETS',phase,'Supplement Table 10',nutrient,val,unit,'as-fed','NA','ADDED_MICRONUTRIENT','Converted from per-tonne premix recommendation; source says levels vary with source/supplier; do not treat as legal maximum')
 
+
+# Cobb700, official Cobb700 Broiler Performance & Nutrition Supplement (2024 cited copy).
+# The supplement explicitly identifies AMEn and SID AA assays; available-P system is unspecified.
+cobb700_phases=[
+ ('STARTER','0-14',2977,21,[1.26,.50,.94,.21,.86,1.32,.93,.83],.94,.47,'0.15-0.24','0.15-0.28',.60,1.00),
+ ('GROWER','15-27',3032,20,[1.16,.46,.87,.19,.79,1.22,.87,.78],.84,.42,'0.15-0.24','0.15-0.28',.60,1.00),
+ ('FINISHER1','28-38',3131,19,[1.08,.43,.83,.17,.73,1.13,.83,.72],.74,.37,'0.15-0.24','0.15-0.28',.60,1.00),
+ ('FINISHER2','39-51',3164,18,[1.00,.42,.78,.17,.69,1.05,.78,.68],.72,.36,'0.15-0.24','0.15-0.28',.60,1.00),
+ ('FINISHER3','>52',3197,17,[.94,.40,.74,.17,.65,.99,.73,.64],.70,.35,'0.15-0.24','0.15-0.28',.60,1.00),
+]
+cobb700_aa=['SID_LYS','SID_MET','SID_MET_CYS','SID_TRP','SID_THR','SID_ARG','SID_VAL','SID_ILE']
+cobb700_ratios=[
+ [100,40,75,16,68,105,74,66],
+ [100,40,77,16,68,105,77,67],
+ [100,42,78,17,69,105,78,68],
+ [100,43,79,18,69,105,78,68],
+ [100,40,75,16,68,105,75,67],
+]
+for i,(pn,age,me,cp,aa,ca,avp,na,cl,k,lin) in enumerate(cobb700_phases):
+    loc='PDF p.7, Cobb700 Broiler Nutrient Recommendations'
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'AMEN',me,'kcal/kg','as-fed','AMEn','TARGET',loc)
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'CRUDE_PROTEIN',cp,'%','as-fed','NA','TARGET',loc)
+    for nutrient,value in zip(cobb700_aa,aa):
+        add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,nutrient,value,'%','as-fed','SID','MINIMUM',loc)
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'TOTAL_CA',ca,'%','as-fed','NA','MINIMUM',loc)
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'AVAILABLE_P',avp,'%','as-fed','AVAILABLE_P_UNSPECIFIED','MINIMUM','Cobb700 supplement does not identify a classical availability system; no method inferred')
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'NA',na,'%','as-fed','NA','RANGE',loc)
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'CL',cl,'%','as-fed','NA','RANGE',loc)
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'K',k,'%','as-fed','NA','MINIMUM',loc)
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'LINOLEIC_ACID',lin,'%','as-fed','NA','MINIMUM',loc)
+    ratio_values=cobb700_ratios[i]
+    ratio_loc='PDF p.9, Balanced Digestible Amino Acid Ratios (Table 9)'
+    for nutrient,value in zip(['SID_LYS_RATIO','SID_MET_RATIO','SID_MET_CYS_RATIO','SID_TRP_RATIO','SID_THR_RATIO','SID_ARG_RATIO','SID_VAL_RATIO','SID_ILE_RATIO'],ratio_values):
+        add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,nutrient,value,'%','ratio_to_digestible_lysine','SID','RATIO',ratio_loc)
+
+# Cobb700 supplementary vitamins and trace minerals, Table 8: per-tonne amounts converted to per-kg feed.
+cobb700_supp={
+ 'ADDED_VIT_A':('IU/kg',[11500,10000,10000]),
+ 'ADDED_VIT_D3':('IU/kg',[5000,5000,5000]),
+ 'ADDED_VIT_E':('IU/kg',[70,70,80]),
+ 'ADDED_VIT_K':('mg/kg feed',[3,3,3]),
+ 'ADDED_B1':('mg/kg feed',[2,2,3]),
+ 'ADDED_B2':('mg/kg feed',[8,7,9]),
+ 'ADDED_NIACIN':('mg/kg feed',[50,50,60]),
+ 'ADDED_PANTOTHENIC':('mg/kg feed',[15,13,17]),
+ 'ADDED_B6':('mg/kg feed',[3,3,4]),
+ 'ADDED_BIOTIN_MAIZE':('mg/kg feed',[.20,.15,.25]),
+ 'ADDED_BIOTIN_WHEAT':('mg/kg feed',[.26,.21,.31]),
+ 'ADDED_FOLIC_ACID':('mg/kg feed',[2,1.5,2]),
+ 'ADDED_B12':('mg/kg feed',[.015,.015,.020]),
+ 'ADDED_CHOLINE':('mg/kg feed',[650,500,800]),
+ 'ADDED_MN':('mg/kg feed',[100,100,100]),
+ 'ADDED_ZN':('mg/kg feed',[100,100,100]),
+ 'ADDED_FE':('mg/kg feed',[40,40,40]),
+ 'ADDED_CU':('mg/kg feed',[15,15,15]),
+ 'ADDED_I':('mg/kg feed',[1,1,1]),
+ 'ADDED_SE':('mg/kg feed',[.3,.3,.3]),
+}
+for nutrient,(unit,values) in cobb700_supp.items():
+    for phase,value in [('STARTER',values[0]),('GROWER_ANY',values[1]),('FINISHER_ANY',values[2])]:
+        add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',phase,'Supplement Table 8',nutrient,value,unit,'as-fed','NA','ADDED_MICRONUTRIENT','Converted from per-tonne recommendation; source notes variation by supplier and requires local legal review; not a legal maximum')
+
 # Hubbard Efficiency Plus, 2022 guide; amino acids are paired Total/Digestible values in g/1000 kcal ME.
 hub_phases=[
  ('STARTER','0-10',{'LYS':(4.69,4.23),'MET':(1.88,1.69),'MET_CYS':(3.56,3.17),'VAL':(3.65,3.21),'ILE':(3.12,2.75),'ARG':(5.04,4.44),'TRP':(.79,.68),'THR':(3.16,2.75)},(75,77),(3.27,3.43),(1.60,1.65),(.52,.75),(.52,.80),(2850,3000)),
