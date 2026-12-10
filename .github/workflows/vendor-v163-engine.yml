@@ -27,7 +27,7 @@ jobs:
           path: active-app
           persist-credentials: true
 
-      - name: Render NASEM Table 3-1 page 79 for visual source audit
+      - name: Render NASEM Table 3-1, 14-1 and 14-3 source pages for visual audit
         working-directory: active-app
         shell: bash
         run: |
@@ -41,6 +41,16 @@ jobs:
           pdftoppm -f 79 -l 79 -png -r 300 -singlefile NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table3-1-page79"
           echo "----- OCR fallback: page 79 -----"
           tesseract "$RUNNER_TEMP/nasem-table3-1-page79.png" stdout 2>/dev/null | tee "$RUNNER_TEMP/nasem-table3-1-page79-ocr.txt"
+          pdftotext -f 381 -l 382 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table14-1-pages381-382.txt"
+          pdftotext -f 385 -l 386 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table14-3-pages385-386.txt"
+          pdftoppm -f 381 -l 382 -png -r 300 NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table14-1"
+          pdftoppm -f 385 -l 386 -png -r 300 NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table14-3"
+          for page in 381 382; do
+            tesseract "$RUNNER_TEMP/nasem-table14-1-$page.png" stdout 2>/dev/null
+          done | tee "$RUNNER_TEMP/nasem-table14-1-pages381-382-ocr.txt"
+          for page in 385 386; do
+            tesseract "$RUNNER_TEMP/nasem-table14-3-$page.png" stdout 2>/dev/null
+          done | tee "$RUNNER_TEMP/nasem-table14-3-pages385-386-ocr.txt"
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -150,6 +160,14 @@ jobs:
             ${{ runner.temp }}/nasem-table3-1-page79.txt
             ${{ runner.temp }}/nasem-table3-1-page79-ocr.txt
             ${{ runner.temp }}/nasem-table3-1-page79.png
+            ${{ runner.temp }}/nasem-table14-1-pages381-382.txt
+            ${{ runner.temp }}/nasem-table14-1-pages381-382-ocr.txt
+            ${{ runner.temp }}/nasem-table14-1-381.png
+            ${{ runner.temp }}/nasem-table14-1-382.png
+            ${{ runner.temp }}/nasem-table14-3-pages385-386.txt
+            ${{ runner.temp }}/nasem-table14-3-pages385-386-ocr.txt
+            ${{ runner.temp }}/nasem-table14-3-385.png
+            ${{ runner.temp }}/nasem-table14-3-386.png
           if-no-files-found: error
           retention-days: 14
 
