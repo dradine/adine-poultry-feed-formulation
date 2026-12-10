@@ -3,7 +3,6 @@
 -- SHA-256 of GitHub Actions integration-evidence artifact:
 -- 9af84f32994ef4596e411daeafe6d96386029f82f7f0589721a8c048c148175f
 
-begin;
 
 insert into public.engine_versions (
     engine_id,
@@ -46,4 +45,3 @@ do update set
         else 'test_passed'
     end;
 
-commit;
