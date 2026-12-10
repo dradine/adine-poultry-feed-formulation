@@ -391,7 +391,6 @@ def test_nutrient_aware_rounding_preserves_micro_dose_minimum_and_ratio():
             "LYSINE": {"LYS": 780000.0, "MET": 0.0},
         },
         nutrient_constraints={"LYS": (3000.0, None)},
-        ratio_constraints=(("LYS", "MET", 1.0, 0.01),) if False else (),
         micro_dose_min_kg={"LYSINE": 5.0},
     )
     assert result["passed"]
@@ -421,3 +420,28 @@ def test_manufacturing_rechecks_nutrients_after_scale_rounding():
     assert result["status"] == "PASS"
     assert result["validation_scope"] == "NUTRIENT_AND_MASS"
     assert result["rounded_batch"]["nutrient_totals"]["CP"] == pytest.approx(340.0)
+
+
+def test_nutrient_aware_rounding_preserves_amino_acid_ratio():
+    result = validate_rounded_batch(
+        {"BASE": .9, "AA_BLEND": .1}, 10.0, 1.0,
+        ingredient_nutrients={
+            "BASE": {"LYS": 1.0, "MET": 0.5},
+            "AA_BLEND": {"LYS": 78.0, "MET": 0.0},
+        },
+        nutrient_constraints={"LYS": (None, None)},
+        ratio_constraints=(("LYS", "MET", 15.0, 0.01),),
+    )
+    assert result["passed"]
+    assert result["ratio_values"]["LYS/MET"] >= 15.0
+
+
+def test_nutrient_aware_rounding_respects_fractional_inclusion_lower_bound():
+    result = validate_rounded_batch(
+        {"BASE": .8, "PREMIX": .2}, 10.0, 1.0,
+        ingredient_nutrients={"BASE": {"CP": 200.0}, "PREMIX": {"CP": 0.0}},
+        nutrient_constraints={"CP": (None, 200.0)},
+        inclusion_bounds={"PREMIX": (.2, .4)},
+    )
+    assert result["passed"]
+    assert result["amounts_kg"]["PREMIX"] >= 2.0
