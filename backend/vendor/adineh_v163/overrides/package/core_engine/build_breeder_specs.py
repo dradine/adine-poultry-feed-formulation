@@ -20,6 +20,8 @@ def add(product,source,version,market,phase,age,nutrient,value,unit,basis,system
         page={'<2.0kg':'PDF p.3, Table 1','2.0-3.5kg':'PDF p.4, Table 2','>3.5kg':'PDF p.5, Table 3'}[market]
     elif source=='COBB_500_2022':
         page='PDF p.10, Table 10 Supplementary Vitamins and Trace Elements' if market=='ALL_MARKETS' else ('PDF pp.7-8, Recommended Nutrient Levels for Medium and Large Broilers' if market=='MEDIUM_LARGE' else 'PDF pp.9-10, Recommended Nutrient Levels for Small Broilers')
+    elif source=='COBB_700_2024':
+        page='PDF p.8, Supplementary Levels of Vitamins and Trace Minerals (Table 8)' if age=='Supplement Table 8' else ('PDF p.9, Balanced Digestible Amino Acid Ratios (Table 9)' if nutrient.endswith('_RATIO') else 'PDF p.7, Cobb700 Broiler Nutrient Recommendations (Table 7)')
     else: page='PDF p.8, Section 5.2 Nutrient Recommendations'
     row=dict(strain_product_id=product,source_id=source,source_version=version,source_locator=page,market_weight_class=market,phase=phase,age_days=age,nutrient_id=nutrient,value=value,unit=unit,basis=basis,nutrient_system=system)
     row.update(semantic_metadata(row))
@@ -123,21 +125,19 @@ cobb700_ratios=[
  [100,40,75,16,68,105,75,67],
 ]
 for i,(pn,age,me,cp,aa,ca,avp,na,cl,k,lin) in enumerate(cobb700_phases):
-    loc='PDF p.7, Cobb700 Broiler Nutrient Recommendations'
-    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'AMEN',me,'kcal/kg','as-fed','AMEn','TARGET',loc)
-    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'CRUDE_PROTEIN',cp,'%','as-fed','NA','TARGET',loc)
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'AMEN',me,'kcal/kg','as-fed','AMEn','TARGET')
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'CRUDE_PROTEIN',cp,'%','as-fed','NA','TARGET')
     for nutrient,value in zip(cobb700_aa,aa):
-        add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,nutrient,value,'%','as-fed','SID','MINIMUM',loc)
-    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'TOTAL_CA',ca,'%','as-fed','NA','MINIMUM',loc)
+        add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,nutrient,value,'%','as-fed','SID','MINIMUM')
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'TOTAL_CA',ca,'%','as-fed','NA','MINIMUM')
     add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'AVAILABLE_P',avp,'%','as-fed','AVAILABLE_P_UNSPECIFIED','MINIMUM','Cobb700 supplement does not identify a classical availability system; no method inferred')
-    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'NA',na,'%','as-fed','NA','RANGE',loc)
-    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'CL',cl,'%','as-fed','NA','RANGE',loc)
-    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'K',k,'%','as-fed','NA','MINIMUM',loc)
-    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'LINOLEIC_ACID',lin,'%','as-fed','NA','MINIMUM',loc)
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'NA',na,'%','as-fed','NA','RANGE')
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'CL',cl,'%','as-fed','NA','RANGE')
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'K',k,'%','as-fed','NA','MINIMUM')
+    add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,'LINOLEIC_ACID',lin,'%','as-fed','NA','MINIMUM')
     ratio_values=cobb700_ratios[i]
-    ratio_loc='PDF p.9, Balanced Digestible Amino Acid Ratios (Table 9)'
     for nutrient,value in zip(['SID_LYS_RATIO','SID_MET_RATIO','SID_MET_CYS_RATIO','SID_TRP_RATIO','SID_THR_RATIO','SID_ARG_RATIO','SID_VAL_RATIO','SID_ILE_RATIO'],ratio_values):
-        add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,nutrient,value,'%','ratio_to_digestible_lysine','SID','RATIO',ratio_loc)
+        add('COBB_700','COBB_700_2024','2024','ALL_MARKETS',pn,age,nutrient,value,'%','ratio_to_digestible_lysine','SID','RATIO')
 
 # Cobb700 supplementary vitamins and trace minerals, Table 8: per-tonne amounts converted to per-kg feed.
 cobb700_supp={
