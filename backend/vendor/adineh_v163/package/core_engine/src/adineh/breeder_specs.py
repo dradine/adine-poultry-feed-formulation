@@ -55,8 +55,13 @@ class BreederSpecResolver:
                 raise BreederSpecError(f"row {idx}: SID nutrient must carry SID metadata")
             if nutrient_id.startswith("DIG_") and row["digestibility_system"] != "digestible_unspecified":
                 raise BreederSpecError(f"row {idx}: DIG nutrient must carry explicit non-SID digestible metadata")
-            if nutrient_id.startswith("TOTAL_") and row["digestibility_system"] != "total":
-                raise BreederSpecError(f"row {idx}: TOTAL nutrient must carry total-AA metadata")
+            if nutrient_id in {
+                "TOTAL_LYS", "TOTAL_MET", "TOTAL_MET_CYS", "TOTAL_VAL",
+                "TOTAL_ILE", "TOTAL_ARG", "TOTAL_TRP", "TOTAL_THR", "TOTAL_LEU",
+            } and row["digestibility_system"] != "total":
+                raise BreederSpecError(f"row {idx}: total amino acid must carry total-AA metadata")
+            if nutrient_id == "TOTAL_CA" and row["digestibility_system"] != "not_applicable":
+                raise BreederSpecError(f"row {idx}: total calcium is not an amino-acid digestibility system")
             if row["basis"] == "per 1000 kcal ME" and row["energy_normalization_system"] != "ME":
                 raise BreederSpecError(f"row {idx}: per-1000-kcal values must identify ME normalization")
             if row["nutrient_id"] in {"ME", "AMEN"} and row["energy_system"] == "not_applicable":
