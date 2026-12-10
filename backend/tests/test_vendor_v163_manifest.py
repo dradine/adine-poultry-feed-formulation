@@ -81,7 +81,7 @@ def test_overlay_tampering_is_rejected(tmp_path: Path) -> None:
     )
     core_file.write_bytes(b"tampered after manifest")
 
-    with pytest.raises(RuntimeError, match="root-manifest mismatch"):
+    with pytest.raises(RuntimeError, match="root manifest mismatch"):
         vendor_script.verify_overlay_tree(overlay)
 
 
