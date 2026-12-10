@@ -36,8 +36,8 @@ UPDATE public.requirement_profiles rp
 SET source_selection_note=concat_ws(' ',nullif(rp.source_selection_note,''),'Energy interpretation corrected to AMEn per official Aviagen 2025 supplement p.4; WPSA 1989 is the calculation method. Ideal AA ratios from 2025 supplement are digestible-lysine-relative guidance, not solver hard minima.'),
     scope=coalesce(rp.scope,'{}'::jsonb) || jsonb_build_object(
       'energy_system','AMEn',
-      'energy_interpretation_source_id','2015d516-53ba-5e5d-aef3-e8c0ec963d01',
-      'ideal_aa_ratio_guidance_source_ids',jsonb_build_array('2015d516-53ba-5e5d-aef3-e8c0ec963d01','b22ebfa5-6f38-5436-bc08-50ab2210e38c'),
+      'energy_interpretation_source_id',CASE WHEN sd.source_id LIKE 'ROSS%' THEN '2015d516-53ba-5e5d-aef3-e8c0ec963d01' ELSE 'b22ebfa5-6f38-5436-bc08-50ab2210e38c' END,
+      'ideal_aa_ratio_guidance_source_id',CASE WHEN sd.source_id LIKE 'ROSS%' THEN '2015d516-53ba-5e5d-aef3-e8c0ec963d01' ELSE 'b22ebfa5-6f38-5436-bc08-50ab2210e38c' END,
       'ideal_aa_ratios_enforced_by_solver',false
     )
 FROM public.source_versions sv
