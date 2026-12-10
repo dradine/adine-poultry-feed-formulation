@@ -22,7 +22,9 @@ _DIGESTIBILITY_SYSTEMS = {
     "available_classical": "AVAILABLE_CLASSICAL",
     "available_cobb_unspecified": "AVAILABLE_COBB_UNSPECIFIED",
     "available_hubbard_unspecified": "AVAILABLE_HUBBARD_UNSPECIFIED",
+    "available_unspecified": "AVAILABLE_UNSPECIFIED",
     "digestible": "DIGESTIBLE_UNSPECIFIED",
+    "digestible_unspecified": "DIGESTIBLE_UNSPECIFIED",
 }
 
 
