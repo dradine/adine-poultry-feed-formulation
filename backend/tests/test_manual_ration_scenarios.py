@@ -101,7 +101,8 @@ def test_manual_broiler_phase_scenarios_generate_independently_validated_candida
     assert result["result_class"] == "candidate_only"
     assert result["independent_validation"]["valid"] is True
     assert result["rounded_validation"]["valid"] is True
-    assert 5 <= result["rounding_decimals_used"] <= 8
+    assert result["rounding_decimals_used"] == 5
+    assert result["rounding_repair_used"] is True
     assert abs(sum(result["inclusions"].values()) - 1.0) <= 1e-8
     assert abs(sum(result["rounded_inclusions"].values()) - 1.0) <= 1e-8
     assert result["cost_per_kg_as_fed"] > 0
