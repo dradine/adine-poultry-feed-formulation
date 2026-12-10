@@ -202,3 +202,21 @@ All 52 source versions and all 13 requirement profiles remain `draft`. There are
 No schema or migration changes were made. The active optimizer now shares the v1.1 assay-cohort validator: only verified lots with approved/accepted COA and active approved analyses with reviewer/time, method, sample date and lab can be used. All analyses for a lot must belong to one sample date and one lab; superseded_at is explicitly selected and checked. This prevents cross-date/cross-lab nutrient mixing before solver input construction.
 
 Source registry remains: 47 source_documents (1 non_commercial NANP metadata record), 52 source_versions (all draft, 0 approved), 13 requirement_profiles (all draft). No operational lots, prices or laboratory analyses exist. Migration set remains unchanged at 75/75 and RLS remains 36/36.
+
+
+## Live reconciliation after free-tier hardening — 2026-12-10
+
+- Supabase project 'rizjpwmyvxvtbyzcnnvr': ACTIVE_HEALTHY, organization Free; no paid branch/project was created.
+- Applied migration history: 79. The four v1.6.3 hardening migrations are applied and their version/name records are reconciled to the canonical migration filenames in Git:
+  - 20261206110000_atomic_lot_price_recording
+  - 20261206120000_assay_cohort_supersession
+  - 20261206130000_serialize_assay_cohort_review
+  - 20261206140000_reject_nonfinite_numeric_inputs
+- Four database numeric constraints are present and validated: finite assay value, finite assay uncertainty, energy/digestibility consistency, and finite lot price.
+- RPC functions adineh_record_lot_price and adineh_review_ingredient_analysis exist. Client roles anon and authenticated do not have EXECUTE; service_role has EXECUTE. Price RPC smoke test rejects zero and Infinity without writing data.
+- Public tables: 36; RLS enabled: 36/36; RLS disabled: 0.
+- Security Advisor: 0 findings. Health Advisor: 0 findings. Performance Advisor: 50 unused_index INFO notices; no indexes were removed because the database has no representative operational workload.
+- Live operational counts: tenant_memberships 0, ingredient_lots 0, ingredient_analyses 0, ingredient_lot_prices 0, ingredient_use_policies 0. Approved requirement_profiles 0; approved source_versions 0.
+- Therefore schema hardening is live, but there is no real tenant/lot/COA/assay/price/policy dataset to execute an end-to-end operational ration. Keep all formulation results candidate-only and production NO-GO.
+- GitHub verification on integration commit a280f7e38759205228369132a96fb850e6daba71: Root CI run 48179421258 SUCCESS; v1.6.3 vendor/validation run 48179421125 SUCCESS.
+- Frontend/API parity is not complete: frontend has not yet been connected to /v1/rations/formulate/v1.6.3-preview.
