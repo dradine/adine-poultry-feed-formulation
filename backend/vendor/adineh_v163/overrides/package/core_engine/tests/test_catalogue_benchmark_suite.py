@@ -3,7 +3,7 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 import pytest
-from adineh.breeder_specs import BreederSpecResolver
+from adineh.breeder_specs import BreederSpecResolver, BreederSpecError
 ROOT=Path(__file__).parents[1]
 BANK=ROOT.parent/"iran_ingredient_bank"
 SPECS=ROOT/"data"/"breeder_nutrition_specs.csv"
@@ -118,18 +118,18 @@ def test_every_breeder_catalogue_row_roundtrips_without_implicit_fallback(resolv
         assert resolved["evidence_class"] == "BREEDER_RECOMMENDATION"
 
 
-def test_registry_covers_exactly_five_numeric_breeder_profiles_and_blocks_unintegrated_variants(resolver):
+def test_registry_covers_exactly_six_numeric_breeder_profiles_and_blocks_unintegrated_variants(resolver):
     registry = read_csv(ROOT / "data" / "strain_product_registry.csv")
     registered = {r["strain_product_id"]: r for r in registry}
     numeric = {r["strain_product_id"] for r in resolver.rows}
     assert numeric == {
-        "ROSS_BROILER_2022", "ARBOR_ACRES_BROILER_2022", "COBB_500",
-        "HUBBARD_EFFICIENCY_PLUS", "ARIAN_BROILER", "COBB_700",
+        "ROSS_BROILER_2022", "ARBOR_ACRES_BROILER_2022", "COBB_500", "COBB_700",
+        "HUBBARD_EFFICIENCY_PLUS", "ARIAN_BROILER",
     }
     assert "INDIAN_RIVER" in registered and "INDIAN_RIVER" not in numeric
     assert all(r["proxy_allowed"].lower() == "false" for r in registry)
     for product_id in set(registered) - numeric:
-        with pytest.raises(Exception):
+        with pytest.raises(BreederSpecError):
             _exact(resolver, product_id, "MEDIUM_LARGE", "STARTER", "SID_LYS", registered[product_id]["source_version"])
     # These are intentionally not aliases of their nearest related commercial line.
     for product_id in ("ROSS_308", "ROSS_308_AP", "ROSS_708", "COBB_700", "COBB_800",
