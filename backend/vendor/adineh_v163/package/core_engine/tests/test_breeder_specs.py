@@ -32,12 +32,12 @@ def test_arbor_acres_separate_profile(r):
 
 def test_cobb_500_amen_basis(r):
     x = r.resolve("COBB_500", "MEDIUM_LARGE", "FINISHER2", "AMEN", "2022")
-    assert float(x["value"]) == 3150 and x["nutrient_system"] == "AMEn"
+    assert float(x["value"]) == 3150 and x["energy_system"] == "AMEn"
 
 
 def test_cobb_digestible_not_sid(r):
     x = r.resolve("COBB_500", "MEDIUM_LARGE", "STARTER", "DIG_LYS", "2022")
-    assert x["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
+    assert x["digestibility_system"] == "digestible_unspecified"
 
 
 
@@ -51,7 +51,7 @@ def test_total_calcium_is_not_total_amino_acid_metadata(r):
 def test_hubbard_total_and_digestible_are_distinct(r):
     t = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "TOTAL_LYS", "2022")
     d = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "DIG_LYS", "2022")
-    assert float(t["value"]) == 4.69 and float(d["value"]) == 4.23
+    assert float(t["value"]) == 4.69 and float(d["value"]) == 4.23\n    assert t["digestibility_system"] == "total"\n    assert d["digestibility_system"] == "digestible_unspecified"
 
 
 
@@ -125,7 +125,7 @@ def test_arian_catalog_digestible_lysine_not_sid(r):
     assert x["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
     assert x["source_locator"].endswith("Table 15")
     me = r.resolve("ARIAN_BROILER", "NOT_SPECIFIED", "STARTER", "ME", "1399", "15")
-    assert me["nutrient_system"] == "ME_UNSPECIFIED"
+    assert me["energy_system"] == "ME_UNSPECIFIED"
 
 
 def test_arian_table17_detailed_aa_basis_not_sid(r):
