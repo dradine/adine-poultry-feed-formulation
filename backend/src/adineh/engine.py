@@ -395,6 +395,37 @@ def _candidate_payload(request: FormulationRequest) -> dict:
                 rounding_repair_used = True
                 break
     assert rounded is not None and rounded_validation is not None and rounded_cost is not None
+    # Keep the continuous LP result for audit, but make all default analysis
+    # fields describe the exact rounded formula presented to users and persisted.
+    unrounded_analysis = candidate["analysis"]
+    rounded_analysis = _analyze_vector(rounded, request.ingredients, request.requirements)
+    unrounded_nutrient_totals = {}
+    rounded_nutrient_totals = {}
+    unrounded_ratio_values = {}
+    rounded_ratio_values = {}
+    for requirement in request.requirements:
+        nutrient_id = requirement.nutrient_id
+        unrounded_nutrient_totals[nutrient_id] = float(sum(
+            fractions[item.ingredient_id] * _requirement_value(item, requirement)
+            for item in request.ingredients
+        ))
+        rounded_nutrient_totals[nutrient_id] = float(sum(
+            rounded[item.ingredient_id] * _requirement_value(item, requirement)
+            for item in request.ingredients
+        ))
+        if requirement.ratio_energy_nutrient_id:
+            key = f"{nutrient_id}/{requirement.ratio_energy_nutrient_id}"
+            unrounded_ratio_values[key] = float(_ratio_supply(fractions, request.ingredients, requirement))
+            rounded_ratio_values[key] = float(_ratio_supply(rounded, request.ingredients, requirement))
+
+    candidate["unrounded_analysis"] = unrounded_analysis
+    candidate["analysis"] = rounded_analysis
+    candidate["unrounded_nutrient_totals"] = unrounded_nutrient_totals
+    candidate["nutrient_totals"] = rounded_nutrient_totals
+    candidate["unrounded_ratio_values"] = unrounded_ratio_values
+    candidate["ratio_values"] = rounded_ratio_values
+    candidate["final_inclusions"] = rounded
+    candidate["final_cost_per_kg_as_fed"] = rounded_cost
     candidate["rounded_inclusions"] = rounded
     candidate["rounded_cost_per_kg_as_fed"] = rounded_cost
     candidate["rounding_decimals_used"] = rounding_decimals_used
