@@ -25,7 +25,7 @@ checks = {
     "data/growth/sakomura_2026_allometry_log_intercepts.csv": 18,
     "data/growth/solka_2026_weekly_performance.csv": 45,
     "data/growth/prestarter_evidence_registry.csv": 1,
-    "data/breeder_nutrition_specs_2022_generated.csv": 1435,
+    "data/breeder_nutrition_specs_generated.csv": 1435,
     "data/breeder_nutrition_specs.csv": 1643,
     "data/benchmark_diets/cobb500_phytogenic_ne_2026_formulations.csv": 60,
     "data/benchmark_diets/cobb500_phytogenic_ne_2026_nutrients.csv": 60,
