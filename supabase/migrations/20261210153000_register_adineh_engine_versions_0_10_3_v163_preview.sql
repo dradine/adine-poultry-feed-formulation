@@ -1,6 +1,7 @@
--- Register only CI-tested engine builds. This is not production approval.
--- Code commit: ebb6cf323f701fae96971ad33bdc1d84186a9921
--- SHA-256 of GitHub Actions integration-evidence artifact:
+-- Register the new engine identities as BLOCKED until final CI, evidence hashes and review are verified.
+-- This migration must never grant test_passed based on a stale artifact/commit.
+-- Historical candidate commit (not promoted): ebb6cf323f701fae96971ad33bdc1d84186a9921
+-- Historical artifact hash (must be replaced with final verified evidence before unblocking):
 -- 3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534
 
 
@@ -16,14 +17,14 @@ values
         'ration_lp',
         '0.10.3',
         'ebb6cf323f701fae96971ad33bdc1d84186a9921',
-        'test_passed',
+        'blocked',
         '3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534'
     ),
     (
         'ration_analysis',
         '0.10.3',
         'ebb6cf323f701fae96971ad33bdc1d84186a9921',
-        'test_passed',
+        'blocked',
         '3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534'
     ),
     (
