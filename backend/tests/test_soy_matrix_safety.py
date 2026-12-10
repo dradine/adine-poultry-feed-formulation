@@ -59,7 +59,20 @@ def test_known_soy_classification_conflicts_are_explicitly_quarantined():
     assert "42.97% as-fed" in issue_text
     assert "46.2% as-fed" in issue_text
     assert "12.4%" in issue_text
-    assert len(issues) == 9
+    assert len(issues) == 10
+
+
+def test_exact_duplicate_sbm_observations_are_removed_from_both_tables():
+    normalized = read_rows("data/iran_studies/nutrient_observations.csv")
+    imported = read_rows("data/import/ingredient_observations_import.csv")
+    removed_ids = {"OBS00305", "OBS00306", "OBS00307", "OBS00308"}
+    normalized_ids = {row["observation_id"] for row in normalized}
+    imported_ids = {row["observation_id"] for row in imported}
+    assert len(normalized) == 445
+    assert len(imported) == 445
+    assert removed_ids.isdisjoint(normalized_ids)
+    assert removed_ids.isdisjoint(imported_ids)
+    assert {"OBS00173", "OBS00174", "OBS00175", "OBS00176"}.issubset(normalized_ids)
 
 
 def test_soybean_meal_qc_registry_covers_processing_and_heat_damage_indicators():
