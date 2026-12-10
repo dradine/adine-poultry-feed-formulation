@@ -31,7 +31,7 @@ values
         'ration_lp_v163_preview',
         '1.6.3+adapter.1',
         'ebb6cf323f701fae96971ad33bdc1d84186a9921',
-        'test_passed',
+        'blocked',
         '3efcc7d99d7d6ddac150978ef8a55f32953191968e567b66fa87c2dbcbc39534'
     )
 on conflict (engine_id, semantic_version)
@@ -39,10 +39,8 @@ do update set
     code_commit = excluded.code_commit,
     test_report_hash = excluded.test_report_hash,
     approval_status = case
-        when public.engine_versions.approval_status = 'approved'
-            then public.engine_versions.approval_status
-        when public.engine_versions.approval_status in ('blocked', 'retired')
-            then public.engine_versions.approval_status
-        else 'test_passed'
+        when public.engine_versions.approval_status = 'retired'
+            then 'retired'
+        else 'blocked'
     end;
 
