@@ -220,21 +220,39 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         candidate, request.ingredients, request.requirements,
         currency=request.currency, tolerance=1e-8
     )
-    rounded = round_inclusions_with_mass_balance(fractions, request.ingredients, request.decimals)
-    rounded_cost = float(sum(
-        rounded[i.ingredient_id] * i.cost_per_kg for i in request.ingredients
-    ))
-    rounded_candidate = {
-        "currency": request.currency,
-        "inclusions": rounded,
-        "cost_per_kg_as_fed": rounded_cost,
-    }
-    rounded_validation = independently_validate(
-        rounded_candidate, request.ingredients, request.requirements,
-        currency=request.currency, tolerance=1e-8
-    )
+    # Respect the requested precision first, then increase precision only when
+    # the independently validated rounded vector still violates a hard bound.
+    # Never relax nutrient tolerances or modify the LP constraints to force a pass.
+    rounded = None
+    rounded_cost = None
+    rounded_validation = None
+    rounding_decimals_used = request.decimals
+    for precision in range(request.decimals, 9):
+        trial = round_inclusions_with_mass_balance(
+            fractions, request.ingredients, precision
+        )
+        trial_cost = float(sum(
+            trial[i.ingredient_id] * i.cost_per_kg for i in request.ingredients
+        ))
+        trial_candidate = {
+            "currency": request.currency,
+            "inclusions": trial,
+            "cost_per_kg_as_fed": trial_cost,
+        }
+        trial_validation = independently_validate(
+            trial_candidate, request.ingredients, request.requirements,
+            currency=request.currency, tolerance=1e-8
+        )
+        rounded = trial
+        rounded_cost = trial_cost
+        rounded_validation = trial_validation
+        rounding_decimals_used = precision
+        if trial_validation["valid"]:
+            break
+    assert rounded is not None and rounded_validation is not None and rounded_cost is not None
     candidate["rounded_inclusions"] = rounded
     candidate["rounded_cost_per_kg_as_fed"] = rounded_cost
+    candidate["rounding_decimals_used"] = rounding_decimals_used
     candidate["rounded_validation"] = rounded_validation
     candidate["independent_validation"] = validation
     candidate["approval_required"] = True
