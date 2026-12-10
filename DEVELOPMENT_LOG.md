@@ -342,3 +342,14 @@ The same strict lot assay cohort validator now protects both the v1.1 matrix pre
 - GitHub Actions روی commit a280f7e38759205228369132a96fb850e6daba71: Root CI run 48179421258 و workflow اختصاصی v1.6.3 run 48179421125 هر دو SUCCESS.
 - محدودیت اصلی همچنان برقرار است: UI هنوز endpoint /v1/rations/formulate/v1.6.3-preview را فراخوانی نمی‌کند و مسیر فعال UI از حل‌گر محلی HiGHS/مسیر قبلی استفاده می‌کند. API v1.6.3 فقط در حالت isolated preview است.
 - تصمیم انتشار: PR #4 Draft و Production NO-GO باقی می‌ماند. حذف موتور قدیمی، merge یا اعلام آمادگی تولید تا تکمیل parity UI/API، policy و source approval، داده واقعی lot/COA/price، آزمون دو tenant و دستگاه واقعی، و validation علمی/میدانی مجاز نیست.
+
+
+## رفع مسیر نوشتن مستقیم قیمت و اتصال UI Preview — 2026-12-10
+
+- ممیزی مجوزها نشان داد authenticated هنوز INSERT مستقیم روی ingredient_lot_prices داشت؛ این مجوز می‌توانست RPC اتمیک را دور بزند.
+- migration جدید `20261210005728_backend_only_lot_price_writes.sql` اعمال شد: INSERT از anon/authenticated revoke و policy نوشتن مستقیم حذف شد. پس از اعمال، auth_select=true و auth_insert=false و anon_insert=false؛ policy مستقیم INSERT نیز صفر است.
+- مسیر رسمی ثبت قیمت در Backend از POST /v1/ingredients/lots/{lot_id}/price به RPC adineh_record_lot_price می‌رسد؛ تست قراردادی Backend برای این invariant اضافه شد.
+- رابط کاربری دکمه جداگانه «پیش‌نمایش موتور v1.6.3» دارد؛ انتخاب legacy همچنان پیش‌فرض است و موتور قبلی حذف نشده. تست واحد انتخاب endpoint برای legacy/v1.6.3 افزوده شد.
+- تاریخچه Supabase اکنون 80 migration است. 36/36 جدول public دارای RLS؛ Security/Health Advisor بدون finding؛ 50 unused-index فقط INFO.
+- CI commit نهایی `96ec8fc9723edf0dc8092665a85d1b41a01f2c30` در زمان ثبت این یادداشت در حال اجراست؛ تا نتیجه نهایی، تغییر UI جدید تأییدشده تلقی نمی‌شود.
+- Release همچنان NO-GO به دلیل نبود tenant/lot/COA/assay/price/policy و approved source/requirement data، و نبود آزمون میدانی/دو دستگاه.
