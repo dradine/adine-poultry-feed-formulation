@@ -133,7 +133,9 @@ def test_v163_preview_increases_precision_when_initial_rounding_is_not_feasible(
         force_first_precision_to_fail,
     )
     monkeypatch.setattr(adapter_module, "_milp_rounding_repair", lambda *_args: None)
-    payload = formulate_v163_preview(request())
+    payload_request = request()
+    payload_request.requirements[0].lower = 90
+    payload = formulate_v163_preview(payload_request)
     assert attempted == [5, 6]
     assert payload["rounding_decimals_used"] == 6
     assert payload["rounding_repair_used"] is False
