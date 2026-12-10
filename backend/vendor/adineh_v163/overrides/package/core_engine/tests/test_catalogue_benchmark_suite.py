@@ -229,7 +229,7 @@ def test_cobb500_all_phases_and_both_market_classes_match_2022_supplement(resolv
             assert _exact(resolver, "COBB_500", market, phase, "TOTAL_CA")["parsed_value"] == pytest.approx(ca)
             p = _exact(resolver, "COBB_500", market, phase, "AVAILABLE_P")
             assert float(p["value"]) == pytest.approx(avp)
-            assert p["digestibility_system"] == "available_unspecified"
+            assert p["digestibility_system"] == "available_cobb_unspecified"
             for nutrient, expected in {"NA":(.16,.23), "CL":(.16,.30), "K":(.60,.95)}.items():
                 assert _exact(resolver, "COBB_500", market, phase, nutrient)["parsed_value"] == pytest.approx(expected)
             assert float(_exact(resolver, "COBB_500", market, phase, "LINOLEIC_ACID")["value"]) == pytest.approx(linoleic)
@@ -397,7 +397,7 @@ def test_cobb700_all_five_phases_match_2024_official_supplement(resolver):
             assert row["digestibility_system"]=="SID" and row["nutrient_system"]=="SID"
         assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"TOTAL_CA","2024")["value"])==pytest.approx(ca)
         p=_exact(resolver,"COBB_700","ALL_MARKETS",phase,"AVAILABLE_P","2024")
-        assert float(p["value"])==pytest.approx(avp) and p["digestibility_system"]=="available_unspecified"
+        assert float(p["value"])==pytest.approx(avp) and p["digestibility_system"]=="available_cobb_unspecified"
         assert _exact(resolver,"COBB_700","ALL_MARKETS",phase,"NA","2024")["parsed_value"]==pytest.approx((.15,.24))
         assert _exact(resolver,"COBB_700","ALL_MARKETS",phase,"CL","2024")["parsed_value"]==pytest.approx((.15,.28))
         assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"K","2024")["value"])==pytest.approx(.60)
