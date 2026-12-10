@@ -14,7 +14,7 @@
     "ingredient_count": 41,
     "variant_count": 41,
     "source_count": 35,
-    "iran_and_global_observations": 449,
+    "iran_and_global_observations": 445,
     "nasem_table20_2_items": 94,
     "qc_analytes": 55,
     "study_diet_formula_rows": 180,
@@ -23,12 +23,13 @@
     "study_premix_components": 19,
     "qc_evidence_rows": 12,
     "study_sample_registry_rows": 15,
-    "source_issues": 9,
+    "source_issues": 10,
     "quarantined_energy_rows": 84,
     "all_research_and_study_data_solver_ineligible": true,
     "all_12_study_diets_sum_to_100_percent": true,
     "inclusion_bounds_unset": true,
-    "soy_classification_quarantines": 3
+    "soy_classification_quarantines": 3,
+    "duplicate_observation_rows_removed": 4
   },
   "empirical_recovery_model": {
     "model_id": "SOLKA_2026_ROSS308_MALE_WEEKLY_ADG_RIDGE_V1",
