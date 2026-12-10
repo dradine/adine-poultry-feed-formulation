@@ -638,6 +638,7 @@ async def _persist_response(
     *,
     engine_id: str,
     result_class: str,
+    semantic_version: str | None = None,
 ):
     if not principal.user_id or not principal.tenant_id:
         result["persistence"] = {"persisted": False, "reason": "development_or_local_only"}
@@ -695,7 +696,7 @@ async def _persist_response(
             tenant_id=principal.tenant_id,
             actor_user_id=principal.user_id,
             engine_id=engine_id,
-            semantic_version=__version__,
+            semantic_version=semantic_version or __version__,
             source_snapshot_hash=request_snapshot_hash(request),
             input_snapshot=request.model_dump(mode="json"),
             output_snapshot=result,
@@ -798,6 +799,7 @@ async def formulate_ration_v163_preview(
             principal,
             engine_id="ration_lp_v163_preview",
             result_class="candidate_only",
+            semantic_version=result["engine_version"],
         )
     except V163AdapterError as exc:
         status_code = 503 if exc.code == "V163_RUNTIME_UNAVAILABLE" else 422
