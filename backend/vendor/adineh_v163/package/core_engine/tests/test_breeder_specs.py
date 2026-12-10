@@ -46,6 +46,23 @@ def test_hubbard_total_and_digestible_are_distinct(r):
     assert float(t["value"]) == 4.69 and float(d["value"]) == 4.23
 
 
+
+def test_hubbard_digestibility_and_energy_normalization_are_separate(r):
+    d = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "DIG_LYS", "2022")
+    assert d["nutrient_system"] == "ME"  # legacy source field: energy normalization only
+    assert d["digestibility_system"] == "digestible_unspecified"
+    assert d["energy_system"] == "not_applicable"
+    assert d["energy_normalization_system"] == "ME"
+    assert d["unit"] == "g/1000 kcal ME"
+
+
+def test_hubbard_energy_row_has_energy_system_not_digestibility(r):
+    me = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "ME", "2022")
+    assert me["energy_system"] == "ME"
+    assert me["digestibility_system"] == "not_applicable"
+    assert me["energy_normalization_system"] == "none"
+
+
 def test_hubbard_finisher2_only_heavy_market(r):
     with pytest.raises(BreederSpecError):
         r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "FINISHER2", "DIG_LYS", "2022")
