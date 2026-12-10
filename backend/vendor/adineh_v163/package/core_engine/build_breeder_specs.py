@@ -106,7 +106,7 @@ for pn,age,me,aa,cp,ca,avp in cobb_phases:
 small=[('STARTER','0-8',2900,[1.26,.48,.94,.21,.86,1.36,.96,.81,1.39],(21,22),.96,.54),('GROWER1','9-18',2950,[1.16,.47,.88,.18,.78,1.25,.88,.75,1.28],(19,20),.80,.40),('GROWER2','19-28',3020,[1.08,.44,.83,.19,.71,1.18,.82,.70,1.19],(18,19),.74,.37),('FINISHER','>29',3100,[1.04,.43,.80,.18,.67,1.13,.80,.69,1.14],(17,18),.72,.36)]
 for pn,age,me,aa,cp,ca,avp in small:
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'AMEN',me,'kcal/kg','as-fed','AMEn','TARGET')
- for n,v in zip(['DIG_LYS','DIG_MET_CYS','DIG_MET','DIG_THR','DIG_VAL','DIG_ILE','DIG_ARG','DIG_TRP','DIG_LEU'],aa):add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,n,v,'%','as-fed','DIGESTIBLE_UNSPECIFIED','MINIMUM')
+ for n,v in zip(['DIG_LYS','DIG_MET','DIG_MET_CYS','DIG_TRP','DIG_THR','DIG_ARG','DIG_VAL','DIG_ILE','DIG_LEU'],aa):add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,n,v,'%','as-fed','DIGESTIBLE_UNSPECIFIED','MINIMUM')
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'CRUDE_PROTEIN',f'{cp[0]}-{cp[1]}','%','as-fed','NA','RANGE')
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'TOTAL_CA',ca,'%','as-fed','NA')
  add('COBB_500','COBB_500_2022','2022','SMALL',pn,age,'AVAILABLE_P',avp,'%','as-fed','CLASSICAL_AVAILABLE_P','MINIMUM')
