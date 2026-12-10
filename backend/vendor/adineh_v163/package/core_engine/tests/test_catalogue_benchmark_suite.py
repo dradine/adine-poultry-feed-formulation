@@ -402,22 +402,22 @@ def test_cobb700_all_five_phases_match_2024_official_supplement(resolver):
         assert _exact(resolver,"COBB_700","ALL_MARKETS",phase,"CL","2024")["parsed_value"]==pytest.approx((.15,.28))
         assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"K","2024")["value"])==pytest.approx(.60)
         assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"LINOLEIC_ACID","2024")["value"])==pytest.approx(1.0)
-        ratios=[r for r in resolver.rows if r["strain_product_id"]=="COBB_700" and r["phase"]==phase and r["source_table"]=="9"]
+        ratios=[r for r in resolver.rows if r["strain_product_id"]=="COBB_700" and r["phase"]==phase and "PDF p.9" in r["source_locator"]]
         assert len(ratios)==8
         for nutrient,value in zip(COBB700_RATIO_IDS,COBB700_RATIOS[phase]):
-            row=_exact(resolver,"COBB_700","ALL_MARKETS",phase,nutrient,"2024","9")
+            row=_exact(resolver,"COBB_700","ALL_MARKETS",phase,nutrient,"2024")
             assert float(row["value"])==pytest.approx(value)
             assert row["digestibility_system"]=="SID"
             assert row["ratio_reference_system"]=="DIGESTIBLE_LYSINE"
             assert row["constraint_type"]=="RATIO"
 
 
-def test_cobb700_per_tonne_micronutrient_table_conversion_and_scope(resolver):
-    rows=[r for r in resolver.rows if r["strain_product_id"]=="COBB_700" and r["source_table"]=="8"]
+def test_cobb700_per_tonne_micronutrient_page8_conversion_and_scope(resolver):
+    rows=[r for r in resolver.rows if r["strain_product_id"]=="COBB_700" and "PDF p.8" in r["source_locator"]]
     assert len(rows)==60
     assert {r["market_weight_class"] for r in rows}=={"ALL_MARKETS"}
     assert all("per-tonne" in r["notes"] and "not a legal maximum" in r["notes"] for r in rows)
-    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","STARTER","ADDED_VIT_A","2024","8")["value"])==pytest.approx(11500)
+    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","STARTER","ADDED_VIT_A","2024")["value"])==pytest.approx(11500)
     assert float(_exact(resolver,"COBB_700","ALL_MARKETS","GROWER_ANY","ADDED_CHOLINE","2024","8")["value"])==pytest.approx(500)
     assert float(_exact(resolver,"COBB_700","ALL_MARKETS","FINISHER_ANY","ADDED_SE","2024","8")["value"])==pytest.approx(.3)
 
