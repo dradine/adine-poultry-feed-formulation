@@ -170,3 +170,18 @@ def test_v163_preview_api_route_is_connected_and_candidate_only(monkeypatch):
     assert body["approval_required"] is True
     assert body["independent_validation"]["valid"] is True
     assert body["rounded_validation"]["valid"] is True
+
+
+def test_v163_adapter_preserves_all_explicit_digestibility_and_availability_systems():
+    from adineh.engine_v163_adapter import _system_id
+
+    assert _system_id("SID", None, "SID nutrient") == "SID"
+    assert _system_id("digestible_unspecified", None, "Arian/Hubbard digestible nutrient") == "DIGESTIBLE_UNSPECIFIED"
+    assert _system_id("available_unspecified", None, "unspecified available phosphorus") == "AVAILABLE_UNSPECIFIED"
+    assert _system_id("available_cobb_unspecified", None, "Cobb available phosphorus") == "AVAILABLE_COBB_UNSPECIFIED"
+    assert _system_id("available_hubbard_unspecified", None, "Hubbard available phosphorus") == "AVAILABLE_HUBBARD_UNSPECIFIED"
+    assert _system_id("available_classical", None, "classical available phosphorus") == "AVAILABLE_CLASSICAL"
+    assert _system_id("not_applicable", "AMEn", "energy") == "AMEn"
+    with pytest.raises(V163AdapterError) as error:
+        _system_id("available", None, "ambiguous available phosphorus")
+    assert error.value.code == "V163_UNSUPPORTED_DIGESTIBILITY_SYSTEM"
