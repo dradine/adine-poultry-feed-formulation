@@ -94,6 +94,20 @@ jobs:
           PYTHONPATH=src python -m compileall -q src/adineh_v163 tests/v1_6_3
           PYTHONPATH=src python -m pytest -q
 
+      - name: Set up Python 3.13 for the core-engine suite
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: active-app/backend/vendor/adineh_v163/package/core_engine/requirements-lock.txt
+
+      - name: Run complete v1.6.3 core-engine test suite
+        working-directory: active-app/backend/vendor/adineh_v163/package/core_engine
+        run: |
+          python -m pip install --upgrade "pip==26.3"
+          python -m pip install -r requirements-lock.txt
+          python -m pytest -q --junitxml="$RUNNER_TEMP/adineh-core-engine-tests.xml"
+
       - name: Validate source manifests, ingredient bank and vendor SQL
         working-directory: active-app/backend
         run: |
@@ -117,6 +131,7 @@ jobs:
             active-app/backend/vendor/adineh_v163/MANIFEST_RECONCILIATION.md
             active-app/backend/vendor/adineh_v163/PATCHES.md
             active-app/backend/vendor/adineh_v163/package/QA_RUN_REPORT.json
+            ${{ runner.temp }}/adineh-core-engine-tests.xml
           if-no-files-found: error
           retention-days: 14
 
