@@ -167,3 +167,67 @@ def test_canonical_manifest_rejects_duplicate_paths(tmp_path: Path) -> None:
     )
     with pytest.raises(RuntimeError, match="Duplicate manifest path"):
         vendor_script.verify_manifest(package, manifest, "relative_path")
+
+
+def test_canonical_manifest_allows_only_exact_overlay_replaced_file(tmp_path: Path) -> None:
+    package = tmp_path / "package"
+    package.mkdir()
+    replaced = package / "core_engine" / "tests" / "test_indian_river.py"
+    replaced.parent.mkdir(parents=True)
+    replaced.write_bytes(b"overlay replacement\n")
+    stale_digest = hashlib.sha256(b"stale archive bytes\n").hexdigest()
+    manifest = package / "MANIFEST_SHA256.csv"
+    write_csv(
+        manifest,
+        ["relative_path", "sha256"],
+        [{"relative_path": "core_engine/tests/test_indian_river.py", "sha256": stale_digest}],
+    )
+
+    assert vendor_script.verify_manifest(
+        package,
+        manifest,
+        "relative_path",
+        allowed_replaced_files={"core_engine/tests/test_indian_river.py"},
+    ) == 1
+
+
+def test_canonical_manifest_still_rejects_non_overlay_mismatch(tmp_path: Path) -> None:
+    package = tmp_path / "package"
+    package.mkdir()
+    tracked = package / "tracked.txt"
+    tracked.write_bytes(b"actual bytes\n")
+    manifest = package / "MANIFEST_SHA256.csv"
+    write_csv(
+        manifest,
+        ["relative_path", "sha256"],
+        [{"relative_path": "tracked.txt", "sha256": hashlib.sha256(b"stale bytes\n").hexdigest()}],
+    )
+
+    with pytest.raises(RuntimeError, match="Manifest hash mismatch: tracked.txt"):
+        vendor_script.verify_manifest(
+            package,
+            manifest,
+            "relative_path",
+            allowed_replaced_files={"core_engine/tests/test_indian_river.py"},
+        )
+
+
+def test_canonical_manifest_requires_every_allowed_replacement_to_be_observed(tmp_path: Path) -> None:
+    package = tmp_path / "package"
+    package.mkdir()
+    tracked = package / "tracked.txt"
+    tracked.write_bytes(b"actual bytes\n")
+    manifest = package / "MANIFEST_SHA256.csv"
+    write_csv(
+        manifest,
+        ["relative_path", "sha256"],
+        [{"relative_path": "tracked.txt", "sha256": hashlib.sha256(tracked.read_bytes()).hexdigest()}],
+    )
+
+    with pytest.raises(RuntimeError, match="Expected exact overlay-replaced manifest mismatches"):
+        vendor_script.verify_manifest(
+            package,
+            manifest,
+            "relative_path",
+            allowed_replaced_files={"core_engine/tests/test_indian_river.py"},
+        )
