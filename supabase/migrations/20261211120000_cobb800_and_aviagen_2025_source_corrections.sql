@@ -18,9 +18,28 @@ ON CONFLICT DO NOTHING;
 
 
 
--- Canonical energy nutrient is required by the FK and is distinct from legacy ME.
+-- Ensure the complete canonical nutrient ontology exists in a clean local reset as well as on remote.
+-- Existing definitions are preserved; only missing canonical IDs are inserted.
 INSERT INTO public.nutrient_definitions (nutrient_id,canonical_name,unit_dimension,description,is_active)
-VALUES ('AMEn','Nitrogen-corrected apparent metabolizable energy','energy','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true)
+VALUES
+('AMEn','Nitrogen-corrected apparent metabolizable energy','energy','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('CRUDE_PROTEIN','Crude protein','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('LYSINE','Lysine','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('METHIONINE','Methionine','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('MET_CYS','Methionine + cystine','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('TRYPTOPHAN','Tryptophan','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('THREONINE','Threonine','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('ARGININE','Arginine','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('VALINE','Valine','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('ISOLEUCINE','Isoleucine','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('LEUCINE','Leucine','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('CALCIUM_TOTAL','Total calcium','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('PHOSPHORUS_AVAILABLE','Available phosphorus','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('LINOLEIC_ACID','Linoleic acid','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('CHOLINE','Choline','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('SODIUM','Sodium','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('CHLORIDE','Chloride','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true),
+('POTASSIUM','Potassium','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true)
 ON CONFLICT (nutrient_id) DO NOTHING;
 
 -- Correct the energy system for draft Ross/Arbor requirement profiles.
