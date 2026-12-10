@@ -27,6 +27,10 @@ checks = {
     "data/growth/prestarter_evidence_registry.csv": 1,
     "data/breeder_nutrition_specs_2022_generated.csv": 1239,
     "data/breeder_nutrition_specs.csv": 1447,
+    "data/benchmark_diets/cobb500_phytogenic_ne_2026_formulations.csv": 60,
+    "data/benchmark_diets/cobb500_phytogenic_ne_2026_nutrients.csv": 60,
+    "data/benchmark_diets/ross308_iran_zinc_2024_formulations.csv": 36,
+    "data/benchmark_diets/ross308_iran_zinc_2024_nutrients.csv": 27,
     "data/arian_broiler_nutrition_1399.csv": 208,
     "data/arian_table17_detailed_1399.csv": 80,
     "data/arian_single_stage_premix_1399.csv": 19,
@@ -65,10 +69,24 @@ if master_path.exists():
     for i, r in enumerate(rows, 2):
         for k in (
             "source_id", "source_version", "source_locator", "nutrient_id",
-            "unit", "basis", "nutrient_system",
+            "unit", "basis", "nutrient_system", "digestibility_system", "energy_system",
+            "energy_normalization_system", "ratio_reference_system",
         ):
             if not r.get(k):
                 errors.append(f"EMPTY {k} breeder row {i}")
+        nutrient_id = r["nutrient_id"]
+        if nutrient_id.startswith("SID_") and r["digestibility_system"] != "SID":
+            errors.append(f"SID metadata mismatch at breeder row {i}")
+        if nutrient_id.startswith("DIG_") and r["digestibility_system"] != "digestible_unspecified":
+            errors.append(f"DIG metadata mismatch at breeder row {i}")
+        if nutrient_id in {"TOTAL_LYS", "TOTAL_MET", "TOTAL_MET_CYS", "TOTAL_VAL", "TOTAL_ILE", "TOTAL_ARG", "TOTAL_TRP", "TOTAL_THR", "TOTAL_LEU"} and r["digestibility_system"] != "total":
+            errors.append(f"total-AA metadata mismatch at breeder row {i}")
+        if nutrient_id == "TOTAL_CA" and r["digestibility_system"] != "not_applicable":
+            errors.append(f"total calcium incorrectly tagged as amino-acid digestibility at breeder row {i}")
+        if r["basis"] == "per 1000 kcal ME" and r["energy_normalization_system"] != "ME":
+            errors.append(f"energy-normalization metadata mismatch at breeder row {i}")
+        if nutrient_id in {"ME", "AMEN"} and r["energy_system"] == "not_applicable":
+            errors.append(f"energy-system metadata missing at breeder row {i}")
         keys.append((
             r["strain_product_id"], r["source_version"], r["market_weight_class"],
             r["phase"], r["nutrient_id"], r["source_table"],
@@ -82,12 +100,37 @@ if len(arian) != 208:
     errors.append(f"Arian profile row count {len(arian)} != 208")
 if any(r["source_version"] != "1399" for r in arian):
     errors.append("Arian profile has a mixed/incorrect source version")
-if any(r["nutrient_system"] == "SID" for r in arian if r["nutrient_id"].startswith("DIG_")):
+if any(r["digestibility_system"] != "digestible_unspecified" for r in arian if r["nutrient_id"].startswith("DIG_")):
     errors.append("Arian digestible amino acids were incorrectly relabelled SID")
-if any(r["nutrient_system"] != "ME_UNSPECIFIED" for r in arian if r["nutrient_id"] == "ME"):
+if any(r["energy_system"] != "ME_UNSPECIFIED" for r in arian if r["nutrient_id"] == "ME"):
     errors.append("Arian ME was incorrectly relabelled AME/AMEn or generic ME")
 if any(r["basis"] not in {"per_kg_diet_as_reported", "ratio_to_digestible_lysine"} for r in arian):
     errors.append("Arian source-reported diet/ratio basis was silently changed")
+
+
+# Published recipe benchmark guardrails: preserve source totals and block incomplete ingredient matrices.
+with (ROOT / "data/benchmark_diets/cobb500_phytogenic_ne_2026_formulations.csv").open(encoding="utf-8-sig", newline="") as f:
+    cobb_formulas = list(csv.DictReader(f))
+cobb_totals = {}
+for r in cobb_formulas:
+    cobb_totals[r["phase"]] = cobb_totals.get(r["phase"], 0.0) + float(r["inclusion_pct"])
+if len(cobb_formulas) != 60 or any(r["solver_eligible"].lower() != "false" for r in cobb_formulas):
+    errors.append("Cobb 500 published recipe benchmark row count/solver quarantine invalid")
+for phase, expected in {"STARTER": 99.998, "GROWER": 100.055, "FINISHER": 100.064}.items():
+    if abs(cobb_totals.get(phase, 0.0) - expected) > 1e-6:
+        errors.append(f"Cobb 500 published formula source sum changed for {phase}")
+if abs(cobb_totals.get("GROWER", 0.0) - 100.0) <= 0.02 or abs(cobb_totals.get("FINISHER", 0.0) - 100.0) <= 0.02:
+    errors.append("Cobb 500 grower/finisher transcription discrepancy was silently normalized")
+
+with (ROOT / "data/benchmark_diets/ross308_iran_zinc_2024_formulations.csv").open(encoding="utf-8-sig", newline="") as f:
+    ross_formulas = list(csv.DictReader(f))
+ross_totals = {}
+for r in ross_formulas:
+    ross_totals[r["phase"]] = ross_totals.get(r["phase"], 0.0) + float(r["inclusion_pct"])
+if len(ross_formulas) != 36 or any(abs(v - 100.0) > 0.02 for v in ross_totals.values()):
+    errors.append("Ross 308 published formula benchmark mass balance invalid")
+if any(r["solver_eligible"].lower() != "false" for r in ross_formulas):
+    errors.append("Ross 308 literature formula must remain solver-ineligible")
 
 # Source class distribution: only 14 empirical cells in Table 14-5.
 with (ROOT / "data/nasem2026/table14_5_vitamins_minerals_cell_level.csv").open(encoding="utf-8-sig", newline="") as f:
