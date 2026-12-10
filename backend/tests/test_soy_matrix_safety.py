@@ -35,6 +35,7 @@ def test_all_registered_soybean_meal_variants_are_distinct_and_non_operational()
     assert len(variants) == 9
     assert len({row["variant_id"] for row in variants}) == 9
     assert all(row["solver_eligible_default"].lower() == "false" for row in variants)
+    assert all(row["processing_class"] == "unknown" for row in variants)
 
     masters = {
         row["ingredient_id"]: row
