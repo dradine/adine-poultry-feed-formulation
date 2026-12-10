@@ -4,10 +4,9 @@ from collections import defaultdict
 from pathlib import Path
 import pytest
 from adineh_v163.breeder_specs import BreederSpecResolver, BreederSpecError
-VENDOR = Path(__file__).resolve().parents[2] / "vendor/adineh_v163"
-ROOT = VENDOR / "overrides/package/core_engine"
-BANK = VENDOR / "package/iran_ingredient_bank"
-SPECS = ROOT / "data" / "breeder_nutrition_specs.csv"
+ROOT = Path(__file__).resolve().parents[2] / "vendor/adineh_v163/package/core_engine"
+BANK=ROOT.parent/"iran_ingredient_bank"
+SPECS=ROOT/"data"/"breeder_nutrition_specs.csv"
 def read_csv(path):
     with path.open(encoding="utf-8-sig",newline="") as f:return list(csv.DictReader(f))
 @pytest.fixture
