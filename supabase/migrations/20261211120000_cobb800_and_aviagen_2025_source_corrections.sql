@@ -20,7 +20,7 @@ ON CONFLICT DO NOTHING;
 -- Correct the energy system for draft Ross/Arbor requirement profiles.
 -- Aviagen's 2025 supplements explicitly state AMEn, calculated using WPSA 1989 equations.
 UPDATE public.requirement_values rv
-SET nutrient_id='AMEN',
+SET nutrient_id='AMEn',
     energy_system='AMEn',
     source_locator=concat_ws('; ',nullif(rv.source_locator,''),'AMEn interpretation per official Aviagen 2025 supplement p.4; WPSA 1989 is the calculation equation')
 FROM public.requirement_profiles rp
@@ -238,7 +238,7 @@ BEGIN
    JOIN public.source_versions sv ON sv.source_version_id=rp.source_version_id
    JOIN public.source_documents sd ON sd.source_document_id=sv.source_document_id
    WHERE sd.source_id IN ('ROSS_NUTRITION_2022','ROSS_BROILER_NUTRITION_2022','ARBOR_ACRES_NUTRITION_2022')
-     AND rp.approval_status='draft' AND rv.nutrient_id='AMEN' AND rv.energy_system='AMEn';
+     AND rp.approval_status='draft' AND rv.nutrient_id='AMEn' AND rv.energy_system='AMEn';
   IF v_req <> 78 THEN RAISE EXCEPTION 'Cobb800 requirement rows expected 78, found %',v_req; END IF;
   IF v_sup <> 57 THEN RAISE EXCEPTION 'Cobb800 added supplement rows expected 57, found %',v_sup; END IF;
   IF v_avi_energy < 24 THEN RAISE EXCEPTION 'Aviagen AMEn correction incomplete; found %',v_avi_energy; END IF;
