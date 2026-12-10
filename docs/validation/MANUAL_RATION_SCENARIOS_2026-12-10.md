@@ -64,3 +64,22 @@ An independent price-only sensitivity calculation showed the expected monotonic 
 - The independent SciPy reproduction above was executed separately in the analysis environment; it is not a substitute for running the repository's exact Python package and vendored v1.6.3 runtime.
 - No estimated prices or synthetic nutrient rows were inserted into the live Supabase operational tables.
 - No verified public deployment URL, Vercel/Render deployment configuration, or frontend build-time environment values are present in this repository branch. The frontend requires `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL`; the backend requires server-only Supabase credentials. Thus a working public app URL cannot yet be supplied from repository evidence.
+
+
+## Final CI verification — 2026-12-10
+
+After correcting the test expectation to reflect fail-closed rounding behavior, both workflows completed successfully on head `34bca290025e703ea4b6a30d6c4d41b180e1cc59`:
+
+- Root CI run 1729: **SUCCESS**
+  - Backend: **820 passed**
+  - Frontend/Vitest: **60 passed**
+  - Playwright: **2 passed**
+  - Archive/scientific asset integrity: success
+  - Production API Docker image build and hardened-container smoke test: success
+  - PWA build/verification and HiGHS WASM smoke test: success
+- v1.6.3 vendor/integration workflow run 70: **SUCCESS**
+  - Active application test suite: **820 passed**
+  - Isolated/vendor tests: **5 passed**
+  - Runtime compile, manifest/ingredient bank/vendor SQL validation, production Docker image build: success
+
+The successful test asserts that raw candidates pass the independent validator, but the 5-decimal rounded results that violate a synthetic constraint remain withheld with `CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION`. This is a safe rejection, not an accepted ration. Neither CI run validates official nutritional specifications, real COAs, farm performance or production eligibility.
