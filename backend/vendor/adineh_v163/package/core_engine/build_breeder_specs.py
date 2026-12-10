@@ -21,7 +21,7 @@ def add(product,source,version,market,phase,age,nutrient,value,unit,basis,system
     elif source=='COBB_500_2022':
         page='PDF p.10, Table 10 Supplementary Vitamins and Trace Elements' if market=='ALL_MARKETS' else ('PDF pp.7-8, Recommended Nutrient Levels for Medium and Large Broilers' if market=='MEDIUM_LARGE' else 'PDF pp.9-10, Recommended Nutrient Levels for Small Broilers')
     elif source=='COBB_700_2024':
-        page='PDF p.8, Supplementary Levels of Vitamins and Trace Minerals (Table 8)' if age=='Supplement Table 8' else ('PDF p.9, Balanced Digestible Amino Acid Ratios (Table 9)' if nutrient.endswith('_RATIO') else 'PDF p.7, Cobb700 Broiler Nutrient Recommendations (Table 7)')
+        page='PDF p.8, Supplementary Levels of Vitamins and Trace Minerals' if age=='Supplement Table 8' else ('PDF p.9, Balanced Digestible Amino Acid Ratios' if nutrient.endswith('_RATIO') else 'PDF p.7, Cobb700 Broiler Nutrient Recommendations')
     else: page='PDF p.8, Section 5.2 Nutrient Recommendations'
     row=dict(strain_product_id=product,source_id=source,source_version=version,source_locator=page,market_weight_class=market,phase=phase,age_days=age,nutrient_id=nutrient,value=value,unit=unit,basis=basis,nutrient_system=system)
     row.update(semantic_metadata(row))
