@@ -1218,7 +1218,7 @@ export default function App() {
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
                       <span className="muted-note">{requirementPreview?.source_gates_passed ? "موتور اصلی فعلی Legacy است؛ v1.6.3 تا تأیید علمی، داده‌ای و میدانی فقط در حالت Preview باقی می‌ماند." : "گیت تأیید علمی منبع یا پوشش کامل نیازمندی‌ها بسته است؛ هیچ Candidate تولیدی آزاد نمی‌شود."}</span>
-                      <button type="button" className="primary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای موتور فعلی (Legacy)" : "محاسبه آفلاین (Legacy)"}</button>
+                      <button type="button" className="primary-button" disabled={(online && apiBaseUrl && session?.access_token ? !candidateCanRun : !candidateOfflineCanRun) || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای موتور فعلی (Legacy)" : "محاسبه آفلاین (Legacy)"}</button>
                       <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش موتور v1.6.3 (غیرتولیدی)</button>
                     </div>
                     {candidateResult && (
