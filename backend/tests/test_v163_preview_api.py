@@ -1,4 +1,6 @@
 from fastapi.testclient import TestClient
+import pytest
+from pydantic import ValidationError
 
 import adineh.main as main_module
 from adineh.engine_v163_adapter import V163AdapterError
@@ -113,12 +115,8 @@ def test_formulation_request_accepts_only_positive_target_cost_ceiling():
     assert parsed.max_cost_per_kg_as_fed == 1.5
 
     invalid_payload = {**_payload().model_dump(mode="json"), "max_cost_per_kg_as_fed": 0}
-    try:
+    with pytest.raises(ValidationError):
         FormulationRequest.model_validate(invalid_payload)
-    except Exception:
-        pass
-    else:
-        raise AssertionError("zero target cost ceiling must be rejected")
 
 
 def test_v163_preview_maps_adapter_failures_to_safe_http_errors(monkeypatch):
