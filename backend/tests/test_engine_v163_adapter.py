@@ -6,6 +6,7 @@ import adineh.engine_v163_adapter as adapter_module
 from fastapi.testclient import TestClient
 
 from adineh.main import app
+import adineh.main as main_module
 from adineh.security import TenantPrincipal, require_tenant_context
 
 from adineh.engine_v163_adapter import V163AdapterError, formulate_v163_preview
