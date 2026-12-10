@@ -7,7 +7,12 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from .database import fetch_approved_lot_inputs, fetch_ingredient_use_policies, fetch_requirement_profiles
+from .database import (
+    fetch_added_supplement_specs,
+    fetch_approved_lot_inputs,
+    fetch_ingredient_use_policies,
+    fetch_requirement_profiles,
+)
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
 from .schemas import FormulationRequest
@@ -174,6 +179,30 @@ def validate_formulation_coverage(decisions: list[Any]) -> None:
         )
 
 
+def validate_added_supplement_coverage(specs: list[dict[str, Any]]) -> None:
+    """Fail closed while breeder added-dose specs have no active premix dosing model."""
+    if not specs:
+        return
+    nutrient_ids = sorted({
+        str(row.get("nutrient_id"))
+        for row in specs
+        if isinstance(row, dict) and row.get("nutrient_id")
+    })
+    raise HTTPException(
+        status_code=422,
+        detail={
+            "code": "BLOCKED_ADDED_SUPPLEMENT_SPECS_NOT_INTEGRATED",
+            "nutrients": nutrient_ids,
+            "specification_rows": len(specs),
+            "message": (
+                "The selected breeder profile specifies added vitamins/trace minerals per kg feed. "
+                "The active formulation API does not yet model premix composition, added-dose constraints "
+                "and post-rounding dose validation; a complete production candidate is blocked."
+            ),
+        },
+    )
+
+
 async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str, Any]:
     """Validate all client-supplied requirements against approved, versioned database rows."""
     policy = request.requirement_policy
@@ -251,6 +280,16 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         and str(profile.get("source_hash", "")).lower() == profile_provenance.source_hash.lower()
     ]
     expected_profile_evidence = "owner_proxy" if is_arian_proxy else None
+    if isinstance(request, FormulationRequest):
+        profile_version_ids = sorted({
+            profile.get("profile_version_id")
+            for profile in profile_matches
+            if isinstance(profile.get("profile_version_id"), str) and profile.get("profile_version_id")
+        })
+        for profile_version_id in profile_version_ids:
+            supplement_specs = await fetch_added_supplement_specs(profile_version_id)
+            validate_added_supplement_coverage(supplement_specs)
+
     if not profile_matches or (
         expected_profile_evidence is not None
         and profile_provenance.evidence_class != expected_profile_evidence
