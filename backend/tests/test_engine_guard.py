@@ -219,3 +219,19 @@ def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypa
     assert isinstance(exc.value.detail, dict), repr(exc.value.detail)
     assert exc.value.detail["code"] == "SOURCE_PROFILE_NOT_APPROVED"
     assert exc.value.detail["source_ids"] == ["COBB500_GUIDE"]
+
+
+def test_formulation_blocks_breeder_added_supplement_specs_until_premix_engine_is_connected():
+    specs = [
+        {"nutrient_id": "VITAMIN_A_ADDED", "value": 13000, "unit": "IU/kg", "basis": "added_per_kg_feed"},
+        {"nutrient_id": "ZINC_ADDED", "value": 120, "unit": "mg/kg", "basis": "added_per_kg_feed"},
+    ]
+    with pytest.raises(HTTPException) as exc:
+        engine_guard.validate_added_supplement_coverage(specs)
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "BLOCKED_ADDED_SUPPLEMENT_SPECS_NOT_INTEGRATED"
+    assert exc.value.detail["nutrients"] == ["VITAMIN_A_ADDED", "ZINC_ADDED"]
+
+
+def test_formulation_added_supplement_guard_accepts_profiles_without_added_specs():
+    engine_guard.validate_added_supplement_coverage([])
