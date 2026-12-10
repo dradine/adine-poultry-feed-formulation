@@ -4,7 +4,7 @@ import math
 from typing import Any
 
 import numpy as np
-from scipy.optimize import linprog
+from scipy.optimize import Bounds, LinearConstraint, linprog, milp
 
 from .errors import InputValidationError, MissingNutrientError, MetadataMismatchError
 from .provenance import sha256_snapshot
@@ -154,6 +154,110 @@ def analyze(request: RationAnalysisRequest) -> dict:
     }
 
 
+def _milp_rounding_repair(
+    request: FormulationRequest,
+    costs: np.ndarray,
+    precision: int,
+) -> tuple[dict[str, float], float, dict] | None:
+    """Find a nutrient-feasible integer-grid formula at the requested precision.
+
+    This is a feasibility-preserving repair, not a relaxation: all original
+    nutrient, ratio, mass-balance and ingredient inclusion bounds are encoded.
+    The independent validator remains the final acceptance authority.
+    """
+    scale = 10 ** precision
+    ingredient_count = len(request.ingredients)
+    rows: list[np.ndarray] = [np.ones(ingredient_count, dtype=float)]
+    lower_bounds: list[float] = [float(scale)]
+    upper_bounds: list[float] = [float(scale)]
+
+    for req in request.requirements:
+        if req.ratio_energy_nutrient_id:
+            numerator = np.asarray([
+                _requirement_value(ing, req) for ing in request.ingredients
+            ], dtype=float)
+            denominator = np.asarray([
+                _nutrient(ing, req.ratio_energy_nutrient_id).value
+                for ing in request.ingredients
+            ], dtype=float)
+            if req.lower is not None:
+                rows.append(-numerator + (req.lower / 1000.0) * denominator)
+                lower_bounds.append(-np.inf)
+                upper_bounds.append(0.0)
+            if req.upper is not None:
+                rows.append(numerator - (req.upper / 1000.0) * denominator)
+                lower_bounds.append(-np.inf)
+                upper_bounds.append(0.0)
+        else:
+            coefficients = np.asarray([
+                _requirement_value(ing, req) for ing in request.ingredients
+            ], dtype=float)
+            if req.lower is not None:
+                rows.append(coefficients)
+                lower_bounds.append(float(req.lower) * scale)
+                upper_bounds.append(np.inf)
+            if req.upper is not None:
+                rows.append(coefficients)
+                lower_bounds.append(-np.inf)
+                upper_bounds.append(float(req.upper) * scale)
+
+    minimum_ticks = np.asarray([
+        math.ceil(ing.min_inclusion * scale - 1e-9)
+        for ing in request.ingredients
+    ], dtype=float)
+    maximum_ticks = np.asarray([
+        math.floor(ing.max_inclusion * scale + 1e-9)
+        for ing in request.ingredients
+    ], dtype=float)
+    if np.any(minimum_ticks > maximum_ticks):
+        return None
+
+    try:
+        result = milp(
+            c=costs,
+            integrality=np.ones(ingredient_count, dtype=int),
+            bounds=Bounds(minimum_ticks, maximum_ticks),
+            constraints=LinearConstraint(
+                np.vstack(rows),
+                np.asarray(lower_bounds, dtype=float),
+                np.asarray(upper_bounds, dtype=float),
+            ),
+            options={"time_limit": 10.0},
+        )
+    except (ValueError, RuntimeError):
+        return None
+    if not result.success or result.x is None:
+        return None
+
+    ticks = np.rint(result.x).astype(np.int64)
+    if (
+        np.any(ticks < minimum_ticks)
+        or np.any(ticks > maximum_ticks)
+        or int(ticks.sum()) != scale
+    ):
+        return None
+    fractions = {
+        ing.ingredient_id: int(tick) / scale
+        for ing, tick in zip(request.ingredients, ticks)
+    }
+    cost = float(sum(
+        fractions[ing.ingredient_id] * ing.cost_per_kg
+        for ing in request.ingredients
+    ))
+    candidate = {
+        "currency": request.currency,
+        "inclusions": fractions,
+        "cost_per_kg_as_fed": cost,
+    }
+    validation = independently_validate(
+        candidate, request.ingredients, request.requirements,
+        currency=request.currency, tolerance=1e-8
+    )
+    if not validation["valid"]:
+        return None
+    return fractions, cost, validation
+
+
 def _candidate_payload(request: FormulationRequest) -> dict:
     _validate_catalog(request.ingredients, request.requirements)
     ids = [i.ingredient_id for i in request.ingredients]
@@ -220,13 +324,14 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         candidate, request.ingredients, request.requirements,
         currency=request.currency, tolerance=1e-8
     )
-    # Respect the requested precision first, then increase precision only when
-    # the independently validated rounded vector still violates a hard bound.
-    # Never relax nutrient tolerances or modify the LP constraints to force a pass.
+    # Preserve the requested precision where possible. If ordinary rounding
+    # crosses a nutrient boundary, solve the integer-grid feasibility problem
+    # with the original constraints before trying finer precision.
     rounded = None
     rounded_cost = None
     rounded_validation = None
     rounding_decimals_used = request.decimals
+    rounding_repair_used = False
     for precision in range(request.decimals, 9):
         trial = round_inclusions_with_mass_balance(
             fractions, request.ingredients, precision
@@ -243,16 +348,22 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             trial_candidate, request.ingredients, request.requirements,
             currency=request.currency, tolerance=1e-8
         )
-        rounded = trial
-        rounded_cost = trial_cost
-        rounded_validation = trial_validation
+        rounded, rounded_cost, rounded_validation = trial, trial_cost, trial_validation
         rounding_decimals_used = precision
         if trial_validation["valid"]:
+            break
+
+        repaired = _milp_rounding_repair(request, c, precision)
+        if repaired is not None:
+            rounded, rounded_cost, rounded_validation = repaired
+            rounding_decimals_used = precision
+            rounding_repair_used = True
             break
     assert rounded is not None and rounded_validation is not None and rounded_cost is not None
     candidate["rounded_inclusions"] = rounded
     candidate["rounded_cost_per_kg_as_fed"] = rounded_cost
     candidate["rounding_decimals_used"] = rounding_decimals_used
+    candidate["rounding_repair_used"] = rounding_repair_used
     candidate["rounded_validation"] = rounded_validation
     candidate["independent_validation"] = validation
     candidate["approval_required"] = True
