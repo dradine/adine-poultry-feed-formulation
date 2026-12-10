@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+
+BANK = (
+    Path(__file__).resolve().parents[1]
+    / "vendor"
+    / "adineh_v163"
+    / "package"
+    / "iran_ingredient_bank"
+)
+
+
+def read_rows(relative_path: str) -> list[dict[str, str]]:
+    with (BANK / relative_path).open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def test_all_registered_soybean_meal_variants_are_distinct_and_non_operational():
+    meal_ids = {"SOYBEAN_MEAL_44", "SOYBEAN_MEAL_46", "SOYBEAN_MEAL_48"}
+    variants = [
+        row for row in read_rows("data/catalogs/ingredient_variants.csv")
+        if row["ingredient_id"] in meal_ids
+    ]
+    assert len(variants) == 9
+    assert len({row["variant_id"] for row in variants}) == 9
+    assert all(row["solver_eligible_default"].lower() == "false" for row in variants)
+
+    masters = {
+        row["ingredient_id"]: row
+        for row in read_rows("data/catalogs/ingredient_master.csv")
+    }
+    coverage = {
+        row["ingredient_id"]: row
+        for row in read_rows("data/catalogs/data_coverage_matrix.csv")
+    }
+    for ingredient_id in meal_ids:
+        assert masters[ingredient_id]["default_solver_eligible"].lower() == "false"
+        assert coverage[ingredient_id]["operational_solver_eligible"].lower() == "false"
+
+
+def test_soybean_meal_qc_registry_covers_processing_and_heat_damage_indicators():
+    rows = [
+        row for row in read_rows("data/catalogs/quality_control_analytes.csv")
+        if row["ingredient_group"] == "SOYBEAN_MEAL"
+    ]
+    analytes = {row["analyte"] for row in rows}
+    required = {
+        "Urease activity",
+        "KOH protein solubility",
+        "Trypsin inhibitor activity",
+        "Reactive lysine",
+        "Protein dispersibility index",
+        "Raffinose/stachyose",
+    }
+    assert required.issubset(analytes)
+    assert all(not row["numeric_limit"] for row in rows)
+    assert all("NO_VERIFIED_IRANIAN_LIMIT" in row["limit_status"] for row in rows)
