@@ -42,46 +42,6 @@ VALUES
 ('POTASSIUM','Potassium','concentration','Versioned manufacturer specification; basis and digestibility system are stored on each requirement value.',true)
 ON CONFLICT (nutrient_id) DO NOTHING;
 
--- Correct the energy system for draft Ross/Arbor requirement profiles.
--- Aviagen's 2025 supplements explicitly state AMEn, calculated using WPSA 1989 equations.
-UPDATE public.requirement_values rv
-SET nutrient_id='AMEn',
-    energy_system='AMEn',
-    source_locator=concat_ws('; ',nullif(rv.source_locator,''),'AMEn interpretation per official Aviagen 2025 supplement p.4; WPSA 1989 is the calculation equation')
-FROM public.requirement_profiles rp
-JOIN public.source_versions sv ON sv.source_version_id=rp.source_version_id
-JOIN public.source_documents sd ON sd.source_document_id=sv.source_document_id
-WHERE rv.requirement_profile_id=rp.requirement_profile_id
-  AND rp.approval_status='draft'
-  AND sd.source_id IN ('ROSS_NUTRITION_2022','ROSS_BROILER_NUTRITION_2022','ARBOR_ACRES_NUTRITION_2022')
-  AND rv.nutrient_id='ME'
-  AND rv.energy_system='ME';
-
-UPDATE public.requirement_profiles rp
-SET source_selection_note=concat_ws(' ',nullif(rp.source_selection_note,''),'Energy interpretation corrected to AMEn per official Aviagen 2025 supplement p.4; WPSA 1989 is the calculation method. Ideal AA ratios from 2025 supplement are digestible-lysine-relative guidance, not solver hard minima.'),
-    scope=coalesce(rp.scope,'{}'::jsonb) || jsonb_build_object(
-      'energy_system','AMEn',
-      'energy_interpretation_source_id',CASE WHEN sd.source_id LIKE 'ROSS%' THEN '2015d516-53ba-5e5d-aef3-e8c0ec963d01' ELSE 'b22ebfa5-6f38-5436-bc08-50ab2210e38c' END,
-      'ideal_aa_ratio_guidance_source_id',CASE WHEN sd.source_id LIKE 'ROSS%' THEN '2015d516-53ba-5e5d-aef3-e8c0ec963d01' ELSE 'b22ebfa5-6f38-5436-bc08-50ab2210e38c' END,
-      'ideal_aa_ratios_enforced_by_solver',false
-    )
-FROM public.source_versions sv
-JOIN public.source_documents sd ON sd.source_document_id=sv.source_document_id
-WHERE rp.source_version_id=sv.source_version_id
-  AND rp.approval_status='draft'
-  AND sd.source_id IN ('ROSS_NUTRITION_2022','ROSS_BROILER_NUTRITION_2022','ARBOR_ACRES_NUTRITION_2022');
-
-UPDATE public.strain_profile_versions spv
-SET payload=coalesce(spv.payload,'{}'::jsonb) || jsonb_build_object(
-  'aviagen_2025_supplementary_interpretation',
-  CASE WHEN sd.source_id LIKE 'ROSS%' THEN '{"energy_interpretation":{"energy_system":"AMEn","calculation_method":"WPSA 1989 equations","source_id":"AVIAGEN_ROSS_2025_SUPPLEMENT","source_version_id":"2015d516-53ba-5e5d-aef3-e8c0ec963d01","source_locator":"Official 2025 Nutrition Supplement p.4"},"ideal_aa_ratio_guidance":{"reference_system":"DIGESTIBLE_LYSINE","source_id":"AVIAGEN_ROSS_2025_SUPPLEMENT","source_version_id":"2015d516-53ba-5e5d-aef3-e8c0ec963d01","source_locator":"Official 2025 Nutrition Supplement p.5 Table 1","age_bands":[{"age_min_day":0,"age_max_day":10,"age_label":"0-10","ratios":{"lysine":100,"methionine":42,"methionine_cystine":76,"threonine":67,"valine":76,"isoleucine":67,"arginine":106,"tryptophan":16,"leucine":110}},{"age_min_day":11,"age_max_day":24,"age_label":"11-24","ratios":{"lysine":100,"methionine":43,"methionine_cystine":78,"threonine":67,"valine":77,"isoleucine":68,"arginine":108,"tryptophan":16,"leucine":110}},{"age_min_day":25,"age_max_day":39,"age_label":"25-39","ratios":{"lysine":100,"methionine":44,"methionine_cystine":80,"threonine":67,"valine":78,"isoleucine":69,"arginine":108,"tryptophan":16,"leucine":110}},{"age_min_day":40,"age_max_day":51,"age_label":"40-51","ratios":{"lysine":100,"methionine":44,"methionine_cystine":80,"threonine":67,"valine":78,"isoleucine":69,"arginine":110,"tryptophan":16,"leucine":110}},{"age_min_day":53,"age_max_day":null,"age_label":">52","ratios":{"lysine":100,"methionine":44,"methionine_cystine":80,"threonine":67,"valine":80,"isoleucine":70,"arginine":112,"tryptophan":16,"leucine":110}}],"enforced_by_solver":false,"note":"Derived from Aviagen internal trials and published literature; ideal profile is an aid, not an independent hard minimum."}}'::jsonb
-       ELSE '{"energy_interpretation":{"energy_system":"AMEn","calculation_method":"WPSA 1989 equations","source_id":"AVIAGEN_ARBOR_ACRES_2025_SUPPLEMENT","source_version_id":"b22ebfa5-6f38-5436-bc08-50ab2210e38c","source_locator":"Official 2025 Nutrition Supplement p.4"},"ideal_aa_ratio_guidance":{"reference_system":"DIGESTIBLE_LYSINE","source_id":"AVIAGEN_ARBOR_ACRES_2025_SUPPLEMENT","source_version_id":"b22ebfa5-6f38-5436-bc08-50ab2210e38c","source_locator":"Official 2025 Nutrition Supplement p.5 Table 1","age_bands":[{"age_min_day":0,"age_max_day":10,"age_label":"0-10","ratios":{"lysine":100,"methionine":42,"methionine_cystine":76,"threonine":67,"valine":76,"isoleucine":67,"arginine":106,"tryptophan":16,"leucine":110}},{"age_min_day":11,"age_max_day":24,"age_label":"11-24","ratios":{"lysine":100,"methionine":43,"methionine_cystine":78,"threonine":67,"valine":77,"isoleucine":68,"arginine":108,"tryptophan":16,"leucine":110}},{"age_min_day":25,"age_max_day":39,"age_label":"25-39","ratios":{"lysine":100,"methionine":44,"methionine_cystine":80,"threonine":67,"valine":78,"isoleucine":69,"arginine":108,"tryptophan":16,"leucine":110}},{"age_min_day":40,"age_max_day":51,"age_label":"40-51","ratios":{"lysine":100,"methionine":44,"methionine_cystine":80,"threonine":67,"valine":78,"isoleucine":69,"arginine":110,"tryptophan":16,"leucine":110}},{"age_min_day":53,"age_max_day":null,"age_label":">52","ratios":{"lysine":100,"methionine":44,"methionine_cystine":80,"threonine":67,"valine":80,"isoleucine":70,"arginine":112,"tryptophan":16,"leucine":110}}],"enforced_by_solver":false,"note":"Derived from Aviagen internal trials and published literature; ideal profile is an aid, not an independent hard minimum."}}'::jsonb END
-)
-FROM public.source_versions sv
-JOIN public.source_documents sd ON sd.source_document_id=sv.source_document_id
-WHERE spv.source_version_id=sv.source_version_id
-  AND sd.source_id IN ('ROSS_NUTRITION_2022','ROSS_BROILER_NUTRITION_2022','ARBOR_ACRES_NUTRITION_2022');
-
 INSERT INTO public.strain_profiles (strain_profile_id,canonical_name,manufacturer,variant_code,is_proxy,proxy_source_profile_id)
 VALUES ('COBB_800','Cobb800 Broiler','Cobb-Vantress','800',false,NULL)
 ON CONFLICT (strain_profile_id) DO NOTHING;
@@ -258,7 +218,6 @@ DO $$
 DECLARE
   v_req integer;
   v_sup integer;
-  v_avi_energy integer;
   v_converted integer;
 BEGIN
   SELECT count(*) INTO v_req FROM public.requirement_values
@@ -268,18 +227,10 @@ BEGIN
   SELECT count(*) INTO v_converted FROM public.added_supplement_specs
    WHERE profile_version_id='2c86fed4-b0c7-5706-9814-d69bd1ceeb52'
      AND coalesce((scope->>'conversion_confirmation_required')::boolean,false)=true;
-  SELECT count(*) INTO v_avi_energy
-   FROM public.requirement_values rv
-   JOIN public.requirement_profiles rp USING(requirement_profile_id)
-   JOIN public.source_versions sv ON sv.source_version_id=rp.source_version_id
-   JOIN public.source_documents sd ON sd.source_document_id=sv.source_document_id
-   WHERE sd.source_id IN ('ROSS_NUTRITION_2022','ROSS_BROILER_NUTRITION_2022','ARBOR_ACRES_NUTRITION_2022')
-     AND rp.approval_status='draft' AND rv.nutrient_id='AMEn' AND rv.energy_system='AMEn';
   IF NOT EXISTS (SELECT 1 FROM public.nutrient_definitions WHERE nutrient_id='AMEn' AND is_active=true) THEN RAISE EXCEPTION 'Canonical AMEn nutrient definition is missing'; END IF;
   IF v_req <> 78 THEN RAISE EXCEPTION 'Cobb800 requirement rows expected 78, found %',v_req; END IF;
   IF v_sup <> 57 THEN RAISE EXCEPTION 'Cobb800 added supplement rows expected 57, found %',v_sup; END IF;
   IF v_converted <> 21 THEN RAISE EXCEPTION 'Cobb800 g-unit conversion confirmation flags expected 21, found %',v_converted; END IF;
-  IF v_avi_energy < 24 THEN RAISE EXCEPTION 'Aviagen AMEn correction incomplete; found %',v_avi_energy; END IF;
   IF EXISTS (SELECT 1 FROM public.requirement_profiles WHERE requirement_profile_id='1f0eb157-c8ea-5ea1-9483-7a313f337927' AND approval_status<>'draft') THEN
     RAISE EXCEPTION 'Cobb800 profile must remain draft';
   END IF;
