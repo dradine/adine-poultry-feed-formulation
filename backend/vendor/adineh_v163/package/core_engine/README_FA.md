@@ -56,6 +56,17 @@
 - mixing sheet دستور توزین است؛ یکنواختی میکسر را اثبات نمی‌کند.
 - `production_eligible` در این handoff عمداً false باقی می‌ماند.
 
+## کاتالوگ نسخه‌دار سویه‌های گوشتی
+
+- شش پروفایل عددی نسخه‌دار: Ross generic 2022، Arbor Acres generic 2022، Cobb 500، Cobb 700، Hubbard Efficiency Plus و Arian 1399.
+- Indian River جداگانه با چهار پروفایل، 17 فاز و 629 ردیف nutrient نگهداری می‌شود.
+- سیستم AME/AMEn/ME-WPSA، SID/digestible-unspecified/total و روش available-P نباید با یکدیگر مخلوط شوند.
+- Cobb 700 مستقل از Cobb 500 است؛ برای Cobb 700 نسبت‌های SID و ریزمغذی‌های جدول مکمل نیز ثبت شده‌اند.
+- گونه‌های فاقد منبع دقیق، از جمله Ross 308/AP، Ross 708، Cobb 800 و برخی محصولات Hubbard، به پروفایل نزدیک‌تر proxy نمی‌شوند.
+- همه رکوردهای breeder تا approval مستقل، `production_eligible=false` هستند.
+
+گزارش ممیزی و آزمون‌ها: `docs/validation/BREEDER_CATALOGUE_AUDIT_2026-12-10_FA.md`.
+
 ## اجرای آزمون‌ها
 
 ```bash
