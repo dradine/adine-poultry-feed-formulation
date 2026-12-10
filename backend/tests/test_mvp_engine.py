@@ -400,6 +400,17 @@ def test_ame_published_diet_is_not_compared_as_cobb_amen():
     with pytest.raises(MetadataMismatchError, match="metadata mismatch"):
         analyze(RationAnalysisRequest.model_validate(payload))
 
+
+def test_total_amino_acid_cannot_satisfy_sid_requirement():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "total"
+    for requirement in payload["requirements"]:
+        if requirement["nutrient_id"] == "DIG_LYS":
+            requirement["digestibility_system"] = "SID"
+    with pytest.raises(MetadataMismatchError, match="metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
 def test_source_snapshot_hash_is_stable():
     value = {"b": 2, "a": 1}
     assert sha256_snapshot(value) == sha256_snapshot({"a": 1, "b": 2})
