@@ -313,6 +313,23 @@ def _active_validation_payload(report: dict[str, Any], v163_report: Any) -> dict
     }
 
 
+def _attach_cost_cap_validation(validation: dict[str, Any], cost: float, cap: float | None) -> dict[str, Any]:
+    passed = cap is None or float(cost) <= float(cap) + 1e-8
+    cap_report = {
+        "configured": cap is not None,
+        "limit_per_kg_as_fed": float(cap) if cap is not None else None,
+        "actual_per_kg_as_fed": float(cost),
+        "passed": bool(passed),
+        "excess_per_kg": max(0.0, float(cost) - float(cap)) if cap is not None else 0.0,
+    }
+    result = dict(validation)
+    result["cost_cap_validation"] = cap_report
+    result["valid"] = bool(result.get("valid")) and bool(passed)
+    if not passed:
+        result["errors"] = list(result.get("errors", [])) + ["MAX_COST_PER_KG_AS_FED_EXCEEDED"]
+    return result
+
+
 def _analysis(
     request: Any,
     result: Any,
@@ -369,6 +386,7 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
             constraints,
             ratio_constraints=ratios,
             run_mode=run_mode,
+            max_cost_per_kg=request.max_cost_per_kg_as_fed,
             objective_name="MIN_COST",
         )
     except FormulationError as exc:
@@ -383,6 +401,7 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         "solver_message": result.message,
         "run_mode": run_mode,
         "currency": request.currency,
+        "cost_cap_per_kg_as_fed": request.max_cost_per_kg_as_fed,
         "production_eligible": False,
         "approval_required": True,
         "plant_feasibility": "NOT_ASSESSED",
@@ -409,7 +428,9 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         currency=request.currency,
         tolerance=1e-8,
     )
-    independent_validation = _active_validation_payload(raw_active, v163_raw)
+    independent_validation = _attach_cost_cap_validation(
+        _active_validation_payload(raw_active, v163_raw), cost, request.max_cost_per_kg_as_fed
+    )
     costs = np.asarray([item.cost_per_kg for item in request.ingredients], dtype=float)
     rounded = None
     rounded_cost = None
@@ -434,7 +455,10 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         trial_v163 = _v163_validate(
             trial, ingredients, constraints, ratios, validate_formula
         )
-        trial_validation = _active_validation_payload(trial_active, trial_v163)
+        trial_validation = _attach_cost_cap_validation(
+            _active_validation_payload(trial_active, trial_v163),
+            trial_cost, request.max_cost_per_kg_as_fed,
+        )
         rounded, rounded_cost, rounded_validation = trial, trial_cost, trial_validation
         rounding_decimals_used = precision
         if trial_validation["valid"]:
@@ -446,8 +470,9 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
             repaired_v163 = _v163_validate(
                 repaired_fractions, ingredients, constraints, ratios, validate_formula
             )
-            repaired_validation = _active_validation_payload(
-                repaired_active, repaired_v163
+            repaired_validation = _attach_cost_cap_validation(
+                _active_validation_payload(repaired_active, repaired_v163),
+                repaired_cost, request.max_cost_per_kg_as_fed,
             )
             if repaired_validation["valid"]:
                 rounded = repaired_fractions
@@ -466,7 +491,10 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         currency=request.currency,
         tolerance=1e-8,
     )
-    rounded_validation = _active_validation_payload(rounded_active, v163_rounded)
+    rounded_validation = _attach_cost_cap_validation(
+        _active_validation_payload(rounded_active, v163_rounded),
+        rounded_cost, request.max_cost_per_kg_as_fed,
+    )
     rounding_impact = _rounding_impact(
         fractions, rounded, request.ingredients, request.requirements
     )
@@ -502,6 +530,7 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         "rounded_inclusions": rounded,
         "final_inclusions": rounded,
         "rounded_cost_per_kg_as_fed": rounded_cost,
+        "cost_cap_per_kg_as_fed": request.max_cost_per_kg_as_fed,
         "final_cost_per_kg_as_fed": rounded_cost,
         "rounding_decimals_used": rounding_decimals_used,
         "rounding_repair_used": rounding_repair_used,
@@ -513,7 +542,8 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
             "grid_step_percentage_points": 100 * (10 ** (-rounding_decimals_used)),
             "nutrient_tolerance_relaxed": False,
             "independent_validation_tolerance": 1e-8,
-            "critical_rule": "No rounded candidate is accepted unless both the active validator and isolated v1.6.3 validator pass every original nutrient, ratio, mass-balance and inclusion-bound constraint.",
+            "cost_cap_is_hard_constraint": request.max_cost_per_kg_as_fed is not None,
+            "critical_rule": "No rounded candidate is accepted unless both independent validators pass every original nutrient, ratio, mass-balance, inclusion-bound and configured cost-cap constraint.",
         },
         "nutrient_totals": dict(v163_rounded.nutrient_totals),
         "ratio_values": rounded_ratio_values,
