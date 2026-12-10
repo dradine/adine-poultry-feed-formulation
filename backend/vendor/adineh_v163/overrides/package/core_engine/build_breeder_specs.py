@@ -8,7 +8,7 @@ def semantic_metadata(row):
     if nutrient.startswith("SID_"): digestibility="SID"
     elif nutrient.startswith("DIG_"): digestibility="digestible_unspecified"
     elif nutrient in TOTAL_AA_IDS: digestibility="total"
-    elif nutrient=="AVAILABLE_P": digestibility="available_classical" if raw=="CLASSICAL_AVAILABLE_P" else "available_hubbard_unspecified" if product=="HUBBARD_EFFICIENCY_PLUS" else "available_unspecified"
+    elif nutrient=="AVAILABLE_P": digestibility="available_classical" if raw=="CLASSICAL_AVAILABLE_P" else "available_hubbard_unspecified" if product=="HUBBARD_EFFICIENCY_PLUS" else "available_cobb_unspecified" if product in {"COBB_500","COBB_700"} else "available_unspecified"
     else: digestibility="not_applicable"
     energy="not_applicable"
     if nutrient in {"ME","AMEN"}: energy={"ME":"ME","ME_WPSA":"ME_WPSA","ME_UNSPECIFIED":"ME_UNSPECIFIED","AME":"AME","AME_NIRS_REPORTED":"AME_NIRS_REPORTED","AMEn":"AMEn","AMEn_BROILER":"AMEn_BROILER"}.get(raw,"not_applicable")
