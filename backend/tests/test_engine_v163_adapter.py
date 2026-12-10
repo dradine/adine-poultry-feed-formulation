@@ -140,7 +140,8 @@ def test_legacy_and_v163_engines_are_numerically_comparable_on_same_synthetic_ca
     assert v163["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
     assert legacy["rounded_validation"]["cost_cap_validation"]["passed"] is True
     assert v163["rounded_validation"]["cost_cap_validation"]["passed"] is True
-    assert legacy["ratio_values"]["CP/ME"] == pytest.approx(v163["ratio_values"]["CP/ME"], abs=1e-8)
+    legacy_ratio = next(row["supply"] for row in legacy["analysis"]["nutrients"] if row["nutrient_id"] == "CP")
+    assert legacy_ratio == pytest.approx(v163["ratio_values"]["CP/ME"], abs=1e-8)
     assert legacy["rounded_inclusions"] == pytest.approx(v163["rounded_inclusions"], abs=1e-8)
 
 
