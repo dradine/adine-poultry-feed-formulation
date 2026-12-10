@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
-import { fetchV11LotMatrixPreview, tenantAuthHeaders } from "./lib/api";
+import { fetchV11LotMatrixPreview, formulationEndpoint, tenantAuthHeaders } from "./lib/api";
 import { downloadIngredientCoa, pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
 import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
@@ -745,10 +745,7 @@ export default function App() {
     setCandidateMessage("");
     setCandidateResult(null);
     try {
-      const endpoint = engine === "v163"
-        ? "/v1/rations/formulate/v1.6.3-preview"
-        : "/v1/rations/formulate";
-      const response = await fetch(apiBaseUrl + endpoint, {
+      const response = await fetch(apiBaseUrl + formulationEndpoint(engine), {
         method: "POST",
         headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
         body: JSON.stringify(payload)
