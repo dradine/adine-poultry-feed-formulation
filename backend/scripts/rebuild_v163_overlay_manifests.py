@@ -43,7 +43,7 @@ def rebuild_manifests(overlay_root: Path) -> tuple[int, int]:
         for path in _files(core_root, core_manifest)
     ]
     with core_manifest.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\\n")
+        writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["path", "sha256"])
         writer.writerows(core_rows)
 
@@ -53,7 +53,7 @@ def rebuild_manifests(overlay_root: Path) -> tuple[int, int]:
         for path in _files(overlay_root, root_manifest)
     ]
     with root_manifest.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\\n")
+        writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["relative_path", "sha256", "size_bytes"])
         writer.writerows(root_rows)
     return len(root_rows), len(core_rows)
