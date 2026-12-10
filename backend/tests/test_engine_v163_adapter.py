@@ -20,6 +20,16 @@ from adineh.schemas import (
 )
 
 
+async def _registered_engine(engine_id, semantic_version):
+    return {
+        "engine_id": engine_id,
+        "semantic_version": semantic_version,
+        "approval_status": "test_passed",
+        "code_commit": "a" * 40,
+        "test_report_hash": "b" * 64,
+    }
+
+
 def provenance(evidence_class, source_id="SYNTHETIC", locator="fixtures/source"):
     return SourceProvenance(
         source_id=source_id,
@@ -314,6 +324,7 @@ def test_v163_blocks_missing_energy_denominator_instead_of_treating_it_as_zero()
 
 
 def test_v163_preview_api_route_is_connected_and_candidate_only(monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
     monkeypatch.setenv("APP_ENV", "development")
 
     async def resolve_dev_requirements(payload, tenant_id):
