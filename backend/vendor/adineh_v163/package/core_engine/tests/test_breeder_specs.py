@@ -125,6 +125,7 @@ def test_arian_catalog_digestible_lysine_not_sid(r):
     x = r.resolve("ARIAN_BROILER", "NOT_SPECIFIED", "STARTER", "DIG_LYS", "1399", "15")
     assert x["parsed_value"] == pytest.approx(1.18)
     assert x["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
+    assert x["digestibility_system"] == "digestible_unspecified"
     assert x["source_locator"].endswith("Table 15")
     me = r.resolve("ARIAN_BROILER", "NOT_SPECIFIED", "STARTER", "ME", "1399", "15")
     assert me["energy_system"] == "ME_UNSPECIFIED"
@@ -134,6 +135,7 @@ def test_arian_table17_detailed_aa_basis_not_sid(r):
     x = r.resolve("ARIAN_BROILER", "NOT_SPECIFIED", "GROWER1", "DIG_MET_CYS", "1399", "17")
     assert x["parsed_value"] == pytest.approx(.81)
     assert x["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
+    assert x["digestibility_system"] == "digestible_unspecified"
 
 
 def test_arian_printed_age_overlap_is_not_silently_resolved(r):
