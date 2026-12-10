@@ -265,7 +265,7 @@ def main() -> int:
             package,
             package / "MANIFEST_SHA256.csv",
             "relative_path",
-            allowed_replaced_files={"core_engine/tests/test_indian_river.py"},
+            allowed_replaced_files=set(),
         )
         original_core = package / "core_engine"
         core_manifest_count = verify_manifest(
