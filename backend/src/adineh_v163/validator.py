@@ -291,7 +291,7 @@ def validate_rounded_batch(
         for ing in ids:
             lo, hi = (inclusion_bounds or {}).get(ing, (0.0, 1.0))
             lo = max(lo, micro_dose_min_kg.get(ing, 0.0) / scale_increment_kg)
-            variable_lower.append(math.ceil(lo - 1e-12))
+            variable_lower.append(math.ceil(lo * batch_kg / scale_increment_kg - 1e-12))
             variable_upper.append(math.floor(hi * batch_kg / scale_increment_kg + 1e-12))
         variable_lower += [0.0] * n
         variable_upper += [np.inf] * n
