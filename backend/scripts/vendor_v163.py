@@ -87,12 +87,12 @@ def rewrite_test_namespace(tests: Path, data_relative: str) -> None:
         text = re.sub(r"import\s+adineh(?=\.|\s|,)", "import adineh_v163", text)
         text = text.replace('__import__("adineh")', '__import__("adineh_v163")')
         text = re.sub(
-            r"(?m)^ROOT\\s*=\\s*Path\\(__file__\\)\\.parents\\[1\\]\\s*$",
+            r"(?m)^ROOT\s*=\s*Path\(__file__\)\.parents\[1\]\s*$",
             'ROOT = Path(__file__).resolve().parents[2] / "vendor/adineh_v163/package/core_engine"',
             text,
         )
         text = re.sub(
-            r"\\.parents\\[1\\]\\s*/\\s*([\"'])data\\1",
+            r"\.parents\[1\]\s*/\s*([\"'])data\1",
             f'.parents[2] / "{data_relative}"',
             text,
         )
