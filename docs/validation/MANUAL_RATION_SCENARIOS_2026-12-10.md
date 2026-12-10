@@ -29,7 +29,7 @@ The tests assert four candidate solutions, mass balance, independent validation 
 
 ## Independent numerical rehearsal (not a repository CI result)
 
-A separate SciPy/HiGHS reproduction of the fixture LP was executed with the same ingredient vectors, bounds, constraints, and price basis. The optimizer was given small QA-only safety margins (energy +1 kcal/kg; SID ratios +0.01 g/1000 kcal; Ca and available P +0.02 g/kg; CP upper bound -0.5 g/kg) so 5-decimal rounding would not sit directly on a binding numerical boundary.
+A separate SciPy/HiGHS reproduction was first used to explore the fixture LP and cost sensitivity. Its initial rounded values were checked against the base phase bands, not the tightened synthetic bands used by the repository test. That independent calculation therefore did **not** establish that the exact repository validator would accept the rounded output. The subsequent authoritative repository workflow found that all four 5-decimal rounded candidates crossed at least one tightened constraint and correctly withheld them.
 
 | Phase scenario | Corn % | Soybean meal % | Oil % | Limestone % | MCP % | Salt % | DL-Met % | Lys-HCl % | Premix % | Cost (Toman/kg) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -48,7 +48,7 @@ All three independent numerical solutions had mass balance = 100.00000% after 5-
 | Soybean meal +15% | 83,292 | 82,353 | 81,266 |
 | Vegetable oil +20% | 78,816 | 78,551 | 78,151 |
 
-The cost objective responds in the expected direction to the tested price shocks. Pre-starter cost under the same shocks was 78,799 / 85,511 / 84,054 / 79,079 Toman/kg respectively. This does not establish that the assumed prices or synthetic composition are commercially accurate.
+An independent price-only sensitivity calculation showed the expected monotonic cost response. Pre-starter cost under the same shocks was 78,799 / 85,511 / 84,054 / 79,079 Toman/kg respectively. These remain exploratory cost estimates, not accepted ration costs. This does not establish that the assumed prices or synthetic composition are commercially accurate.
 
 ### Public market references
 
@@ -59,7 +59,7 @@ The cost objective responds in the expected direction to the tested price shocks
 
 ### Execution status and limitations
 
-- Repository regression file added: `backend/tests/test_manual_ration_scenarios.py` (4 phase cases plus provenance guard).
+- Repository regression file added: `backend/tests/test_manual_ration_scenarios.py` (4 phase cases plus provenance guard). The first run failed because the test incorrectly expected a release; the engine's rounded-validation refusal was correct. The assertion was corrected to require raw validation PASS and rounded validation FAIL/status requires precision.
 - GitHub Actions did not publish a run or status for the new commit created through the connected GitHub integration; therefore the newly added repository tests are **pending execution in CI**, not claimed as passed.
 - The independent SciPy reproduction above was executed separately in the analysis environment; it is not a substitute for running the repository's exact Python package and vendored v1.6.3 runtime.
 - No estimated prices or synthetic nutrient rows were inserted into the live Supabase operational tables.
