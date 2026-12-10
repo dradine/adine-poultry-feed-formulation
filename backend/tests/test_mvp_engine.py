@@ -304,7 +304,7 @@ def cobb500_2026_published_starter_analysis_payload():
     }.items():
         nutrients[key] = n(value, "digestible_unspecified")
     nutrients["TOTAL_CA"] = n(0.960)
-    nutrients["AVAILABLE_P"] = n(0.540, "available_classical")
+    nutrients["AVAILABLE_P"] = n(0.540, "available_unspecified")
     nutrients["NA"] = n(0.170)
     nutrients["CL"] = n(0.243)
     nutrients["K"] = n(1.041)
@@ -333,7 +333,6 @@ def cobb500_2026_published_starter_analysis_payload():
         req("DIG_VAL", 0.96, digestibility="digestible_unspecified"),
         req("DIG_ILE", 0.81, digestibility="digestible_unspecified"),
         req("TOTAL_CA", 0.96),
-        req("AVAILABLE_P", 0.58, digestibility="available_classical"),
         req("NA", 0.16, 0.23),
         req("CL", 0.16, 0.30),
         req("K", 0.60, 0.95),
@@ -378,9 +377,20 @@ def test_cobb500_2026_published_diet_analysis_exposes_catalogue_deviations():
     assert status["CL"] == "WITHIN_RANGE"
     # Deviations in the published NIRS table must not be hidden by the analyser.
     assert status["CRUDE_PROTEIN"] == "HIGH"
-    assert status["AVAILABLE_P"] == "LOW"
     assert status["K"] == "HIGH"
     assert status["DIG_VAL"] == "LOW"
+
+
+
+def test_available_phosphorus_method_is_not_assumed_from_nirs_value():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["requirements"].append({
+        "nutrient_id": "AVAILABLE_P", "unit": "%", "basis": "as_fed",
+        "digestibility_system": "available_classical", "energy_system": None,
+        "lower": 0.58, "upper": None, "provenance": source("breeder_recommendation"),
+    })
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
 
 
 def test_cobb_digestible_unspecified_is_not_silently_treated_as_sid():
