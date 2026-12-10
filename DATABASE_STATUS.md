@@ -220,3 +220,14 @@ Source registry remains: 47 source_documents (1 non_commercial NANP metadata rec
 - Therefore schema hardening is live, but there is no real tenant/lot/COA/assay/price/policy dataset to execute an end-to-end operational ration. Keep all formulation results candidate-only and production NO-GO.
 - GitHub verification on integration commit a280f7e38759205228369132a96fb850e6daba71: Root CI run 48179421258 SUCCESS; v1.6.3 vendor/validation run 48179421125 SUCCESS.
 - Frontend/API parity is not complete: frontend has not yet been connected to /v1/rations/formulate/v1.6.3-preview.
+
+
+## Security follow-up — backend-only lot price writes (2026-12-10)
+
+A live privilege audit found that `authenticated` still had direct INSERT privilege on `ingredient_lot_prices` despite the new atomic price RPC. This could bypass idempotency and serialized validity-window updates. Migration `20261210005728_backend_only_lot_price_writes` has now revoked INSERT from `anon` and `authenticated` and dropped the direct INSERT RLS policy. Live verification: authenticated SELECT=true, INSERT=false, UPDATE=false; anon INSERT=false; direct INSERT policy count=0. The backend route `/v1/ingredients/lots/{lot_id}/price` calls `record_ingredient_lot_price`, which calls the service-role-only `adineh_record_lot_price` RPC. A backend contract test now asserts this route/RPC invariant.
+
+## UI preview integration — 2026-12-10
+
+The frontend now exposes an explicit v1.6.3 Preview action routed to `/v1/rations/formulate/v1.6.3-preview`. The legacy formulation route remains the default and is not removed. Unit tests cover endpoint selection. The new head CI is pending; do not mark this UI change validated until that run completes successfully.
+
+Live migration history: 80 records. Public RLS: 36/36. Security/Health Advisors: no findings. Performance Advisor: 50 unused-index INFO notices; retain indexes. Operational data and approval blockers remain unchanged: zero tenant memberships/lots/assays/prices/policies and zero approved requirement profiles/source versions.
