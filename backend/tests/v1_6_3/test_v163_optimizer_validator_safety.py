@@ -376,7 +376,7 @@ def test_nutrient_aware_rounding_blocks_if_grid_cannot_meet_hard_limit():
     result = validate_rounded_batch(
         {"CORN": .51, "SOY": .49}, 1.0, .1,
         ingredient_nutrients={"CORN": {"CP": 100.0}, "SOY": {"CP": 500.0}},
-        nutrient_constraints={"CP": (360.0, None)},
+        nutrient_constraints={"CP": (501.0, None)},
     )
     assert not result["passed"]
     assert result["amounts_kg"] == {}
@@ -445,3 +445,13 @@ def test_nutrient_aware_rounding_respects_fractional_inclusion_lower_bound():
     )
     assert result["passed"]
     assert result["amounts_kg"]["PREMIX"] >= 2.0
+
+
+def test_positive_microingredient_is_not_silently_removed_by_scale_quantization():
+    result = validate_rounded_batch(
+        {"BASE": .999, "MICRO": .001}, 10.0, 1.0,
+        ingredient_nutrients={"BASE": {"CP": 200.0}, "MICRO": {"CP": 200.0}},
+        nutrient_constraints={"CP": (100.0, None)},
+    )
+    assert result["passed"]
+    assert result["amounts_kg"]["MICRO"] >= 1.0
