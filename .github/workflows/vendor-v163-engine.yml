@@ -24,9 +24,9 @@ jobs:
       - name: Checkout migrations
         uses: actions/checkout@v5
       - name: Set up Supabase CLI v3
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
-          version: 3.0.0
+          version: 3.6.0
       - name: Start isolated local Supabase stack
         run: supabase start
       - name: Apply every migration and seed to a clean local database
