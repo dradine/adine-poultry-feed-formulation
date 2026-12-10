@@ -231,3 +231,28 @@ A live privilege audit found that `authenticated` still had direct INSERT privil
 The frontend now exposes an explicit v1.6.3 Preview action routed to `/v1/rations/formulate/v1.6.3-preview`. The legacy formulation route remains the default and is not removed. Unit tests cover endpoint selection. The new head CI is pending; do not mark this UI change validated until that run completes successfully.
 
 Live migration history: 80 records. Public RLS: 36/36. Security/Health Advisors: no findings. Performance Advisor: 50 unused-index INFO notices; retain indexes. Operational data and approval blockers remain unchanged: zero tenant memberships/lots/assays/prices/policies and zero approved requirement profiles/source versions.
+
+
+## Snapshot read-only 2026-12-11
+
+این snapshot با connector زنده Supabase گرفته شده است؛ هیچ write، approval یا migration اجرا نشده است.
+
+| جدول/شاخص | تعداد کل | تأییدشده |
+|---|---:|---:|
+| `requirement_profiles` | 13 | 0 |
+| `strain_profile_versions` | 7 | 0 |
+| `source_versions` | 52 | 0 |
+| `ingredient_use_policies` | 0 | 0 |
+| `ingredient_lots` | 0 | 0 |
+| `ingredient_analyses` | 0 | 0 |
+| `ingredient_lot_prices` | 0 | 0 |
+| `tenants` | 0 | — |
+| `tenant_memberships` | 0 | — |
+| Supabase Auth users | 0 | — |
+
+- Public tables: **36/36 RLS enabled**.
+- Security Advisor: no security findings in the checked snapshot.
+- Ingredient catalog: 27 active / 21 inactive.
+- Ingredient reference profiles: 133; reference values: 483; added supplement specs: 432.
+- Live migrations were not changed. The new branch migrations were applied only to a clean local Supabase stack in CI run 378 and schema/history verification passed.
+- No tenant, lot, assay, price or profile approval was inserted. Operational formulation remains blocked by design until real evidence and authorized review exist.
