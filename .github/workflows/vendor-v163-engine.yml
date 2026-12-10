@@ -147,6 +147,9 @@ jobs:
             active-app/backend/vendor/adineh_v163/PATCHES.md
             active-app/backend/vendor/adineh_v163/package/QA_RUN_REPORT.json
             ${{ runner.temp }}/adineh-core-engine-tests.xml
+            ${{ runner.temp }}/nasem-table3-1-page79.txt
+            ${{ runner.temp }}/nasem-table3-1-page79-ocr.txt
+            ${{ runner.temp }}/nasem-table3-1-page79.png
           if-no-files-found: error
           retention-days: 14
 
