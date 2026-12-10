@@ -124,8 +124,8 @@ def test_nasem_table31_sbm44_48_digestibility_crosswalk_is_explicitly_quarantine
         "Soybean meal, solvent extracted, 48% CP"
     ]
 
-    audit = (Path(__file__).resolve().parents[1] / "docs" / "SOY_MATRIX_SCOPE_AND_GATES_FA.md").read_text(
-        encoding="utf-8"
-    )
-    assert "source-crosswalk issue" in audit
-    assert "نباید فرض شود که دو گرید مستقل" in audit
+    audit = (
+        Path(__file__).resolve().parents[2] / "docs" / "research" / "NASEM_2026_INGREDIENT_DATA_AUDIT.md"
+    ).read_text(encoding="utf-8")
+    assert "two separately printed blocks" in audit
+    assert "72/72" in audit
