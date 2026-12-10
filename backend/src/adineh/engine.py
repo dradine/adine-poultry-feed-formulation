@@ -201,6 +201,11 @@ def _milp_rounding_repair(
                 lower_bounds.append(-np.inf)
                 upper_bounds.append(float(req.upper) * scale)
 
+    if request.max_cost_per_kg_as_fed is not None:
+        rows.append(np.asarray(costs, dtype=float))
+        lower_bounds.append(-np.inf)
+        upper_bounds.append(float(request.max_cost_per_kg_as_fed) * scale)
+
     minimum_ticks = np.asarray([
         math.ceil(ing.min_inclusion * scale - 1e-9)
         for ing in request.ingredients
@@ -253,9 +258,27 @@ def _milp_rounding_repair(
         candidate, request.ingredients, request.requirements,
         currency=request.currency, tolerance=1e-8
     )
+    validation = _attach_cost_cap_validation(validation, cost, request.max_cost_per_kg_as_fed)
     if not validation["valid"]:
         return None
     return fractions, cost, validation
+
+
+def _attach_cost_cap_validation(validation: dict, cost: float, cap: float | None) -> dict:
+    passed = cap is None or float(cost) <= float(cap) + 1e-8
+    cap_report = {
+        "configured": cap is not None,
+        "limit_per_kg_as_fed": float(cap) if cap is not None else None,
+        "actual_per_kg_as_fed": float(cost),
+        "passed": bool(passed),
+        "excess_per_kg": max(0.0, float(cost) - float(cap)) if cap is not None else 0.0,
+    }
+    result = dict(validation)
+    result["cost_cap_validation"] = cap_report
+    result["valid"] = bool(result.get("valid")) and bool(passed)
+    if not passed:
+        result["violations"] = list(result.get("violations", [])) + ["MAX_COST_PER_KG_AS_FED_EXCEEDED"]
+    return result
 
 
 def _candidate_payload(request: FormulationRequest) -> dict:
@@ -284,6 +307,9 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             if req.upper is not None:
                 A_ub.append(coeff)
                 b_ub.append(req.upper)
+    if request.max_cost_per_kg_as_fed is not None:
+        A_ub.append(c.tolist())
+        b_ub.append(float(request.max_cost_per_kg_as_fed))
     result = linprog(
         c,
         A_ub=np.asarray(A_ub, dtype=float) if A_ub else None,
@@ -299,6 +325,7 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             "result_class": "candidate_only",
             "solver_status": int(result.status),
             "solver_message": result.message,
+            "cost_cap_per_kg_as_fed": request.max_cost_per_kg_as_fed,
             "candidate": None,
         }
     # Keep full precision until independent validation. Round only for display/output.
@@ -317,6 +344,7 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         "solver": "scipy.optimize.linprog(method=highs)",
         "currency": request.currency,
         "cost_per_kg_as_fed": cost,
+        "cost_cap_per_kg_as_fed": request.max_cost_per_kg_as_fed,
         "inclusions": fractions,
         "analysis": _analyze_vector(fractions, request.ingredients, request.requirements),
     }
@@ -348,6 +376,9 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             trial_candidate, request.ingredients, request.requirements,
             currency=request.currency, tolerance=1e-8
         )
+        trial_validation = _attach_cost_cap_validation(
+            trial_validation, trial_cost, request.max_cost_per_kg_as_fed
+        )
         rounded, rounded_cost, rounded_validation = trial, trial_cost, trial_validation
         rounding_decimals_used = precision
         if trial_validation["valid"]:
@@ -356,9 +387,13 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         repaired = _milp_rounding_repair(request, c, precision)
         if repaired is not None:
             rounded, rounded_cost, rounded_validation = repaired
-            rounding_decimals_used = precision
-            rounding_repair_used = True
-            break
+            rounded_validation = _attach_cost_cap_validation(
+                rounded_validation, rounded_cost, request.max_cost_per_kg_as_fed
+            )
+            if rounded_validation["valid"]:
+                rounding_decimals_used = precision
+                rounding_repair_used = True
+                break
     assert rounded is not None and rounded_validation is not None and rounded_cost is not None
     candidate["rounded_inclusions"] = rounded
     candidate["rounded_cost_per_kg_as_fed"] = rounded_cost
@@ -376,7 +411,8 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         "grid_step_percentage_points": 100 * (10 ** (-rounding_decimals_used)),
         "nutrient_tolerance_relaxed": False,
         "independent_validation_tolerance": 1e-8,
-        "critical_rule": "No rounded candidate is accepted unless every original nutrient bound, ratio, ingredient bound and mass-balance constraint passes independent validation.",
+        "cost_cap_is_hard_constraint": request.max_cost_per_kg_as_fed is not None,
+        "critical_rule": "No rounded candidate is accepted unless every original nutrient bound, ratio, ingredient bound, mass-balance constraint and configured cost cap passes independent validation.",
     }
     candidate["approval_required"] = True
     candidate["plant_feasibility"] = "NOT_ASSESSED"
