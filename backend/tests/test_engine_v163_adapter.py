@@ -7,6 +7,7 @@ from adineh.main import app
 from adineh.security import TenantPrincipal, require_tenant_context
 
 from adineh.engine_v163_adapter import V163AdapterError, formulate_v163_preview
+from adineh.engine import formulate
 from adineh.schemas import (
     FormulationRequest,
     Ingredient,
@@ -116,6 +117,20 @@ def test_v163_synthetic_ratio_preview_is_candidate_only_and_double_validated(mon
     assert payload["rounding_policy"]["independent_validation_tolerance"] == 1e-8
     assert payload["rounding_decimals_used"] >= 5
     assert "nutrient_changes" in payload["rounding_impact"]
+
+
+def test_legacy_engine_target_cost_ceiling_is_enforced_and_reported():
+    payload = formulate(request(max_cost_per_kg_as_fed=1.5))
+    assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+    assert payload["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
+    assert payload["rounded_cost_per_kg_as_fed"] <= 1.5 + 1e-8
+    assert payload["rounded_validation"]["cost_cap_validation"]["passed"] is True
+
+
+def test_legacy_engine_returns_no_candidate_when_target_cost_is_unreachable():
+    payload = formulate(request(max_cost_per_kg_as_fed=1.2))
+    assert payload["status"] == "NO_CANDIDATE"
+    assert payload["cost_cap_per_kg_as_fed"] == pytest.approx(1.2)
 
 
 def test_v163_target_cost_ceiling_is_enforced_before_and_after_rounding():
