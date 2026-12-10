@@ -1218,11 +1218,12 @@ export default function App() {
                     {candidateResult && (
                       <div className="candidate-result">
                         <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
-                        {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
-                        {Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
+                        {(candidateResult.rounded_cost_per_kg_as_fed ?? candidateResult.cost_per_kg_as_fed) !== undefined && <p>هزینه هر کیلو خوراک{candidateResult.rounded_cost_per_kg_as_fed !== undefined ? " پس از گردکردن" : ""}: <strong>{Number(candidateResult.rounded_cost_per_kg_as_fed ?? candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
+                        {Object.entries(candidateResult.rounded_inclusions ?? candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
+                        {candidateResult.rounded_inclusions && <small>مقادیر و هزینه نمایش‌داده‌شده مربوط به فرمول پس از گردکردن و اعتبارسنجی مستقل هستند.</small>}
                         <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>
                         {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
