@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 import adineh.engine_v163_adapter as adapter_module
@@ -151,6 +153,49 @@ def test_legacy_and_v163_engines_are_numerically_comparable_on_same_synthetic_ca
     assert legacy["final_inclusions"] == legacy["rounded_inclusions"]
     assert legacy["final_cost_per_kg_as_fed"] == legacy["rounded_cost_per_kg_as_fed"]
     assert legacy["rounded_inclusions"] == pytest.approx(v163["rounded_inclusions"], abs=1e-8)
+
+
+def test_candidate_persistence_uses_rounded_final_inclusions_and_hash(monkeypatch):
+    payload_request = request()
+    result = formulate(payload_request)
+    captured = {}
+
+    async def fake_persist_engine_run(**kwargs):
+        captured.update(kwargs)
+        return {"persisted": True, "ration_draft_id": "draft-test"}
+
+    monkeypatch.setattr(main_module, "persist_engine_run", fake_persist_engine_run)
+    principal = TenantPrincipal(
+        user_id="user-test",
+        tenant_id="tenant-test",
+        role="owner",
+        auth_mode="development_api_key",
+    )
+
+    async def run():
+        await main_module._persist_response(
+            payload_request,
+            result,
+            principal,
+            engine_id="ration_lp",
+            result_class="candidate_only",
+        )
+
+    asyncio.run(run())
+    candidate = captured["candidate"]
+    expected = result["rounded_inclusions"]
+    persisted_lines = {
+        row["ingredient_id"]: row["inclusion_fraction"]
+        for row in candidate["lines"]
+    }
+    assert persisted_lines == expected
+    assert candidate["final_inclusions"] == expected
+    assert candidate["cost_per_kg_as_fed"] == pytest.approx(result["rounded_cost_per_kg_as_fed"])
+    assert candidate["candidate_hash"] == main_module.sha256_snapshot({
+        "source_snapshot_hash": main_module.request_snapshot_hash(payload_request),
+        "inclusions": expected,
+        "lines": candidate["lines"],
+    })
 
 
 def test_legacy_engine_analysis_and_nutrient_totals_match_rounded_final_formula():
