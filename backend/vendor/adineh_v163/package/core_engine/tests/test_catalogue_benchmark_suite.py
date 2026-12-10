@@ -177,6 +177,46 @@ def test_cobb500_2026_soybean_grade_and_noncanonical_ingredients_are_not_guessed
     assert all(r["solver_eligible"].lower() == "false" for r in soy)
     assert any(r["mapping_status"] == "MISSING_CANONICAL_INGREDIENT" for r in rows)
 
+
+def test_ross308_iranian_trial_replays_three_balanced_published_diets():
+    path = ROOT / "data" / "benchmark_diets" / "ross308_iran_zinc_2024_formulations.csv"
+    rows = read_csv(path)
+    totals = defaultdict(float)
+    for row in rows:
+        totals[row["phase"]] += float(row["inclusion_pct"])
+        assert row["solver_eligible"].lower() == "false"
+    assert len(rows) == 36
+    assert set(totals) == {"STARTER", "GROWER", "FINISHER"}
+    assert all(total == pytest.approx(100.0, abs=0.02) for total in totals.values())
+    soy = [r for r in rows if r["source_ingredient_key"] == "SOYBEAN_MEAL_UNSPECIFIED"]
+    assert len(soy) == 3
+    assert all(r["mapping_status"] == "UNMAPPED_GRADE_UNSPECIFIED" for r in soy)
+
+
+def test_ross308_trial_metadata_cannot_be_promoted_to_sid_or_amen():
+    path = ROOT / "data" / "benchmark_diets" / "ross308_iran_zinc_2024_nutrients.csv"
+    rows = read_csv(path)
+    aa = [r for r in rows if r["nutrient_id"].startswith("TOTAL_")]
+    assert len(aa) == 12
+    assert all(r["digestibility_system"] == "total" for r in aa)
+    energy = [r for r in rows if r["nutrient_id"] == "ME"]
+    assert len(energy) == 3 and all(r["energy_system"] == "AME" for r in energy)
+    assert all(r["solver_eligible"].lower() == "false" for r in rows)
+
+
+def test_ross_cobb_hubbard_profiles_keep_distinct_amino_acid_semantics(resolver):
+    ross = resolver.resolve("ROSS_BROILER_2022", ">3.5kg", "STARTER", "SID_LYS", "2022")
+    cobb = resolver.resolve("COBB_500", "MEDIUM_LARGE", "STARTER", "DIG_LYS", "2022")
+    hubbard = resolver.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "DIG_LYS", "2022")
+    assert ross["nutrient_system"] == "SID"
+    assert cobb["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
+    assert hubbard["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
+    assert ross["unit"] == cobb["unit"] == "%"
+    assert hubbard["unit"] == "g/1000 kcal ME"
+    assert float(ross["value"]) == pytest.approx(1.32)
+    assert float(cobb["value"]) == pytest.approx(1.26)
+    assert float(hubbard["value"]) == pytest.approx(4.23)
+
 def test_hubbard_2026_study_replays_all_twelve_published_formula_arms():
     formulas = read_csv(BANK / "data" / "iran_studies" / "study_diet_formulations.csv")
     validations = read_csv(BANK / "data" / "iran_studies" / "study_diet_validation.csv")
