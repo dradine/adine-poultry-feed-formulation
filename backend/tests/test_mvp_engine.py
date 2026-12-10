@@ -411,6 +411,23 @@ def test_total_amino_acid_cannot_satisfy_sid_requirement():
         analyze(RationAnalysisRequest.model_validate(payload))
 
 
+
+def test_me_wpsa_cannot_be_compared_as_ame():
+    payload = sample_analysis_payload()
+    for ingredient in payload["ingredients"]:
+        ingredient["nutrients"]["ME"]["energy_system"] = "ME_WPSA"
+    payload["requirements"][1]["energy_system"] = "AME"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_nirs_sid_provenance_is_not_silently_collapsed_to_sid():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "SID_NIRS_REPORTED"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
 def test_source_snapshot_hash_is_stable():
     value = {"b": 2, "a": 1}
     assert sha256_snapshot(value) == sha256_snapshot({"a": 1, "b": 2})
