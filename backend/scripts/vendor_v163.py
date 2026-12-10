@@ -87,7 +87,12 @@ def rewrite_test_namespace(tests: Path, data_relative: str) -> None:
         text = re.sub(r"import\s+adineh(?=\.|\s|,)", "import adineh_v163", text)
         text = text.replace('__import__("adineh")', '__import__("adineh_v163")')
         text = re.sub(
-            r"\.parents\[1\]\s*/\s*([\"'])data\1",
+            r"(?m)^ROOT\\s*=\\s*Path\\(__file__\\)\\.parents\\[1\\]\\s*$",
+            'ROOT = Path(__file__).resolve().parents[2] / "vendor/adineh_v163/package/core_engine"',
+            text,
+        )
+        text = re.sub(
+            r"\\.parents\\[1\\]\\s*/\\s*([\"'])data\\1",
             f'.parents[2] / "{data_relative}"',
             text,
         )
@@ -125,12 +130,8 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="adineh-v163-") as temp_name:
         package = safe_extract(archive, Path(temp_name))
         root_manifest_count = verify_manifest(package, package / "MANIFEST_SHA256.csv", "relative_path")
-        core = package / "core_engine"
-        core_manifest_count = verify_manifest(core, core / "MANIFEST_SHA256.csv", "path")
-        source = core / "src" / "adineh"
-        tests = core / "tests"
-        if not source.is_dir() or not tests.is_dir():
-            raise RuntimeError("Core engine source/tests directories are missing")
+        original_core = package / "core_engine"
+        core_manifest_count = verify_manifest(original_core, original_core / "MANIFEST_SHA256.csv", "path")
 
         vendor_root = backend / "vendor" / "adineh_v163"
         vendor_package = vendor_root / "package"
@@ -143,6 +144,26 @@ def main() -> int:
         runtime_source.parent.mkdir(parents=True, exist_ok=True)
         runtime_tests.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(package, vendor_package)
+
+        # Apply reviewed, version-controlled overlays only after verifying the immutable source archive.
+        overlay_root = backend / "vendor" / "adineh_v163" / "overrides" / "package"
+        if overlay_root.is_dir():
+            for overlay_file in sorted(overlay_root.rglob("*")):
+                if not overlay_file.is_file():
+                    continue
+                relative = overlay_file.relative_to(overlay_root)
+                destination = vendor_package / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(overlay_file, destination)
+
+        # Re-verify the overlaid package using its refreshed manifests before creating runtime copies.
+        root_manifest_count = verify_manifest(vendor_package, vendor_package / "MANIFEST_SHA256.csv", "relative_path")
+        core = vendor_package / "core_engine"
+        core_manifest_count = verify_manifest(core, core / "MANIFEST_SHA256.csv", "path")
+        source = core / "src" / "adineh"
+        tests = core / "tests"
+        if not source.is_dir() or not tests.is_dir():
+            raise RuntimeError("Core engine source/tests directories are missing")
         shutil.copytree(source, runtime_source)
         shutil.copytree(tests, runtime_tests)
 
@@ -169,8 +190,8 @@ def main() -> int:
     (vendor_root / "README.md").write_text(
         "# Adineh v1.6.3 isolated vendor package\n\n"
         f"Archive SHA-256: {EXPECTED_ARCHIVE_SHA256}\n\n"
-        "The original package, source data, tests, research documents, ingredient bank, "
-        "and seven vendor SQL migrations are retained under package/. Runtime code "
+        "The hash-verified source archive is retained as the baseline; reviewed local overlays are applied from overrides/ and re-manifested. "
+        "Source data, tests, research documents, ingredient bank and seven vendor SQL migrations remain under package/. Runtime code "
         "is imported only as adineh_v163; the active adineh package is untouched. "
         "Vendor migrations are evidence only and are never copied to active supabase/migrations.\n",
         encoding="utf-8",
