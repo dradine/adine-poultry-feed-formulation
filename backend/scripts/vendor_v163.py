@@ -79,6 +79,8 @@ def verify_overlay_tree(overlay_root: Path) -> int:
     core_entries = _manifest_entries(core_manifest, "path")
     count = 0
     errors: list[str] = []
+    seen_root_entries: set[str] = set()
+    seen_core_entries: set[str] = set()
     for path in sorted(overlay_root.rglob("*")):
         if path.is_symlink():
             errors.append(f"symlink is not permitted: {path}")
@@ -86,16 +88,25 @@ def verify_overlay_tree(overlay_root: Path) -> int:
         if not path.is_file() or path == root_manifest:
             continue
         relative = path.relative_to(overlay_root).as_posix()
+        seen_root_entries.add(relative)
         actual = sha256_file(path)
         expected = root_entries.get(relative)
         if expected is None or actual != expected:
             errors.append(f"root manifest mismatch {relative}: expected={expected}; actual={actual}")
         if relative.startswith("core_engine/") and relative != "core_engine/MANIFEST_SHA256.csv":
             core_relative = relative[len("core_engine/"):]
+            seen_core_entries.add(core_relative)
             core_expected = core_entries.get(core_relative)
             if core_expected is None or actual != core_expected:
                 errors.append(f"core manifest mismatch {relative}: expected={core_expected}; actual={actual}")
         count += 1
+
+    missing_root = sorted(set(root_entries) - seen_root_entries)
+    missing_core = sorted(set(core_entries) - seen_core_entries)
+    if missing_root:
+        errors.append(f"root manifest entries missing from overlay tree: {missing_root}")
+    if missing_core:
+        errors.append(f"core manifest entries missing from overlay tree: {missing_core}")
     if errors:
         raise RuntimeError("Vendor overlay manifest validation failed: " + " | ".join(errors))
     return count
