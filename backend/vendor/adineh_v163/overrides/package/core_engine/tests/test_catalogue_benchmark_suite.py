@@ -450,7 +450,7 @@ def test_aviagen_2025_ideal_aa_ratios_are_lysine_relative_guidance(resolver):
     assert len(rows) == 90
     assert {r["source_version"] for r in rows} == {"2025"}
     assert {r["phase"] for r in rows} == {
-        "AGE_0_10", "AGE_11_24", "AGE_25_39", "AGE_40_51", "AGE_52_PLUS"
+        "AGE_0_10", "AGE_11_24", "AGE_25_39", "AGE_40_51", "AGE_53_PLUS"
     }
     assert {r["nutrient_id"] for r in rows} == {
         "SID_LYS_RATIO", "SID_MET_RATIO", "SID_MET_CYS_RATIO", "SID_THR_RATIO",
