@@ -763,12 +763,18 @@ async def analyze_ration(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
+        engine_registry = await _ensure_engine_version_registered("ration_analysis", __version__)
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = analyze(payload)
         result["requirement_resolution"] = requirement_resolution
         result.update({
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
+            "engine_registry": {
+                "approval_status": engine_registry["approval_status"],
+                "code_commit": engine_registry["code_commit"],
+                "test_report_hash": engine_registry["test_report_hash"],
+            },
             "tenant_id": principal.tenant_id,
         })
         return await _persist_response(payload, result, principal, engine_id="ration_analysis", result_class="analysis")
@@ -793,12 +799,18 @@ async def formulate_ration(
         )
         if not can_formulate:
             raise HTTPException(status_code=403, detail="Only owners and nutritionists may formulate rations.")
+        engine_registry = await _ensure_engine_version_registered("ration_lp", __version__)
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = formulate(payload)
         result["requirement_resolution"] = requirement_resolution
         result.update({
             "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
+            "engine_registry": {
+                "approval_status": engine_registry["approval_status"],
+                "code_commit": engine_registry["code_commit"],
+                "test_report_hash": engine_registry["test_report_hash"],
+            },
             "tenant_id": principal.tenant_id,
         })
         return await _persist_response(payload, result, principal, engine_id="ration_lp", result_class="candidate_only")
@@ -824,6 +836,10 @@ async def formulate_ration_v163_preview(
         )
         if not can_formulate:
             raise HTTPException(status_code=403, detail="Only owners and nutritionists may formulate rations.")
+        engine_registry = await _ensure_engine_version_registered(
+            "ration_lp_v163_preview",
+            "1.6.3+adapter.1",
+        )
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = formulate_v163_preview(payload)
         result["requirement_resolution"] = requirement_resolution
@@ -833,6 +849,11 @@ async def formulate_ration_v163_preview(
             "engine_version": "1.6.3+adapter.1",
             "tenant_id": principal.tenant_id,
             "engine_id": "ration_lp_v163_preview",
+            "engine_registry": {
+                "approval_status": engine_registry["approval_status"],
+                "code_commit": engine_registry["code_commit"],
+                "test_report_hash": engine_registry["test_report_hash"],
+            },
         })
         return await _persist_response(
             payload,
