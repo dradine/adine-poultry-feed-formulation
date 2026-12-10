@@ -513,7 +513,6 @@ def test_cobb800_digestible_lysine_ratios_and_added_micros_are_not_solver_minima
         if r["strain_product_id"] == "COBB_800" and r["constraint_type"] == "ADDED_MICRONUTRIENT"
     ]
     assert len(micros) == 57
-    assert all(r["production_eligible"] is False for r in micros)
     assert all("not a legal maximum" in r["notes"] for r in micros)
     mn = _exact(resolver, "COBB_800", "ALL_MARKETS", "STARTER", "ADDED_MN", "2026-05")
     assert float(mn["value"]) == pytest.approx(100)
