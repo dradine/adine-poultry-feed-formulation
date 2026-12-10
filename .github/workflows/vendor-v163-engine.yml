@@ -27,6 +27,21 @@ jobs:
           path: active-app
           persist-credentials: true
 
+      - name: Visually cross-check NASEM Table 3-1 soybean page against normalized extract
+        working-directory: active-app
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils tesseract-ocr
+          pdfinfo NASEM2026_user_provided_working_copy.pdf | grep -E 'Pages:|Page size:'
+          pdftotext -f 79 -l 79 -layout NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table3-1-page79.txt"
+          echo "----- Embedded PDF text: page 79 -----"
+          cat "$RUNNER_TEMP/nasem-table3-1-page79.txt"
+          pdftoppm -f 79 -l 79 -png -r 300 -singlefile NASEM2026_user_provided_working_copy.pdf "$RUNNER_TEMP/nasem-table3-1-page79"
+          echo "----- OCR fallback: page 79 -----"
+          tesseract "$RUNNER_TEMP/nasem-table3-1-page79.png" stdout 2>/dev/null | tee "$RUNNER_TEMP/nasem-table3-1-page79-ocr.txt"
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
