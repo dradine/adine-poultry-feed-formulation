@@ -1,0 +1,52 @@
+export type IngredientCatalogEntry = {
+  ingredient_id: string;
+  canonical_name: string;
+  ingredient_group: string;
+};
+
+export const DEFAULT_INGREDIENTS: IngredientCatalogEntry[] = [
+  { ingredient_id: "MAIZE_GRAIN", canonical_name: "ذرت دانه‌ای", ingredient_group: "grains" },
+  { ingredient_id: "WHEAT_GRAIN", canonical_name: "گندم دانه‌ای", ingredient_group: "grains" },
+  { ingredient_id: "BARLEY_GRAIN", canonical_name: "جو دانه‌ای", ingredient_group: "grains" },
+  { ingredient_id: "SORGHUM_GRAIN", canonical_name: "سورگوم", ingredient_group: "grains" },
+  { ingredient_id: "WHEAT_BRAN", canonical_name: "سبوس گندم", ingredient_group: "byproducts" },
+  { ingredient_id: "RICE_BRAN_LOW_OIL", canonical_name: "سبوس برنج کم‌چرب", ingredient_group: "byproducts" },
+  { ingredient_id: "RICE_BRAN_FULLFAT", canonical_name: "سبوس برنج پرچرب", ingredient_group: "byproducts" },
+  { ingredient_id: "SOYBEAN_MEAL_44", canonical_name: "کنجاله سویا ۴۴٪", ingredient_group: "protein_meals" },
+  { ingredient_id: "SOYBEAN_MEAL_46", canonical_name: "کنجاله سویا ۴۶٪", ingredient_group: "protein_meals" },
+  { ingredient_id: "SOYBEAN_MEAL_48", canonical_name: "کنجاله سویا ۴۸٪", ingredient_group: "protein_meals" },
+  { ingredient_id: "CANOLA_MEAL", canonical_name: "کنجاله کلزا", ingredient_group: "protein_meals" },
+  { ingredient_id: "SUNFLOWER_MEAL", canonical_name: "کنجاله آفتابگردان", ingredient_group: "protein_meals" },
+  { ingredient_id: "CORN_GLUTEN_MEAL", canonical_name: "گلوتن ذرت", ingredient_group: "protein_meals" },
+  { ingredient_id: "CORN_GLUTEN_FEED", canonical_name: "خوراک گلوتن ذرت", ingredient_group: "protein_meals" },
+  { ingredient_id: "CORN_DDGS", canonical_name: "دی‌دی‌جی‌اس ذرت", ingredient_group: "protein_meals" },
+  { ingredient_id: "FISH_MEAL_KILKA", canonical_name: "پودر ماهی کیلکا", ingredient_group: "protein_meals" },
+  { ingredient_id: "POULTRY_BYPRODUCT_MEAL", canonical_name: "پودر ضایعات طیور", ingredient_group: "protein_meals" },
+  { ingredient_id: "MEAT_BONE_MEAL", canonical_name: "پودر گوشت و استخوان", ingredient_group: "protein_meals" },
+  { ingredient_id: "SOYBEAN_OIL", canonical_name: "روغن سویا", ingredient_group: "oils" },
+  { ingredient_id: "POULTRY_FAT", canonical_name: "چربی طیور", ingredient_group: "oils" },
+  { ingredient_id: "LIMESTONE", canonical_name: "کربنات کلسیم", ingredient_group: "minerals" },
+  { ingredient_id: "DICALCIUM_PHOSPHATE", canonical_name: "دی‌کلسیم فسفات", ingredient_group: "minerals" },
+  { ingredient_id: "MONOCALCIUM_PHOSPHATE", canonical_name: "مونوکلسیم فسفات", ingredient_group: "minerals" },
+  { ingredient_id: "SODIUM_CHLORIDE", canonical_name: "نمک", ingredient_group: "minerals" },
+  { ingredient_id: "SODIUM_BICARBONATE", canonical_name: "بی‌کربنات سدیم", ingredient_group: "minerals" },
+  { ingredient_id: "POTASSIUM_CARBONATE", canonical_name: "کربنات پتاسیم", ingredient_group: "minerals" },
+  { ingredient_id: "DL_METHIONINE", canonical_name: "دی‌ال متیونین", ingredient_group: "amino_acids" },
+  { ingredient_id: "L_LYSINE_HCL", canonical_name: "ال‌لیزین هیدروکلراید", ingredient_group: "amino_acids" },
+  { ingredient_id: "L_THREONINE", canonical_name: "ال‌ترئونین", ingredient_group: "amino_acids" },
+  { ingredient_id: "L_TRYPTOPHAN", canonical_name: "ال‌تریپتوفان", ingredient_group: "amino_acids" },
+  { ingredient_id: "L_VALINE", canonical_name: "ال‌والین", ingredient_group: "amino_acids" },
+  { ingredient_id: "VITAMIN_PREMIX", canonical_name: "پرمیکس ویتامینی", ingredient_group: "premixes" },
+  { ingredient_id: "MINERAL_PREMIX", canonical_name: "پرمیکس معدنی", ingredient_group: "premixes" },
+  { ingredient_id: "CHOLINE_CHLORIDE", canonical_name: "کولین کلراید", ingredient_group: "additives" },
+  { ingredient_id: "PHYTASE", canonical_name: "فیتاز", ingredient_group: "enzymes" },
+  { ingredient_id: "XYLANASE", canonical_name: "زایلاناز", ingredient_group: "enzymes" },
+  { ingredient_id: "PROTEASE", canonical_name: "پروتئاز", ingredient_group: "enzymes" },
+  { ingredient_id: "TOXIN_BINDER", canonical_name: "توکسین‌بایندر", ingredient_group: "additives" },
+  { ingredient_id: "BETAINE", canonical_name: "بتائین", ingredient_group: "additives" },
+  { ingredient_id: "FISH_MEAL", canonical_name: "پودر ماهی", ingredient_group: "protein_meals" },
+  { ingredient_id: "WHEAT_GLUTEN", canonical_name: "گلوتن گندم", ingredient_group: "protein_meals" },
+  { ingredient_id: "COTTONSEED_MEAL", canonical_name: "کنجاله پنبه‌دانه", ingredient_group: "protein_meals" },
+  { ingredient_id: "VEGETABLE_OIL", canonical_name: "روغن گیاهی", ingredient_group: "oils" },
+  { ingredient_id: "PALM_OIL", canonical_name: "روغن پالم", ingredient_group: "oils" }
+];
