@@ -429,7 +429,7 @@ def test_nutrient_aware_rounding_preserves_amino_acid_ratio():
             "BASE": {"LYS": 1.0, "MET": 0.5},
             "AA_BLEND": {"LYS": 78.0, "MET": 0.0},
         },
-        nutrient_constraints={"LYS": (None, None)},
+        nutrient_constraints={"LYS": (0.0, None)},
         ratio_constraints=(("LYS", "MET", 15.0, 0.01),),
     )
     assert result["passed"]
