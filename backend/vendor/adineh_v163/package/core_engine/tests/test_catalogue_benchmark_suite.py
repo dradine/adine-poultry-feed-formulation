@@ -193,7 +193,7 @@ def test_ross308_iranian_trial_replays_three_balanced_published_diets():
     assert all(r["mapping_status"] == "UNMAPPED_GRADE_UNSPECIFIED" for r in soy)
 
 
-def test_ross308_trial_metadata_cannot_be_promoted_to_sid_or_amen():
+def test_ross308_trial_metadata_cannot_be_promoted_to_sid_or_amen(resolver):
     path = ROOT / "data" / "benchmark_diets" / "ross308_iran_zinc_2024_nutrients.csv"
     rows = read_csv(path)
     aa = [r for r in rows if r["nutrient_id"].startswith("TOTAL_")]
