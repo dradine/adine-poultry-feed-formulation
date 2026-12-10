@@ -109,7 +109,7 @@ def reconcile_known_manifest_mismatch(package: Path, manifest: Path, path_column
         raise RuntimeError("More than one archive manifest reconciliation is not permitted")
     if reconciled:
         with manifest.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=fieldnames, lineterminator="\\n")
+            writer = csv.DictWriter(stream, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
     return reconciled
@@ -273,7 +273,7 @@ def main() -> int:
     else:
         reconciliation_lines.append("- No reconciliation was required.")
     (vendor_root / "MANIFEST_RECONCILIATION.md").write_text(
-        "\\n".join(reconciliation_lines) + "\\n", encoding="utf-8"
+        "\n".join(reconciliation_lines) + "\n", encoding="utf-8"
     )
     (vendor_root / "README.md").write_text(
         "# Adineh v1.6.3 isolated vendor package\n\n"
