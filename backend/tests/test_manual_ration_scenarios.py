@@ -103,6 +103,20 @@ def test_manual_broiler_phase_scenarios_generate_independently_validated_candida
     assert result["rounded_validation"]["valid"] is True
     assert result["rounding_decimals_used"] == 5
     assert result["rounding_repair_used"] is True
+    assert result["rounding_policy"]["nutrient_tolerance_relaxed"] is False
+    assert result["rounding_policy"]["independent_validation_tolerance"] == 1e-8
+    assert result["rounding_policy"]["grid_step_percentage_points"] == pytest.approx(0.001)
+    impact = result["rounding_impact"]
+    assert impact["method"] == "independent_before_after_recalculation"
+    assert impact["nutrient_tolerance_relaxed"] is False
+    assert len(impact["ingredient_changes"]) == len(_scenario(phase).ingredients)
+    assert {row["nutrient_id"] for row in impact["nutrient_changes"]} == {
+        requirement.nutrient_id for requirement in _scenario(phase).requirements
+    }
+    assert all(
+        row["nearest_bound_margin_after_rounding"] >= -1e-8
+        for row in impact["nutrient_changes"]
+    )
     assert abs(sum(result["inclusions"].values()) - 1.0) <= 1e-8
     assert abs(sum(result["rounded_inclusions"].values()) - 1.0) <= 1e-8
     assert result["cost_per_kg_as_fed"] > 0
