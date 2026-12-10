@@ -27,7 +27,7 @@ concurrency:
 jobs:
   archive-integrity:
     name: Archive and scientific asset integrity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout current revision
         uses: actions/checkout@v5
