@@ -366,6 +366,18 @@ def _candidate_payload(request: FormulationRequest) -> dict:
     candidate["rounding_repair_used"] = rounding_repair_used
     candidate["rounded_validation"] = rounded_validation
     candidate["independent_validation"] = validation
+    candidate["rounding_impact"] = _rounding_impact(
+        fractions, rounded, request.ingredients, request.requirements
+    )
+    candidate["rounding_policy"] = {
+        "requested_fraction_decimals": request.decimals,
+        "used_fraction_decimals": rounding_decimals_used,
+        "grid_step_fraction": 10 ** (-rounding_decimals_used),
+        "grid_step_percentage_points": 100 * (10 ** (-rounding_decimals_used)),
+        "nutrient_tolerance_relaxed": False,
+        "independent_validation_tolerance": 1e-8,
+        "critical_rule": "No rounded candidate is accepted unless every original nutrient bound, ratio, ingredient bound and mass-balance constraint passes independent validation.",
+    }
     candidate["approval_required"] = True
     candidate["plant_feasibility"] = "NOT_ASSESSED"
     candidate["warnings"] = [
@@ -405,6 +417,73 @@ def _analyze_vector(fractions, ingredients, requirements):
             "source_locator": req.provenance.locator
         })
     return {"status": "ANALYSIS_ONLY_NO_FORMULA_CHANGE", "mass_balance": sum(fractions.values()), "nutrients": results}
+
+
+def _rounding_impact(raw_fractions, rounded_fractions, ingredients, requirements):
+    """Quantify actual rounding effects without widening any nutritional tolerance."""
+    ingredient_rows = []
+    for ingredient in ingredients:
+        iid = ingredient.ingredient_id
+        raw = float(raw_fractions[iid])
+        rounded = float(rounded_fractions[iid])
+        delta = rounded - raw
+        ingredient_rows.append({
+            "ingredient_id": iid,
+            "raw_inclusion_fraction": raw,
+            "rounded_inclusion_fraction": rounded,
+            "raw_inclusion_percent": raw * 100.0,
+            "rounded_inclusion_percent": rounded * 100.0,
+            "delta_percentage_points": delta * 100.0,
+            "relative_change_percent": (delta / raw * 100.0) if raw > 0 else None,
+            "small_inclusion_warning": bool(raw > 0 and abs(delta) / raw > 0.001),
+        })
+
+    nutrient_rows = []
+    for req in requirements:
+        def supply_for(vector):
+            if req.ratio_energy_nutrient_id:
+                return float(_ratio_supply(vector, ingredients, req))
+            return float(sum(
+                vector[ing.ingredient_id] * _requirement_value(ing, req)
+                for ing in ingredients
+            ))
+
+        raw_supply = supply_for(raw_fractions)
+        rounded_supply = supply_for(rounded_fractions)
+        lower_margin = None if req.lower is None else rounded_supply - float(req.lower)
+        upper_margin = None if req.upper is None else float(req.upper) - rounded_supply
+        margins = [m for m in (lower_margin, upper_margin) if m is not None]
+        nutrient_rows.append({
+            "nutrient_id": req.nutrient_id,
+            "unit": req.unit,
+            "raw_supply": raw_supply,
+            "rounded_supply": rounded_supply,
+            "absolute_supply_change": rounded_supply - raw_supply,
+            "relative_supply_change_percent": (
+                (rounded_supply - raw_supply) / abs(raw_supply) * 100.0
+                if abs(raw_supply) > 1e-12 else None
+            ),
+            "lower_margin_after_rounding": lower_margin,
+            "upper_margin_after_rounding": upper_margin,
+            "nearest_bound_margin_after_rounding": min(margins) if margins else None,
+        })
+
+    return {
+        "method": "independent_before_after_recalculation",
+        "nutrient_tolerance_relaxed": False,
+        "max_absolute_ingredient_change_percentage_points": max(
+            (abs(row["delta_percentage_points"]) for row in ingredient_rows),
+            default=0.0,
+        ),
+        "max_relative_ingredient_change_percent": max(
+            (abs(row["relative_change_percent"]) for row in ingredient_rows
+             if row["relative_change_percent"] is not None),
+            default=0.0,
+        ),
+        "ingredient_changes": ingredient_rows,
+        "nutrient_changes": nutrient_rows,
+        "interpretation": "A small mass-balance or inclusion rounding difference is not presumed harmless. Actual nutrient and ratio supplies are recomputed; the original strict independent validator decides acceptance. Small-inclusion ingredients are highlighted because the same absolute change can be large relative to their dose.",
+    }
 
 
 def _requirement_value(ingredient, req):
