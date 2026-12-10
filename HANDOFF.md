@@ -466,3 +466,16 @@ PR #2 remains Draft and unmerged. Production status remains NO-GO. Do not claim 
 - patch تکمیلی فعال Lot به یک hunk محدود در formulation.py کاهش یافت؛ تست‌های operational و forged-source در `backend/tests/test_engine_v163_adapter.py` قرار دارند و از مسیر واقعی adapter تا solver اجرا می‌شوند.
 - حذف hunk افزوده‌شده به فایل تست vendor از تعارض context جلوگیری می‌کند؛ main patch همچنان 443 تست core را اجرا می‌کند و پنج تست adapter جداگانه اضافه شده‌اند.
 - هر دو patch در درخت تمیز با git apply --check و git apply موفق شدند؛ 443 تست Core در namespace نصب‌شده PASS شدند. اجرای CI بعدی باید adapter tests و Docker build را هم تأیید کند.
+
+
+## Handoff update — 2026-12-10 (free-tier database hardening)
+
+Current working branch: integration/v1.6.3-engine; current audited integration commit: a280f7e38759205228369132a96fb850e6daba71; PR #4 remains Draft/open/unmerged.
+
+The existing Supabase Free project rizjpwmyvxvtbyzcnnvr is ACTIVE_HEALTHY. No paid branch, project, or external infrastructure was created. Four hardening migrations are now applied; migration history contains 79 records and the four new version/name pairs are reconciled to the canonical checked-in migration filenames. Four finite-number/energy consistency constraints are validated. The lot-price and assay-review RPCs are restricted to service_role; a no-write smoke test confirms zero and Infinity prices are rejected.
+
+Live database checks: 36/36 public tables have RLS; Security and Health Advisors have no findings; Performance Advisor reports 50 unused-index INFO notices (retained pending real workload). There are still zero tenant memberships, lots, assays, lot prices, ingredient-use policies, approved requirement profiles, and approved source versions. The schema is hardened, but there is no live operational dataset.
+
+GitHub Actions: Root CI run 48179421258 SUCCESS; isolated v1.6.3 validation run 48179421125 SUCCESS on the audited commit.
+
+Critical remaining blockers: frontend does not call /v1/rations/formulate/v1.6.3-preview; only the backend isolated preview exists. Requirement/source approvals, ingredient-use policies, real local lots/COAs/lab analyses/prices, two-tenant and real-device offline acceptance, feed-mill validation, and independent scientific/farm validation remain open. Keep the legacy solver in place until the new engine passes these gates. Do not merge PR #4 or claim production readiness.
