@@ -35,7 +35,7 @@ class BreederSpecResolver:
             for key in self.REQUIRED_COLUMNS:
                 if row.get(key) is None or str(row[key]).strip() == "":
                     raise BreederSpecError(f"row {idx}: blank required field {key}")
-            if row["digestibility_system"] not in {"not_applicable","total","SID","digestible_unspecified","available_classical","available_unspecified","available_hubbard_unspecified"}:
+            if row["digestibility_system"] not in {"not_applicable","total","SID","digestible_unspecified","available_classical","available_unspecified","available_cobb_unspecified","available_hubbard_unspecified"}:
                 raise BreederSpecError(f"row {idx}: invalid digestibility_system")
             if row["energy_system"] not in {"not_applicable","ME","ME_WPSA","ME_UNSPECIFIED","AME","AME_NIRS_REPORTED","AMEn","AMEn_BROILER"}:
                 raise BreederSpecError(f"row {idx}: invalid energy_system")
