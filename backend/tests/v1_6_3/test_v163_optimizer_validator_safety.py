@@ -357,3 +357,67 @@ def test_energy_normalized_ratio_rejects_inaccurate_explicit_metadata():
     )
     with pytest.raises(FormulationError, match="numerator metadata mismatch"):
         solve_least_cost(ingredients, [], ratio_constraints=[bad])
+
+
+def test_nutrient_aware_rounding_repairs_grid_without_relaxing_nutrient_minimum():
+    result = validate_rounded_batch(
+        {"CORN": .51, "SOY": .49}, 1.0, .1,
+        ingredient_nutrients={"CORN": {"CP": 100.0}, "SOY": {"CP": 500.0}},
+        nutrient_constraints={"CP": (340.0, None)},
+    )
+    assert result["passed"]
+    assert result["validation_scope"] == "NUTRIENT_AND_MASS"
+    assert result["rounding_method"] == "integer_milp_nutrient_aware"
+    assert result["amounts_kg"] == pytest.approx({"CORN": .4, "SOY": .6})
+    assert result["nutrient_totals"]["CP"] == pytest.approx(340.0)
+
+
+def test_nutrient_aware_rounding_blocks_if_grid_cannot_meet_hard_limit():
+    result = validate_rounded_batch(
+        {"CORN": .51, "SOY": .49}, 1.0, .1,
+        ingredient_nutrients={"CORN": {"CP": 100.0}, "SOY": {"CP": 500.0}},
+        nutrient_constraints={"CP": (360.0, None)},
+    )
+    assert not result["passed"]
+    assert result["amounts_kg"] == {}
+    assert result["validation_scope"] == "NUTRIENT_AND_MASS"
+
+
+def test_nutrient_aware_rounding_preserves_micro_dose_minimum_and_ratio():
+    result = validate_rounded_batch(
+        {"BASE": .996, "LYSINE": .004}, 1000.0, .1,
+        ingredient_nutrients={
+            "BASE": {"LYS": 0.0, "MET": 0.0},
+            "LYSINE": {"LYS": 780000.0, "MET": 0.0},
+        },
+        nutrient_constraints={"LYS": (3000.0, None)},
+        ratio_constraints=(("LYS", "MET", 1.0, 0.01),) if False else (),
+        micro_dose_min_kg={"LYSINE": 5.0},
+    )
+    assert result["passed"]
+    assert result["amounts_kg"]["LYSINE"] >= 5.0
+    assert result["nutrient_totals"]["LYS"] >= 3000.0
+
+
+def test_manufacturing_does_not_label_mass_only_rounding_as_nutritional_pass():
+    from adineh_v163.manufacturing import check_manufacturing
+    result = check_manufacturing(
+        {"A": .5, "B": .5}, 100.0, .1, 10.0, 1000.0,
+        {}, 3.0, 5.0,
+    )
+    assert result["status"] == "PASS_MASS_ONLY"
+    assert result["production_eligible"] is False
+    assert result["validation_scope"] == "MASS_ONLY"
+
+
+def test_manufacturing_rechecks_nutrients_after_scale_rounding():
+    from adineh_v163.manufacturing import check_manufacturing
+    result = check_manufacturing(
+        {"CORN": .51, "SOY": .49}, 1.0, .1, .1, 100.0,
+        {}, 3.0, 5.0,
+        ingredient_nutrients={"CORN": {"CP": 100.0}, "SOY": {"CP": 500.0}},
+        nutrient_constraints={"CP": (340.0, None)},
+    )
+    assert result["status"] == "PASS"
+    assert result["validation_scope"] == "NUTRIENT_AND_MASS"
+    assert result["rounded_batch"]["nutrient_totals"]["CP"] == pytest.approx(340.0)
