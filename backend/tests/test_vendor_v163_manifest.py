@@ -98,3 +98,38 @@ def test_merged_manifests_are_regenerated_and_verified(tmp_path: Path) -> None:
     assert core_count == 1
     assert vendor_script.verify_manifest(package, package / "MANIFEST_SHA256.csv", "relative_path") == root_count
     assert vendor_script.verify_manifest(core, core / "MANIFEST_SHA256.csv", "path") == core_count
+
+
+def test_overlay_manifest_rejects_missing_listed_files(tmp_path: Path) -> None:
+    overlay = tmp_path / "overlay"
+    core_file = overlay / "core_engine" / "tests" / "test_indian_river.py"
+    core_file.parent.mkdir(parents=True)
+    core_file.write_bytes(b"reviewed overlay bytes\\n")
+    digest = hashlib.sha256(core_file.read_bytes()).hexdigest()
+    write_csv(
+        overlay / "core_engine" / "MANIFEST_SHA256.csv",
+        ["path", "sha256"],
+        [{"path": "tests/test_indian_river.py", "sha256": digest}],
+    )
+    core_manifest = overlay / "core_engine" / "MANIFEST_SHA256.csv"
+    core_manifest_digest = hashlib.sha256(core_manifest.read_bytes()).hexdigest()
+    write_csv(
+        overlay / "MANIFEST_SHA256.csv",
+        ["relative_path", "sha256", "size_bytes"],
+        [
+            {
+                "relative_path": "core_engine/tests/test_indian_river.py",
+                "sha256": digest,
+                "size_bytes": str(core_file.stat().st_size),
+            },
+            {
+                "relative_path": "core_engine/MANIFEST_SHA256.csv",
+                "sha256": core_manifest_digest,
+                "size_bytes": str(core_manifest.stat().st_size),
+            },
+        ],
+    )
+    core_file.unlink()
+
+    with pytest.raises(RuntimeError, match="manifest entries missing"):
+        vendor_script.verify_overlay_tree(overlay)
