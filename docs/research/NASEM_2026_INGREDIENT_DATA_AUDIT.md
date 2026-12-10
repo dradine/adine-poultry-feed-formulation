@@ -201,3 +201,18 @@ Read-only integrity queries against the live database returned:
 - `ingredient_aa_digestibility`: 704 rows; zero digestibility percentages outside 0–100, zero negative digestible-AA content, zero missing source-version links, and zero duplicate groups on (ingredient, profile, amino acid, digestibility system).
 - `ingredient_inclusion_guidance`: 39 rows; zero invalid inclusion fractions, zero invalid age scopes, and zero missing source-version links. Tested inclusion levels are evidence observations, not universal safe maxima.
 - Live tenant memberships, ingredient lots, lab analyses, lot prices, approved ingredient-use policies/reviews, formula candidates, and engine runs are all zero. There is therefore no local-lot COA or real-farm/tenant end-to-end validation dataset yet.
+
+
+## Follow-up crosswalk finding — SBM 44/48 Table 3-1 coefficients (2026-12-10)
+
+A live database check confirms that the Table 3-1 soybean digestibility coefficients are stored in the dedicated `ingredient_aa_digestibility` table, not in `ingredient_reference_values`. The two `ingredient_reference_profiles` rows therefore having zero general nutrient-value rows is intentional; it does not mean the digestibility extract was not imported.
+
+- SBM 44: 36 rows = 18 amino acids × AID/SID.
+- SBM 48: 36 rows = 18 amino acids × AID/SID.
+- Sample count and SD are preserved independently for each AID/SID coefficient.
+- `digestible_content_g_kg` remains NULL by design. A digestibility percentage alone is not digestible amino-acid content; it must not be multiplied by an unrelated total-AA matrix or a different lot's COA.
+- AID and SID remain distinct systems and must never be merged or interchanged.
+
+**Open source-crosswalk issue:** all 36 paired SBM 44 and SBM 48 rows are exactly identical across digestibility mean, SD and sample count. The normalized CSV extract also contains identical values for both classes. This may reflect the source table's shared evidence, but it may also be a duplicated mapping. The original Table 3-1 page image (PDF p.79 in the working extract) must be visually checked before claiming that 44% and 48% have independent digestibility profiles. No values were edited and neither profile was promoted.
+
+A proposed migration that would have marked the two profiles missing was removed before application after confirming the dedicated digestibility table. The live database was not changed by that proposed migration.
