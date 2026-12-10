@@ -11,9 +11,9 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.source_versions (source_version_id,source_document_id,version_label,retrieved_at,sha256,locator,approval_status,hash_scope) VALUES
 
-('2015d516-53ba-5e5d-aef3-e8c0ec963d01','01f58605-66c5-58fa-952b-514f23c478d9','2025',now(),'9a72997984bb069eb0d79f68ae0da5b57cb8b605f9ea5a0b83dd4f2e8a4c68a0','PDF pp.4-5; SHA-256 covers source metadata only, not PDF bytes; retrieved 2026-12-11','draft','source_metadata'),
+('2015d516-53ba-5e5d-aef3-e8c0ec963d01','01f58605-66c5-58fa-952b-514f23c478d9','2025',now(),'9a72997984bb069eb0d79f68ae0da5b57cb8b605f9ea5a0b83dd4f2e8a4c68a0','PDF pp.4-5; AMEn interpretation and ideal AA profile; metadata hash covers title, canonical URL, scope and retrieval date only (not PDF bytes); retrieved 2026-12-11','draft','source_metadata'),
 ('b22ebfa5-6f38-5436-bc08-50ab2210e38c','0afabef1-2a45-52c3-8c3f-e259c42e63ba','2025',now(),'19fa328d86fc776bc405e5c7b919702150f10268c9a59e378679376fc5f94d3e','PDF pp.4-5; SHA-256 covers source metadata only, not PDF bytes; retrieved 2026-12-11','draft','source_metadata'),
-('0b1011cc-3a65-5a18-be81-8802e292e07a','4d62f242-a1ff-56f3-83c7-87c233358706','2026-05',now(),'09055847a1edaa470f8607acb8153ddcb59b74d8c0e8b5af6e8c095a4849b2f6','PDF pp.20-21; SHA-256 covers source metadata only, not PDF bytes; retrieved 2026-12-11','draft','source_metadata')
+('0b1011cc-3a65-5a18-be81-8802e292e07a','4d62f242-a1ff-56f3-83c7-87c233358706','2026-05',now(),'09055847a1edaa470f8607acb8153ddcb59b74d8c0e8b5af6e8c095a4849b2f6','PDF pp.20-21; Table 20/21; 5-2026; metadata hash covers title, canonical URL, scope and retrieval date only (not PDF bytes); retrieved 2026-12-11','draft','source_metadata')
 ON CONFLICT DO NOTHING;
 
 
