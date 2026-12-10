@@ -217,6 +217,8 @@ def validate_rounded_batch(
             if not isinstance(limits, (tuple, list)) or len(limits) != 2:
                 raise ValueError(f"{nutrient}: nutrient constraint must be (minimum, maximum)")
             lo, hi = limits
+            if lo is None and hi is None:
+                raise ValueError(f"{nutrient}: at least one nutrient bound is required")
             if (lo is not None and (isinstance(lo, bool) or not isinstance(lo, (int, float)) or not math.isfinite(lo))) or \
                (hi is not None and (isinstance(hi, bool) or not isinstance(hi, (int, float)) or not math.isfinite(hi))):
                 raise ValueError(f"{nutrient}: nutrient bounds must be finite numbers or None")
