@@ -95,10 +95,13 @@ def _scenario(phase: str) -> FormulationRequest:
 @pytest.mark.parametrize("phase", ["pre_starter", "starter", "grower", "finisher"])
 def test_manual_broiler_phase_scenarios_generate_independently_validated_candidates(phase: str):
     result = formulate(_scenario(phase))
-    assert result["status"] == "CANDIDATE_NOT_APPROVED"
+    # The unrounded LP solution is feasible, but the current 5-decimal rounding
+    # can cross a tight synthetic boundary. The engine must withhold that result.
+    assert result["status"] == "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION"
     assert result["result_class"] == "candidate_only"
     assert result["independent_validation"]["valid"] is True
-    assert result["rounded_validation"]["valid"] is True
+    assert result["rounded_validation"]["valid"] is False
+    assert abs(sum(result["inclusions"].values()) - 1.0) <= 1e-8
     assert abs(sum(result["rounded_inclusions"].values()) - 1.0) <= 1e-8
     assert result["cost_per_kg_as_fed"] > 0
     assert result["rounded_cost_per_kg_as_fed"] > 0
