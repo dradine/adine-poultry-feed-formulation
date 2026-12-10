@@ -15,6 +15,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  supabase-migration-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout migrations
+        uses: actions/checkout@v5
+      - name: Set up Supabase CLI v3
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start isolated local Supabase stack
+        run: supabase start
+      - name: Apply every migration and seed to a clean local database
+        run: supabase db reset
+      - name: Verify local migration history and schema
+        run: |
+          supabase migration list
+          supabase status
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
   vendor-and-test:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
