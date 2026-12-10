@@ -172,6 +172,7 @@ export default function App() {
   const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
   const [draftPhase, setDraftPhase] = useState("grower");
   const [draftDecimals, setDraftDecimals] = useState("5");
+  const [draftMaxCostPerKg, setDraftMaxCostPerKg] = useState("");
   const [draftMarketWeight, setDraftMarketWeight] = useState("2800");
   const [draftMarketClass, setDraftMarketClass] = useState("medium_large");
   const [draftLiveWeight, setDraftLiveWeight] = useState("");
@@ -208,7 +209,11 @@ export default function App() {
     marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
     earlyDeveloping, digestibilityPreference: draftDigestibilityPreference, proxyAcknowledged: arianProxyAcknowledged
   });
-  const candidateContextKey = JSON.stringify({ requirementContextKey, decimals: Number(draftDecimals) });
+  const candidateContextKey = JSON.stringify({
+    requirementContextKey,
+    decimals: Number(draftDecimals),
+    maxCostPerKgAsFed: draftMaxCostPerKg.trim() ? Number(draftMaxCostPerKg) : null,
+  });
   const requirementCacheKey = workspace?.tenantId && session?.user.id
     ? `approvedRequirementPreview:${workspace.tenantId}:${session.user.id}` : null;
   const sourceSnapshotFresh = Boolean(
@@ -243,7 +248,7 @@ export default function App() {
   useEffect(() => {
     setCandidateResult(null);
     setCandidateMessage("");
-  }, [draftDecimals]);
+  }, [draftDecimals, draftMaxCostPerKg]);
 
   useEffect(() => {
     let alive = true;
@@ -593,6 +598,15 @@ export default function App() {
       return;
     }
     const isOnlineRun = Boolean(online && apiBaseUrl && session?.access_token);
+    const maxCostPerKg = draftMaxCostPerKg.trim() ? Number(draftMaxCostPerKg) : null;
+    if (maxCostPerKg !== null && (!Number.isFinite(maxCostPerKg) || maxCostPerKg <= 0)) {
+      setCandidateMessage("سقف قیمت هدف باید عددی مثبت و بر حسب همان ارز قیمت محموله‌ها به‌ازای هر کیلوگرم خوراک باشد.");
+      return;
+    }
+    if (maxCostPerKg !== null && !isOnlineRun) {
+      setCandidateMessage("قید سقف قیمت هدف در حل‌گر آفلاین پیاده‌سازی نشده است؛ برای جلوگیری از نادیده‌گرفتن قید، محاسبه را آنلاین اجرا کنید.");
+      return;
+    }
     if (!isOnlineRun) {
       if (decisions.some((decision) => !["as_fed", "dry_matter"].includes(decision.basis))) {
         setCandidateMessage("این پروفایل مبنایی دارد که حل‌گر آفلاین فعلی پشتیبانی نمی‌کند؛ برای محاسبه به API آنلاین متصل شوید.");
@@ -739,7 +753,8 @@ export default function App() {
       })),
       requirements,
       currency: selectedCurrencies[0],
-      decimals: Number(draftDecimals)
+      decimals: Number(draftDecimals),
+      max_cost_per_kg_as_fed: maxCostPerKg
     };
     setCandidateLoading(true);
     setCandidateMessage("");
@@ -1148,7 +1163,9 @@ export default function App() {
                   <label>جنسیت<select value={draftSex} onChange={(event) => setDraftSex(event.target.value as typeof draftSex)}><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">As-hatched</option></select></label>
                   <label>مرحله پرورش<select value={draftPhase} onChange={(event) => setDraftPhase(event.target.value)}><option value="starter">آغازین</option><option value="grower">رشد</option><option value="finisher">پایانی</option></select></label>
                   <label>دقت گرد کردن درصد ورود<select value={draftDecimals} onChange={(event) => setDraftDecimals(event.target.value)}><option value="5">۵ رقم اعشار</option><option value="6">۶ رقم اعشار</option><option value="7">۷ رقم اعشار</option><option value="8">۸ رقم اعشار</option></select></label>
+                  <label>سقف قیمت هدف خوراک / کیلوگرم (اختیاری)<input type="number" min="0.01" step="0.01" value={draftMaxCostPerKg} onChange={(event) => setDraftMaxCostPerKg(event.target.value)} placeholder={selectedCurrencies[0] ?? "ارز محموله"} /></label>
                 </div>
+                <p className="muted-note">سقف قیمت هدف یک قید حداکثر هزینه است، نه قیمت دقیق تحمیلی؛ حل‌گر همچنان به قیمت معتبر تک‌تک محموله‌ها نیاز دارد و این قید فقط در اجرای آنلاین اعمال می‌شود.</p>
                 <div className="form-grid source-context-grid">
                   <label>وزن هدف کشتار (گرم)<input type="number" min="500" max="8000" value={draftMarketWeight} onChange={(event) => setDraftMarketWeight(event.target.value)} /></label>
                   {draftStrain === "COBB500" && <label>طبقه بازار Cobb<select value={draftMarketClass} onChange={(event) => setDraftMarketClass(event.target.value)}><option value="medium_large">متوسط / درشت</option><option value="small">کوچک</option></select></label>}
@@ -1219,6 +1236,7 @@ export default function App() {
                       <div className="candidate-result">
                         <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
                         {(candidateResult.rounded_cost_per_kg_as_fed ?? candidateResult.cost_per_kg_as_fed) !== undefined && <p>هزینه هر کیلو خوراک{candidateResult.rounded_cost_per_kg_as_fed !== undefined ? " پس از گردکردن" : ""}: <strong>{Number(candidateResult.rounded_cost_per_kg_as_fed ?? candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
+                        {candidateResult.cost_cap_per_kg_as_fed !== undefined && candidateResult.cost_cap_per_kg_as_fed !== null && <p>سقف هزینه هدف: <strong>{Number(candidateResult.cost_cap_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong> · کنترل پس از گردکردن: {candidateResult.rounded_validation?.cost_cap_validation?.passed ? "موفق" : "ناموفق"}</p>}
                         {Object.entries(candidateResult.rounded_inclusions ?? candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
