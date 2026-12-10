@@ -235,3 +235,7 @@ def test_v163_preview_uses_real_integer_grid_repair_when_rounding_crosses_ratio_
         rounded["A"] * 3000 + rounded["B"] * 2800
     )
     assert ratio >= 100.0005 - 1e-8
+    assert payload["ratio_values"]["CP/ME"] == pytest.approx(ratio)
+    assert payload["analysis"][0]["supply"] == pytest.approx(ratio)
+    assert payload["final_inclusions"] == payload["rounded_inclusions"]
+    assert payload["final_cost_per_kg_as_fed"] == payload["rounded_cost_per_kg_as_fed"]
