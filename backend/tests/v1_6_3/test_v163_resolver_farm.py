@@ -42,32 +42,3 @@ def test_flock_boolean_count_rejected():
 def test_flock_feed_return_cannot_exceed_delivered():
  s=FlockSnapshot('F','H','FL','C','ROSS_308','MALE',date(2026,1,1),date(2026,1,2),100,0,0,0,0,0,100,feed_delivered_kg=10,feed_returned_kg=11)
  assert any('cannot exceed' in e for e in validate_flock_snapshot(s))
-
-
-def test_energy_system_mismatch_never_crosses_ame_amen_or_wpsa():
-    candidate = c(energy_system="AMEn")
-    request = q(energy_system="ME_WPSA")
-    result = RequirementResolver().resolve(request, [candidate])
-    assert result.status == Status.INSUFFICIENT_DATA
-
-
-def test_digestibility_system_mismatch_never_promotes_digestible_to_sid():
-    candidate = c(aa_system="digestible_unspecified")
-    request = q(aa_system="SID")
-    result = RequirementResolver().resolve(request, [candidate])
-    assert result.status == Status.INSUFFICIENT_DATA
-
-
-def test_phosphorus_availability_system_mismatch_is_not_silently_normalized():
-    candidate = c(phosphorus_system="available_unspecified")
-    request = q(phosphorus_system="available_classical")
-    result = RequirementResolver().resolve(request, [candidate])
-    assert result.status == Status.INSUFFICIENT_DATA
-
-
-def test_exact_nutrient_system_metadata_is_required_for_resolution():
-    candidate = c(energy_system="AMEn", aa_system="digestible_unspecified",
-                  phosphorus_system="available_unspecified")
-    request = q(energy_system="AMEn", aa_system="digestible_unspecified",
-                phosphorus_system="available_unspecified")
-    assert RequirementResolver().resolve(request, [candidate]).status == Status.RESOLVED

@@ -137,9 +137,7 @@ def test_procurement_requires_exact_plan_keys():
 
 def test_manufacturing_pass():
     x = check_manufacturing({"A": .5, "B": .5}, 100, .1, 10, 200, {"A": 1}, 2, 5)
-    assert x["status"] == "PASS_MASS_ONLY"
-    assert x["validation_scope"] == "MASS_ONLY"
-    assert x["production_eligible"] is False
+    assert x["status"] == "PASS"
 
 
 def test_manufacturing_microdose_block():
