@@ -494,3 +494,24 @@ Registry currently contains zero approved policy rows; candidate generation corr
 - [ ] 13 requirement profile و source versionهای ثبت‌شده در آخرین ممیزی همگی draft بودند. مقادیر NASEM 2026 را دوباره استخراج یا اعتبارسنجی نکن؛ مسئله باقی‌مانده وضعیت workflow/مجوز بازبینی در metadata است. تا تأیید منبع/پروفایل توسط مسیر مجاز، solver نباید از آن‌ها به‌عنوان نیاز قطعی استفاده کند.
 - [ ] فرم مدیریت policy باید با فیلدهای منبع دقیق، scope، inclusion bounds، دلیل علمی، supersession و audit trail ساخته شود؛ هیچ بازه مصرف 0–1 یا حد عمومی نباید به‌صورت پیش‌فرض به‌عنوان حد ایمن ثبت شود.
 
+
+
+## وضعیت پس از ممیزی رایگان 2026-12-10
+
+### انجام‌شده
+- [x] اجرای چهار migration سخت‌سازی lot price، assay cohort، serialization و finite numeric روی پروژه Free موجود.
+- [x] تطبیق 79 migration remote با نسخه/نام canonical در مخزن.
+- [x] تأیید 4 constraint عددی به‌صورت VALIDATED و smoke test رد قیمت صفر و Infinity.
+- [x] RLS روی 36/36 جدول public؛ Security/Health Advisor بدون finding.
+- [x] Root CI و workflow اختصاصی v1.6.3 روی commit a280f7e38759205228369132a96fb850e6daba71 موفق.
+
+### مسدودکننده‌های قطعی انتشار
+- [ ] اتصال واقعی UI به endpoint v1.6.3 و آزمون parity درخواست/پاسخ؛ UI هنوز مسیر قبلی/HiGHS محلی را دارد.
+- [ ] ایجاد tenant و membership واقعی و ثبت داده واقعی lot/COA/assay/price؛ تعداد همه این موارد فعلاً صفر است.
+- [ ] ثبت و تأیید علمی/حقوقی source_version و requirement_profile؛ مورد approved فعلاً صفر است.
+- [ ] ثبت inclusion policyهای دقیق و تأییدشده؛ تعداد policyهای عملیاتی صفر است.
+- [ ] آزمون واقعی دو tenant، دسترسی Storage/COA، هم‌زمانی و offline sync روی دو دستگاه.
+- [ ] تکمیل Pre-Starter، Compensatory Growth، Manual Workbench، Multi-Scenario، Robust/Multi-Blend، economics و feed-mill integration و golden tests مستقل.
+- [ ] اعتبارسنجی مستقل علمی، کارخانه خوراک، backtest فارم و پذیرش متخصص تغذیه طیور.
+
+Release status: NO-GO / Candidate-only.
