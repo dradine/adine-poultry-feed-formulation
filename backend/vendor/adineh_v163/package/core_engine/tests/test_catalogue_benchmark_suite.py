@@ -418,8 +418,8 @@ def test_cobb700_per_tonne_micronutrient_page8_conversion_and_scope(resolver):
     assert {r["market_weight_class"] for r in rows}=={"ALL_MARKETS"}
     assert all("per-tonne" in r["notes"] and "not a legal maximum" in r["notes"] for r in rows)
     assert float(_exact(resolver,"COBB_700","ALL_MARKETS","STARTER","ADDED_VIT_A","2024")["value"])==pytest.approx(11500)
-    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","GROWER_ANY","ADDED_CHOLINE","2024","8")["value"])==pytest.approx(500)
-    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","FINISHER_ANY","ADDED_SE","2024","8")["value"])==pytest.approx(.3)
+    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","GROWER_ANY","ADDED_CHOLINE","2024")["value"])==pytest.approx(500)
+    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","FINISHER_ANY","ADDED_SE","2024")["value"])==pytest.approx(.3)
 
 
 def test_cobb700_open_ended_finisher3_is_not_used_on_day_52(resolver):
