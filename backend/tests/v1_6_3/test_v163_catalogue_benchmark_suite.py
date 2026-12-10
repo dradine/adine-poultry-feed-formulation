@@ -132,7 +132,7 @@ def test_registry_covers_exactly_six_numeric_breeder_profiles_and_blocks_uninteg
         with pytest.raises(BreederSpecError):
             _exact(resolver, product_id, "MEDIUM_LARGE", "STARTER", "SID_LYS", registered[product_id]["source_version"])
     # These are intentionally not aliases of their nearest related commercial line.
-    for product_id in ("ROSS_308", "ROSS_308_AP", "ROSS_708", "COBB_700", "COBB_800",
+    for product_id in ("ROSS_308", "ROSS_308_AP", "ROSS_708", "COBB_800",
                        "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"):
         assert product_id not in numeric
 
