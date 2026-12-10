@@ -51,7 +51,9 @@ def test_total_calcium_is_not_total_amino_acid_metadata(r):
 def test_hubbard_total_and_digestible_are_distinct(r):
     t = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "TOTAL_LYS", "2022")
     d = r.resolve("HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", "STARTER", "DIG_LYS", "2022")
-    assert float(t["value"]) == 4.69 and float(d["value"]) == 4.23\n    assert t["digestibility_system"] == "total"\n    assert d["digestibility_system"] == "digestible_unspecified"
+    assert float(t["value"]) == 4.69 and float(d["value"]) == 4.23
+    assert t["digestibility_system"] == "total"
+    assert d["digestibility_system"] == "digestible_unspecified"
 
 
 
