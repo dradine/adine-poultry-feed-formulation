@@ -93,3 +93,39 @@ def test_soybean_meal_qc_registry_covers_processing_and_heat_damage_indicators()
     assert required.issubset(analytes)
     assert all(not row["numeric_limit"] for row in rows)
     assert all("NO_VERIFIED_IRANIAN_LIMIT" in row["limit_status"] for row in rows)
+
+
+def test_nasem_table31_sbm44_48_digestibility_crosswalk_is_explicitly_quarantined():
+    rows = read_rows("data/source_priors/nasem_table3_1_digestibility_priors.csv")
+    amino_acid_rows = [
+        row for row in rows
+        if row["ingredient"] in {
+            "Soybean meal, solvent extracted, 44% CP",
+            "Soybean meal, solvent extracted, 48% CP",
+        }
+        and row["analyte"] != "Crude protein (N × 6.25)"
+    ]
+    by_class = {
+        ingredient: {
+            row["analyte"]: (
+                row["aid_mean_pct"], row["aid_n"], row["aid_sd"],
+                row["sid_mean_pct"], row["sid_n"], row["sid_sd"],
+            )
+            for row in amino_acid_rows if row["ingredient"] == ingredient
+        }
+        for ingredient in {
+            "Soybean meal, solvent extracted, 44% CP",
+            "Soybean meal, solvent extracted, 48% CP",
+        }
+    }
+    assert len(by_class["Soybean meal, solvent extracted, 44% CP"]) == 18
+    assert len(by_class["Soybean meal, solvent extracted, 48% CP"]) == 18
+    assert by_class["Soybean meal, solvent extracted, 44% CP"] == by_class[
+        "Soybean meal, solvent extracted, 48% CP"
+    ]
+
+    audit = (Path(__file__).resolve().parents[1] / "docs" / "SOY_MATRIX_SCOPE_AND_GATES_FA.md").read_text(
+        encoding="utf-8"
+    )
+    assert "source-crosswalk issue" in audit
+    assert "نباید فرض شود که دو گرید مستقل" in audit
