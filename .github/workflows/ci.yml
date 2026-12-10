@@ -7,6 +7,7 @@ on:
       - develop
       - feature/v0.10-foundation
       - integration/v1.6.3-engine
+      - fix/precision-aware-batch-validation-2026-12-10
     paths-ignore:
       - "backend/vendor/**"
   pull_request:
