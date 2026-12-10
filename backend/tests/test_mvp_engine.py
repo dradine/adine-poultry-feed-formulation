@@ -386,7 +386,7 @@ def test_cobb500_2026_published_diet_analysis_exposes_catalogue_deviations():
 def test_cobb_digestible_unspecified_is_not_silently_treated_as_sid():
     payload = cobb500_2026_published_starter_analysis_payload()
     payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "SID"
-    with pytest.raises(MetadataMismatchError, match="metadata mismatch"):
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
         analyze(RationAnalysisRequest.model_validate(payload))
 
 
@@ -397,7 +397,7 @@ def test_ame_published_diet_is_not_compared_as_cobb_amen():
         "digestibility_system": "not_applicable", "energy_system": "AMEn",
         "lower": 2900, "upper": None, "provenance": source("breeder_recommendation"),
     })
-    with pytest.raises(MetadataMismatchError, match="metadata mismatch"):
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
         analyze(RationAnalysisRequest.model_validate(payload))
 
 
@@ -407,7 +407,7 @@ def test_total_amino_acid_cannot_satisfy_sid_requirement():
     for requirement in payload["requirements"]:
         if requirement["nutrient_id"] == "DIG_LYS":
             requirement["digestibility_system"] = "SID"
-    with pytest.raises(MetadataMismatchError, match="metadata mismatch"):
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
         analyze(RationAnalysisRequest.model_validate(payload))
 
 
