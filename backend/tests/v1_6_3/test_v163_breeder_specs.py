@@ -109,9 +109,15 @@ def test_arian_table17_detailed_aa_basis_not_sid(r):
     assert x["nutrient_system"] == "DIGESTIBLE_UNSPECIFIED"
 
 
-def test_arian_printed_age_overlap_is_not_silently_resolved(r):
-    with pytest.raises(BreederSpecError, match="overlapping source age ranges"):
-        r.resolve_by_age("ARIAN_BROILER", "NOT_SPECIFIED", 35, "CRUDE_PROTEIN", "1399")
+def test_arian_overlapping_phase_labels_are_resolved_by_nutrient_source(r):
+    # Table 15 has digestible lysine for 36-45 d; Table 17 has CP for 35-42 d.
+    # Both phases are active on day 36, but the nutrient records are not duplicates.
+    cp = r.resolve_by_age("ARIAN_BROILER", "NOT_SPECIFIED", 36, "CRUDE_PROTEIN", "1399")
+    lys = r.resolve_by_age("ARIAN_BROILER", "NOT_SPECIFIED", 36, "DIG_LYS", "1399")
+    assert cp["source_table"] == "17" and cp["age_days"] == "35-42"
+    assert lys["source_table"] == "15" and lys["age_days"] == "36-45"
+    with pytest.raises(BreederSpecError, match="do not extrapolate"):
+        r.resolve_by_age("ARIAN_BROILER", "NOT_SPECIFIED", 43, "CRUDE_PROTEIN", "1399")
 
 
 def test_arian_age_43_only_resolves_nutrients_with_source_coverage(r):
