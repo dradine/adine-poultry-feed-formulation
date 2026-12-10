@@ -4,10 +4,10 @@ WHEAT_SOFT,WHEAT_GRAIN,گندم نرم,Soft wheat,grain,soft wheat; grade must b
 BARLEY_FEED,BARLEY_GRAIN,جو خوراکی,Feed barley,grain,cultivar and hull status unknown,false
 WHEAT_BRAN_STANDARD,WHEAT_BRAN,سبوس گندم,Wheat bran,milling_byproduct,bran fraction and flour contamination unknown,false
 RICE_BRAN_OIL_LT5,RICE_BRAN_LOW_OIL,سبوس برنج کم‌روغن,Rice bran oil <5%,milling_byproduct,stabilization and extraction history required,false
-SBM_44_LABEL,SOYBEAN_MEAL_44,کنجاله سویا کلاس ۴۴,SBM 44% CP label class,protein_meal,label class is not a batch assay,false
-SBM_46_IRAN_2018,SOYBEAN_MEAL_46,نمونه سویا ایران ۲۰۱۸,Iranian SBM sample 2018,unknown,basis and extraction process unclear,false
-SBM_2026_NIRS,SOYBEAN_MEAL_46,نمونه سویا مطالعه ۲۰۲۶,SBM sample in Iran Hubbard study,NIRS,one sample; calibration-specific,false
-SBM_48_FEEDTABLES,SOYBEAN_MEAL_48,سویا نوع ۴۸ کم‌روغن,"SBM oil <5%, 48% protein class",solvent_extracted,global database type,false
+SBM_44_LABEL,SOYBEAN_MEAL_44,کنجاله سویا کلاس ۴۴,SBM 44% CP label class,unknown,Label-only 44% CP class; no verified batch assay; process type not established.,false
+SBM_46_IRAN_2018,SOYBEAN_MEAL_46,نمونه سویا ایران ۲۰۱۸,Iranian SBM sample 2018,unknown,"One Iranian sample: CP 46.4%, EE 12.4%, urease 0.07 and KOH protein solubility 86.82%; basis and extraction process unclear.",false
+SBM_2026_NIRS,SOYBEAN_MEAL_46,نمونه سویا مطالعه ۲۰۲۶,SBM sample in Iran Hubbard study,unknown,"Single NIRS sample in Iran Hubbard study; CP 47.75% DM at DM 89.99% (about 42.97% as-fed); NIRS is a measurement method, not a process; class assignment unresolved.",false
+SBM_48_FEEDTABLES,SOYBEAN_MEAL_48,سویا نوع ۴۸ کم‌روغن,"SBM oil <5%, 48% protein class",unknown,"Global Feed Tables entry labelled SBM oil <5%, 48% protein class; reported CP mean 46.2% as-fed; extraction process not independently confirmed; not a local lot assay.",false
 CANOLA_IRAN_2023,CANOLA_MEAL,کلزا مطالعه ۱۴۰۲,Iranian canola meal sample,unknown,adult Leghorn rooster energy assay,false
 CANOLA_SOLVENT_2026,CANOLA_MEAL,کلزا استخراج با حلال ۲۰۲۶,Solvent-extracted CM local supplier,solvent_extracted,glucosinolate reported 20 μmol/g,false
 SUNFLOWER_DEHULLED,SUNFLOWER_MEAL,آفتابگردان پوست‌گیری‌شده,Sunflower meal dehulled,solvent_extracted,global prior only,false
@@ -29,14 +29,14 @@ SORGHUM_FEEDTABLES,SORGHUM_GRAIN,سورگوم کم‌تانن مرجع,Low-tanni
 CANOLA_LOW_OIL_GLOBAL,CANOLA_MEAL,کنجاله کلزا روغن کمتر از ۵٪,Canola meal oil <5%,solvent_extracted,INRAE-CIRAD-AFZ global database type,false
 FISHMEAL_62_FEEDTABLES,FISH_MEAL,پودر ماهی پروتئین ۶۲٪,Fish meal protein 62% global reference,rendered_fish,INRAE-CIRAD-AFZ global database type; not Iranian Kilka sample,false
 WHEAT_GLUTEN_80_CP_STUDY,WHEAT_GLUTEN,گلوتن گندم ۸۰٪ CP مطالعه ۲۰۲۶,Wheat gluten 80% CP study grade,protein_concentrate,Study table reports gluten 80% CP; ingredient identity is wheat gluten.,false
-SBM_BRAZIL_2018,SOYBEAN_MEAL_46,کنجاله سویای برزیلی مطالعه ۲۰۱۸,Brazilian soybean meal 2018,unknown,One study sample; basis/process not fully reported in accessible abstract.,false
-SBM_ARGENTINA_2018,SOYBEAN_MEAL_46,کنجاله سویای آرژانتینی مطالعه ۲۰۱۸,Argentinian soybean meal 2018,unknown,One study sample; basis/process not fully reported in accessible abstract.,false
-SBM_IRAN_2015,SOYBEAN_MEAL_46,کنجاله سویا نمونه مطالعه ۲۰۱۵,SBM sample in 2015 bioassay,study_sample,Study-specific Iranian oilseed meal sample; multiple bioassay systems,false
+SBM_BRAZIL_2018,SOYBEAN_MEAL_46,کنجاله سویای برزیلی مطالعه ۲۰۱۸,Brazilian soybean meal 2018,unknown,One Brazilian study sample; reported EE 9.1%; basis and extraction process not fully reported; process class unknown.,false
+SBM_ARGENTINA_2018,SOYBEAN_MEAL_46,کنجاله سویای آرژانتینی مطالعه ۲۰۱۸,Argentinian soybean meal 2018,unknown,One Argentinian study sample; reported EE 8.6%; basis and extraction process not fully reported; process class unknown.,false
+SBM_IRAN_2015,SOYBEAN_MEAL_46,کنجاله سویا نمونه مطالعه ۲۰۱۵,SBM sample in 2015 bioassay,unknown,Study-specific Iranian oilseed meal sample with multiple bioassay systems; process type not established.,false
 SFM_IRAN_2015,SUNFLOWER_MEAL,کنجاله آفتابگردان نمونه مطالعه ۲۰۱۵,Sunflower meal sample in 2015 bioassay,study_sample,Study-specific Iranian oilseed meal sample; multiple bioassay systems,false
 CM_IRAN_2015,CANOLA_MEAL,کنجاله کلزا نمونه مطالعه ۲۰۱۵,Canola meal sample in 2015 bioassay,study_sample,Study-specific Iranian oilseed meal sample; multiple bioassay systems,false
-SBM_IRAN_2008,SOYBEAN_MEAL_46,کنجاله سویا نمونه مطالعه انرژی ۲۰۰۸,SBM sample in 2008 energy study,study_sample,Independent 2008 adult-cockerel energy study sample.,false
+SBM_IRAN_2008,SOYBEAN_MEAL_46,کنجاله سویا نمونه مطالعه انرژی ۲۰۰۸,SBM sample in 2008 energy study,unknown,Independent 2008 adult-cockerel energy study sample; process type not established.,false
 CM_IRAN_2008,CANOLA_MEAL,کنجاله کلزا نمونه مطالعه انرژی ۲۰۰۸,Canola meal sample in 2008 energy study,study_sample,Independent 2008 adult-cockerel energy study sample.,false
 SFM_IRAN_2008,SUNFLOWER_MEAL,کنجاله آفتابگردان نمونه مطالعه انرژی ۲۰۰۸,Sunflower meal sample in 2008 energy study,study_sample,Independent 2008 adult-cockerel energy study sample.,false
-SBM_IRAN_2010,SOYBEAN_MEAL_46,کنجاله سویا نمونه مطالعه هضم ۲۰۱۰,SBM sample in 2010 digestibility study,study_sample,Adult-cockerel apparent/true amino-acid digestibility study.,false
+SBM_IRAN_2010,SOYBEAN_MEAL_46,کنجاله سویا نمونه مطالعه هضم ۲۰۱۰,SBM sample in 2010 digestibility study,unknown,Adult-cockerel apparent/true amino-acid digestibility study sample; process type not established.,false
 CM_IRAN_2010,CANOLA_MEAL,کنجاله کلزا نمونه مطالعه هضم ۲۰۱۰,Canola meal sample in 2010 digestibility study,study_sample,Adult-cockerel apparent/true amino-acid digestibility study.,false
 SFM_IRAN_2010,SUNFLOWER_MEAL,کنجاله آفتابگردان نمونه مطالعه هضم ۲۰۱۰,Sunflower meal sample in 2010 digestibility study,study_sample,Adult-cockerel apparent/true amino-acid digestibility study.,false
