@@ -92,14 +92,17 @@ Indian River در مجموعه داده جداگانه با نسخه عددی ۲
 
 ## شواهد CI و ممیزی منبع
 
-در اجرای موفق vendor روی commit `8ebd886b898bfac6b0e0c84b797f04db0b49e571`:
-- Backend: 882 تست موفق؛
-- core-engine v1.6.3: 468 تست موفق؛
-- بانک مواد اولیه: 5 تست موفق؛
-- Manifest/Bundle/SQL static validation و Docker build: موفق.
+در آخرین اجرای موفق CI روی head شاخه `15944277fb34bacde884e1ecc905ec5d4e999009`:
+- Backend: **888 تست موفق**؛
+- core-engine v1.6.3 روی Python 3.13: **468 تست موفق**؛
+- آزمون بانک مواد اولیه: **5 تست موفق**؛
+- Frontend/PWA و آزمون‌های مرورگر/offline: موفق؛
+- OpenAPI، dependency audit، compile و Docker build/smoke workflow: موفق؛
+- Manifest/Bundle/SQL static validation: موفق؛
+- اجرای تمام migrationها و seedها روی Supabase محلی تمیز و بررسی migration history/schema: موفق.
 - PDF کاری NASEM 2026 تعداد 701 صفحه دارد. صفحه 79 به PNG با وضوح 300 dpi تبدیل و تصویر آن مستقیماً بررسی شد؛ OCR نیز به‌عنوان کنترل کمکی اجرا شد. صفحه دو بلوک مستقل SBM 48% و SBM 44% را نشان می‌دهد که در 18 اسیدآمینه، مقادیر AID/SID، n و SD یکسان چاپ شده‌اند. تطبیق CSV با Supabase نیز 72/72 رکورد را بدون mismatch تأیید کرد.
 
-این شواهد، آزمون نرم‌افزار و تطبیق داده منبع را تأیید می‌کنند؛ به معنی تأیید جیره تجاری یا مجوز production نیستند. اجرای بعدی روی آخرین commit باید پس از اصلاح assertion مستندات دوباره PASS شود.
+این شواهد، آزمون نرم‌افزار، صحت بسته vendor و قابلیت بازسازی زنجیره migration را تأیید می‌کنند؛ به معنی تأیید جیره تجاری یا مجوز production نیستند. آخرین CI سبز، مانع‌های نرم‌افزاری فعلی را می‌بندد اما گیت‌های علمی/داده‌ای/میدانی پایین‌تر همچنان باز هستند.
 
 ## گیت ثبت نسخه موتور در Supabase
 
