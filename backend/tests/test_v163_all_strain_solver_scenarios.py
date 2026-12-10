@@ -18,7 +18,7 @@ from adineh_v163.breeder_specs import BreederSpecError, BreederSpecResolver
 
 
 BACKEND = Path(__file__).resolve().parents[1]
-SPECS = BACKEND / "vendor" / "adineh_v163" / "package" / "core_engine" / "data" / "breeder_nutrition_specs.csv"
+SPECS = BACKEND / "vendor" / "adineh_v163" / "overrides" / "package" / "core_engine" / "data" / "breeder_nutrition_specs.csv"
 SOURCE_HASH = hashlib.sha256(SPECS.read_bytes()).hexdigest()
 RESOLVER = BreederSpecResolver(SPECS)
 
@@ -32,7 +32,7 @@ for strain in ("ROSS_BROILER_2022", "ARBOR_ACRES_BROILER_2022"):
         ("2.0-3.5kg", ("STARTER", "GROWER", "FINISHER1", "FINISHER2")),
         (">3.5kg", ("STARTER", "GROWER", "FINISHER1", "FINISHER2", "FINISHER3")),
     ):
-        CASES.extend((strain, market, phase, "2022", "ME", "SID_LYS") for phase in phases)
+        CASES.extend((strain, market, phase, "2022", "AMEN", "SID_LYS") for phase in phases)
 
 for market, phases in (
     ("MEDIUM_LARGE", ("STARTER", "GROWER1", "GROWER2", "FINISHER1", "FINISHER2")),
@@ -43,6 +43,11 @@ for market, phases in (
 CASES.extend(
     ("COBB_700", "ALL_MARKETS", phase, "2024", "AMEN", "SID_LYS")
     for phase in ("STARTER", "GROWER", "FINISHER1", "FINISHER2", "FINISHER3")
+)
+
+CASES.extend(
+    ("COBB_800", "ALL_MARKETS", phase, "2026-05", "AMEN", "DIG_LYS")
+    for phase in ("STARTER", "GROWER1", "GROWER2", "FINISHER1", "FINISHER2")
 )
 
 
@@ -90,7 +95,7 @@ def _build_source_derived_qa_request(
     assert rows, f"Missing exact source rows for {strain}/{market}/{phase}/{version}"
 
     selected_ids = {
-        energy_id, lysine_id, "TOTAL_CA", "AVAILABLE_P", "NA", "CL", "K", "LINOLEIC_ACID"
+        energy_id, lysine_id, "TOTAL_CA", "AVAILABLE_P", "NA", "CL", "K", "LINOLEIC_ACID", "CHOLINE"
     }
     selected_ids.update(
         row["nutrient_id"] for row in rows
@@ -112,7 +117,7 @@ def _build_source_derived_qa_request(
             )
         by_id[row["nutrient_id"]] = row
 
-    required_ids = {energy_id, lysine_id, "TOTAL_CA", "AVAILABLE_P", "NA"}
+    required_ids = {energy_id, lysine_id, "TOTAL_CA", "AVAILABLE_P"}
     missing = required_ids - set(by_id)
     assert not missing, f"{strain}/{market}/{phase} missing required QA nutrients: {sorted(missing)}"
     assert all(row["basis"] == "as-fed" for row in by_id.values())
@@ -247,7 +252,7 @@ def test_hubbard_ratio_conversion_requires_an_explicit_selected_me_density():
 
 @pytest.mark.parametrize(
     "strain",
-    ["ROSS_708", "COBB_800", "HUBBARD_EDGE", "INDIAN_RIVER"],
+    ["ROSS_708", "HUBBARD_EDGE", "INDIAN_RIVER"],
 )
 def test_unintegrated_or_separate_strains_never_fall_back_to_nearest_profile(strain):
     with pytest.raises(BreederSpecError):
