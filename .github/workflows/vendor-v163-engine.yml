@@ -44,6 +44,11 @@ jobs:
           echo "e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743  $RUNNER_TEMP/Adineh_v1_6_3.zip" | sha256sum --check
           unzip -tq "$RUNNER_TEMP/Adineh_v1_6_3.zip"
 
+      - name: Regenerate version-controlled overlay manifests
+        run: |
+          python active-app/backend/scripts/rebuild_v163_overlay_manifests.py \
+            --overlay-root active-app/backend/vendor/adineh_v163/overrides/package
+
       - name: Vendor isolated runtime, tests, source data and evidence
         run: |
           python active-app/backend/scripts/vendor_v163.py \
@@ -123,7 +128,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add backend/src/adineh_v163 backend/vendor/adineh_v163 backend/tests/v1_6_3 \
-            backend/scripts/vendor_v163.py backend/scripts/v163_compat.patch \
+            backend/scripts/vendor_v163.py backend/scripts/rebuild_v163_overlay_manifests.py backend/scripts/v163_compat.patch \
+            backend/tests/test_vendor_v163_manifest.py backend/tests/test_rebuild_v163_overlay_manifests.py \
             backend/scripts/v163_active_app_source.patch \
             backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md backend/vendor/adineh_v163/PATCHES.md \
             backend/Dockerfile
