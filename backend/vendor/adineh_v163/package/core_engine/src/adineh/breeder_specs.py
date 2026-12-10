@@ -19,7 +19,8 @@ class BreederSpecResolver:
     REQUIRED_COLUMNS = {
         "strain_product_id", "source_id", "source_version", "source_locator",
         "market_weight_class", "phase", "age_days", "nutrient_id", "value",
-        "unit", "basis", "nutrient_system", "constraint_type",
+        "unit", "basis", "nutrient_system", "digestibility_system", "energy_system",
+        "energy_normalization_system", "ratio_reference_system", "constraint_type",
     }
 
     def __init__(self, path: str | Path):
@@ -35,6 +36,31 @@ class BreederSpecResolver:
             for key in self.REQUIRED_COLUMNS:
                 if row.get(key) is None or str(row[key]).strip() == "":
                     raise BreederSpecError(f"row {idx}: blank required field {key}")
+            if row["digestibility_system"] not in {
+                "not_applicable", "total", "SID", "digestible_unspecified",
+                "available_classical", "available_unspecified", "available_hubbard_unspecified",
+            }:
+                raise BreederSpecError(f"row {idx}: invalid digestibility_system")
+            if row["energy_system"] not in {
+                "not_applicable", "ME", "ME_WPSA", "ME_UNSPECIFIED", "AME",
+                "AME_NIRS_REPORTED", "AMEn", "AMEn_BROILER",
+            }:
+                raise BreederSpecError(f"row {idx}: invalid energy_system")
+            if row["energy_normalization_system"] not in {"none", "ME"}:
+                raise BreederSpecError(f"row {idx}: invalid energy_normalization_system")
+            if row["ratio_reference_system"] not in {"none", "DIGESTIBLE_LYSINE", "CRUDE_PROTEIN"}:
+                raise BreederSpecError(f"row {idx}: invalid ratio_reference_system")
+            nutrient_id = row["nutrient_id"]
+            if nutrient_id.startswith("SID_") and row["digestibility_system"] != "SID":
+                raise BreederSpecError(f"row {idx}: SID nutrient must carry SID metadata")
+            if nutrient_id.startswith("DIG_") and row["digestibility_system"] != "digestible_unspecified":
+                raise BreederSpecError(f"row {idx}: DIG nutrient must carry explicit non-SID digestible metadata")
+            if nutrient_id.startswith("TOTAL_") and row["digestibility_system"] != "total":
+                raise BreederSpecError(f"row {idx}: TOTAL nutrient must carry total-AA metadata")
+            if row["basis"] == "per 1000 kcal ME" and row["energy_normalization_system"] != "ME":
+                raise BreederSpecError(f"row {idx}: per-1000-kcal values must identify ME normalization")
+            if row["nutrient_id"] in {"ME", "AMEN"} and row["energy_system"] == "not_applicable":
+                raise BreederSpecError(f"row {idx}: energy nutrient must identify its energy system")
         self._validate_duplicate_keys()
 
     def _validate_duplicate_keys(self):
