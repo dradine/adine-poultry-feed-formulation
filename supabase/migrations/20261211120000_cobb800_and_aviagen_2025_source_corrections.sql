@@ -240,11 +240,15 @@ DECLARE
   v_req integer;
   v_sup integer;
   v_avi_energy integer;
+  v_converted integer;
 BEGIN
   SELECT count(*) INTO v_req FROM public.requirement_values
    WHERE requirement_profile_id='1f0eb157-c8ea-5ea1-9483-7a313f337927';
   SELECT count(*) INTO v_sup FROM public.added_supplement_specs
    WHERE profile_version_id='2c86fed4-b0c7-5706-9814-d69bd1ceeb52';
+  SELECT count(*) INTO v_converted FROM public.added_supplement_specs
+   WHERE profile_version_id='2c86fed4-b0c7-5706-9814-d69bd1ceeb52'
+     AND coalesce((scope->>'conversion_confirmation_required')::boolean,false)=true;
   SELECT count(*) INTO v_avi_energy
    FROM public.requirement_values rv
    JOIN public.requirement_profiles rp USING(requirement_profile_id)
@@ -252,8 +256,10 @@ BEGIN
    JOIN public.source_documents sd ON sd.source_document_id=sv.source_document_id
    WHERE sd.source_id IN ('ROSS_NUTRITION_2022','ROSS_BROILER_NUTRITION_2022','ARBOR_ACRES_NUTRITION_2022')
      AND rp.approval_status='draft' AND rv.nutrient_id='AMEn' AND rv.energy_system='AMEn';
+  IF NOT EXISTS (SELECT 1 FROM public.nutrient_definitions WHERE nutrient_id='AMEn' AND is_active=true) THEN RAISE EXCEPTION 'Canonical AMEn nutrient definition is missing'; END IF;
   IF v_req <> 78 THEN RAISE EXCEPTION 'Cobb800 requirement rows expected 78, found %',v_req; END IF;
   IF v_sup <> 57 THEN RAISE EXCEPTION 'Cobb800 added supplement rows expected 57, found %',v_sup; END IF;
+  IF v_converted <> 21 THEN RAISE EXCEPTION 'Cobb800 g-unit conversion confirmation flags expected 21, found %',v_converted; END IF;
   IF v_avi_energy < 24 THEN RAISE EXCEPTION 'Aviagen AMEn correction incomplete; found %',v_avi_energy; END IF;
   IF EXISTS (SELECT 1 FROM public.requirement_profiles WHERE requirement_profile_id='1f0eb157-c8ea-5ea1-9483-7a313f337927' AND approval_status<>'draft') THEN
     RAISE EXCEPTION 'Cobb800 profile must remain draft';
