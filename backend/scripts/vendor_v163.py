@@ -18,12 +18,6 @@ from pathlib import Path, PurePosixPath
 EXPECTED_ARCHIVE_SHA256 = "e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743"
 ARCHIVE_ROOT = "Adineh_Broiler_Ration_Developer_Package_v1_6_3"
 
-# The only permitted exception is anchored to the repository-reviewed source digest
-# and independently checked against the nested core manifest.
-TRUSTED_ARCHIVE_MANIFEST_RECONCILIATIONS = {
-    "core_engine/tests/test_indian_river.py": "2a669e5f1e62cc78b03d097d5b6a200daefff91be32f35c12cb9967bcd7a180e",
-}
-
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -57,62 +51,81 @@ def verify_manifest(root: Path, manifest: Path, path_column: str) -> int:
 
 
 
-def reconcile_known_manifest_mismatch(package: Path, manifest: Path, path_column: str) -> list[dict[str, str]]:
-    """Allow one stale outer-manifest row only when two independent digest anchors agree.
 
-    The canonical ZIP and source file bytes are never modified. Unknown, additional,
-    or nested-manifest mismatches remain hard failures.
-    """
+def _manifest_entries(manifest: Path, path_column: str) -> dict[str, str]:
     if not manifest.is_file():
         raise RuntimeError(f"Missing manifest: {manifest}")
     with manifest.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        fieldnames = list(reader.fieldnames or [])
-        rows = list(reader)
-    if path_column not in fieldnames or "sha256" not in fieldnames:
-        raise RuntimeError(f"Malformed manifest columns: {manifest}")
-    reconciled: list[dict[str, str]] = []
+        rows = list(csv.DictReader(stream))
+    entries: dict[str, str] = {}
     for row in rows:
         relative = row.get(path_column, "")
-        expected = row.get("sha256", "").lower()
-        if not relative or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        digest = row.get("sha256", "").lower()
+        if not relative or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise RuntimeError(f"Malformed manifest row in {manifest}: {row}")
-        target = (package / relative).resolve()
-        if package.resolve() not in target.parents or not target.is_file():
-            raise RuntimeError(f"Unsafe or missing manifest path: {relative}")
-        actual = sha256_file(target)
-        if actual == expected:
+        if relative in entries:
+            raise RuntimeError(f"Duplicate manifest path in {manifest}: {relative}")
+        entries[relative] = digest
+    if not entries:
+        raise RuntimeError(f"Empty manifest: {manifest}")
+    return entries
+
+
+def verify_overlay_tree(overlay_root: Path) -> int:
+    """Verify every supplied overlay file against both overlay manifest layers."""
+    root_manifest = overlay_root / "MANIFEST_SHA256.csv"
+    root_entries = _manifest_entries(root_manifest, "relative_path")
+    core_manifest = overlay_root / "core_engine" / "MANIFEST_SHA256.csv"
+    core_entries = _manifest_entries(core_manifest, "path")
+    count = 0
+    for path in sorted(overlay_root.rglob("*")):
+        if path.is_symlink():
+            raise RuntimeError(f"Symlinks are not permitted in vendor overlays: {path}")
+        if not path.is_file() or path == root_manifest:
             continue
-        trusted = TRUSTED_ARCHIVE_MANIFEST_RECONCILIATIONS.get(relative)
-        if trusted is None or actual != trusted:
+        relative = path.relative_to(overlay_root).as_posix()
+        actual = sha256_file(path)
+        expected = root_entries.get(relative)
+        if expected is None or actual != expected:
             raise RuntimeError(
-                f"Untrusted manifest mismatch: {relative}; expected={expected}; actual={actual}"
+                f"Vendor overlay root-manifest mismatch: {relative}; expected={expected}; actual={actual}"
             )
-        nested_manifest = package / "core_engine" / "MANIFEST_SHA256.csv"
-        with nested_manifest.open(encoding="utf-8-sig", newline="") as nested_stream:
-            nested_rows = list(csv.DictReader(nested_stream))
-        nested = [item for item in nested_rows if item.get("path") == "tests/test_indian_river.py"]
-        if len(nested) != 1 or str(nested[0].get("sha256", "")).lower() != trusted:
-            raise RuntimeError(
-                "Trusted Indian River test digest is not independently confirmed by the nested core manifest"
-            )
-        if "size_bytes" in row:
-            row["size_bytes"] = str(target.stat().st_size)
-        row["sha256"] = actual
-        reconciled.append({
-            "path": relative,
-            "stale_manifest_sha256": expected,
-            "verified_file_sha256": actual,
-            "verification": "matches repository-pinned digest and nested core manifest",
-        })
-    if len(reconciled) > 1:
-        raise RuntimeError("More than one archive manifest reconciliation is not permitted")
-    if reconciled:
-        with manifest.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=fieldnames, lineterminator="\n")
-            writer.writeheader()
-            writer.writerows(rows)
-    return reconciled
+        if relative.startswith("core_engine/") and relative != "core_engine/MANIFEST_SHA256.csv":
+            core_relative = relative[len("core_engine/"):]
+            core_expected = core_entries.get(core_relative)
+            if core_expected is None or actual != core_expected:
+                raise RuntimeError(
+                    f"Vendor overlay core-manifest mismatch: {relative}; expected={core_expected}; actual={actual}"
+                )
+        count += 1
+    return count
+
+
+def regenerate_package_manifests(package: Path) -> tuple[int, int]:
+    """Rebuild manifests for the merged, already-verified package after applying overlays."""
+    core = package / "core_engine"
+    core_manifest = core / "MANIFEST_SHA256.csv"
+    core_rows = [
+        (path.relative_to(core).as_posix(), sha256_file(path))
+        for path in sorted(core.rglob("*"))
+        if path.is_file() and path != core_manifest and not path.is_symlink()
+    ]
+    with core_manifest.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, lineterminator="\\n")
+        writer.writerow(["path", "sha256"])
+        writer.writerows(core_rows)
+
+    root_manifest = package / "MANIFEST_SHA256.csv"
+    root_rows = [
+        (path.relative_to(package).as_posix(), sha256_file(path), str(path.stat().st_size))
+        for path in sorted(package.rglob("*"))
+        if path.is_file() and path != root_manifest and not path.is_symlink()
+    ]
+    with root_manifest.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, lineterminator="\\n")
+        writer.writerow(["relative_path", "sha256", "size_bytes"])
+        writer.writerows(root_rows)
+    return len(root_rows), len(core_rows)
 
 
 def safe_extract(archive: Path, destination: Path) -> Path:
@@ -194,9 +207,6 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="adineh-v163-") as temp_name:
         package = safe_extract(archive, Path(temp_name))
-        reconciliation = reconcile_known_manifest_mismatch(
-            package, package / "MANIFEST_SHA256.csv", "relative_path"
-        )
         root_manifest_count = verify_manifest(package, package / "MANIFEST_SHA256.csv", "relative_path")
         original_core = package / "core_engine"
         core_manifest_count = verify_manifest(original_core, original_core / "MANIFEST_SHA256.csv", "path")
@@ -215,16 +225,23 @@ def main() -> int:
 
         # Apply reviewed, version-controlled overlays only after verifying the immutable source archive.
         overlay_root = backend / "vendor" / "adineh_v163" / "overrides" / "package"
+        overlay_file_count = 0
         if overlay_root.is_dir():
+            overlay_file_count = verify_overlay_tree(overlay_root)
             for overlay_file in sorted(overlay_root.rglob("*")):
-                if not overlay_file.is_file():
+                if overlay_file.is_symlink() or not overlay_file.is_file():
                     continue
-                relative = overlay_file.relative_to(overlay_root)
+                relative = overlay_file.relative_to(overlay_root).as_posix()
+                # Overlay manifests describe the overlay tree; they must never overwrite
+                # manifests for the canonical archive. Rebuild both manifests after merge.
+                if relative in {"MANIFEST_SHA256.csv", "core_engine/MANIFEST_SHA256.csv"}:
+                    continue
                 destination = vendor_package / relative
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(overlay_file, destination)
 
-        # Re-verify the overlaid package using its refreshed manifests before creating runtime copies.
+        root_manifest_count, core_manifest_count = regenerate_package_manifests(vendor_package)
+        # Re-verify the merged package before creating runtime copies.
         root_manifest_count = verify_manifest(vendor_package, vendor_package / "MANIFEST_SHA256.csv", "relative_path")
         core = vendor_package / "core_engine"
         core_manifest_count = verify_manifest(core, core / "MANIFEST_SHA256.csv", "path")
@@ -256,32 +273,25 @@ def main() -> int:
     rewrite_test_namespace(runtime_tests, data_relative)
 
     reconciliation_lines = [
-        "# v1.6.3 archive manifest reconciliation",
+        "# v1.6.3 overlay manifest rebuild",
         "",
         f"- Canonical archive SHA-256: `{EXPECTED_ARCHIVE_SHA256}`",
-        "- Original ZIP and source file bytes are unchanged.",
+        "- The canonical archive root and core manifests passed before overlays were applied.",
+        f"- Version-controlled overlay files independently verified: {overlay_file_count}",
+        "- Overlay manifest files were not copied over canonical manifests.",
+        "- Root and core manifests were regenerated from the merged, verified package tree.",
+        "- Original ZIP bytes and source files were not modified.",
     ]
-    if reconciliation:
-        for item in reconciliation:
-            reconciliation_lines.extend([
-                "",
-                f"- Path: `{item['path']}`",
-                f"- Stale outer-manifest digest: `{item['stale_manifest_sha256']}`",
-                f"- Verified file digest: `{item['verified_file_sha256']}`",
-                f"- Evidence: {item['verification']}.",
-            ])
-    else:
-        reconciliation_lines.append("- No reconciliation was required.")
     (vendor_root / "MANIFEST_RECONCILIATION.md").write_text(
-        "\n".join(reconciliation_lines) + "\n", encoding="utf-8"
+        "\\n".join(reconciliation_lines) + "\\n", encoding="utf-8"
     )
     (vendor_root / "README.md").write_text(
         "# Adineh v1.6.3 isolated vendor package\n\n"
         f"Archive SHA-256: {EXPECTED_ARCHIVE_SHA256}\n\n"
-        "The hash-verified source archive is retained as the baseline; source bytes are never rewritten. "
-        "A single stale outer-manifest row may be reconciled only when the exact file digest is pinned in this repository and independently "
-        "confirmed by the nested core manifest; the reconciliation record is stored beside this README. Reviewed local overlays are then "
-        "applied from overrides/ and re-manifested. Source data, tests, research documents, ingredient bank and seven vendor SQL migrations remain under package/. Runtime code "
+        "The canonical source archive and both manifest layers are verified before overlays. Version-controlled overlay files are verified "
+        "against their own root and core manifests; overlay manifest files are never copied over the canonical manifests. The merged package "
+        "receives freshly generated root and core manifests, with the audit record stored beside this README. Original ZIP and source file bytes "
+        "are not modified. Source data, tests, research documents, ingredient bank and seven vendor SQL migrations remain under package/. Runtime code "
         "is imported only as adineh_v163; the active adineh package is untouched. "
         "Vendor migrations are evidence only and are never copied to active supabase/migrations.\n",
         encoding="utf-8",
