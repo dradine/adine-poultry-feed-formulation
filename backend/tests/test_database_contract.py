@@ -398,3 +398,13 @@ def test_pending_supabase_hardening_migrations_are_parseable_postgresql():
         sql = path.read_text(encoding="utf-8")
         statements = parse_sql(sql)
         assert statements, f"{path.name} contains no parseable PostgreSQL statements"
+
+
+def test_lot_price_table_rejects_direct_authenticated_writes():
+    migration = (ROOT.parent / "supabase/migrations/20261210005728_backend_only_lot_price_writes.sql").read_text(encoding="utf-8")
+    assert "REVOKE INSERT ON TABLE public.ingredient_lot_prices FROM anon, authenticated" in migration
+    assert "DROP POLICY IF EXISTS ingredient_lot_prices_insert" in migration
+    main = (ROOT / "src/adineh/main.py").read_text(encoding="utf-8")
+    assert '"/v1/ingredients/lots/{lot_id}/price"' in main
+    database_source = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
+    assert 'await _rpc("adineh_record_lot_price"' in database_source
