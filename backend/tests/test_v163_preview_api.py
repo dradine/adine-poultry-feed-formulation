@@ -1,3 +1,4 @@
+import asyncio
 from fastapi.testclient import TestClient
 import pytest
 from pydantic import ValidationError
@@ -108,6 +109,40 @@ def test_v163_preview_resolves_tenant_data_and_persists_candidate_only(monkeypat
     assert payload["tenant_id"] == "tenant-1"
     assert payload["production_eligible"] is False
     assert payload["status"] == "CANDIDATE_NOT_APPROVED"
+
+
+def test_v163_persistence_uses_registered_semver_and_rounded_cost(monkeypatch):
+    captured = {}
+
+    async def fake_persist_engine_run(**kwargs):
+        captured.update(kwargs)
+        return {"persisted": True, "engine_run_id": "run-test", "formula_candidate_id": "candidate-test"}
+
+    monkeypatch.setattr(main_module, "persist_engine_run", fake_persist_engine_run)
+    result = {
+        "status": "CANDIDATE_NOT_APPROVED",
+        "inclusions": {"A": 1.0},
+        "currency": "IRR",
+        "cost_per_kg_as_fed": 1.0,
+        "rounded_cost_per_kg_as_fed": 0.98,
+        "independent_validation": {"valid": True},
+        "rounded_validation": {"valid": True},
+        "warnings": [],
+    }
+    persisted = asyncio.run(
+        main_module._persist_response(
+            _payload(),
+            result,
+            _principal(),
+            engine_id="ration_lp_v163_preview",
+            result_class="candidate_only",
+            semantic_version="1.6.3+adapter.1",
+        )
+    )
+    assert captured["engine_id"] == "ration_lp_v163_preview"
+    assert captured["semantic_version"] == "1.6.3+adapter.1"
+    assert captured["candidate"]["cost_per_kg_as_fed"] == pytest.approx(0.98)
+    assert persisted["persistence"]["persisted"] is True
 
 
 def test_formulation_request_accepts_only_positive_target_cost_ceiling():
