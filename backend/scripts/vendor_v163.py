@@ -111,7 +111,7 @@ def regenerate_package_manifests(package: Path) -> tuple[int, int]:
         if path.is_file() and path != core_manifest and not path.is_symlink()
     ]
     with core_manifest.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\\n")
+        writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["path", "sha256"])
         writer.writerows(core_rows)
 
@@ -122,7 +122,7 @@ def regenerate_package_manifests(package: Path) -> tuple[int, int]:
         if path.is_file() and path != root_manifest and not path.is_symlink()
     ]
     with root_manifest.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\\n")
+        writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["relative_path", "sha256", "size_bytes"])
         writer.writerows(root_rows)
     return len(root_rows), len(core_rows)
@@ -283,7 +283,7 @@ def main() -> int:
         "- Original ZIP bytes and source files were not modified.",
     ]
     (vendor_root / "MANIFEST_RECONCILIATION.md").write_text(
-        "\\n".join(reconciliation_lines) + "\\n", encoding="utf-8"
+        "\n".join(reconciliation_lines) + "\n", encoding="utf-8"
     )
     (vendor_root / "README.md").write_text(
         "# Adineh v1.6.3 isolated vendor package\n\n"
