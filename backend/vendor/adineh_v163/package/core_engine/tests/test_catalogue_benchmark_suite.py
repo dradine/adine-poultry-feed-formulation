@@ -138,6 +138,45 @@ def test_label_only_sbm44_is_not_treated_as_an_assayed_ingredient():
     assert not any(o["variant_id"] == "SBM_44_LABEL" for o in observations)
 
 
+
+def test_cobb500_2026_published_recipe_mass_balance_is_not_auto_repaired():
+    path = ROOT / "data" / "benchmark_diets" / "cobb500_phytogenic_ne_2026_formulations.csv"
+    rows = read_csv(path)
+    totals = defaultdict(float)
+    for row in rows:
+        totals[row["phase"]] += float(row["inclusion_pct"])
+        assert row["solver_eligible"].lower() == "false"
+    assert len(rows) == 60
+    assert totals["STARTER"] == pytest.approx(99.998, abs=1e-6)
+    assert totals["GROWER"] == pytest.approx(100.055, abs=1e-6)
+    assert totals["FINISHER"] == pytest.approx(100.064, abs=1e-6)
+    assert abs(totals["STARTER"] - 100.0) <= 0.02
+    assert abs(totals["GROWER"] - 100.0) > 0.02
+    assert abs(totals["FINISHER"] - 100.0) > 0.02
+
+
+def test_cobb500_2026_nirs_nutrients_preserve_non_sid_metadata():
+    path = ROOT / "data" / "benchmark_diets" / "cobb500_phytogenic_ne_2026_nutrients.csv"
+    rows = read_csv(path)
+    assert len(rows) == 60
+    assert all(r["solver_eligible"].lower() == "false" for r in rows)
+    aa = [r for r in rows if r["nutrient_id"].startswith("DIG_")]
+    assert aa and all(r["digestibility_system"] == "digestible_unspecified" for r in aa)
+    p = [r for r in rows if r["nutrient_id"] == "AVAILABLE_P"]
+    assert len(p) == 3 and all(r["digestibility_system"] == "available_unspecified" for r in p)
+    me = [r for r in rows if r["nutrient_id"] == "ME"]
+    assert len(me) == 3 and all(r["energy_system"] == "AME" for r in me)
+
+
+def test_cobb500_2026_soybean_grade_and_noncanonical_ingredients_are_not_guessed():
+    path = ROOT / "data" / "benchmark_diets" / "cobb500_phytogenic_ne_2026_formulations.csv"
+    rows = read_csv(path)
+    soy = [r for r in rows if r["source_ingredient_key"] == "SOYBEAN_MEAL_UNSPECIFIED"]
+    assert len(soy) == 3
+    assert all(r["mapping_status"] == "UNMAPPED_GRADE_UNSPECIFIED" for r in soy)
+    assert all(r["solver_eligible"].lower() == "false" for r in soy)
+    assert any(r["mapping_status"] == "MISSING_CANONICAL_INGREDIENT" for r in rows)
+
 def test_hubbard_2026_study_replays_all_twelve_published_formula_arms():
     formulas = read_csv(BANK / "data" / "iran_studies" / "study_diet_formulations.csv")
     validations = read_csv(BANK / "data" / "iran_studies" / "study_diet_validation.csv")
