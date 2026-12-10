@@ -69,6 +69,10 @@ python src/validate_bank.py
 گزارش تکمیل و محدودیت‌ها در `COMPENSATORY_PRESTARTER_INTEGRATION_v1_6_3_FA.md` است. مدل پروتئینی اصلی بدون پارامترهای ساختگی بازیابی شده؛ مدل تجربی گروه‌میانگین Solka 2026 فقط برای دامنه مطالعه معتبر است. مسیر Solver/Validator برای Starter و Pre-Starter با قیدهای صریح و منبع‌دار اضافه شده است. این نسخه production nutrition approval صادر نمی‌کند.
 
 
+## ممیزی کاتالوگ سویه‌ها — 10 دسامبر 2026
+
+کاتالوگ نسخه‌دار شش پروفایل عددی شامل Ross عمومی، Arbor Acres عمومی، Cobb 500، Cobb 700، Hubbard Efficiency Plus و آرین 1399 را نگه می‌دارد. Indian River با چهار پروفایل و adapter مستقل مدیریت می‌شود. Cobb 700 از مکمل رسمی خودش اضافه شده و با Cobb 500 ادغام نشده است. سویه‌های فاقد سند تغذیه‌ای اختصاصی (از جمله Ross 308/AP، Ross 708، Cobb 800 و Hubbard EDGE/REDBRO/MINI) fail-closed باقی می‌مانند. جزئیات، اصلاحات و محدودیت‌ها در `docs/validation/BREEDER_CATALOGUE_AUDIT_2026-12-10_FA.md` ثبت شده‌اند. وجود این داده‌ها به معنی approval یا production eligibility نیست.
+
 ## وضعیت علمی نسخه 1.6.3
 - مدل Gompertz پروتئین بدن C03 به مدل مکانیکی جبران رشد C05 متصل شده است؛ پارامترهای cmax/tau هنوز با داده فارم کالیبره نشده‌اند.
 - مدل تجربی ADG مبتنی بر داده‌های گروهی مطالعه Ross 308 سال 2026 اضافه شده و فقط برای همان پروتکل/دامنه مجاز است.
