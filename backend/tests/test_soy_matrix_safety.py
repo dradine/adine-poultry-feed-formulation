@@ -41,6 +41,19 @@ def test_all_registered_soybean_meal_variants_are_distinct_and_non_operational()
         assert coverage[ingredient_id]["operational_solver_eligible"].lower() == "false"
 
 
+def test_known_soy_classification_conflicts_are_explicitly_quarantined():
+    issues = read_rows("data/iran_studies/source_issues.csv")
+    issue_text = " ".join(
+        f"{row['source_id']} {row['issue']} {row['figure_value']} {row['detailed_table_value']} "
+        f"{row['implementation_choice']} {row['reason']}"
+        for row in issues
+    )
+    assert "42.97% as-fed" in issue_text
+    assert "46.2% as-fed" in issue_text
+    assert "12.4%" in issue_text
+    assert len(issues) == 9
+
+
 def test_soybean_meal_qc_registry_covers_processing_and_heat_damage_indicators():
     rows = [
         row for row in read_rows("data/catalogs/quality_control_analytes.csv")
