@@ -484,6 +484,12 @@ def _rounding_impact(raw_fractions, rounded_fractions, ingredients, requirements
              if row["relative_change_percent"] is not None),
             default=0.0,
         ),
+        "newly_introduced_ingredient_count": sum(
+            1 for row in ingredient_rows if row["newly_introduced_by_rounding"]
+        ),
+        "small_inclusion_warning_count": sum(
+            1 for row in ingredient_rows if row["small_inclusion_warning"]
+        ),
         "ingredient_changes": ingredient_rows,
         "nutrient_changes": nutrient_rows,
         "interpretation": "A small mass-balance or inclusion rounding difference is not presumed harmless. Actual nutrient and ratio supplies are recomputed; the original strict independent validator decides acceptance. Small-inclusion ingredients are highlighted because the same absolute change can be large relative to their dose.",
