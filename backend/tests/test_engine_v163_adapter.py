@@ -140,9 +140,36 @@ def test_legacy_and_v163_engines_are_numerically_comparable_on_same_synthetic_ca
     assert v163["cost_cap_per_kg_as_fed"] == pytest.approx(1.5)
     assert legacy["rounded_validation"]["cost_cap_validation"]["passed"] is True
     assert v163["rounded_validation"]["cost_cap_validation"]["passed"] is True
-    legacy_ratio = next(row["supply"] for row in legacy["analysis"]["nutrients"] if row["nutrient_id"] == "CP")
-    assert legacy_ratio == pytest.approx(v163["ratio_values"]["CP/ME"], abs=1e-8)
+    legacy_unrounded_ratio = next(
+        row["supply"] for row in legacy["unrounded_analysis"]["nutrients"] if row["nutrient_id"] == "CP"
+    )
+    assert legacy_unrounded_ratio == pytest.approx(v163["unrounded_ratio_values"]["CP/ME"], abs=1e-8)
+    legacy_rounded_ratio = next(
+        row["supply"] for row in legacy["analysis"]["nutrients"] if row["nutrient_id"] == "CP"
+    )
+    assert legacy_rounded_ratio == pytest.approx(legacy["ratio_values"]["CP/ME"], abs=1e-8)
+    assert legacy["final_inclusions"] == legacy["rounded_inclusions"]
+    assert legacy["final_cost_per_kg_as_fed"] == legacy["rounded_cost_per_kg_as_fed"]
     assert legacy["rounded_inclusions"] == pytest.approx(v163["rounded_inclusions"], abs=1e-8)
+
+
+def test_legacy_engine_analysis_and_nutrient_totals_match_rounded_final_formula():
+    payload_request = request()
+    payload = formulate(payload_request)
+    rounded = payload["rounded_inclusions"]
+    expected_ratio = 1000 * (
+        rounded["A"] * 200 + rounded["B"] * 400
+    ) / (
+        rounded["A"] * 3000 + rounded["B"] * 2800
+    )
+    assert payload["analysis"]["nutrients"][0]["supply"] == pytest.approx(expected_ratio, abs=1e-8)
+    assert payload["ratio_values"]["CP/ME"] == pytest.approx(expected_ratio, abs=1e-8)
+    assert payload["nutrient_totals"]["CP"] == pytest.approx(
+        rounded["A"] * 200 + rounded["B"] * 400, abs=1e-8
+    )
+    assert payload["unrounded_analysis"]["nutrients"][0]["supply"] == pytest.approx(
+        payload["unrounded_ratio_values"]["CP/ME"], abs=1e-8
+    )
 
 
 def test_legacy_engine_target_cost_ceiling_is_enforced_and_reported():
