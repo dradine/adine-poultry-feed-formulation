@@ -23,76 +23,78 @@ def write_csv(path: Path, fieldnames: list[str], rows: list[dict[str, str]]) -> 
         writer.writerows(rows)
 
 
-def test_reconcile_only_when_repo_pin_and_nested_manifest_agree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    package = tmp_path / "package"
-    relative = "core_engine/tests/test_indian_river.py"
-    source = package / relative
-    source.parent.mkdir(parents=True)
-    source.write_bytes(b"reviewed canonical test bytes\n")
-    digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    monkeypatch.setitem(vendor_script.TRUSTED_ARCHIVE_MANIFEST_RECONCILIATIONS, relative, digest)
-
+def test_overlay_files_require_both_manifest_layers(tmp_path: Path) -> None:
+    overlay = tmp_path / "overlay"
+    core_file = overlay / "core_engine" / "tests" / "test_indian_river.py"
+    core_file.parent.mkdir(parents=True)
+    core_file.write_bytes(b"reviewed overlay bytes\n")
+    digest = hashlib.sha256(core_file.read_bytes()).hexdigest()
     write_csv(
-        package / "core_engine" / "MANIFEST_SHA256.csv",
+        overlay / "core_engine" / "MANIFEST_SHA256.csv",
         ["path", "sha256"],
         [{"path": "tests/test_indian_river.py", "sha256": digest}],
     )
-    root_manifest = package / "MANIFEST_SHA256.csv"
+    core_manifest_digest = hashlib.sha256(
+        (overlay / "core_engine" / "MANIFEST_SHA256.csv").read_bytes()
+    ).hexdigest()
     write_csv(
-        root_manifest,
+        overlay / "MANIFEST_SHA256.csv",
         ["relative_path", "sha256", "size_bytes"],
-        [{"relative_path": relative, "sha256": "0" * 64, "size_bytes": "1"}],
+        [
+            {
+                "relative_path": "core_engine/tests/test_indian_river.py",
+                "sha256": digest,
+                "size_bytes": str(core_file.stat().st_size),
+            },
+            {
+                "relative_path": "core_engine/MANIFEST_SHA256.csv",
+                "sha256": core_manifest_digest,
+                "size_bytes": str((overlay / "core_engine" / "MANIFEST_SHA256.csv").stat().st_size),
+            },
+        ],
     )
 
-    reconciled = vendor_script.reconcile_known_manifest_mismatch(package, root_manifest, "relative_path")
-
-    assert len(reconciled) == 1
-    assert reconciled[0]["verified_file_sha256"] == digest
-    assert vendor_script.verify_manifest(package, root_manifest, "relative_path") == 1
-    assert vendor_script.verify_manifest(
-        package / "core_engine",
-        package / "core_engine" / "MANIFEST_SHA256.csv",
-        "path",
-    ) == 1
+    assert vendor_script.verify_overlay_tree(overlay) == 2
 
 
-def test_unknown_or_unpinned_mismatch_remains_blocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    package = tmp_path / "package"
-    relative = "core_engine/tests/test_indian_river.py"
-    source = package / relative
-    source.parent.mkdir(parents=True)
-    source.write_bytes(b"unreviewed bytes")
-    root_manifest = package / "MANIFEST_SHA256.csv"
+def test_overlay_tampering_is_rejected(tmp_path: Path) -> None:
+    overlay = tmp_path / "overlay"
+    core_file = overlay / "core_engine" / "tests" / "test_indian_river.py"
+    core_file.parent.mkdir(parents=True)
+    core_file.write_bytes(b"reviewed overlay bytes\n")
+    digest = hashlib.sha256(core_file.read_bytes()).hexdigest()
     write_csv(
-        root_manifest,
-        ["relative_path", "sha256"],
-        [{"relative_path": relative, "sha256": "0" * 64}],
-    )
-    monkeypatch.setitem(vendor_script.TRUSTED_ARCHIVE_MANIFEST_RECONCILIATIONS, relative, "f" * 64)
-
-    with pytest.raises(RuntimeError, match="Untrusted manifest mismatch"):
-        vendor_script.reconcile_known_manifest_mismatch(package, root_manifest, "relative_path")
-
-
-def test_nested_manifest_must_confirm_pinned_digest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    package = tmp_path / "package"
-    relative = "core_engine/tests/test_indian_river.py"
-    source = package / relative
-    source.parent.mkdir(parents=True)
-    source.write_bytes(b"reviewed canonical test bytes\n")
-    digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    monkeypatch.setitem(vendor_script.TRUSTED_ARCHIVE_MANIFEST_RECONCILIATIONS, relative, digest)
-    write_csv(
-        package / "core_engine" / "MANIFEST_SHA256.csv",
+        overlay / "core_engine" / "MANIFEST_SHA256.csv",
         ["path", "sha256"],
-        [{"path": "tests/test_indian_river.py", "sha256": "f" * 64}],
+        [{"path": "tests/test_indian_river.py", "sha256": digest}],
     )
-    root_manifest = package / "MANIFEST_SHA256.csv"
+    core_manifest_digest = hashlib.sha256(
+        (overlay / "core_engine" / "MANIFEST_SHA256.csv").read_bytes()
+    ).hexdigest()
     write_csv(
-        root_manifest,
+        overlay / "MANIFEST_SHA256.csv",
         ["relative_path", "sha256"],
-        [{"relative_path": relative, "sha256": "0" * 64}],
+        [
+            {"relative_path": "core_engine/tests/test_indian_river.py", "sha256": digest},
+            {"relative_path": "core_engine/MANIFEST_SHA256.csv", "sha256": core_manifest_digest},
+        ],
     )
+    core_file.write_bytes(b"tampered after manifest")
 
-    with pytest.raises(RuntimeError, match="not independently confirmed"):
-        vendor_script.reconcile_known_manifest_mismatch(package, root_manifest, "relative_path")
+    with pytest.raises(RuntimeError, match="root-manifest mismatch"):
+        vendor_script.verify_overlay_tree(overlay)
+
+
+def test_merged_manifests_are_regenerated_and_verified(tmp_path: Path) -> None:
+    package = tmp_path / "package"
+    core = package / "core_engine"
+    (core / "src").mkdir(parents=True)
+    (core / "src" / "engine.py").write_text("value = 1\n", encoding="utf-8")
+    (package / "README.md").write_text("merged package\n", encoding="utf-8")
+
+    root_count, core_count = vendor_script.regenerate_package_manifests(package)
+
+    assert root_count == 3
+    assert core_count == 1
+    assert vendor_script.verify_manifest(package, package / "MANIFEST_SHA256.csv", "relative_path") == root_count
+    assert vendor_script.verify_manifest(core, core / "MANIFEST_SHA256.csv", "path") == core_count
