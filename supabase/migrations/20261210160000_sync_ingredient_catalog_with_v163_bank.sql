@@ -56,6 +56,58 @@ do update set
     ingredient_group = excluded.ingredient_group,
     is_active = true;
 
+-- Preserve research/reference records while moving four one-to-one legacy aliases
+-- to their canonical bank identifiers. No lot, analysis, price or tenant data exists yet.
+update public.ingredient_reference_profiles
+set ingredient_id = case ingredient_id
+    when 'SALT' then 'SODIUM_CHLORIDE'
+    when 'L_THR' then 'L_THREONINE'
+    when 'L_TRP' then 'L_TRYPTOPHAN'
+    when 'L_VAL' then 'L_VALINE'
+    else ingredient_id
+end
+where ingredient_id in ('SALT', 'L_THR', 'L_TRP', 'L_VAL');
+
+update public.ingredient_inclusion_guidance
+set ingredient_id = case ingredient_id
+    when 'SALT' then 'SODIUM_CHLORIDE'
+    when 'L_THR' then 'L_THREONINE'
+    when 'L_TRP' then 'L_TRYPTOPHAN'
+    when 'L_VAL' then 'L_VALINE'
+    else ingredient_id
+end
+where ingredient_id in ('SALT', 'L_THR', 'L_TRP', 'L_VAL');
+
+update public.ingredient_specification_limits
+set ingredient_id = case ingredient_id
+    when 'SALT' then 'SODIUM_CHLORIDE'
+    when 'L_THR' then 'L_THREONINE'
+    when 'L_TRP' then 'L_TRYPTOPHAN'
+    when 'L_VAL' then 'L_VALINE'
+    else ingredient_id
+end
+where ingredient_id in ('SALT', 'L_THR', 'L_TRP', 'L_VAL');
+
+update public.ingredient_quality_markers
+set ingredient_id = case ingredient_id
+    when 'SALT' then 'SODIUM_CHLORIDE'
+    when 'L_THR' then 'L_THREONINE'
+    when 'L_TRP' then 'L_TRYPTOPHAN'
+    when 'L_VAL' then 'L_VALINE'
+    else ingredient_id
+end
+where ingredient_id in ('SALT', 'L_THR', 'L_TRP', 'L_VAL');
+
+update public.ingredient_use_policies
+set ingredient_id = case ingredient_id
+    when 'SALT' then 'SODIUM_CHLORIDE'
+    when 'L_THR' then 'L_THREONINE'
+    when 'L_TRP' then 'L_TRYPTOPHAN'
+    when 'L_VAL' then 'L_VALINE'
+    else ingredient_id
+end
+where ingredient_id in ('SALT', 'L_THR', 'L_TRP', 'L_VAL');
+
 -- Hide ambiguous legacy aliases where the bank now has distinct canonical identifiers.
 -- Existing reference records are preserved; no rows or foreign-key references are deleted.
 update public.ingredient_catalog
