@@ -36,6 +36,7 @@ from .database import (
     fetch_workspace_sync_snapshot,
     record_ingredient_lot_price,
     fetch_ingredient_lot_price_history,
+    fetch_engine_version,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -71,6 +72,41 @@ from .security import (
     require_tenant_context,
     verify_supabase_access_token,
 )
+
+async def _ensure_engine_version_registered(engine_id: str, semantic_version: str) -> dict[str, Any]:
+    record = await fetch_engine_version(engine_id, semantic_version)
+    if record is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "ENGINE_VERSION_NOT_REGISTERED",
+                "engine_id": engine_id,
+                "semantic_version": semantic_version,
+            },
+        )
+    status = record.get("approval_status")
+    if status not in {"test_passed", "approved"}:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "ENGINE_VERSION_NOT_RUNNABLE",
+                "engine_id": engine_id,
+                "semantic_version": semantic_version,
+                "approval_status": status or "unknown",
+            },
+        )
+    if not re.fullmatch(r"[0-9a-f]{40}", str(record.get("code_commit") or "").lower()):
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ENGINE_VERSION_EVIDENCE_INCOMPLETE", "field": "code_commit"},
+        )
+    if not re.fullmatch(r"[0-9a-f]{64}", str(record.get("test_report_hash") or "").lower()):
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ENGINE_VERSION_EVIDENCE_INCOMPLETE", "field": "test_report_hash"},
+        )
+    return record
+
 
 def _safe_coa_file_name(name: str) -> str:
     normalized = unicodedata.normalize("NFKD", name)
