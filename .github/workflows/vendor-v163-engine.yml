@@ -4,13 +4,14 @@ on:
   push:
     branches:
       - integration/v1.6.3-engine
+      - fix/precision-aware-batch-validation-2026-12-10
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: vendor-v163-${{ github.event.pull_request.head.ref || github.ref }}
+  group: vendor-v163-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -19,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout integration branch
+      - name: Checkout workflow branch
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.pull_request.head.ref || 'integration/v1.6.3-engine' }}
+          ref: ${{ github.ref_name }}
           path: active-app
           persist-credentials: true
 
@@ -108,6 +109,7 @@ jobs:
           path: |
             active-app/backend/docs/ADINEH_V1_6_3_INTEGRATION_STATUS_FA.md
             active-app/backend/vendor/adineh_v163/README.md
+            active-app/backend/vendor/adineh_v163/MANIFEST_RECONCILIATION.md
             active-app/backend/vendor/adineh_v163/PATCHES.md
             active-app/backend/vendor/adineh_v163/package/QA_RUN_REPORT.json
           if-no-files-found: error
@@ -130,4 +132,4 @@ jobs:
             exit 0
           fi
           git commit -m "feat(engine): vendor v1.6.3 in isolated namespace"
-          git push origin HEAD:refs/heads/integration/v1.6.3-engine
+          git push origin HEAD:refs/heads/${GITHUB_REF_NAME}
