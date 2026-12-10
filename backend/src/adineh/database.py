@@ -206,6 +206,40 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
     return profiles
 
 
+async def fetch_engine_version(engine_id: str, semantic_version: str) -> dict[str, Any] | None:
+    """Return a registered, evidence-linked engine version; never infer registration from code."""
+    if not engine_id.strip() or not semantic_version.strip():
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_ENGINE_VERSION_IDENTITY"},
+        )
+    url, key = _admin_config()
+    params = {
+        "select": "engine_id,semantic_version,approval_status,code_commit,test_report_hash",
+        "engine_id": f"eq.{engine_id}",
+        "semantic_version": f"eq.{semantic_version}",
+        "limit": "1",
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/engine_versions",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ENGINE_VERSION_REGISTRY_UNAVAILABLE"},
+        )
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ENGINE_VERSION_REGISTRY_INVALID_RESPONSE"},
+        )
+    return rows[0] if rows else None
+
+
 async def fetch_added_supplement_specs(profile_version_id: str) -> list[dict[str, Any]]:
     """Read breeder-specified added vitamin/mineral doses for a source profile version."""
     if not isinstance(profile_version_id, str) or not profile_version_id.strip():
