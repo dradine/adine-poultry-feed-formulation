@@ -24,6 +24,12 @@
 - SBM 48 عمدتاً بر prior جهانی متکی است و نباید به‌عنوان آنالیز محموله داخلی استفاده شود.
 - داده‌های مطالعات ۲۰۰۸، ۲۰۱۰، ۲۰۱۵ و ۲۰۲۶ باید جدا بمانند؛ ادغام میانگین آن‌ها در یک ماتریس واحد، اختلاف روش، نمونه، فرآوری و مبنای اندازه‌گیری را پنهان می‌کند.
 
+## وضعیت واقعی NASEM Table 3-1 برای SBM 44 و 48
+
+در Supabase دو profile با نام‌های `NASEM2026_TABLE3_1_SOYBEAN_MEAL_44` و `NASEM2026_TABLE3_1_SOYBEAN_MEAL_48` وجود داشتند، اما هر دو **صفر ردیف عددی** در `ingredient_reference_values` داشتند. این جدول NASEM مربوط به AID/SID amino-acid digestibility است، نه یک ماتریس کامل proximate یا digestible AA به g/kg. تا زمان استخراج ردیف‌به‌ردیف، ثبت نمونه، SD، locator و بررسی مجوز، نباید این profileها به‌صورت «partial usable» نمایش داده شوند.
+
+Migration `20261210171000_mark_empty_nasem_soy_digestibility_profiles_missing.sql` هر دو را فقط در صورت نداشتن numeric rows به وضعیت `missing` منتقل می‌کند. این تغییر داده عددی تولید نمی‌کند و هیچ پروفایلی را solver-eligible نمی‌کند.
+
 ## تکمیل آمار پراکندگی منبع Evonik 2025 برای SBM 46
 
 در منبع Evonik 2025 USA Feed Ingredient Report، Table 2 برای aggregate محصول SBM، تعداد نمونه 252 و برای 18 شاخص، میانگین، SD، حداقل و حداکثر منتشر شده است. در snapshot اولیه Supabase فقط mean و n=252 ثبت شده بود و SD/range خالی مانده بود. Migration زیر آمار منبع را بدون تغییر میانگین‌ها و بدون ارتقای وضعیت علمی تکمیل می‌کند:
