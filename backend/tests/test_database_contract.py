@@ -73,7 +73,8 @@ def test_engine_persistence_uses_the_package_semantic_version():
     main = (ROOT / "src/adineh/main.py").read_text(encoding="utf-8")
     package = (ROOT / "src/adineh/__init__.py").read_text(encoding="utf-8")
     assert '__version__ = "0.10.2"' in package
-    assert "semantic_version=__version__" in main
+    assert "semantic_version=semantic_version or __version__" in main
+    assert "semantic_version: str | None = None" in main
     assert 'semantic_version="0.10.1"' not in main
 
 
