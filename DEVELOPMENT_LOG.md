@@ -329,3 +329,16 @@ Reviewed the v1.1 package solver against the active backend optimizer. The v1.1 
 ## 2026-12-06 — operational solver cohort validation
 
 The same strict lot assay cohort validator now protects both the v1.1 matrix preview and the active backend optimizer. Operational lot inputs require a verified lot, approved/accepted COA, tenant/lot identity, active approved non-superseded assays, reviewer/time, method, sample date and lab. Mixed sample dates/labs are blocked across all analytes, including analytes outside the v1.1 crosswalk. The query now selects superseded_at explicitly. This closes a data-integrity gap where separate dates/labs could otherwise be combined into one lot matrix. Latest CI 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed 337 backend, 42 frontend, 2 Playwright and production image/smoke/OpenAPI/Compose/PWA/audits.
+
+
+## ممیزی و اعمال اصلاحات رایگان — 2026-12-10
+
+- پروژه Supabase موجود 'rizjpwmyvxvtbyzcnnvr' فعال و روی سازمان Free باقی ماند؛ هیچ پروژه/Branch پولی یا سرویس جانبی ساخته نشد.
+- چهار migration سخت‌سازی دیتابیس (atomic_lot_price_recording، assay_cohort_supersession، serialize_assay_cohort_review و reject_nonfinite_numeric_inputs) پس از بازبینی SQL روی همان پروژه اعمال شدند. چهار constraint عددی با وضعیت VALIDATED ثبت شده‌اند.
+- Migration history پس از تطبیق دقیق نام و محتوای migrationهای اعمال‌شده با فایل‌های مخزن، از نظر version/name با چهار شناسه canonical فایل‌های Git هم‌تراز شد؛ هیچ داده عملیاتی تغییر نکرد.
+- Smoke test بدون نوشتن داده نشان داد RPC قیمت، مقدار صفر و Infinity را با SQLSTATE مورد انتظار رد می‌کند.
+- وضعیت زنده: 79 migration، 36/36 جدول public دارای RLS، صفر جدول public بدون RLS؛ Security Advisor و Health Advisor بدون finding؛ Performance Advisor فقط 50 هشدار INFO از نوع unused_index دارد. هیچ indexی حذف نشد.
+- داده عملیاتی: صفر tenant membership، lot، assay، price، ingredient-use policy؛ صفر source_version و requirement_profile تأییدشده. این موارد مانع اجرای فرمولاسیون عملیاتی هستند.
+- GitHub Actions روی commit a280f7e38759205228369132a96fb850e6daba71: Root CI run 48179421258 و workflow اختصاصی v1.6.3 run 48179421125 هر دو SUCCESS.
+- محدودیت اصلی همچنان برقرار است: UI هنوز endpoint /v1/rations/formulate/v1.6.3-preview را فراخوانی نمی‌کند و مسیر فعال UI از حل‌گر محلی HiGHS/مسیر قبلی استفاده می‌کند. API v1.6.3 فقط در حالت isolated preview است.
+- تصمیم انتشار: PR #4 Draft و Production NO-GO باقی می‌ماند. حذف موتور قدیمی، merge یا اعلام آمادگی تولید تا تکمیل parity UI/API، policy و source approval، داده واقعی lot/COA/price، آزمون دو tenant و دستگاه واقعی، و validation علمی/میدانی مجاز نیست.
