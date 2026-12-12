@@ -621,3 +621,13 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - [ ] بازبینی مستقل و امضای release توسط متخصص تغذیه طیور.
 
 **Release gate همچنان NO-GO.** Automated CI PASS به معنی تأیید علمی/میدانی یا مجوز تولید نیست. این checkpoint جایگزین یا بازنویسی تاریخچه قبلی نیست و فقط وضعیت آخرین revision را ثبت می‌کند.
+
+
+## Checkpoint CI و head شاخه — 2026-12-13 (تکمیل شواهد)
+
+- آخرین commit دارای اجرای کامل کد و آزمون: `834573d6c306aa8b070057f493c6e8008a2b1b9a`.
+- Root CI run `49032950306`: Backend/API **948 passed**؛ Frontend Vitest **63 passed**؛ Playwright **2 passed**؛ archive integrity، OpenAPI، npm audit، Docker build و hardened-container smoke موفق.
+- Vendor workflow run `49032950290`: core-engine **472 passed**؛ Iran ingredient bank **5 passed**؛ bundle validator و Docker image موفق؛ Supabase migration reset/history روی دیتابیس محلی تازه موفق.
+- Jobهای هر دو workflow در GitHub با conclusion=success بسته شده‌اند.
+- commit بعدی `7b466a11d54e88b0525a6f0c92ea0635964ba86f` فقط سند وضعیت اتصال را تغییر داده است؛ PR workflow run `49033318406` با conclusion=`action_required` بسته شده و برای این commit اجرای کامل مجدد CI قابل استناد نیست. بنابراین اعداد بالا به commit `834573d...` تعلق دارند، نه head فعلی.
+- PR #6 همچنان Draft/Open/Unmerged است. وضعیت تولید همچنان NO-GO؛ هیچ ادعای اجرای migration روی Supabase زنده، E2E دو-tenant، تأیید سویه‌ها یا آمادگی کارخانه‌ای وجود ندارد.
