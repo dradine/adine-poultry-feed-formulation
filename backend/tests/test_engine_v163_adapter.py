@@ -390,3 +390,41 @@ def test_v163_preview_uses_real_integer_grid_repair_when_rounding_crosses_ratio_
     assert payload["analysis"][0]["supply"] == pytest.approx(ratio)
     assert payload["final_inclusions"] == payload["rounded_inclusions"]
     assert payload["final_cost_per_kg_as_fed"] == payload["rounded_cost_per_kg_as_fed"]
+
+
+def test_v163_digestible_aa_per_1000_kcal_ratio_uses_explicit_me_denominator_and_both_bounds():
+    """Exercise the ratio contract without relabelling digestible-AA as SID."""
+    payload = request()
+    payload.requirements = [
+        NutrientRequirement(
+            nutrient_id="DIG_LYS",
+            unit="g/1000 kcal ME",
+            basis="as_fed",
+            digestibility_system="digestible_unspecified",
+            energy_system="ME",
+            ratio_energy_nutrient_id="ME",
+            ratio_numerator_unit="g/kg",
+            ratio_denominator_unit="kcal/kg",
+            lower=4.3,
+            upper=4.4,
+            provenance=provenance("synthetic", "SYNTHETIC_HUBBARD_RATIO_FIXTURE", "fixtures/digestible-aa-energy-ratio"),
+        )
+    ]
+    for item, lysine in zip(payload.ingredients, (12.6, 12.6)):
+        item.nutrients["DIG_LYS"] = NutrientValue(
+            value=lysine,
+            unit="g/kg",
+            basis="as_fed",
+            digestibility_system="digestible_unspecified",
+            provenance=item.provenance,
+        )
+
+    result = formulate_v163_preview(payload)
+
+    assert result["status"] == "CANDIDATE_NOT_APPROVED"
+    assert result["production_eligible"] is False
+    assert result["independent_validation"]["valid"] is True
+    assert result["rounded_validation"]["valid"] is True
+    ratio = result["ratio_values"]["DIG_LYS/ME"]
+    assert 4.3 - 1e-8 <= ratio <= 4.4 + 1e-8
+    assert result["analysis"][0]["supply"] == pytest.approx(ratio, abs=1e-8)
