@@ -4,7 +4,7 @@
 - Repository: `dradine/adine-poultry-feed-formulation`
 - PR: #6 — Draft / Open / Unmerged
 - Branch: `fix/precision-aware-batch-validation-2026-12-10`
-- Commit آزمون‌شده: `15ce9fb306a705abfa6c26b226c3077841abc182`
+- Commit مبنای ممیزی قبلی: `15ce9fb306a705abfa6c26b226c3077841abc182`؛ آخرین commit کد با CI کامل: `834573d6c306aa8b070057f493c6e8008a2b1b9a`؛ head فعلی شاخه `7b466a11d54e88b0525a6f0c92ea0635964ba86f` فقط سند اتصال را تغییر داده و CI آن `action_required` است.
 - این گزارش ممیزی کد و محیط است؛ هیچ migration زنده، داده تغذیه‌ای، approval یا تنظیم عملیاتی تغییر داده نشده است.
 
 ## اتصال‌ها و وضعیت واقعی Supabase
@@ -31,11 +31,11 @@
 - Arbor Acres Plus S: رکورد هویتی به‌تنهایی جایگزین نسخه کامل نیازمندی نیست.
 
 ## شواهد CI روی commit آزمون‌شده
-- Root CI run `49032104861`: تمام jobهای فعال موفق؛ Backend **947 passed**؛ Frontend/Vitest **63 passed**؛ Playwright **2 passed**؛ npm audit **0 vulnerabilities**؛ build، PWA precache، HiGHS WASM smoke و Docker image موفق.
-- Vendor workflow run `49032104889`: تمام jobهای فعال موفق؛ active-app/backend suite **947 passed**؛ core engine **472 passed**؛ Iran ingredient bank **5 passed**؛ bundle integrity و Docker build موفق.
+- Root CI run `49032950306`: تمام jobها موفق؛ Backend **948 passed**؛ Frontend/Vitest **63 passed**؛ Playwright **2 passed**؛ npm audit **0 vulnerabilities**؛ build، PWA precache، HiGHS WASM smoke و Docker image موفق.
+- Vendor workflow run `49032950290`: تمام jobها موفق؛ active-app/backend suite **472 passed**؛ core engine bundle **472 passed**؛ Iran ingredient bank **5 passed**؛ bundle integrity و Docker build موفق.
 - migration-check در CI روی دیتابیس محلی تازه انجام شده است، نه پروژه زنده.
-- لینک Root CI: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49032104861
-- لینک Vendor CI: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49032104889
+- لینک Root CI: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49032950306
+- لینک Vendor CI: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49032950290
 - لینک PR: https://github.com/dradine/adine-poultry-feed-formulation/pull/6
 
 ## گیت‌های لازم پیش از جیره‌سازی معتبر و استفاده تولیدی
