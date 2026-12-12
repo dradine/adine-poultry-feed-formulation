@@ -257,3 +257,38 @@ def test_hubbard_ratio_conversion_requires_an_explicit_selected_me_density():
 def test_unintegrated_or_separate_strains_never_fall_back_to_nearest_profile(strain):
     with pytest.raises(BreederSpecError):
         RESOLVER.resolve(strain, "ALL_MARKETS", "STARTER", "ME", "2022")
+
+
+
+def test_cobb800_day_50_is_an_explicit_source_gap_not_a_phase_to_be_guessed():
+    """Cobb800 5-2026 leaves day 50 uncovered; preserve that source boundary."""
+    rows = [
+        row for row in RESOLVER.rows
+        if row["strain_product_id"] == "COBB_800"
+        and row.get("age_min_day") not in (None, "")
+    ]
+    phase_ranges = {
+        row["phase"]: (
+            int(row["age_min_day"]),
+            int(row["age_max_day"]) if row.get("age_max_day") not in (None, "") else None,
+        )
+        for row in rows
+        if row["phase"] in {"STARTER", "GROWER1", "GROWER2", "FINISHER1", "FINISHER2"}
+    }
+    assert phase_ranges == {
+        "STARTER": (0, 14),
+        "GROWER1": (15, 29),
+        "GROWER2": (30, 39),
+        "FINISHER1": (40, 49),
+        "FINISHER2": (51, None),
+    }
+    assert not any(start <= 50 and (end is None or 50 <= end) for start, end in phase_ranges.values())
+
+
+@pytest.mark.parametrize(
+    "strain",
+    ["ROSS_308_AP", "HUBBARD_REDBRO", "HUBBARD_MINI"],
+)
+def test_unverified_product_variants_never_inherit_a_neighbouring_strain_profile(strain):
+    with pytest.raises(BreederSpecError):
+        RESOLVER.resolve(strain, "ALL_MARKETS", "STARTER", "ME", "2022")
