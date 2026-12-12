@@ -594,3 +594,30 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - [ ] بازبینی مستقل متخصص تغذیه و تأیید release.
 
 **تصمیم:** Automated QA = PASS؛ synthetic strain/phase solver QA = PASS؛ production feeding = **NO-GO**. PR #4 Draft بماند؛ موتور قدیمی حذف نشود؛ branch fix بدون reconciliation ادغام نشود.
+
+
+## Checkpoint اصلاح و ممیزی 2026-12-13 — آخرین وضعیت
+
+### تکمیل‌شده روی revision آزمون‌شده
+- [x] تست regression مرز سنی Cobb 800: روز 50 بدون منبع می‌ماند و phase از روی روزهای مجاور حدس زده نمی‌شود.
+- [x] تست fail-closed برای Ross 308 AP، Hubbard REDBRO و Hubbard MINI؛ هیچ پروفایل نزدیک جایگزین نمی‌شود.
+- [x] تست source/table و دامنه سنی اختصاصی Arian 1399؛ DIG_LYS بعد از روز 45 و TOTAL_LYS بعد از روز 42 رد می‌شوند.
+- [x] گزارش ممیزی strain/connectivity با آخرین CI و محدودیت‌های واقعی به‌روزرسانی شد.
+- [x] سند اتصال v1.6.3 اصلاح شد: اتصال route/UI و parity fixture مشخص است و از آزمون واقعی lot/tenant و آمادگی production تفکیک شده است.
+- [x] Root CI روی commit `51dfc2b90a90ba58f9d99fa302aafe30dbde7e86`: Backend 947، Frontend 63، Playwright 2؛ archive integrity، HiGHS WASM smoke، PWA/offline، OpenAPI و Docker build/smoke موفق.
+- [x] Vendor workflow روی همان commit: active backend 947، v1.6.3 core 472، Iran ingredient bank 5؛ bundle validators و Docker build موفق.
+- [x] Supabase local migration reset/history check موفق؛ این نتیجه به معنی اعمال migration روی Supabase زنده نیست.
+
+### کارهای مسدودکننده که هنوز نباید به‌صورت انجام‌شده علامت بخورند
+- [ ] E2E احراز هویت‌شده با دو tenant/دو حساب و داده lot/COA/assay/price واقعی.
+- [ ] اتصال و اجرای migrationهای شاخه روی Supabase زنده پس از drift review و تأیید سازگاری؛ در حال حاضر اجرا نشده‌اند.
+- [ ] ورود و تأیید علمی داده‌های lot و ingredient-use policy واقعی؛ شمار approved/operational در آخرین snapshot صفر است.
+- [ ] تکمیل adapter مستقل Hubbard Efficiency Plus و Arian با حفظ ratio/energy/digestibility basis منبع؛ هیچ تبدیل یا relabeling ضمنی مجاز نیست.
+- [ ] اتصال رسمی مسیر مستقل Indian River به workflow و تست‌های API/UI.
+- [ ] پروفایل‌های مستقل و منبع‌دار برای Ross 308 AP، Ross 708، Hubbard EDGE، Hubbard REDBRO، Hubbard MINI و Arbor Acres Plus S؛ در نبود سند معتبر fail-closed باقی بمانند.
+- [ ] مدل و آزمون مستقل premix، added vitamins/minerals، enzyme matrix و minimum weighable dose؛ تا آن زمان پروفایل دارای added-supplement spec قابل آزادسازی نیست.
+- [ ] آزمون batch scale، mixer CV، micro-dosing، feed-mill constraints و validation واقعی فارم.
+- [ ] آزمون iOS Safari/Android و offline multi-device acceptance.
+- [ ] بازبینی مستقل و امضای release توسط متخصص تغذیه طیور.
+
+**Release gate همچنان NO-GO.** Automated CI PASS به معنی تأیید علمی/میدانی یا مجوز تولید نیست. این checkpoint جایگزین یا بازنویسی تاریخچه قبلی نیست و فقط وضعیت آخرین revision را ثبت می‌کند.
