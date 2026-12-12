@@ -284,12 +284,13 @@ def test_cobb800_day_50_is_an_explicit_source_gap_not_a_phase_to_be_guessed():
     }
     assert not any(start <= 50 and (end is None or 50 <= end) for start, end in phase_ranges.values())
 
-    with pytest.raises(BreederSpecError, match="no source value"):
-        RESOLVER.resolve_by_age("COBB_800", "ALL_MARKETS", 50, "AMEN", "2026-05")
-    day_49 = RESOLVER.resolve_by_age("COBB_800", "ALL_MARKETS", 49, "AMEN", "2026-05")
-    day_51 = RESOLVER.resolve_by_age("COBB_800", "ALL_MARKETS", 51, "AMEN", "2026-05")
-    assert day_49["phase"] == "FINISHER1"
-    assert day_51["phase"] == "FINISHER2"
+    for nutrient_id in ("AMEN", "DIG_LYS"):
+        with pytest.raises(BreederSpecError, match="no source value"):
+            RESOLVER.resolve_by_age("COBB_800", "ALL_MARKETS", 50, nutrient_id, "2026-05")
+        day_49 = RESOLVER.resolve_by_age("COBB_800", "ALL_MARKETS", 49, nutrient_id, "2026-05")
+        day_51 = RESOLVER.resolve_by_age("COBB_800", "ALL_MARKETS", 51, nutrient_id, "2026-05")
+        assert day_49["phase"] == "FINISHER1"
+        assert day_51["phase"] == "FINISHER2"
 
 
 @pytest.mark.parametrize(
