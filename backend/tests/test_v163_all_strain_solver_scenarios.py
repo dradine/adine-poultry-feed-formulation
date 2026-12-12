@@ -306,3 +306,31 @@ def test_cobb800_day_50_is_an_explicit_source_gap_not_a_phase_to_be_guessed():
 def test_unverified_product_variants_never_inherit_a_neighbouring_strain_profile(strain):
     with pytest.raises(BreederSpecError):
         RESOLVER.resolve(strain, "ALL_MARKETS", "STARTER", "ME", "2022")
+
+
+
+def test_arian_1399_keeps_its_own_source_and_nutrient_specific_age_domains():
+    """Arian guide tables have distinct domains; do not proxy or extrapolate."""
+    day_14 = RESOLVER.resolve_by_age(
+        "ARIAN_BROILER", "NOT_SPECIFIED", 14, "ME", "1399"
+    )
+    assert day_14["source_id"] == "ARIAN_BROILER_GUIDE_1399"
+    assert day_14["source_table"] == "15"
+
+    digestible_lysine_end = RESOLVER.resolve_by_age(
+        "ARIAN_BROILER", "NOT_SPECIFIED", 45, "DIG_LYS", "1399"
+    )
+    assert digestible_lysine_end["source_table"] == "15"
+    with pytest.raises(BreederSpecError, match="no source value"):
+        RESOLVER.resolve_by_age(
+            "ARIAN_BROILER", "NOT_SPECIFIED", 46, "DIG_LYS", "1399"
+        )
+
+    total_lysine_end = RESOLVER.resolve_by_age(
+        "ARIAN_BROILER", "NOT_SPECIFIED", 42, "TOTAL_LYS", "1399"
+    )
+    assert total_lysine_end["source_table"] == "17"
+    with pytest.raises(BreederSpecError, match="no source value"):
+        RESOLVER.resolve_by_age(
+            "ARIAN_BROILER", "NOT_SPECIFIED", 43, "TOTAL_LYS", "1399"
+        )
