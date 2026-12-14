@@ -4,7 +4,7 @@
 - Repository: `dradine/adine-poultry-feed-formulation`
 - PR: #6 — Draft / Open / Unmerged
 - Branch: `fix/precision-aware-batch-validation-2026-12-10`
-- Commit مبنای ممیزی قبلی: `15ce9fb306a705abfa6c26b226c3077841abc182`؛ آخرین commit کد با CI کامل: `834573d6c306aa8b070057f493c6e8008a2b1b9a`؛ head فعلی شاخه `7b466a11d54e88b0525a6f0c92ea0635964ba86f` فقط سند اتصال را تغییر داده و CI آن `action_required` است.
+- Commit مبنای ممیزی قبلی: `15ce9fb306a705abfa6c26b226c3077841abc182`؛ آخرین head بررسی‌شده PR در این checkpoint: `c61acf19624ec31499146d85a13fe4f7d9174362`. CI این head به‌صورت push و pull_request اجرا و با موفقیت بسته شده است.
 - این گزارش ممیزی کد و محیط است؛ هیچ migration زنده، داده تغذیه‌ای، approval یا تنظیم عملیاتی تغییر داده نشده است.
 
 ## اتصال‌ها و وضعیت واقعی Supabase
@@ -49,3 +49,17 @@
 
 ## تصمیم
 **NO-GO برای production و صدور جیره تجاری.** وضعیت فعلی: CI سبز و مسیر Preview/Scenario آزمون‌شده، اما داده و پروفایل‌های زنده approved نیستند، داده lot/COA/قیمت واقعی و tenant عملیاتی وجود ندارد، اتصال عملیاتی Supabase کامل نیست و پوشش solver برای تمام خانواده‌های سویه کامل نشده است. موتور قدیمی باید حفظ شود و نسخه v1.6.3 Preview تا بسته‌شدن گیت‌های بالا blocked بماند. اعلام «آماده استفاده» در این وضعیت از نظر علمی و عملیاتی قابل دفاع نیست.
+
+
+## تکمیل راستی‌آزمایی CI و وضعیت شاخه — 2026-12-15
+
+- Head بررسی‌شده: `c61acf19624ec31499146d85a13fe4f7d9174362`.
+- Root CI push run `49035899989` و PR run `49035904053`: هر سه job اصلی موفق؛ Backend **948 passed**، Frontend/Vitest **63 passed**، Playwright **2 passed**؛ کنترل integrity آرشیو و دارایی‌های علمی، compile، OpenAPI، dependency audit، PWA/offline و Docker image/smoke نیز موفق.
+- Vendor workflow push run `49035899986`: همه jobها موفق؛ backend **948 passed**، core engine v1.6.3 **472 passed**، بانک مواد اولیه ایران **5 passed**، validatorهای bundle/manifest و Docker build موفق؛ migration reset/history فقط روی Supabase محلی تازه انجام شده است.
+- لینک Root CI: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49035899989
+- لینک PR CI: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49035904053
+- لینک Vendor CI: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49035899986
+- مقایسه شاخه PR با `integration/v1.6.3-engine`: شاخه PR دارای **218 commit جلوتر** و **3 commit عقب‌تر** است؛ وضعیت `diverged`. ادغام/تغییر base بدون بازبینی سه commit عقب‌افتاده و اجرای CI مجدد ایمن نیست.
+- این CIها فقط صحت آزمون‌های خودکار روی head مذکور را ثابت می‌کنند. آن‌ها گیت‌های علمی/داده‌ای/میدانی، اتصال live، مجوز استفاده از منابع، داده lot/COA/قیمت واقعی، دو tenant، اعتبارسنجی premix و تأیید متخصص تغذیه را نمی‌بندند.
+
+**تصمیم نهایی این checkpoint: نرم‌افزار از نظر آزمون خودکار روی head فوق PASS است؛ از نظر محصول کامل و آماده استفاده تولیدی نیست (NO-GO).** هیچ داده علمی یا قیمت واقعی از روی fixture ساخته نشده، هیچ migration زنده اجرا نشده، موتور قدیمی حذف نشده و PR #6 ادغام نشده است.
