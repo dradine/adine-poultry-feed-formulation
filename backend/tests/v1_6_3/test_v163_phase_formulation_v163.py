@@ -32,6 +32,15 @@ def test_starter_constraints_map_with_policy_and_solver_validator():
         raise AssertionError(f'unhandled semantics {sem}')
     constraints,prov=build_indian_river_constraints('IR_STD_LE_2KG','STARTER',policy)
     assert len(constraints)>25 and prov['SID_LYS']['source_id']=='IR_NUTR_2022_STD'
+    by_id={c.nutrient_id:c for c in constraints}
+    # Composite source prose must be split into physical as-fed basis and
+    # nutrient-system metadata before it reaches the LP.
+    assert (by_id['SID_LYS'].basis,by_id['SID_LYS'].system_id)==('as-fed','SID')
+    assert (by_id['AMEn'].basis,by_id['AMEn'].system_id)==('as-fed','AMEn')
+    assert (by_id['AVAILABLE_PHOSPHORUS_CLASSICAL'].basis,by_id['AVAILABLE_PHOSPHORUS_CLASSICAL'].system_id)==('as-fed','AVAILABLE_CLASSICAL')
+    assert (by_id['TOTAL_CALCIUM'].basis,by_id['TOTAL_CALCIUM'].system_id)==('as-fed','not_applicable')
+    assert (by_id['ADDED_VITAMIN_A'].basis,by_id['ADDED_VITAMIN_A'].system_id)==('as-fed','not_applicable')
+    assert (by_id['CHOLINE_MIN_TOTAL'].basis,by_id['CHOLINE_MIN_TOTAL'].system_id)==('as-fed','not_applicable')
     added={c.nutrient_id:c for c in constraints if prov[c.nutrient_id]['constraint_route']=='PREMIX_DOSING'}
     assert len(added)>10
     # Synthetic matrix only: raw ingredients provide base nutrients; a 1% premix supplies added amounts.
@@ -129,3 +138,13 @@ def test_indian_river_starter_extension_uses_starter_source_phase():
 
 def _is_added_policy(policy, nutrient_id):
     return policy[nutrient_id]['mode']=='EXACT'
+
+
+
+def test_indian_river_source_basis_normalization_is_exact_and_fail_closed():
+    from adineh_v163.phase_formulation import _source_basis_metadata
+    assert _source_basis_metadata("SID, as-fed diet") == ("as-fed", "SID")
+    assert _source_basis_metadata("AMEn; as-fed feed") == ("as-fed", "AMEn")
+    assert _source_basis_metadata("classical available P, as-fed diet") == ("as-fed", "AVAILABLE_CLASSICAL")
+    with pytest.raises(PhaseFormulationError, match="unsupported Indian River source basis"):
+        _source_basis_metadata("dry matter; guessed digestible")
