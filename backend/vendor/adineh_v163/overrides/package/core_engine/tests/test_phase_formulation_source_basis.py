@@ -1,9 +1,17 @@
 import pytest
 
-from adine.phase_formulation import (
-    PhaseFormulationError,
-    _source_basis_metadata,
-)
+try:
+    from adine.phase_formulation import (
+        PhaseFormulationError,
+        _source_basis_metadata,
+    )
+except ModuleNotFoundError:
+    # The vendor script also mirrors these tests into the active app suite,
+    # whose isolated namespace is adineh_v163 rather than adine.
+    from adineh_v163.phase_formulation import (
+        PhaseFormulationError,
+        _source_basis_metadata,
+    )
 
 
 @pytest.mark.parametrize(
