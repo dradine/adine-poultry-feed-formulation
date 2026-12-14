@@ -1,17 +1,22 @@
+from pathlib import Path
+import sys
+
 import pytest
 
-try:
-    from adine.phase_formulation import (
-        PhaseFormulationError,
-        _source_basis_metadata,
-    )
-except ModuleNotFoundError:
-    # The vendor script also mirrors these tests into the active app suite,
-    # whose isolated namespace is adineh_v163 rather than adine.
-    from adineh_v163.phase_formulation import (
-        PhaseFormulationError,
-        _source_basis_metadata,
-    )
+_TEST_FILE = Path(__file__).resolve()
+_SOURCE_ROOTS = (
+    _TEST_FILE.parents[1] / "src",
+    _TEST_FILE.parents[2] / "vendor" / "adineh_v163" / "package" / "core_engine" / "src",
+)
+for _source_root in _SOURCE_ROOTS:
+    if (_source_root / "adine").is_dir():
+        sys.path.insert(0, str(_source_root))
+        break
+
+from adine.phase_formulation import (  # noqa: E402
+    PhaseFormulationError,
+    _source_basis_metadata,
+)
 
 
 @pytest.mark.parametrize(
