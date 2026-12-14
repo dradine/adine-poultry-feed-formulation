@@ -63,3 +63,24 @@
 - این CIها فقط صحت آزمون‌های خودکار روی head مذکور را ثابت می‌کنند. آن‌ها گیت‌های علمی/داده‌ای/میدانی، اتصال live، مجوز استفاده از منابع، داده lot/COA/قیمت واقعی، دو tenant، اعتبارسنجی premix و تأیید متخصص تغذیه را نمی‌بندند.
 
 **تصمیم نهایی این checkpoint: نرم‌افزار از نظر آزمون خودکار روی head فوق PASS است؛ از نظر محصول کامل و آماده استفاده تولیدی نیست (NO-GO).** هیچ داده علمی یا قیمت واقعی از روی fixture ساخته نشده، هیچ migration زنده اجرا نشده، موتور قدیمی حذف نشده و PR #6 ادغام نشده است.
+
+
+## اصلاح ممیزی‌شده سیستم مبنا/هضم‌پذیری Indian River — 2026-12-15
+
+### ایراد کشف‌شده
+ستون `basis` در فایل منبع Indian River، در هفت عبارت منتشرشده، هم «مبنای فیزیکی خوراک» و هم «سیستم ماده مغذی» را در یک رشته متنی ترکیب می‌کرد؛ adapter قبلی همان رشته را هم به‌عنوان `basis` و هم `system_id` به `NutrientConstraint` می‌داد. بنابراین fixtureهای synthetic که metadata را از همان قید کپی می‌کردند، می‌توانستند این خطای معنایی را پنهان کنند.
+
+### اصلاح
+- هفت عبارت منبع به‌صورت exact و fail-closed نگاشت شدند؛ basis فیزیکی به `as-fed` نرمال می‌شود و system_id جداگانه برای SID، AMEn و classical available P تعیین می‌شود.
+- مواد مغذی بدون سیستم هضم‌پذیری، با `not_applicable` ثبت می‌شوند؛ total calcium به‌اشتباه به‌عنوان total amino-acid system تفسیر نمی‌شود.
+- متن اصلی منبع برای provenance حفظ می‌شود و metadata نرمال‌شده نیز جداگانه در گزارش ثبت می‌شود.
+- اصلاح در adapter فعال و overlay نسخه vendor اعمال شد؛ آزمون رگرسیون هم در مسیر فعال و هم در بسته مستقل اضافه شد. عبارت منبع ناشناخته باید خطا بدهد و هرگز حدس زده نمی‌شود.
+
+### شواهد CI روی commit کد `0cc238e65a58985205342dbfb171dd6dab655aaa`
+- Root CI run `49412956414`: **SUCCESS**؛ Backend **949 passed**، Frontend/Vitest **63 passed**، Playwright **2 passed**؛ archive/scientific asset integrity، PWA، OpenAPI، Compose، production API image و hardened-container smoke موفق.
+- Vendor workflow run `49412947267`: **SUCCESS**؛ active isolated runtime **956 passed**، core engine **480 passed**، Iran ingredient bank **5 passed**؛ overlay و merged manifests، SQL static validation، ingredient bank validation، Docker build و Supabase local migration reset/history موفق.
+- در workflow مستقل vendor، ZIP مرجع با SHA-256 مورد انتظار و CRC بررسی شد؛ overlay به‌صورت version-controlled اعمال شد و manifestهای package از نو تولید و اعتبارسنجی شدند. بسته اصلی دست‌کاری نشد.
+- Vendor workflow، فایل‌های runtime و آزمون‌های تولیدشده را در commit `a36bd01df3fb8aaed5934a01df91110fba432e69` ثبت کرد. Root workflow روی این commitِ ساخته‌شده توسط GitHub Actions با وضعیت `action_required` متوقف شد و job اجرا نکرد؛ بنابراین موفقیت Root CI مربوط به parent کد `0cc238e...` است، نه این commit bot. این وضعیت در checkpoint بعدی باید با CI روی commit نگهدارنده دوباره تأیید شود.
+
+### مرز آزادسازی
+این اصلاح خطای metadata در اتصال Indian River را برطرف می‌کند؛ اما به‌تنهایی پروفایل Indian River را به جیره تولیدی تأییدشده تبدیل نمی‌کند. داده‌های COA/lot واقعی، قیمت‌های تاریخ‌دار، سیاست علمی تأییدشده برای قیود مرجع، آزمون کارخانه/باسکول/اختلاط، آزمون فارم و تأیید متخصص تغذیه هنوز الزامی‌اند. هیچ migration به Supabase زنده اجرا نشده و `production_eligible=false` و **Production NO-GO** حفظ می‌شوند.
