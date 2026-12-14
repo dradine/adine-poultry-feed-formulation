@@ -11,7 +11,7 @@ from . import indian_river
 class PhaseFormulationError(ValueError): pass
 
 
-# The source CSV's "basis" column preserves breeder wording and combines the
+# The source CSV's "basis" field preserves breeder wording and combines the
 # physical feed basis with nutrient-system labels. Normalize only exact audited
 # strings; never pass composite prose into the solver as a basis/system ID.
 _INDIAN_RIVER_SOURCE_BASIS = {
