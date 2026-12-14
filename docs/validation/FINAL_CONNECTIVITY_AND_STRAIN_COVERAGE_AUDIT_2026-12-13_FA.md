@@ -84,3 +84,15 @@
 
 ### مرز آزادسازی
 این اصلاح خطای metadata در اتصال Indian River را برطرف می‌کند؛ اما به‌تنهایی پروفایل Indian River را به جیره تولیدی تأییدشده تبدیل نمی‌کند. داده‌های COA/lot واقعی، قیمت‌های تاریخ‌دار، سیاست علمی تأییدشده برای قیود مرجع، آزمون کارخانه/باسکول/اختلاط، آزمون فارم و تأیید متخصص تغذیه هنوز الزامی‌اند. هیچ migration به Supabase زنده اجرا نشده و `production_eligible=false` و **Production NO-GO** حفظ می‌شوند.
+
+
+## راستی‌آزمایی نهایی پس از همگام‌سازی شاخه — 2026-12-15
+
+- Merge commit شاخه ممیزی: `df4eb0dc4251f229ebbf256487a0cc90fef3d8fc`. شاخه با `integration/v1.6.3-engine` همگام شد؛ `behind_by=0` و `ahead_by=231`.
+- PR #6 همچنان Draft و باز است؛ merge نشده است.
+- Root CI روی merge commit: run `49413803882`، **SUCCESS**؛ Backend **956 passed**، Frontend/Vitest **63 passed**، Playwright **2 passed**؛ integrity آرشیو، PWA، OpenAPI، Compose، Docker build و hardened-container smoke موفق.
+- Vendor workflow روی همان merge commit: run `49413794059`، **SUCCESS**؛ active isolated runtime **956 passed**، core engine **480 passed**، بانک مواد اولیه ایران **5 passed**؛ overlay/merged manifests، validatorها، SQL static validation و Docker build موفق.
+- Supabase local verification در run `49413794059`: stack با موفقیت بالا آمد؛ تمام migrationها و seedها روی دیتابیس محلی تازه اعمال شدند؛ migration history/schema تأیید و stack پاک‌سازی شد. این آزمون محلی است و به معنی اجرای migration روی پروژه زنده نیست.
+- هیچ release منتشر نشده، PR ادغام نشده، موتور قدیمی حذف نشده و هیچ migration زنده‌ای اجرا نشده است.
+
+**وضعیت نهایی مهندسی این checkpoint: CI و vendor integration = PASS؛ وضعیت محصول = Research/Beta، Production = NO-GO.** آزادسازی تولیدی همچنان منوط به COA/lot و assay واقعی، PriceBook تاریخ‌دار، تأیید مستقل پروفایل‌ها و قیود علمی، آزمون کارخانه/میکسر و اعتبارسنجی میدانی فارم است.
