@@ -10,6 +10,30 @@ from . import indian_river
 
 class PhaseFormulationError(ValueError): pass
 
+
+# The source CSV's "basis" column preserves breeder wording and combines the
+# physical feed basis with nutrient-system labels. Normalize only exact audited
+# strings; never pass composite prose into the solver as a basis/system ID.
+_INDIAN_RIVER_SOURCE_BASIS = {
+    "AMEn; as-fed feed": ("as-fed", "AMEn"),
+    "SID, as-fed diet": ("as-fed", "SID"),
+    "as-fed diet": ("as-fed", "not_applicable"),
+    "total, as-fed diet": ("as-fed", "not_applicable"),
+    "classical available P, as-fed diet": ("as-fed", "AVAILABLE_CLASSICAL"),
+    "minimum in complete feed; ingredient contribution included": ("as-fed", "not_applicable"),
+    "supplemented amount per kg complete feed": ("as-fed", "not_applicable"),
+}
+
+
+def _source_basis_metadata(source_basis: str) -> tuple[str, str]:
+    try:
+        return _INDIAN_RIVER_SOURCE_BASIS[source_basis]
+    except (KeyError, TypeError) as exc:
+        raise PhaseFormulationError(
+            f"unsupported Indian River source basis/system wording: {source_basis!r}"
+        ) from exc
+
+
 @dataclass(frozen=True)
 class PhaseSolveReport:
     phase_code: str
@@ -82,10 +106,12 @@ def build_indian_river_constraints(profile_code: str, phase_code: str,
             lo=max(0.0,value-float(tol)); hi=value+float(tol)
         else:
             raise PhaseFormulationError(f"unsupported or missing policy mode for {code}: {mode!r}")
-        c=NutrientConstraint(code,lo,hi,r['unit'],r['basis'],r['basis'])
+        normalized_basis, system_id = _source_basis_metadata(r['basis'])
+        c=NutrientConstraint(code,lo,hi,r['unit'],normalized_basis,system_id)
         constraints.append(c)
         metadata[code]={"source_id":r['source_id'],"source_table":r['source_table'],"source_page":r['source_page_printed'],
                         "record_status":r['record_status'],"constraint_semantics":sem,
+                        "source_basis_wording":r['basis'],"normalized_basis":normalized_basis,"system_id":system_id,
                         "constraint_route":"PREMIX_DOSING" if sem=='ADDED_AMOUNT' else "COMPLETE_FEED",
                         "policy":dict(p)}
     if not constraints: raise PhaseFormulationError("policy excluded all nutrients; no LP constraints remain")
