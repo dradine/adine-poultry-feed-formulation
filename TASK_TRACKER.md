@@ -793,3 +793,9 @@ Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA
 - [x] Post-check پس از cleanup: هیچ fixture آزمایشی در auth.users، tenant، membership، lot، assay، price، sync، storage، engine_run یا audit باقی نماند.
 
 **مرز:** این‌ها آزمون SQL/RLS با claim شبیه‌سازی‌شده‌اند، نه JWT واقعی یا Storage HTTP API. Race اجرای formulation هم‌زمان با تغییر assay/price هنوز آزمون نشده است. موارد واقعی JWT، Storage API، دو دستگاه، offline/reconnect، formulation stale-snapshot و feed-mill/scientific sign-off همچنان مانع بستن کل Stage 6 هستند.
+
+
+### افزودن E2E مبتنی بر JWT واقعی و Storage HTTP — 2026-12-16
+- [x] اسکریپت `supabase/tests/stage6_http_e2e.py` اضافه شد: ساخت سه کاربر disposable از Auth Admin، ورود با password و دریافت JWT واقعی محلی، ساخت دو tenant، آزمون PostgREST RLS و Storage API upload/download با roleهای owner/viewer و دو tenant، سپس cleanup.
+- [x] Job مرحله ششم در `.github/workflows/ci.yml` پس از `supabase test db` اجرای این اسکریپت را فراخوانی می‌کند.
+- [ ] اجرای این workflow روی commit `4be05cdd89f703664c6a3753d7401b4e1de0111c` هنوز در GitHub Actions قابل مشاهده نیست؛ این E2E تا دریافت نتیجه run، **PENDING / NOT PASS** است. نتیجه SQL role/claim simulation جایگزین این تست HTTP نمی‌شود.
