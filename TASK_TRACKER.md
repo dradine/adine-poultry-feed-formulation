@@ -748,3 +748,36 @@ Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA
 - دریافت metadata پروژه موفق بود؛ اما ابزارهای read-only دیتابیس برای `list_migrations` با خطای PostgreSQL `28P01 password authentication failed` برای نقش‌های اتصال read-only/postgres مواجه شدند.
 - هیچ SQL یا migration روی پروژه عملیاتی اجرا یا تغییری اعمال نشد.
 - برای تکمیل 6-D باید اتصال Supabase دوباره authorize/repair شود؛ پس از آن ابتدا فقط فهرست migrationها، schema، RLS/Storage policies و advisors به‌صورت read-only بررسی می‌شوند، سپس آزمون کنترل‌شده دو-tenant اجرا خواهد شد.
+
+
+## Checkpoint بازآزمایی staging مرحله ششم — 2026-12-16
+
+### گیت مستقیم دیتابیس — PASS
+- اتصال مستقیم PostgreSQL برقرار شد؛ علت اختلاف staging با CI، عقب‌بودن migration history بود: ۸۰ migration در staging در برابر ۸۵ migration در زنجیره فعلی.
+- پنج migration از 2026-12-10 تا 2026-12-15 به‌ترتیب از همان branch اعمال شدند؛ migration history اکنون ۸۵ است.
+- RLS: ۳۶/۳۶ جدول public و ۳۲/۳۲ جدول مورد انتظار مرحله ۶.
+- Policy: هر ۲۱ جدول حساس دارای policy.
+- RPCهای engine persistence و guarded sync: SECURITY INVOKER، بدون EXECUTE برای anon/authenticated و مجاز فقط برای service_role.
+- Trigger `sync_operations_actor_membership_guard` فعال.
+- Security Advisor و Health Advisor: بدون finding.
+- Root CI run `49623175840`: چهار job اصلی SUCCESS؛ سه فایل pgTAP و ۷۱/۷۱ تست موفق.
+
+### آزمون رفتاری مستقیم staging — PASS در محدوده SQL
+- جداسازی خواندن lot بین دو tenant با role/claim شبیه‌سازی‌شده.
+- رد non-member و inactive-member در sync و engine persistence.
+- same-actor idempotent replay موفق؛ cross-actor replay رد شد.
+- trigger درج sync برای actor غیرعضو را رد کرد.
+- lab technician مجاز به analysis و غیرمجاز برای candidate است.
+- candidate با lot متعلق به tenant دیگر یا lot فاقد assay تأییدشده رد شد.
+- analysis موفق audit event ایجاد کرد؛ UPDATE/DELETE روی engine run رد شد.
+- همه fixtureها rollback شدند؛ post-check: صفر tenant، membership، lot، assay، sync operation، engine run، candidate و audit event آزمایشی.
+
+### موارد باز واقعی — مانع بستن کامل Stage 6
+- [ ] دو کاربر و دو JWT واقعی در دو tenant مستقل؛ آزمون E2E API و Service Role.
+- [ ] upload/read واقعی COA از Storage API با tenant و نقش‌های مجاز/غیرمجاز؛ بررسی فعلی فقط policy و bucket metadata بود.
+- [ ] conflict، tombstone و revoked-membership replay با دو دستگاه/کلاینت واقعی.
+- [ ] race واقعی assay cohort / price / formulation و رد snapshot کهنه.
+- [ ] offline/outbox و reconnect روی iOS/Safari و Android واقعی.
+- [ ] feed-mill validation و تأیید مستقل علمی/عملیاتی.
+
+**نتیجه:** زیرگیت SQL/security روی staging بسته شد؛ کل Stage 6 هنوز IN PROGRESS است تا موارد بالا پاس شوند. Production همچنان NO-GO. Stage 7 هنوز شروع نشده و در tracker فعلی تعریف/معیار پذیرش مستقل برای آن ثبت نشده است؛ از ساختن دامنه حدسی برای Stage 7 خودداری شود.
