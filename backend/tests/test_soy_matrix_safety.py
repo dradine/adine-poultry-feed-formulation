@@ -60,7 +60,7 @@ def test_known_soy_classification_conflicts_are_explicitly_quarantined():
     assert "42.97% as-fed" in issue_text
     assert "46.2% as-fed" in issue_text
     assert "12.4%" in issue_text
-    assert len(issues) == 10
+    assert len(issues) == 11
 
 
 def test_exact_duplicate_sbm_observations_are_removed_from_both_tables():
