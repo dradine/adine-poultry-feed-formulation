@@ -220,7 +220,7 @@ def test_v163_preview_api_executes_real_synthetic_resolver_and_adapter(monkeypat
     assert result["independent_validation"]["valid"] is True
     assert result["rounded_validation"]["valid"] is True
     assert captured["engine_id"] == "ration_lp_v163_preview"
-    assert captured["candidate"]["inclusions"] == {"A": 1.0}
+    assert captured["candidate"]["final_inclusions"] == {"A": 1.0}
 
 
 def test_requirement_resolve_api_filters_profiles_by_phase_code(monkeypatch):
