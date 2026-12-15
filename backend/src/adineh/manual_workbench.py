@@ -12,6 +12,7 @@ def validate_reoptimization_parent(
     tenant_id: str,
     draft_id: str,
     ingredient_lots: dict[str, str],
+    request_context: dict[str, Any],
 ) -> dict[str, Any]:
     """Verify an immutable, tenant-scoped manual formula snapshot before LP re-optimization."""
     if not isinstance(parent, dict):
@@ -23,6 +24,39 @@ def validate_reoptimization_parent(
     payload = parent.get("payload")
     if not isinstance(payload, dict):
         raise HTTPException(status_code=422, detail={"code": "MANUAL_DRAFT_SNAPSHOT_MISSING"})
+    def same_number(left: Any, right: Any) -> bool:
+        if left is None or right is None:
+            return left is None and right is None
+        try:
+            return math.isclose(float(left), float(right), rel_tol=0.0, abs_tol=1e-8)
+        except (TypeError, ValueError):
+            return False
+
+    expected_context = {
+        "strain_profile_id": parent.get("strain_profile_id"),
+        "age_day": parent.get("age_day"),
+        "sex_basis": parent.get("sex_basis"),
+        "phase_code": str(parent.get("phase_code") or "").upper(),
+        "target_market_weight_g": parent.get("target_market_weight_g"),
+        "market_class": payload.get("market_class"),
+        "live_weight_g": payload.get("live_weight_g"),
+        "early_developing": payload.get("early_developing") is True,
+        "proxy_acknowledged": payload.get("proxy_acknowledged") is True,
+    }
+    for key, expected in expected_context.items():
+        actual = request_context.get(key)
+        if key in {"target_market_weight_g", "live_weight_g"}:
+            matches = same_number(expected, actual)
+        elif key == "phase_code":
+            matches = str(actual or "").upper() == expected
+        else:
+            matches = actual == expected
+        if not matches:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "MANUAL_DRAFT_CONTEXT_MISMATCH", "field": key},
+            )
+
     fractions = payload.get("manual_inclusions")
     lot_ids = payload.get("manual_lot_ids")
     revision = payload.get("formula_revision")
