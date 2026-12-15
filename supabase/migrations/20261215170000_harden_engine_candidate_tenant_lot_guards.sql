@@ -42,7 +42,6 @@ BEGIN
     WHERE membership.tenant_id = p_tenant_id
       AND membership.user_id = p_actor_user_id
       AND membership.is_active = TRUE
-      AND membership.role IN ('owner','nutritionist')
   ) THEN
     RAISE EXCEPTION 'Engine actor is not an active member of this tenant'
       USING errcode = '42501';
@@ -54,6 +53,18 @@ BEGIN
   END IF;
   IF p_result_class NOT IN ('analysis','candidate_only') THEN
     RAISE EXCEPTION 'Invalid engine result class' USING errcode = '22023';
+  END IF;
+
+  IF p_result_class = 'candidate_only' AND NOT EXISTS (
+    SELECT 1
+    FROM public.tenant_memberships AS membership
+    WHERE membership.tenant_id = p_tenant_id
+      AND membership.user_id = p_actor_user_id
+      AND membership.is_active = TRUE
+      AND membership.role IN ('owner','nutritionist')
+  ) THEN
+    RAISE EXCEPTION 'Only owners and nutritionists may persist formulation candidates'
+      USING errcode = '42501';
   END IF;
 
   SELECT ev.engine_version_id INTO v_engine_version_id
