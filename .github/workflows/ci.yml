@@ -400,9 +400,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v1
+        id: setup-supabase-cli
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 3.6.0
       - name: Start clean local Supabase stack
         run: supabase start
       - name: Replay all migrations and deterministic seeds
@@ -412,7 +413,7 @@ jobs:
       - name: Run real JWT, PostgREST and Storage HTTP E2E
         run: python supabase/tests/stage6_http_e2e.py
       - name: Stop local Supabase stack
-        if: always()
+        if: always() && steps.setup-supabase-cli.outcome == 'success'
         run: supabase stop --no-backup
 
   publish-engine-v1-1:
