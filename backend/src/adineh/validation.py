@@ -8,6 +8,7 @@ from the validated input snapshots without importing optimizer internals.
 """
 
 import math
+import re
 
 from .errors import InputValidationError, MissingNutrientError, MetadataMismatchError
 
@@ -80,6 +81,24 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
             raise InputValidationError(f"Independent validator: negative requirement bound for {req.nutrient_id}")
         if lower is not None and upper is not None and lower > upper:
             raise InputValidationError(f"Independent validator: inverted bounds for {req.nutrient_id}")
+        if req.ratio_energy_nutrient_id:
+            raw_unit = str(req.unit).strip().lower()
+            normalized_unit = re.sub(r"[\s_]+", "", raw_unit)
+            numerator_unit = str(req.ratio_numerator_unit or "")
+            numerator_symbol = numerator_unit.split("/", 1)[0].strip().lower()
+            energy_system = str(req.energy_system or "").strip().lower()
+            expected_base = f"{numerator_symbol}/1000kcal" if numerator_symbol else ""
+            allowed_units = {expected_base, f"{expected_base}{energy_system}"} if expected_base else set()
+            if (
+                not numerator_symbol
+                or energy_system not in {"me", "ame", "amen", "ne"}
+                or normalized_unit not in allowed_units
+                or str(req.ratio_denominator_unit or "").strip().lower() != "kcal/kg"
+            ):
+                raise MetadataMismatchError(
+                    f"Independent validator: unsupported ratio unit {req.unit!r}; "
+                    "expected mass/1000kcal with an optional matching energy-system label."
+                )
         supply = 0.0
         numerator_supply = 0.0
         denominator_supply = 0.0
