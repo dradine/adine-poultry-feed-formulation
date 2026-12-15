@@ -193,13 +193,13 @@ SELECT lives_ok(
 );
 
 SELECT lives_ok(
-  $SELECT public.adineh_record_inventory_movement(
+  $stage8$SELECT public.adineh_record_inventory_movement(
     'a8a80000-0000-4000-8000-000000000001',
     'a8a80000-0000-4000-8000-000000000011',
     (SELECT site_a FROM pg_temp.stage8_inventory_ids),
     'a8a80000-0000-4000-8000-000000000031',
     'adjustment_out', 50, 'a8a80000-0000-4000-8000-000000000502'
-  )$,
+  )$stage8$,
   'released stock can be adjusted out without reducing reserved stock'
 );
 
