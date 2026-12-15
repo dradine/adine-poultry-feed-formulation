@@ -584,6 +584,33 @@ async def fetch_approved_lot_inputs(
     return result
 
 
+async def fetch_manual_ration_draft(*, tenant_id: str, draft_id: str) -> dict[str, Any] | None:
+    """Fetch one manual ration draft by both tenant and immutable draft ID."""
+    try:
+        tenant = str(UUID(str(tenant_id)))
+        draft = str(UUID(str(draft_id)))
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_MANUAL_DRAFT_ID"}) from exc
+    url, key = _admin_config()
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/ration_drafts",
+            params={
+                "select": "draft_id,tenant_id,payload,record_version,deleted_at",
+                "tenant_id": f"eq.{tenant}",
+                "draft_id": f"eq.{draft}",
+                "limit": "1",
+            },
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Manual formula parent snapshot could not be verified.")
+    rows = response.json()
+    if not isinstance(rows, list) or len(rows) > 1:
+        raise HTTPException(status_code=503, detail="Manual formula parent snapshot response is invalid.")
+    return rows[0] if rows else None
+
+
 async def is_platform_source_reviewer(actor_user_id: str) -> bool:
     return bool(await _rpc("adineh_is_platform_source_reviewer", {
         "p_actor_user_id": str(UUID(actor_user_id)),
