@@ -781,3 +781,15 @@ Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA
 - [ ] feed-mill validation و تأیید مستقل علمی/عملیاتی.
 
 **نتیجه:** زیرگیت SQL/security روی staging بسته شد؛ کل Stage 6 هنوز IN PROGRESS است تا موارد بالا پاس شوند. Production همچنان NO-GO. Stage 7 هنوز شروع نشده و در tracker فعلی تعریف/معیار پذیرش مستقل برای آن ثبت نشده است؛ از ساختن دامنه حدسی برای Stage 7 خودداری شود.
+
+
+### تکمیل آزمون‌های تراکنشی تکمیلی staging — 2026-12-16
+- [x] Sync conflict با base_version کهنه؛ ثبت status=conflict.
+- [x] Tombstone منطقی lot با base_version صحیح؛ deleted_at و record_version بررسی شد.
+- [x] Idempotent replay tombstone برای همان actor؛ بدون تغییر دوم روی lot.
+- [x] رد replay پس از revoked membership، قبل از idempotency lookup.
+- [x] Storage RLS در سطح storage.objects با claim شبیه‌سازی‌شده: owner insert، رد viewer insert، رد cross-tenant path، جداسازی read، نبود update policy و محافظت trigger در برابر delete مستقیم SQL.
+- [x] هم‌زمانی دو ثبت قیمت و یک assay review روی lot واحد؛ هر سه موفق، ترتیب قیمت‌ها بدون overlap، یک قیمت active و audit event assay ثبت شد.
+- [x] Post-check پس از cleanup: هیچ fixture آزمایشی در auth.users، tenant، membership، lot، assay، price، sync، storage، engine_run یا audit باقی نماند.
+
+**مرز:** این‌ها آزمون SQL/RLS با claim شبیه‌سازی‌شده‌اند، نه JWT واقعی یا Storage HTTP API. Race اجرای formulation هم‌زمان با تغییر assay/price هنوز آزمون نشده است. موارد واقعی JWT، Storage API، دو دستگاه، offline/reconnect، formulation stale-snapshot و feed-mill/scientific sign-off همچنان مانع بستن کل Stage 6 هستند.
