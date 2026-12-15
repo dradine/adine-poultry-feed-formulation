@@ -741,3 +741,10 @@ Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA
 - [ ] تأیید feed-mill، کنترل تطبیق جیره‌های استاندارد breeder در سناریوهای همه سویه‌ها/جنس‌ها و امضای مستقل علمی/عملیاتی.
 
 **تصمیم:** کد و آزمون‌های خودکار Root/Vendor/Supabase در revision بالا PASS هستند؛ اما انتشار production همچنان **NO-GO** باقی می‌ماند تا آزمون‌های متصل/واقعی، feed-mill و تأیید مستقل تکمیل شوند.
+
+
+### اتصال به Supabase عملیاتی — بررسی 2026-12-15
+- پروژه متناظر با اپلیکیشن در حساب متصل Supabase شناسایی شد: `dradinehvand feed`، ref `rizjpwmyvxvtbyzcnnvr`، region `eu-central-2`، وضعیت `ACTIVE_HEALTHY`.
+- دریافت metadata پروژه موفق بود؛ اما ابزارهای read-only دیتابیس برای `list_migrations` با خطای PostgreSQL `28P01 password authentication failed` برای نقش‌های اتصال read-only/postgres مواجه شدند.
+- هیچ SQL یا migration روی پروژه عملیاتی اجرا یا تغییری اعمال نشد.
+- برای تکمیل 6-D باید اتصال Supabase دوباره authorize/repair شود؛ پس از آن ابتدا فقط فهرست migrationها، schema، RLS/Storage policies و advisors به‌صورت read-only بررسی می‌شوند، سپس آزمون کنترل‌شده دو-tenant اجرا خواهد شد.
