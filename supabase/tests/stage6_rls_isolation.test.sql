@@ -28,36 +28,48 @@ VALUES
   ('22222222-2222-4222-8222-222222222222',
    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','STAGE6_RLS_FIXTURE','TENANT-B-LOT','unverified');
 
+CREATE TEMP TABLE stage6_rls_results (
+  tenant_a_visible integer,
+  tenant_b_visible integer,
+  cross_tenant_insert text
+);
+GRANT UPDATE ON stage6_rls_results TO authenticated;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',TRUE);
+UPDATE pg_temp.stage6_rls_results
+SET tenant_a_visible = (SELECT count(*)::integer FROM public.ingredient_lots);
 
-SELECT is(
-  (SELECT count(*)::integer FROM public.ingredient_lots),
-  1,
-  'tenant A principal can read only tenant A ingredient lots'
-);
-
-SELECT throws_ok(
-  $$INSERT INTO public.ingredient_lots
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.ingredient_lots
       (lot_id, tenant_id, ingredient_id, lot_code, status)
     VALUES (
       '33333333-3333-4333-8333-333333333333',
       'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
       'STAGE6_RLS_FIXTURE','CROSS-TENANT-INSERT','unverified'
-    )$$,
-  '42501',
-  'new row violates row-level security policy for table "ingredient_lots"',
-  'tenant A principal cannot insert a lot into tenant B'
-);
+    );
+    UPDATE pg_temp.stage6_rls_results SET cross_tenant_insert='allowed';
+  EXCEPTION WHEN insufficient_privilege THEN
+    UPDATE pg_temp.stage6_rls_results SET cross_tenant_insert='denied';
+  END;
+END;
+$$;
 
 SELECT set_config('request.jwt.claim.sub','ffffffff-ffff-4fff-8fff-ffffffffffff',TRUE);
-SELECT is(
-  (SELECT count(*)::integer FROM public.ingredient_lots),
-  1,
-  'tenant B principal can read only tenant B ingredient lots'
-);
-
+UPDATE pg_temp.stage6_rls_results
+SET tenant_b_visible = (SELECT count(*)::integer FROM public.ingredient_lots);
 RESET ROLE;
+
+SELECT is((SELECT tenant_a_visible FROM pg_temp.stage6_rls_results), 1,
+  'tenant A principal can read only tenant A ingredient lots');
+SELECT is((SELECT cross_tenant_insert FROM pg_temp.stage6_rls_results), 'denied',
+  'tenant A principal cannot insert a lot into tenant B');
+SELECT is((SELECT tenant_b_visible FROM pg_temp.stage6_rls_results), 1,
+  'tenant B principal can read only tenant B ingredient lots');
+
+
 DELETE FROM public.ingredient_lots
 WHERE lot_id IN (
   '11111111-1111-4111-8111-111111111111',
