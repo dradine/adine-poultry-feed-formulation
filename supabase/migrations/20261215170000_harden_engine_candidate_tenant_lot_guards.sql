@@ -232,3 +232,41 @@ DROP TRIGGER IF EXISTS sync_operations_actor_membership_guard ON public.sync_ope
 CREATE TRIGGER sync_operations_actor_membership_guard
 BEFORE INSERT ON public.sync_operations
 FOR EACH ROW EXECUTE FUNCTION private.adineh_assert_sync_actor_membership();
+
+
+-- Re-check membership before idempotency lookup. The audit-row trigger alone is
+-- insufficient because a replay of an existing operation does not insert a row.
+CREATE OR REPLACE FUNCTION public.adineh_apply_sync_batch_guarded(
+  p_tenant_id uuid,
+  p_actor_user_id uuid,
+  p_operations jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog
+AS $$
+BEGIN
+  IF p_tenant_id IS NULL OR p_actor_user_id IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM public.tenant_memberships AS membership
+    WHERE membership.tenant_id = p_tenant_id
+      AND membership.user_id = p_actor_user_id
+      AND membership.is_active = TRUE
+  ) THEN
+    RAISE EXCEPTION 'Sync actor is not an active member of this tenant'
+      USING errcode = '42501';
+  END IF;
+
+  RETURN public.adineh_apply_sync_batch(
+    p_tenant_id,
+    p_actor_user_id,
+    p_operations
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.adineh_apply_sync_batch_guarded(uuid,uuid,jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.adineh_apply_sync_batch_guarded(uuid,uuid,jsonb)
+  TO service_role;
