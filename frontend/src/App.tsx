@@ -536,6 +536,9 @@ export default function App() {
       evidence_class: decision.evidence_class,
     });
     const firstDecision = decisions[0];
+    const primaryDecision = decisions.find((decision) =>
+      ["breeder_recommendation", "owner_proxy"].includes(String(decision.evidence_class))
+    ) ?? firstDecision;
     const profileVersionMatch = profileSources.map((row) => {
       const strain = Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions;
       const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
@@ -548,8 +551,8 @@ export default function App() {
         : [strain?.strain_profile_id];
       const resolvedStrain = draftStrain === "ARIAN" ? "ROSS_308" : draftStrain;
       return scopedStrains.includes(resolvedStrain)
-        && source?.source_id === firstDecision.source_id
-        && version?.version_label === firstDecision.source_version;
+        && source?.source_id === primaryDecision.source_id
+        && version?.version_label === primaryDecision.source_version;
     });
     if (!profileVersionMatch?.strain?.version_label || !profileVersionMatch.version?.sha256 || !profileVersionMatch.source?.source_id) {
       setCandidateMessage("نسخه و منبع پروفایل سویه با منبع انتخاب‌شده تطبیق ندارد؛ اجرای محاسبه متوقف شد.");
@@ -560,8 +563,8 @@ export default function App() {
       source_id: profileVersionMatch.source.source_id,
       source_version: profileVersionMatch.version.version_label,
       source_hash: profileVersionMatch.version.sha256,
-      locator: profileVersionMatch.version.locator ?? firstDecision.source_locator,
-      evidence_class: draftStrain === "ARIAN" ? "owner_proxy" : firstDecision.evidence_class,
+      locator: profileVersionMatch.version.locator ?? primaryDecision.source_locator,
+      evidence_class: draftStrain === "ARIAN" ? "owner_proxy" : primaryDecision.evidence_class,
     };
     const requirements = decisions.map((decision) => ({
       nutrient_id: decision.nutrient_id,
