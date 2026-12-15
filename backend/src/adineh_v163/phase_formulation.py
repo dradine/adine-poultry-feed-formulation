@@ -240,8 +240,15 @@ def _independent_validate(result, ingredients: Sequence[Ingredient], constraints
     ingredient_ids = {i.ingredient_id for i in ingredients}
     if set(result.inclusion_fraction) == ingredient_ids:
         currencies = {i.cost_currency for i in ingredients}
-        if len(currencies) != 1 or result.cost_currency not in currencies:
-            errors.append("independent cost validation: ingredient/result currency mismatch")
+        currency_values_valid = (
+            len(currencies) == 1
+            and all(isinstance(value, str) and value.strip() for value in currencies)
+            and isinstance(result.cost_currency, str)
+            and bool(result.cost_currency.strip())
+            and result.cost_currency in currencies
+        )
+        if not currency_values_valid:
+            errors.append("independent cost validation: ingredient/result currency mismatch or blank currency")
         recomputed_cost = 0.0
         cost_inputs_valid = True
         for item in ingredients:
