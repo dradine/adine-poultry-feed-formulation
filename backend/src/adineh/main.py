@@ -38,6 +38,12 @@ from .database import (
     fetch_ingredient_lot_price_history,
     fetch_engine_version,
     fetch_manual_ration_draft,
+    create_inventory_site,
+    record_inventory_movement,
+    reserve_inventory_stock,
+    release_inventory_reservation,
+    consume_inventory_reservation,
+    fetch_inventory_snapshot,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -68,6 +74,10 @@ from .schemas import (
     IngredientUsePolicyReviewRequest,
     IngredientUsePolicyCreateRequest,
     IngredientLotPriceCreateRequest,
+    InventorySiteCreateRequest,
+    InventoryMovementCreateRequest,
+    InventoryReservationCreateRequest,
+    InventoryReservationActionRequest,
 )
 from .security import (
     TenantPrincipal,
@@ -932,6 +942,100 @@ async def formulate_ration_v163_preview(
     except Exception as exc:
         logger.exception("Unexpected v1.6.3 preview formulation error")
         raise HTTPException(status_code=500, detail="Internal v1.6.3 preview engine error") from exc
+
+
+
+
+def _require_inventory_writer(principal: TenantPrincipal) -> tuple[str, str]:
+    if principal.role not in {"owner", "nutritionist", "farm_manager"}:
+        raise HTTPException(status_code=403, detail="Workspace role cannot write inventory.")
+    if not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="A verified tenant user session is required for inventory writes.")
+    return principal.tenant_id, principal.user_id
+
+
+@app.get("/v1/inventory/snapshot", tags=["inventory"])
+async def inventory_snapshot(
+    site_id: UUID | None = None,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.tenant_id:
+        raise HTTPException(status_code=400, detail="An active workspace is required.")
+    return await fetch_inventory_snapshot(
+        tenant_id=principal.tenant_id, site_id=str(site_id) if site_id else None,
+    )
+
+
+@app.post("/v1/inventory/sites", tags=["inventory"])
+async def inventory_create_site(
+    payload: InventorySiteCreateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_id = _require_inventory_writer(principal)
+    return await create_inventory_site(
+        tenant_id=tenant_id, actor_user_id=actor_id, site_code=payload.site_code,
+        site_name=payload.site_name, operation_id=str(payload.operation_id),
+        timezone_name=payload.timezone,
+    )
+
+
+@app.post("/v1/inventory/movements", tags=["inventory"])
+async def inventory_record_movement(
+    payload: InventoryMovementCreateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_id = _require_inventory_writer(principal)
+    return await record_inventory_movement(
+        tenant_id=tenant_id, actor_user_id=actor_id, site_id=str(payload.site_id),
+        lot_id=str(payload.lot_id), movement_type=payload.movement_type,
+        quantity_kg=payload.quantity_kg, operation_id=str(payload.operation_id),
+        reference_type=payload.reference_type,
+        reference_id=str(payload.reference_id) if payload.reference_id else None,
+        notes=payload.notes,
+        occurred_at=payload.occurred_at.isoformat() if payload.occurred_at else None,
+    )
+
+
+@app.post("/v1/inventory/reservations", tags=["inventory"])
+async def inventory_reserve_stock(
+    payload: InventoryReservationCreateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_id = _require_inventory_writer(principal)
+    return await reserve_inventory_stock(
+        tenant_id=tenant_id, actor_user_id=actor_id, site_id=str(payload.site_id),
+        lot_id=str(payload.lot_id), quantity_kg=payload.quantity_kg,
+        operation_id=str(payload.operation_id), reference_type=payload.reference_type,
+        reference_id=str(payload.reference_id) if payload.reference_id else None,
+        expires_at=payload.expires_at.isoformat() if payload.expires_at else None,
+    )
+
+
+@app.post("/v1/inventory/reservations/{reservation_id}/release", tags=["inventory"])
+async def inventory_release_reservation(
+    reservation_id: UUID,
+    payload: InventoryReservationActionRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_id = _require_inventory_writer(principal)
+    return await release_inventory_reservation(
+        tenant_id=tenant_id, actor_user_id=actor_id, reservation_id=str(reservation_id),
+        operation_id=str(payload.operation_id),
+    )
+
+
+@app.post("/v1/inventory/reservations/{reservation_id}/consume", tags=["inventory"])
+async def inventory_consume_reservation(
+    reservation_id: UUID,
+    payload: InventoryReservationActionRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_id = _require_inventory_writer(principal)
+    return await consume_inventory_reservation(
+        tenant_id=tenant_id, actor_user_id=actor_id, reservation_id=str(reservation_id),
+        operation_id=str(payload.operation_id),
+        occurred_at=payload.occurred_at.isoformat() if payload.occurred_at else None,
+    )
 
 
 @app.get("/v1/reports", tags=["reports"])
