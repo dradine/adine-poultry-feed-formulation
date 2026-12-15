@@ -684,3 +684,29 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - [ ] تأیید واقعی feed-mill و امضای مستقل علمی/عملیاتی قبل از هر release.
 
 Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA/assay/price، آزمون‌های دو-tenant و offline واقعی، و تأیید علمی/حقوقی و feed-mill تکمیل شوند.
+
+
+### زیرمرحله 6-B: اصلاح replay همگام‌سازی و ایمنی ذخیره کاندیدا — 2026-12-15
+- [x] ایراد یافت‌شده در ممیزی عمیق: trigger روی `sync_operations` فقط هنگام INSERT اجرا می‌شد؛ بنابراین replay یک operation_id قدیمی پس از لغو عضویت می‌توانست قبل از trigger به idempotency lookup برسد.
+- [x] افزودن RPC محافظ `adineh_apply_sync_batch_guarded` که عضویت فعال actor در همان tenant را **پیش از فراخوانی RPC قدیمی و پیش از idempotency lookup** دوباره بررسی می‌کند.
+- [x] تغییر Backend برای فراخوانی RPC محافظ؛ مسیر API دیگر RPC قدیمی را مستقیم صدا نمی‌زند.
+- [x] افزودن آزمون ترتیب guard-before-delegation و آزمون واحد انتخاب RPC محافظ.
+- [x] افزودن کنترل دیتابیسی برای inclusion fraction هر خط candidate: مقدار باید finite و در بازه (0,1] باشد؛ سپس mass balance کل کنترل می‌شود.
+- [x] رفع ناسازگاری lot اختیاری در API: اگر فرمول محاسباتی معتبر باشد ولی ingredient lot tenant-scoped ارائه نشده باشد، run و snapshot ذخیره می‌شوند اما candidate عملیاتی ساخته نمی‌شود؛ API به‌جای خطای 503، علت عدم ذخیره candidate را صریح برمی‌گرداند.
+- [x] افزودن regression test برای مسیر بدون lot و آزمون‌های Storage COA: bucket خصوصی، دسترسی tenant-scoped، نقش‌های مجاز upload و create-only بودن object.
+- [x] افزودن آزمون اینکه جایگزینی COA، وضعیت review و verification قبلی محموله را باطل و review جدید را pending می‌کند.
+
+### وضعیت CI پس از اصلاحات 6-B
+- Revision فعلی: `f65c702553b8a4783b0427dfb6ba479958688a9b`.
+- Root CI run: `49594413842` — در حال اجرا هنگام ثبت این checkpoint.
+- Vendor CI run: `49594391784` — در صف/در انتظار اجرا هنگام ثبت این checkpoint.
+- تا دریافت conclusion نهایی این revision، اصلاحات 6-B از نظر کد انجام‌شده‌اند اما از نظر CI هنوز PASS اعلام نمی‌شوند.
+
+### موارد باز برای بستن مرحله ششم
+- [ ] اجرای CI نهایی روی آخرین revision و رفع هر failure تا سبز شدن تمام workflowها.
+- [ ] E2E با دو tenant واقعی و دو JWT واقعی؛ اثبات جداسازی خواندن/نوشتن در مسیرهای API و Service Role.
+- [ ] آزمون واقعی Storage RLS با دو tenant و نقش‌های owner/nutritionist/lab_technician/viewer.
+- [ ] اجرای integration test واقعی برای replay پس از revoked membership، idempotency، conflict و tombstone.
+- [ ] آزمون race بین assay cohort، قیمت و اجرای formulation و رد snapshot منقضی.
+- [ ] آزمون offline/outbox روی دستگاه واقعی و reconnect.
+- [ ] feed-mill validation و تأیید مستقل علمی/عملیاتی.
