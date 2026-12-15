@@ -125,7 +125,7 @@ describe("cloud workspace snapshot merge", () => {
         draft_id: "draft-1", tenant_id: "tenant-1", draft_name: "Starter",
         strain_profile_id: "ROSS_308", age_day: 10, sex_basis: "as_hatched",
         phase_code: "STARTER", target_market_weight_g: 2500,
-        payload: { market_class: "medium_large", live_weight_g: 800, early_developing: true, digestibility_preference: "SID", proxy_acknowledged: false },
+        payload: { market_class: "medium_large", live_weight_g: 800, early_developing: true, digestibility_preference: "SID", proxy_acknowledged: false, manual_inclusions: { MAIZE_GRAIN: 0.6, SOYBEAN_MEAL: 0.4 }, parent_draft_id: "draft-parent", formula_revision: 3 },
         record_version: 2, created_at: "2026-12-05T00:00:00Z", updated_at: "2026-12-06T00:00:00Z"
       }],
       analyses: [{
@@ -160,7 +160,9 @@ describe("cloud workspace snapshot merge", () => {
     })]);
     expect(draftsPut).toHaveBeenCalledWith([expect.objectContaining({
       id: "draft-1", name: "Starter", strainProfileId: "ROSS_308",
-      digestibilityPreference: "SID", earlyDeveloping: true, version: 2,
+      digestibilityPreference: "SID", earlyDeveloping: true,
+      manualInclusions: { MAIZE_GRAIN: 0.6, SOYBEAN_MEAL: 0.4 },
+      parentDraftId: "draft-parent", formulaRevision: 3, version: 2,
       syncState: "synced"
     })]);
   });
