@@ -105,3 +105,19 @@
 6. اعتبارسنجی feed-mill و امضای مستقل علمی/عملیاتی.
 
 بنابراین **Stage 6 = IN PROGRESS** تا بسته‌شدن این موارد؛ **Production = NO-GO**. مرحله ۷ هنوز شروع نشده و نباید پیش از بسته‌شدن گیت‌های مرحله ۶، تکمیل‌شده فرض شود.
+
+
+## آزمون‌های تکمیلی sync، Storage policy و هم‌زمانی — ۱۶ دسامبر ۲۰۲۶
+
+پس از ثبت بازآزمایی اولیه، آزمون‌های تراکنشی دیگری نیز روی staging انجام شد:
+
+- Sync conflict: عملیات upsert با `base_version` کهنه به‌درستی `conflict` شد و وضعیت conflict در outbox ثبت شد.
+- Tombstone: حذف منطقی lot با نسخه صحیح اعمال شد؛ `deleted_at` ثبت و `record_version` افزایش یافت.
+- Tombstone replay: replay همان operation توسط همان actor پاسخ قبلی را برگرداند و نسخه/زمان حذف دوباره تغییر نکرد.
+- Revoked membership: پس از غیرفعال‌کردن عضویت، replay همان operation رد شد؛ guard پیش از idempotency lookup اجرا شد.
+- Storage RLS در سطح جدول `storage.objects` با نقش و claim شبیه‌سازی‌شده: owner مجاز به INSERT در مسیر tenant خود، viewer غیرمجاز به INSERT، tenant دیگر فاقد SELECT، viewer عضو همان tenant مجاز به SELECT؛ UPDATE به علت نبود policy مجاز نبود و DELETE مستقیم SQL توسط trigger محافظ Storage رد شد.
+- آزمون هم‌زمانی: دو فراخوانی هم‌زمان ثبت قیمت و یک فراخوانی بازبینی assay روی یک lot واحد اجرا شدند. هر سه موفق شدند و قفل ردیف lot آن‌ها را سریالی کرد؛ دو بازه قیمت بدون هم‌پوشانی ثبت شد و دقیقاً یک قیمت فعال باقی ماند. assay نیز approved شد و audit event ثبت شد.
+
+همه fixtureهای این آزمون‌ها پاک شدند؛ post-check تعداد رکوردهای آزمایشی در auth.users، tenants، memberships، lots، assays، prices، sync_operations، storage.objects، engine_runs و audit_events را **صفر** نشان داد.
+
+**محدودیت مهم:** آزمون Storage فوق، RLS دیتابیسی را با claim شبیه‌سازی کرد؛ upload/download واقعی از Storage HTTP API انجام نشد. آزمون هم‌زمانی نیز race بین قیمت و assay را پوشش داد، نه اجرای واقعی formulation در همان لحظه و رد snapshot منقضی. بنابراین گیت‌های واقعی JWT، Storage API، race مربوط به formulation و دستگاه offline همچنان بازند.
