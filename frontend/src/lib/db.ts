@@ -55,6 +55,10 @@ export interface LocalFormulaDraft {
   earlyDeveloping: boolean;
   digestibilityPreference: "SID" | "digestible" | "total" | null;
   proxyAcknowledged: boolean;
+  /** Exact user-entered fractions keyed by canonical ingredient ID; never auto-normalized. */
+  manualInclusions?: Record<string, number>;
+  parentDraftId?: string | null;
+  formulaRevision?: number;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -311,6 +315,9 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
   const now = new Date().toISOString();
   const record: LocalFormulaDraft = {
     ...input,
+    manualInclusions: input.manualInclusions ?? {},
+    parentDraftId: input.parentDraftId ?? null,
+    formulaRevision: input.formulaRevision ?? 1,
     id: crypto.randomUUID(),
     version: 0,
     createdAt: now,
@@ -336,7 +343,10 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
         live_weight_g: record.liveWeightG,
         early_developing: record.earlyDeveloping,
         digestibility_preference: record.digestibilityPreference,
-        proxy_acknowledged: record.proxyAcknowledged
+        proxy_acknowledged: record.proxyAcknowledged,
+        manual_inclusions: record.manualInclusions ?? {},
+        parent_draft_id: record.parentDraftId ?? null,
+        formula_revision: record.formulaRevision ?? 1
       }
     },
     baseVersion: 0,
