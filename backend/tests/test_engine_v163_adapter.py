@@ -433,10 +433,13 @@ def test_v163_digestible_aa_per_1000_kcal_ratio_uses_explicit_me_denominator_and
 def test_v163_ratio_unit_rejects_printed_me_label_when_denominator_is_amen():
     payload = request()
     payload.requirements[0].energy_system = "AMEn"
-    # Ingredient denominator metadata agrees with AMEn; only the printed unit
-    # suffix contradicts it. This must fail before LP construction.
+    payload.requirements[0].ratio_energy_nutrient_id = "AMEn"
+    # The denominator nutrient and its metadata both identify AMEn; only the
+    # printed unit suffix says ME. This must fail before LP construction.
     for item in payload.ingredients:
-        item.nutrients["ME"].energy_system = "AMEn"
+        item.nutrients["AMEn"] = item.nutrients.pop("ME").model_copy(
+            update={"energy_system": "AMEn"}
+        )
 
     with pytest.raises(V163AdapterError) as error:
         formulate_v163_preview(payload)
