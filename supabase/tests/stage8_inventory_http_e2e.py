@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 import shlex
 import subprocess
 import sys
 import time
+import threading
 import uuid
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -188,17 +190,37 @@ def main():
         expect(api("POST", "/v1/inventory/movements", owner_a, tenant_a, changed_receipt),
                409, "reject changed payload under same operation id")
 
-        reserve_operation = str(uuid.uuid4())
-        reserve_payload = {
-            "operation_id": reserve_operation, "site_id": site_a_id,
-            "lot_id": lot_a, "quantity_kg": 60,
-        }
-        reservation = expect(api("POST", "/v1/inventory/reservations", owner_a, tenant_a, reserve_payload),
-                             200, "reserve 60 kg")
+        race_barrier = threading.Barrier(2)
+        reserve_payloads = [
+            {
+                "operation_id": str(uuid.uuid4()), "site_id": site_a_id,
+                "lot_id": lot_a, "quantity_kg": 60,
+            },
+            {
+                "operation_id": str(uuid.uuid4()), "site_id": site_a_id,
+                "lot_id": lot_a, "quantity_kg": 60,
+            },
+        ]
+
+        def concurrent_reserve(payload):
+            race_barrier.wait(timeout=10)
+            return api("POST", "/v1/inventory/reservations", owner_a, tenant_a, payload)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            race_results = list(pool.map(concurrent_reserve, reserve_payloads))
+        statuses = sorted(status for status, _ in race_results)
+        if statuses != [200, 409]:
+            raise AssertionError(f"Concurrent 60 kg reservations against 100 kg must yield one success and one conflict, got {statuses}")
+        winner_index = next(i for i, (status, _) in enumerate(race_results) if status == 200)
+        reserve_payload = reserve_payloads[winner_index]
+        reservation = expect(race_results[winner_index], 200, "one concurrent 60 kg reservation wins")
         replayed_reservation = expect(api("POST", "/v1/inventory/reservations", owner_a, tenant_a, reserve_payload),
                                       200, "idempotent reservation replay")
         if replayed_reservation["reservation_id"] != reservation["reservation_id"]:
             raise AssertionError("Reservation replay did not return the original reservation")
+        expect(api("POST", "/v1/inventory/reservations", owner_a, tenant_a,
+                   dict(reserve_payload, quantity_kg=59)),
+               409, "reject changed reservation payload under same operation id")
 
         expect(api("POST", "/v1/inventory/reservations", owner_a, tenant_a, {
             "operation_id": str(uuid.uuid4()), "site_id": site_a_id,
