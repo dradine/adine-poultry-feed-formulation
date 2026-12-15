@@ -1,6 +1,6 @@
 """Phase-aware LP integration with explicit source/constraint semantics and independent validation."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Mapping, Sequence
 import csv, math
 from pathlib import Path
@@ -225,10 +225,70 @@ def _independent_validate(result, ingredients: Sequence[Ingredient], constraints
         "numerator": {"unit":r.numerator_unit,"basis":r.numerator_basis,"system_id":r.numerator_system_id},
         "denominator": {"unit":r.denominator_unit,"basis":r.denominator_basis,"system_id":r.denominator_system_id},
     } for r in ratios if r.numerator_unit is not None}
-    return validate_formula(result.inclusion_fraction,nutrient_map,c_map,
+    report = validate_formula(
+        result.inclusion_fraction,
+        nutrient_map,
+        c_map,
         inclusion_bounds={i.ingredient_id:(i.min_inclusion,i.max_inclusion) for i in ingredients},
-        ratio_constraints=ratio_tuples,nutrient_metadata=nutrient_meta,
-        constraint_metadata=c_meta,require_metadata=True,ratio_metadata=ratio_meta)
+        ratio_constraints=ratio_tuples,
+        nutrient_metadata=nutrient_meta,
+        constraint_metadata=c_meta,
+        require_metadata=True,
+        ratio_metadata=ratio_meta,
+    )
+    errors = list(report.errors)
+    ingredient_ids = {i.ingredient_id for i in ingredients}
+    if set(result.inclusion_fraction) == ingredient_ids:
+        currencies = {i.cost_currency for i in ingredients}
+        if len(currencies) != 1 or result.cost_currency not in currencies:
+            errors.append("independent cost validation: ingredient/result currency mismatch")
+        recomputed_cost = 0.0
+        cost_inputs_valid = True
+        for item in ingredients:
+            cost = item.cost_per_kg
+            if (
+                isinstance(cost, bool)
+                or not isinstance(cost, (int, float))
+                or not math.isfinite(cost)
+                or cost < 0
+            ):
+                errors.append(f"independent cost validation: invalid price for {item.ingredient_id}")
+                cost_inputs_valid = False
+                continue
+            recomputed_cost += result.inclusion_fraction[item.ingredient_id] * float(cost)
+        if not math.isfinite(recomputed_cost):
+            errors.append("independent cost validation: recomputed cost is non-finite")
+            cost_inputs_valid = False
+        reported_cost = result.objective_cost_per_kg
+        if (
+            reported_cost is None
+            or isinstance(reported_cost, bool)
+            or not isinstance(reported_cost, (int, float))
+            or not math.isfinite(reported_cost)
+            or reported_cost < 0
+        ):
+            errors.append("independent cost validation: solver-reported feed cost is invalid")
+        elif cost_inputs_valid and abs(float(reported_cost) - recomputed_cost) > 1e-8 * max(1.0, abs(recomputed_cost)):
+            errors.append("independent cost validation: solver-reported feed cost differs from recomputed cost")
+        cap = result.cost_cap_per_kg
+        if cap is not None:
+            if isinstance(cap, bool) or not isinstance(cap, (int, float)) or not math.isfinite(cap) or cap < 0:
+                errors.append("independent cost validation: configured cost cap is invalid")
+            elif cost_inputs_valid and recomputed_cost > float(cap) + 1e-8 * max(1.0, abs(float(cap))):
+                errors.append("independent cost validation: recomputed feed cost exceeds configured cost cap")
+        if result.objective_name == "MIN_COST":
+            objective_value = result.objective_value
+            if (
+                objective_value is None
+                or isinstance(objective_value, bool)
+                or not isinstance(objective_value, (int, float))
+                or not math.isfinite(objective_value)
+                or (cost_inputs_valid and abs(float(objective_value) - recomputed_cost) > 1e-8 * max(1.0, abs(recomputed_cost)))
+            ):
+                errors.append("independent cost validation: MIN_COST objective does not equal recomputed feed cost")
+    else:
+        errors.append("independent cost validation: inclusion vector does not match ingredient snapshot")
+    return replace(report, passed=not errors, errors=tuple(errors))
 
 
 def solve_phase_formula(*, profile_id: str, phase_code: str, source_id: str, source_version: str,
