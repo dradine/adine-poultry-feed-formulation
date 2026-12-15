@@ -437,3 +437,25 @@ def test_sync_rpc_writes_require_active_actor_membership_in_same_tenant():
     assert "membership.tenant_id = new.tenant_id" in migration
     assert "membership.user_id = new.actor_user_id" in migration
     assert "membership.is_active = true" in migration
+
+
+def test_sync_idempotent_replay_checks_current_membership_before_calling_original_rpc():
+    migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8").lower()
+    wrapper = migration.split("create or replace function public.adineh_apply_sync_batch_guarded", 1)[1]
+    membership_check = wrapper.index("membership.is_active = true")
+    delegated_call = wrapper.index("return public.adineh_apply_sync_batch(")
+    assert membership_check < delegated_call
+    assert "membership.tenant_id = p_tenant_id" in wrapper
+    assert "membership.user_id = p_actor_user_id" in wrapper
+    assert "grant execute on function public.adineh_apply_sync_batch_guarded(uuid,uuid,jsonb)" in wrapper
+
+    database_source = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
+    assert '"adineh_apply_sync_batch_guarded"' in database_source
+    assert '"adineh_apply_sync_batch",' not in database_source
+
+
+def test_candidate_persistence_rejects_nonfinite_or_out_of_range_inclusions():
+    migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8").lower()
+    assert "v_inclusion_fraction numeric" in migration
+    assert "v_inclusion_fraction::text in ('nan', 'infinity', '-infinity')" in migration
+    assert "v_inclusion_fraction <= 0 or v_inclusion_fraction > 1" in migration
