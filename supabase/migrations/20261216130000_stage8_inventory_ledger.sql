@@ -578,6 +578,9 @@ grant select on public.inventory_sites, public.inventory_movements, public.inven
 grant select on public.inventory_lot_balances to authenticated, service_role;
 grant all on public.inventory_sites, public.inventory_movements, public.inventory_reservations to service_role;
 
+revoke all on function private.adineh_actor_has_tenant_role(uuid,uuid,text[]) from public, anon, authenticated;
+revoke all on function private.adineh_reject_inventory_movement_mutation() from public, anon, authenticated;
+
 revoke all on function public.adineh_create_inventory_site(uuid,uuid,text,text,uuid,text) from public, anon, authenticated;
 revoke all on function public.adineh_record_inventory_movement(uuid,uuid,uuid,uuid,text,numeric,uuid,text,uuid,text,timestamptz) from public, anon, authenticated;
 revoke all on function public.adineh_reserve_inventory_stock(uuid,uuid,uuid,uuid,numeric,uuid,text,uuid,timestamptz) from public, anon, authenticated;
