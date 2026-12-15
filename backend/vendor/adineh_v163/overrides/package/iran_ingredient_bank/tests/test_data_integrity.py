@@ -74,3 +74,24 @@ def test_2015_adult_cockerel_bioassay_rows_preserve_intact_and_caecectomized_gro
     assert len(intact)==6 and len(caecectomized)==6
     assert all(r["age_sex"]=="Adult_intact_cockerel" for r in intact)
     assert all(r["age_sex"]=="Adult_caecectomized_cockerel" for r in caecectomized)
+
+
+def test_all_global_and_nasem_source_priors_are_machine_marked_non_operational():
+    import csv
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    names=(
+        "evonik_2025_global_ingredient_priors.csv",
+        "evonik_2025_poultry_digestibility_coefficients.csv",
+        "evonik_2025_quality_indicators.csv",
+        "feedipedia_global_priors.csv",
+        "nasem_appendix_c3_energy_estimates.csv",
+        "nasem_table3_1_digestibility_priors.csv",
+        "nasem_table6_1_mineral_sources.csv",
+    )
+    for name in names:
+        with (root/"data/source_priors"/name).open(encoding="utf-8-sig",newline="") as stream:
+            rows=list(csv.DictReader(stream))
+        assert rows, name
+        assert "solver_eligible" in rows[0], name
+        assert all(row["solver_eligible"].lower()=="false" for row in rows), name
