@@ -130,7 +130,7 @@ async def create_tenant_for_user(user_id: str, tenant_name: str) -> str:
 
 async def apply_sync_batch(tenant_id: str, actor_user_id: str, operations: list[dict[str, Any]]) -> Any:
     return await _rpc(
-        "adineh_apply_sync_batch",
+        "adineh_apply_sync_batch_guarded",
         {
             "p_tenant_id": str(UUID(tenant_id)),
             "p_actor_user_id": str(UUID(actor_user_id)),
