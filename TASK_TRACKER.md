@@ -799,3 +799,51 @@ Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA
 - [x] اسکریپت `supabase/tests/stage6_http_e2e.py` اضافه شد: ساخت سه کاربر disposable از Auth Admin، ورود با password و دریافت JWT واقعی محلی، ساخت دو tenant، آزمون PostgREST RLS و Storage API upload/download با roleهای owner/viewer و دو tenant، سپس cleanup.
 - [x] Job مرحله ششم در `.github/workflows/ci.yml` پس از `supabase test db` اجرای این اسکریپت را فراخوانی می‌کند.
 - [ ] اجرای این workflow روی commit `4be05cdd89f703664c6a3753d7401b4e1de0111c` هنوز در GitHub Actions قابل مشاهده نیست؛ این E2E تا دریافت نتیجه run، **PENDING / NOT PASS** است. نتیجه SQL role/claim simulation جایگزین این تست HTTP نمی‌شود.
+
+
+---
+
+## تثبیت نقشه راه رسمی ۱۲ مرحله‌ای و اصلاح شماره‌گذاری — 2026-12-16
+
+نقشه راه زیر، مرجع رسمی شماره مراحل است و بر هر عنوان موقت/قدیمی داخل checkpointها اولویت دارد:
+
+1. ساختار پروژه، بسته‌ها، نسخه‌ها، وابستگی‌ها و یکپارچگی فایل‌ها
+2. داده‌های علمی، نیازهای سویه‌ها، جنس‌ها، سن‌ها و واحدهای تغذیه‌ای
+3. Resolver، پروفایل‌ها، نگاشت مواد مغذی و Adapter
+4. بانک مواد اولیه ایران، کیفیت داده، آنالیزها و قابلیت اعتماد منابع
+5. موتور ریاضی و حل‌کننده LP، قیود، تابع هدف و پایداری عددی
+6. اعتبارسنج مستقل، تراز مواد مغذی و اثر گردکردن
+7. کارگاه جیره‌نویسی دستی، تحلیل فرمول و بهینه‌سازی مجدد
+8. چندجیره‌ای، چندمخلوطی، Robust Formulation و مدیریت موجودی
+9. پیش‌استارتر، رشد جبرانی، مکمل‌ها و پیش‌مخلوط‌ها
+10. API، پایگاه داده، مهاجرت‌ها، امنیت، RLS و جداسازی مشتریان
+11. رابط فارسی، تقویم، PWA، آفلاین، همگام‌سازی و تجربه کاربری
+12. آزمون سرتاسری، سناریوهای واقعی فارم، آزمون فشار، ممیزی نهایی و بسته انتشار
+
+### اصلاح وضعیت Stage 6 رسمی
+- [x] اعتبارسنج مستقل در Backend و آزمون‌های مستقل؛
+- [x] بررسی mass balance و قیدهای inclusion/nutrient؛
+- [x] اعتبارسنجی مجدد پس از rounding و جلوگیری از پذیرش خروجی نقض‌کننده قید؛
+- [x] آزمون‌های regression برای نسبت‌ها، upper-only/lower-only، خطاهای عددی و rounding repair؛
+- [x] شواهد CI روی revision آزمون‌شده: Root run 49599015772، Backend 1020 passed، Frontend 63 passed، Playwright 2 passed؛ Vendor core engine 486 passed و بانک مواد اولیه 7 passed.
+- [x] Stage 6 رسمی از نظر پیاده‌سازی و آزمون خودکار کد: **PASS** در revisionهای دارای شواهد بالا. این PASS به معنای تأیید علمی/میدانی یا Production approval نیست.
+
+### بازشماری اصلاحات امنیتی قبلی
+بخش‌هایی که در checkpointهای 2026-12-15/16 با عنوان «مرحله ششم — امنیت و یکپارچگی عملیاتی» ثبت شده‌اند، از نظر نقشه راه رسمی متعلق به **Stage 10** هستند، نه Stage 6. هیچ سابقه‌ای حذف نمی‌شود؛ عنوان‌های قدیمی صرفاً از این تاریخ به‌عنوان برچسب موقت/اشتباه شماره‌گذاری شناخته می‌شوند.
+- Stage 10: SQL/RLS و آزمون‌های staging انجام‌شده‌اند؛ JWT واقعی staging، Storage HTTP واقعی staging، دو دستگاه واقعی، offline/reconnect، race formulation در برابر تغییر assay/price و feed-mill/scientific acceptance هنوز باز هستند.
+- CI run 49654276773 (run #2601): archive، backend و frontend موفق؛ job دیتابیس به علت شکست setup Supabase CLI متوقف شد و migration reset/pgTAP/HTTP E2E اجرا نشد. این run، Stage 10 را PASS نمی‌کند.
+
+### آغاز رسمی Stage 7 — کارگاه دستی
+- [x] ممیزی اولیه frontend/src/App.tsx، backend/src/adineh/main.py، backend/src/adineh/engine.py و قراردادهای schemas.py انجام شد.
+- [x] مشخص شد API و موتور Analyze Exact Formula در Backend موجودند، اما UI فعلی فقط مشخصات پیش‌نویس و مسیر Candidate/LP را ارائه می‌کند؛ بردار inclusion دستی و گردش‌کار مستقل تحلیل فرمول در UI کامل نیست.
+- [x] اصلاح شد: target_value مشورتی دیگر در مسیر offline به lower/upper سخت LP تبدیل نمی‌شود؛ helper مستقل و regression tests اضافه شدند.
+- [ ] افزودن editor واقعی درصدهای مواد اولیه به پیش‌نویس، با کنترل mass balance و عدم normalize خاموش.
+- [ ] اتصال UI به POST /v1/rations/analyze و نمایش نتایج بدون تغییر inclusion یا فراخوانی solver.
+- [ ] افزودن اقدام مستقل Re-optimize که Candidate جدید بسازد و فرمول دستی/version والد را دست‌نخورده نگه دارد.
+- [ ] نسخه‌بندی فرمول دستی، snapshot و ارتباط تحلیل/Candidate با نسخه دقیق فرمول.
+- [ ] آزمون‌های unit/API/non-mutation/separation/persistence و تست مرورگر RTL.
+- [ ] اجرای CI روی helper و regression tests تازه افزوده‌شده.
+
+سند جزئیات و معیار پذیرش: docs/validation/STAGE7_MANUAL_WORKBENCH_AUDIT_2026-12-16_FA.md
+
+**وضعیت:** Stage 7 = IN PROGRESS / NOT PASS. Stage 8 و 9 هنوز شروع نشده‌اند. Production همچنان NO-GO / Candidate-only.
