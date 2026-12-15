@@ -828,12 +828,13 @@ async def formulate_ration(
         )
         if not can_formulate:
             raise HTTPException(status_code=403, detail="Only owners and nutritionists may formulate rations.")
+        reoptimization_parent = None
         if payload.source_manual_draft_id is not None:
             parent = await fetch_manual_ration_draft(
                 tenant_id=principal.tenant_id,
                 draft_id=str(payload.source_manual_draft_id),
             )
-            validate_reoptimization_parent(
+            reoptimization_parent = validate_reoptimization_parent(
                 parent,
                 tenant_id=principal.tenant_id,
                 draft_id=str(payload.source_manual_draft_id),
@@ -866,6 +867,7 @@ async def formulate_ration(
                 "test_report_hash": engine_registry["test_report_hash"],
             },
             "tenant_id": principal.tenant_id,
+            "reoptimization_parent": reoptimization_parent,
         })
         return await _persist_response(payload, result, principal, engine_id="ration_lp", result_class="candidate_only")
     except AdinehError as exc:
