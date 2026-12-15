@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(5);
+SELECT plan(6);
 
 -- A non-member must be rejected by the database trigger before sync_operations
 -- can reach its tenant/user foreign keys.
@@ -76,6 +76,19 @@ SELECT throws_ok(
   '55000',
   'Engine version has not passed CI release gate',
   'active lab technician analysis is allowed through the role gate'
+);
+
+-- Idempotent replay must still re-check current membership before the
+-- original RPC can return a previously stored response.
+SELECT throws_ok(
+  $SELECT public.adineh_apply_sync_batch_guarded(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      '[]'::jsonb
+    )$,
+  '42501',
+  'Sync actor is not an active member of this tenant',
+  'sync replay rejects a revoked or inactive tenant membership before idempotency lookup'
 );
 
 -- Inactive membership is not sufficient for persistence.
