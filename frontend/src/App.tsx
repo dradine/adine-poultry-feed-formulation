@@ -182,7 +182,6 @@ export default function App() {
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [activeManualDraftId, setActiveManualDraftId] = useState<string | null>(null);
   const [activeManualInclusions, setActiveManualInclusions] = useState<Record<string, number>>({});
-  const [activeManualLotIds, setActiveManualLotIds] = useState<Record<string, string>>({});
   const [manualRevision, setManualRevision] = useState(0);
   const localScopeId = workspace?.tenantId ?? "local-only";
   const candidateLotRows = useMemo(() => {
@@ -241,7 +240,6 @@ export default function App() {
     setManualPercentByLot({});
     setActiveManualDraftId(null);
     setActiveManualInclusions({});
-    setActiveManualLotIds({});
     setManualRevision(0);
   }, [localScopeId]);
 
@@ -255,7 +253,6 @@ export default function App() {
     setManualPercentByLot({});
     setActiveManualDraftId(null);
     setActiveManualInclusions({});
-    setActiveManualLotIds({});
     setManualRevision(0);
   }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
   useEffect(() => {
@@ -1275,7 +1272,6 @@ export default function App() {
     });
     setActiveManualDraftId(saved.id);
     setActiveManualInclusions(manualInclusions);
-    setActiveManualLotIds(Object.fromEntries(selectedCandidateLots.map((lot) => [lot.ingredientId, lot.id])));
     setManualRevision(saved.formulaRevision ?? manualRevision + 1);
     setDraftMessage(`نسخه ${saved.formulaRevision ?? manualRevision + 1} پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ بردار دستی ${Object.keys(manualInclusions).length ? "نیز ثبت شد" : "هنوز ثبت نشده است"}.`);
     setCounts(await getLocalCounts(localScopeId));
