@@ -486,6 +486,7 @@ export default function App() {
       headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
       body: JSON.stringify({
         strain_profile_id: draftStrain, sex_basis: draftSex, age_day: ageDay,
+        phase_code: draftPhase.toUpperCase(),
         target_market_weight_g: targetWeight,
         market_class: draftStrain === "COBB500" ? draftMarketClass : null,
         live_weight_g: liveWeight, early_developing: earlyDeveloping,
