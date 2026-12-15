@@ -276,7 +276,7 @@
 
 
 --- a/backend/src/adineh_v163/infeasibility.py
-@@ -20,10 +20,12 @@
+@@ -14,10 +14,12 @@
 -def diagnose_infeasibility(
 -    ingredients: Sequence[Ingredient],
 -    constraints: Sequence[NutrientConstraint],
@@ -299,7 +299,7 @@
 +        raise ValueError("ingredients and at least one nutrient or ratio constraint are required")
 +    if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)) or not math.isfinite(tolerance) or tolerance < 0:
 +        raise ValueError("tolerance must be finite and >=0")
-@@ -68,11 +70,44 @@
+@@ -61,11 +63,44 @@
 -    for r in ratio_constraints:
 -        num = [i.nutrients_per_kg[r.numerator_nutrient_id] for i in ingredients]
 -        den = [i.nutrients_per_kg[r.denominator_nutrient_id] for i in ingredients]
