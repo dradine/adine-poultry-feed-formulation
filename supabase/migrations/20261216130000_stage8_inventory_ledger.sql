@@ -49,7 +49,8 @@ create table if not exists public.inventory_movements (
     foreign key (tenant_id, site_id) references public.inventory_sites(tenant_id, site_id) on delete restrict,
   constraint inventory_movements_tenant_lot_fk
     foreign key (tenant_id, lot_id) references public.ingredient_lots(tenant_id, lot_id) on delete restrict,
-  constraint inventory_movements_tenant_operation_unique unique (tenant_id, operation_id)
+  constraint inventory_movements_tenant_operation_unique unique (tenant_id, operation_id),
+  constraint inventory_movements_tenant_movement_unique unique (tenant_id, movement_id)
 );
 
 create index if not exists inventory_movements_tenant_site_lot_time_idx
@@ -65,12 +66,13 @@ create table if not exists public.inventory_reservations (
   quantity_kg numeric(18,6) not null check (quantity_kg > 0 and quantity_kg < 1000000000000),
   operation_id uuid not null,
   release_operation_id uuid,
+  released_by uuid,
   reference_type text not null default 'manual',
   reference_id uuid,
   status text not null default 'reserved' check (status in ('reserved', 'released', 'consumed', 'expired')),
   reserved_by uuid not null,
   expires_at timestamptz,
-  consumed_movement_id uuid references public.inventory_movements(movement_id) on delete restrict,
+  consumed_movement_id uuid,
   record_version integer not null default 1 check (record_version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -78,7 +80,10 @@ create table if not exists public.inventory_reservations (
     foreign key (tenant_id, site_id) references public.inventory_sites(tenant_id, site_id) on delete restrict,
   constraint inventory_reservations_tenant_lot_fk
     foreign key (tenant_id, lot_id) references public.ingredient_lots(tenant_id, lot_id) on delete restrict,
-  constraint inventory_reservations_tenant_operation_unique unique (tenant_id, operation_id)
+  constraint inventory_reservations_tenant_operation_unique unique (tenant_id, operation_id),
+  constraint inventory_reservations_tenant_consumed_movement_fk
+    foreign key (tenant_id, consumed_movement_id)
+    references public.inventory_movements(tenant_id, movement_id) on delete restrict
 );
 
 create unique index if not exists inventory_reservations_release_operation_unique
@@ -207,7 +212,8 @@ begin
   for update;
   if found then
     if v_row.site_code = p_site_code and v_row.site_name = p_site_name
-       and v_row.timezone = coalesce(nullif(p_timezone, ''), 'Asia/Tehran') then
+       and v_row.timezone = coalesce(nullif(p_timezone, ''), 'Asia/Tehran')
+       and v_row.created_by = p_actor_user_id then
       return to_jsonb(v_row);
     end if;
     raise exception 'Inventory site idempotency key was reused with different input' using errcode = '23505';
@@ -266,7 +272,8 @@ begin
     if v_row.site_id = p_site_id and v_row.lot_id = p_lot_id
        and v_row.movement_type = p_movement_type and v_row.quantity_kg = p_quantity_kg
        and v_row.reference_type is not distinct from p_reference_type
-       and v_row.reference_id is not distinct from p_reference_id then
+       and v_row.reference_id is not distinct from p_reference_id
+       and v_row.created_by = p_actor_user_id then
       return to_jsonb(v_row);
     end if;
     raise exception 'Inventory movement idempotency key was reused with different input' using errcode = '23505';
@@ -359,7 +366,8 @@ begin
     if v_row.site_id = p_site_id and v_row.lot_id = p_lot_id and v_row.quantity_kg = p_quantity_kg
        and v_row.reference_type = coalesce(nullif(p_reference_type, ''), 'manual')
        and v_row.reference_id is not distinct from p_reference_id
-       and v_row.expires_at is not distinct from p_expires_at then
+       and v_row.expires_at is not distinct from p_expires_at
+       and v_row.reserved_by = p_actor_user_id then
       return to_jsonb(v_row);
     end if;
     raise exception 'Inventory reservation idempotency key was reused with different input' using errcode = '23505';
@@ -446,7 +454,8 @@ begin
   if not found then
     raise exception 'Inventory reservation was not found for this tenant' using errcode = 'P0002';
   end if;
-  if v_row.status = 'released' and v_row.release_operation_id = p_operation_id then
+  if v_row.status = 'released' and v_row.release_operation_id = p_operation_id
+     and v_row.released_by = p_actor_user_id then
     return to_jsonb(v_row);
   end if;
   if v_row.status <> 'reserved' then
@@ -455,6 +464,7 @@ begin
 
   update public.inventory_reservations
   set status = 'released', release_operation_id = p_operation_id,
+      released_by = p_actor_user_id,
       record_version = record_version + 1, updated_at = now()
   where tenant_id = p_tenant_id and reservation_id = p_reservation_id
   returning * into v_row;
@@ -494,7 +504,8 @@ begin
   if found then
     if v_movement.movement_type = 'consumption'
        and v_movement.reference_type = 'reservation'
-       and v_movement.reference_id = p_reservation_id then
+       and v_movement.reference_id = p_reservation_id
+       and v_movement.created_by = p_actor_user_id then
       select * into v_reservation
       from public.inventory_reservations
       where tenant_id = p_tenant_id and reservation_id = p_reservation_id;
