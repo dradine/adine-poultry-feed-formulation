@@ -42,6 +42,7 @@ BEGIN
     WHERE membership.tenant_id = p_tenant_id
       AND membership.user_id = p_actor_user_id
       AND membership.is_active = TRUE
+      AND membership.role IN ('owner','nutritionist')
   ) THEN
     RAISE EXCEPTION 'Engine actor is not an active member of this tenant'
       USING errcode = '42501';
