@@ -102,6 +102,20 @@ def validate():
             assert r["population"] == population, f"{r['observation_id']}: adult cockerel population"
             assert r["age_sex"] == age_sex, f"{r['observation_id']}: adult cockerel age/sex"
             assert r["method"] == method, f"{r['observation_id']}: adult cockerel assay method"
+    prior_files = (
+        "evonik_2025_global_ingredient_priors.csv",
+        "evonik_2025_poultry_digestibility_coefficients.csv",
+        "evonik_2025_quality_indicators.csv",
+        "feedipedia_global_priors.csv",
+        "nasem_appendix_c3_energy_estimates.csv",
+        "nasem_table3_1_digestibility_priors.csv",
+        "nasem_table6_1_mineral_sources.csv",
+    )
+    for filename in prior_files:
+        prior_rows=read(f"data/source_priors/{filename}")
+        assert prior_rows, f"empty source prior file {filename}"
+        assert "solver_eligible" in prior_rows[0], f"missing solver_eligible flag in {filename}"
+        assert all(r["solver_eligible"].lower()=="false" for r in prior_rows), f"operational source prior in {filename}"
     assert all(r["solver_eligible"].lower()=="false" for r in sources)
     known_i=set(iids); known_v=set(vids); known_s=set(sids)
 
