@@ -116,8 +116,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git -C active-app apply backend/scripts/v163_compat.patch
-          git -C active-app apply backend/scripts/v163_active_app_source.patch
+          cd active-app
+          if git apply --check backend/scripts/v163_compat.patch; then
+            git apply backend/scripts/v163_compat.patch
+          elif grep -q 'ratio_scale' backend/src/adineh_v163/formulation.py \
+            && grep -q 'zero_cost_entry_probe' backend/src/adineh_v163/formulation.py \
+            && grep -q 'ratio_metadata' backend/src/adineh_v163/validator.py \
+            && grep -q 'r.minimum_ratio/r.ratio_scale' backend/src/adineh_v163/phase_formulation.py \
+            && grep -q 'test_energy_normalized_ratio_supports_distinct_units_and_systems_with_independent_validation' backend/tests/v1_6_3/test_v163_optimizer_validator_safety.py; then
+            echo "Compatibility patch already integrated; verified all required implementation and regression-test signatures."
+          else
+            echo "Compatibility patch does not apply and its complete output signatures are not present."
+            exit 1
+          fi
+          if git apply --check backend/scripts/v163_active_app_source.patch; then
+            git apply backend/scripts/v163_active_app_source.patch
+          elif grep -q 'source_id not in {"LAB_COA", "APPROVED_LOT_ANALYSIS_SET"}' backend/src/adineh_v163/formulation.py; then
+            echo "Active application source patch already integrated."
+          else
+            echo "Active application source patch does not apply and its output signature is missing."
+            exit 1
+          fi
+          cd ..
           cat > active-app/backend/vendor/adineh_v163/PATCHES.md <<'EOF'
           # v1.6.3 integration compatibility patches
 
