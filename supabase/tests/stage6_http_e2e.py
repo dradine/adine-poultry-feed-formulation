@@ -189,7 +189,15 @@ def main():
             headers={"Prefer": "return=representation"},
         )
         status, payload = patch
-        if status not in (200, 204) or decode(payload) not in ([], None):
+        # Direct authenticated table UPDATE is intentionally not granted: lot writes
+        # are backend-only. A privilege-denied 403 is therefore a secure expected
+        # outcome; if a future policy grants UPDATE, RLS must still filter cross-tenant
+        # rows and return no representation.
+        if status == 403:
+            denied = decode(payload)
+            if not isinstance(denied, dict) or denied.get("code") != "42501":
+                raise AssertionError(f"cross-tenant lot update failed for an unexpected reason: {status} {payload[:800]!r}")
+        elif status not in (200, 204) or decode(payload) not in ([], None):
             raise AssertionError(f"cross-tenant lot update was not filtered: {status} {payload[:800]!r}")
 
         # Private Storage API: owner upload, member read, and cross-tenant/role denials.
