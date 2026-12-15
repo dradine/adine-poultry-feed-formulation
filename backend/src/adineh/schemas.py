@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID
 import math
 import os
@@ -393,7 +394,7 @@ class InventoryMovementCreateRequest(StrictModel):
     site_id: UUID = Field(strict=False)
     lot_id: UUID = Field(strict=False)
     movement_type: Literal["receipt", "adjustment_in", "adjustment_out", "return"]
-    quantity_kg: float = Field(gt=0, lt=1_000_000_000_000, allow_inf_nan=False)
+    quantity_kg: Decimal = Field(gt=0, max_digits=18, decimal_places=6, allow_inf_nan=False, strict=False)
     reference_type: str | None = Field(default=None, max_length=80)
     reference_id: UUID | None = Field(default=None, strict=False)
     notes: str | None = Field(default=None, max_length=2000)
@@ -404,7 +405,7 @@ class InventoryReservationCreateRequest(StrictModel):
     operation_id: UUID = Field(strict=False)
     site_id: UUID = Field(strict=False)
     lot_id: UUID = Field(strict=False)
-    quantity_kg: float = Field(gt=0, lt=1_000_000_000_000, allow_inf_nan=False)
+    quantity_kg: Decimal = Field(gt=0, max_digits=18, decimal_places=6, allow_inf_nan=False, strict=False)
     reference_type: str = Field(default="manual", min_length=1, max_length=80)
     reference_id: UUID | None = Field(default=None, strict=False)
     expires_at: datetime | None = None
