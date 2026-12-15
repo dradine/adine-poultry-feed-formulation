@@ -86,3 +86,12 @@ def test_independent_phase_validator_rejects_currency_mismatch():
     report = _independent_validate(tampered, items, constraints, [])
     assert report.passed is False
     assert any("currency mismatch" in error for error in report.errors)
+
+
+def test_independent_phase_validator_rejects_blank_currency():
+    result, items, constraints = solved_case()
+    blank_items = [replace(item, cost_currency="   ") for item in items]
+    tampered = replace(result, cost_currency="   ")
+    report = _independent_validate(tampered, blank_items, constraints, [])
+    assert report.passed is False
+    assert any("blank currency" in error for error in report.errors)
