@@ -151,3 +151,24 @@ def test_approved_lot_fetch_uses_canonical_lot_and_principal_tenant_filters(monk
     assert lot_calls[0]["lot_id"] == f"in.({LOT_ID})"
     assert analysis_calls[0]["tenant_id"] == f"eq.{TENANT_ID}"
     assert price_calls[0]["tenant_id"] == f"eq.{TENANT_ID}"
+
+
+def test_sync_batch_uses_guarded_rpc(monkeypatch):
+    captured = {}
+
+    async def fake_rpc(function_name, payload):
+        captured["function_name"] = function_name
+        captured["payload"] = payload
+        return [{"status": "applied"}]
+
+    monkeypatch.setattr(database_module, "_rpc", fake_rpc)
+    result = asyncio.run(database_module.apply_sync_batch(
+        TENANT_ID,
+        "33333333-3333-4333-8333-333333333333",
+        [{"operation_id": "test"}],
+    ))
+
+    assert result == [{"status": "applied"}]
+    assert captured["function_name"] == "adineh_apply_sync_batch_guarded"
+    assert captured["payload"]["p_tenant_id"] == TENANT_ID
+    assert captured["payload"]["p_actor_user_id"] == "33333333-3333-4333-8333-333333333333"
