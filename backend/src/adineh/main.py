@@ -212,6 +212,7 @@ async def resolve_requirement_set(
                 else "digestible" if payload.strain_profile_id in {"COBB500", "HUBBARD_EFFICIENCY_PLUS"}
                 else None
             ),
+            phase_code=payload.phase_code,
         )
         proxy_warning = None
         if payload.strain_profile_id == "ARIAN" and payload.proxy_acknowledged:
