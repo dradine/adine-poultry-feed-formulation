@@ -58,6 +58,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # PDF/OCR verification needs only Ubuntu packages; avoid an unrelated
+          # Microsoft apt feed that can intermittently return 403 on hosted runners.
+          for source in $(grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d 2>/dev/null || true); do
+            sudo rm -f "$source"
+          done
           sudo apt-get update -qq
           sudo apt-get install -y poppler-utils tesseract-ocr
           pdfinfo NASEM2026_user_provided_working_copy.pdf | grep -E 'Pages:|Page size:'
