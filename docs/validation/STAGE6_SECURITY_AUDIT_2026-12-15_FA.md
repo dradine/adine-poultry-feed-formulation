@@ -57,3 +57,51 @@
 **تنها گیت باز:** دسترسی SQL و آزمون‌های غیرمخرب staging روی پروژه Supabase واقعی، پس از رفع خطای احراز هویت.
 
 تا بسته‌شدن این گیت، وضعیت مرحله ششم **IN PROGRESS / NOT RELEASED** باقی می‌ماند؛ مرحله هفتم آغاز نشده و این ممیزی مجوز استفاده production صادر نمی‌کند.
+
+
+## بازآزمایی اتصال staging و بستن گیت دیتابیس — ۱۶ دسامبر ۲۰۲۶
+
+این بخش وضعیت قبلی خطای 28P01 را به‌روزرسانی می‌کند. پس از برقراری خواندن مستقیم SQL مشخص شد پروژه متصل پنج migration عقب‌تر از زنجیره فعلی CI بوده است؛ مشکل فعلی از خاموش بودن پروژه یا قطع اتصال حساب نبود. پنج migration زیر، به‌ترتیب و با موفقیت روی پروژه staging متصل اعمال شدند:
+
+1. `20261210153000_register_adineh_engine_versions_0_10_3_v163_preview`
+2. `20261210160000_sync_ingredient_catalog_with_v163_bank`
+3. `20261210170000_enrich_evonik_2025_soybean_46_statistics`
+4. `20261211120000_cobb800_and_aviagen_2025_source_corrections`
+5. `20261215170000_harden_engine_candidate_tenant_lot_guards`
+
+### نتیجه ممیزی مستقیم staging
+
+- Migration history: **۸۵ رکورد** پس از هم‌ترازی.
+- جدول‌های public: **۳۶/۳۶ دارای RLS**.
+- جدول‌های فهرست‌شده در گیت مرحله ۶: **۳۲/۳۲ دارای RLS**.
+- جدول‌های حساس مورد انتظار: **۲۱/۲۱ دارای policy**.
+- RPC ذخیره اجرای موتور و RPC محافظ sync هر دو موجود و `SECURITY INVOKER` هستند؛ اجرای مستقیم برای `anon` و `authenticated` رد و برای `service_role` مجاز است.
+- Trigger عضویت actor روی `sync_operations` فعال است.
+- Supabase Security Advisor و Health Advisor هیچ finding برنگرداندند.
+- سه engine identity جدید همچنان `blocked` هستند؛ پروفایل Cobb800 و ۷۸ ردیف نیازمندی و ۵۷ ردیف supplement در وضعیت `draft` باقی مانده‌اند. این migrationها مجوز solver یا production ایجاد نکردند.
+
+### آزمون‌های رفتاری غیرمخرب staging
+
+آزمون‌ها در تراکنش‌های rollback اجرا شدند و پس از پایان، تعداد tenant، membership، lot، assay، sync operation، engine run، candidate و audit event آزمایشی همگی صفر بود.
+
+- جداسازی خواندن lot بین دو tenant با نقش `authenticated` و claimهای آزمایشی: PASS.
+- رد عضو غیرمجاز و عضو غیرفعال پیش از sync replay: PASS.
+- replay توسط همان actor و رد replay توسط actor دیگر: PASS.
+- رد INSERT مستقیم sync توسط actor غیرعضو از طریق trigger: PASS.
+- رد persistence برای actor غیرعضو/غیرفعال و رد candidate توسط lab technician؛ عبور analysis مجاز lab technician از role gate: PASS.
+- رد lot متعلق به tenant دیگر در candidate و رد lot فاقد assay تأییدشده: PASS.
+- ثبت analysis موفق همراه audit event و جلوگیری از UPDATE/DELETE روی engine run: PASS.
+- آزمون pgTAP کاتالوگ و CI محلی پاک در run `49623175840`: سه فایل، **۷۱/۷۱ assertion موفق**؛ هر چهار job اصلی CI موفق.
+
+### مرز تأیید باقی‌مانده
+
+**گیت مستقیم دیتابیس و امنیت SQL مرحله ۶: PASS.** اما کل مرحله ششم هنوز بسته نیست؛ موارد زیر همچنان نیازمند آزمون مستقل‌اند:
+
+1. E2E با دو کاربر و دو JWT واقعی در دو tenant مستقل؛ آزمون فعلی claim را در تراکنش SQL شبیه‌سازی کرده و JWT واقعی نیست.
+2. upload/read واقعی COA از Storage API با دو tenant و نقش‌های مجاز/غیرمجاز؛ در این بازآزمایی فقط bucket خصوصی، محدودیت MIME/حجم و policyهای Storage بررسی شدند.
+3. conflict و tombstone و replay پس از لغو عضویت با دو دستگاه/کلاینت واقعی.
+4. آزمون هم‌زمانی race بین تغییر assay cohort، قیمت و اجرای formulation و رد snapshot کهنه.
+5. offline/outbox و reconnect روی دستگاه واقعی iOS/Safari و Android.
+6. اعتبارسنجی feed-mill و امضای مستقل علمی/عملیاتی.
+
+بنابراین **Stage 6 = IN PROGRESS** تا بسته‌شدن این موارد؛ **Production = NO-GO**. مرحله ۷ هنوز شروع نشده و نباید پیش از بسته‌شدن گیت‌های مرحله ۶، تکمیل‌شده فرض شود.
