@@ -239,6 +239,7 @@ class RequirementResolutionRequest(StrictModel):
     allow_nasem_fallback: bool = True
     proxy_acknowledged: bool = False
     digestibility_preference: Literal["SID", "digestible", "total"] | None = None
+    phase_code: str | None = Field(default=None, min_length=1, max_length=40)
     required_nutrients: list[str] = Field(min_length=1, max_length=100)
 
 
