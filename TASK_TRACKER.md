@@ -655,3 +655,32 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 ### تصمیم و محدودیت
 - ممیزی خودکار موتور، API، ratio diagnostics، independent validation، rounding gate، فرانت‌اند و بسته مستقل v1.6.3 برای revision آزمون‌شده: **PASS**.
 - این نتیجه به معنی تأیید جیره برای مصرف فارم یا release تولیدی نیست. تا تأیید علمی/حقوقی منبع و requirement، approval سیاست مصرف مواد اولیه، tenant/lot/COA/assay/price واقعی، E2E دو-tenant، آزمون آفلاین دستگاه واقعی، feed-mill validation و امضای مستقل متخصص تغذیه، **Production = NO-GO** باقی می‌ماند.
+
+
+## شروع مرحله ششم — امنیت و یکپارچگی عملیاتی — 2026-12-15
+
+### زیرمرحله 6-A: مرز Tenant، Lot و Persistence
+- [x] اعتبارسنجی UUID مربوط به tenant و lot پیش از هر Service Role query؛ canonicalization و رد شناسه‌های تکراری پس از normalization.
+- [x] Regression tests برای tenant نامعتبر، Lot ID تزریقی، شناسه‌های تکراری و اطمینان از عدم ساخت DB client پیش از validation.
+- [x] آزمون query scope: lot، assay و price با tenant_id احراز‌شده و lot UUID استانداردشده فیلتر می‌شوند.
+- [x] رد tenant_id ارسالی از payload کاربر در API؛ tenant و actor ذخیره‌سازی از TenantPrincipal گرفته می‌شوند.
+- [x] Migration جدید persistence را به عضویت فعال actor در همان tenant مقید می‌کند؛ برای candidate_only نقش owner/nutritionist الزامی است و analysis برای سایر اعضای فعال مجاز می‌ماند.
+- [x] در persistence هر خط candidate باید lot_id داشته باشد و lot با همان tenant و ingredient_id، وضعیت verified، عدم حذف و COA تأییدشده (در صورت وجود) تطبیق داشته باشد؛ حداقل یک assay تأییدشده و superseded‌نشده نیز الزامی است.
+- [x] Trigger دیتابیس برای sync_operations، actor را به عضویت فعال در همان tenant مقید می‌کند.
+- [x] آزمون‌های static SQL، parse migration و reset کامل Supabase محلی.
+
+### شواهد آزمون زیرمرحله 6-A
+- Root CI run 49586298083 روی revision 1f8be3341119cc7e222274da4861032acfdf26f4: SUCCESS؛ Backend **1014 passed**، Frontend/Vitest **63 passed**، Playwright **2 passed**؛ OpenAPI، PWA، HiGHS WASM، Docker build/smoke و archive integrity موفق.
+- Vendor workflow run 49586283227: SUCCESS؛ isolated v1.6.3 core engine **486 passed**، Iran ingredient bank **7 passed**، source manifests، vendor SQL و Docker image موفق.
+- Supabase local migration check در همان Vendor run: SUCCESS؛ تمام migrationها روی دیتابیس محلی تازه اعمال و migration history/schema بررسی شد.
+- زیرمرحله 6-A برای کد و آزمون خودکار: **PASS**.
+
+### ادامه مرحله ششم — موارد باز
+- [ ] E2E با دو tenant واقعی و دو کاربر JWT واقعی؛ اثبات عدم خواندن/نوشتن بین tenantها در API و Service Role مسیرها.
+- [ ] آزمون واقعی Storage RLS برای COA: upload/read/update با نقش‌های مجاز و رد tenant/role نامجاز.
+- [ ] آزمون idempotency و revoked-membership replay در sync؛ آزمون conflict و tombstone روی Supabase واقعی/محلی.
+- [ ] آزمون race بین تغییر assay cohort، قیمت و اجرای formulation؛ اطمینان از رد snapshot کهنه.
+- [ ] آزمون offline/outbox روی دستگاه و reconnect واقعی؛ بررسی retry، duplicate، conflict و tombstone.
+- [ ] تأیید واقعی feed-mill و امضای مستقل علمی/عملیاتی قبل از هر release.
+
+Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA/assay/price، آزمون‌های دو-tenant و offline واقعی، و تأیید علمی/حقوقی و feed-mill تکمیل شوند.
