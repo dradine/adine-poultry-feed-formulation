@@ -8,6 +8,7 @@ on:
       - feature/v0.10-foundation
       - integration/v1.6.3-engine
       - fix/precision-aware-batch-validation-2026-12-10
+      - qa/stage6-security-catalog-audit-2026-12-15
     paths-ignore:
       - "backend/vendor/**"
   pull_request:
