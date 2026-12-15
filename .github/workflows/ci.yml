@@ -475,7 +475,7 @@ jobs:
   frontend:
     name: Frontend, PWA and offline browser tests
     needs: archive-integrity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -488,7 +488,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install Chromium
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Audit dependencies
         working-directory: frontend
         run: |
