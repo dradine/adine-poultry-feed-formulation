@@ -364,6 +364,30 @@ jobs:
           docker rm -f adineh-api-ci
           exit 1
 
+  stage6-database-tests:
+    name: Stage 6 Supabase migrations and pgTAP
+    needs:
+      - archive-integrity
+      - backend
+      - frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start clean local Supabase stack
+        run: supabase start
+      - name: Replay all migrations and deterministic seeds
+        run: supabase db reset --local
+      - name: Run all database regression tests
+        run: supabase test db
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
   publish-engine-v1-1:
     name: Publish repaired v1.1 research bundle
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-engine-v1.1]')
