@@ -221,3 +221,80 @@ def test_v163_preview_api_executes_real_synthetic_resolver_and_adapter(monkeypat
     assert result["rounded_validation"]["valid"] is True
     assert captured["engine_id"] == "ration_lp_v163_preview"
     assert captured["candidate"]["inclusions"] == {"A": 1.0}
+
+
+def test_requirement_resolve_api_filters_profiles_by_phase_code(monkeypatch):
+    digest = "c" * 64
+
+    def profile(profile_id, phase, value, age_max):
+        return {
+            "requirement_profile_id": profile_id,
+            "evidence_class": "breeder_recommendation",
+            "strain_profile_id": "ROSS_308",
+            "scope": {
+                "bird_class": "broiler",
+                "sex_basis": "any",
+                "age_day_min": 1,
+                "age_day_max": age_max,
+                "phase_code": phase,
+                "coverage_status": "complete",
+            },
+            "values": [{
+                "nutrient_id": "CP",
+                "lower_value": value,
+                "target_value": None,
+                "upper_value": None,
+                "age_day_min": 1,
+                "age_day_max": age_max,
+                "bw_g_min": None,
+                "bw_g_max": None,
+                "phase_code": phase,
+                "unit": "g/kg",
+                "basis": "as_fed",
+                "digestibility_system": "total",
+                "energy_system": None,
+                "source_locator": f"{phase} CP table",
+            }],
+            "source_id": "ROSS_SOURCE",
+            "source_version": "2026",
+            "source_hash": digest,
+            "approval_status": "approved",
+            "source_version_approval_status": "approved",
+            "strain_profile_approval_status": "approved",
+            "license_status": "unknown",
+            "priority": 10,
+            "policy_label": profile_id,
+        }
+
+    async def profiles(**_kwargs):
+        return [
+            profile("starter-profile", "starter", 20.0, 21),
+            profile("grower-profile", "grower", 19.0, 35),
+        ]
+
+    async def no_policies(_context):
+        return []
+
+    monkeypatch.setattr(main_module, "fetch_requirement_profiles", profiles)
+    monkeypatch.setattr(main_module, "preview_ingredient_use_policies", no_policies)
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
+
+    response = TestClient(app).post(
+        "/v1/requirements/resolve",
+        json={
+            "strain_profile_id": "ROSS_308",
+            "sex_basis": "as_hatched",
+            "age_day": 14,
+            "phase_code": "STARTER",
+            "allow_nasem_fallback": False,
+            "required_nutrients": ["CP"],
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["status"] == "READY_BREEDER_PROFILE"
+    assert result["source_gates_passed"] is True
+    assert len(result["decisions"]) == 1
+    assert result["decisions"][0]["profile_id"] == "starter-profile"
+    assert result["decisions"][0]["lower_value"] == 20.0
