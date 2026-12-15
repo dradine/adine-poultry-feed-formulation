@@ -168,7 +168,7 @@ def test_legacy_and_v163_engines_are_numerically_comparable_on_same_synthetic_ca
 
 
 def test_candidate_persistence_uses_rounded_final_inclusions_and_hash(monkeypatch):
-    payload_request = request()
+    payload_request = request(operational=True)
     result = formulate(payload_request)
     captured = {}
 
