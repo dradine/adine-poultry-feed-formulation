@@ -1,7 +1,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "supabase/migrations/20261216130000_stage8_inventory_ledger.sql"
+MIGRATION = ROOT / "supabase/migrations/20261215230402_stage8_inventory_ledger.sql"
 SQL = MIGRATION.read_text(encoding="utf-8")
 LOWER = SQL.lower()
 
