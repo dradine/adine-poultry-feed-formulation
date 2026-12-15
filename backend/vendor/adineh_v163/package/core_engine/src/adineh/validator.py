@@ -130,7 +130,7 @@ def validate_formula(
         num = totals.get(numerator)
         if den is None or num is None:
             errors.append(f"ratio {numerator}/{denominator}: missing nutrient total")
-        elif den <= denominator_min:
+        elif den < denominator_min:
             errors.append(f"ratio {numerator}/{denominator}: denominator not positive/above epsilon")
         elif num / den + tol < min_ratio:
             errors.append(f"ratio {numerator}/{denominator}: {num/den} below {min_ratio}")
