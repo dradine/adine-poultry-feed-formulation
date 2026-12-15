@@ -5,7 +5,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT no_plan();
 
--- Every exposed or tenant-bearing application table must retain RLS.
+-- All application tables, including the separately added ingredient evidence
+-- libraries and lot-price ledger, must retain row-level security.
 SELECT ok(
   to_regclass(format('public.%I', t.table_name)) IS NOT NULL
   AND (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass(format('public.%I', t.table_name))),
@@ -15,7 +16,11 @@ FROM unnest(ARRAY[
   'tenants','tenant_memberships','source_documents','source_versions',
   'nutrient_definitions','strain_profiles','strain_profile_versions',
   'requirement_profiles','requirement_values','ingredient_catalog',
-  'ingredient_lots','ingredient_analyses','model_registry','model_parameters',
+  'ingredient_lots','ingredient_lot_prices','ingredient_analyses',
+  'ingredient_reference_profiles','ingredient_reference_values',
+  'ingredient_inclusion_guidance','ingredient_use_policies',
+  'ingredient_digestibility_summaries','ingredient_aa_digestibility',
+  'ingredient_quality_markers','model_registry','model_parameters',
   'engine_versions','flocks','flock_observations','feed_mill_constraints',
   'engine_runs','formula_candidates','formula_lines','audit_events',
   'sync_operations','ration_drafts'
@@ -92,17 +97,20 @@ SELECT ok(
   'sync actor membership trigger exists and is enabled'
 );
 
--- Sensitive tenant-owned tables must not silently lose all row policies.
+-- Each tenant table and backend-only evidence library must retain an explicit policy.
 SELECT ok(
   EXISTS (SELECT 1 FROM pg_policies p
           WHERE p.schemaname='public' AND p.tablename=t.table_name),
-  format('tenant policy exists for public.%I', t.table_name)
+  format('required row policy exists for public.%I', t.table_name)
 )
 FROM unnest(ARRAY[
-  'tenants','tenant_memberships','ingredient_lots','ingredient_analyses',
-  'flocks','flock_observations','feed_mill_constraints','engine_runs',
-  'formula_candidates','formula_lines','audit_events','sync_operations',
-  'ration_drafts'
+  'tenants','tenant_memberships','ingredient_lots','ingredient_lot_prices',
+  'ingredient_analyses','flocks','flock_observations','feed_mill_constraints',
+  'engine_runs','formula_candidates','formula_lines','audit_events',
+  'sync_operations','ration_drafts','ingredient_reference_profiles',
+  'ingredient_reference_values','ingredient_inclusion_guidance',
+  'ingredient_use_policies','ingredient_digestibility_summaries',
+  'ingredient_aa_digestibility','ingredient_quality_markers'
 ]) AS t(table_name);
 
 SELECT * FROM finish();
