@@ -122,6 +122,8 @@ select
   l.ingredient_id,
   l.lot_code,
   l.expiry_date,
+  (l.status = 'verified' and l.coa_review_status = 'approved'
+    and (l.expiry_date is null or l.expiry_date >= current_date)) as reservable,
   coalesce(m.on_hand_kg, 0)::numeric(18,6) as on_hand_kg,
   coalesce(r.reserved_kg, 0)::numeric(18,6) as reserved_kg,
   (coalesce(m.on_hand_kg, 0) - coalesce(r.reserved_kg, 0))::numeric(18,6) as available_kg
@@ -204,7 +206,8 @@ begin
   where tenant_id = p_tenant_id and operation_id = p_operation_id
   for update;
   if found then
-    if v_row.site_code = p_site_code and v_row.site_name = p_site_name then
+    if v_row.site_code = p_site_code and v_row.site_name = p_site_name
+       and v_row.timezone = coalesce(nullif(p_timezone, ''), 'Asia/Tehran') then
       return to_jsonb(v_row);
     end if;
     raise exception 'Inventory site idempotency key was reused with different input' using errcode = '23505';
@@ -249,7 +252,7 @@ begin
   ) then
     raise exception 'Inventory movement actor is not authorized for this tenant' using errcode = '42501';
   end if;
-  if p_movement_type not in ('receipt','adjustment_in','adjustment_out','return')
+  if p_movement_type is null or p_movement_type not in ('receipt','adjustment_in','adjustment_out','return')
      or p_quantity_kg is null or p_quantity_kg <= 0 or p_quantity_kg >= 1000000000000
      or p_operation_id is null then
     raise exception 'Inventory movement input is invalid' using errcode = '22023';
@@ -261,7 +264,9 @@ begin
   for update;
   if found then
     if v_row.site_id = p_site_id and v_row.lot_id = p_lot_id
-       and v_row.movement_type = p_movement_type and v_row.quantity_kg = p_quantity_kg then
+       and v_row.movement_type = p_movement_type and v_row.quantity_kg = p_quantity_kg
+       and v_row.reference_type is not distinct from p_reference_type
+       and v_row.reference_id is not distinct from p_reference_id then
       return to_jsonb(v_row);
     end if;
     raise exception 'Inventory movement idempotency key was reused with different input' using errcode = '23505';
@@ -351,7 +356,10 @@ begin
   where tenant_id = p_tenant_id and operation_id = p_operation_id
   for update;
   if found then
-    if v_row.site_id = p_site_id and v_row.lot_id = p_lot_id and v_row.quantity_kg = p_quantity_kg then
+    if v_row.site_id = p_site_id and v_row.lot_id = p_lot_id and v_row.quantity_kg = p_quantity_kg
+       and v_row.reference_type = coalesce(nullif(p_reference_type, ''), 'manual')
+       and v_row.reference_id is not distinct from p_reference_id
+       and v_row.expires_at is not distinct from p_expires_at then
       return to_jsonb(v_row);
     end if;
     raise exception 'Inventory reservation idempotency key was reused with different input' using errcode = '23505';
@@ -487,7 +495,13 @@ begin
     if v_movement.movement_type = 'consumption'
        and v_movement.reference_type = 'reservation'
        and v_movement.reference_id = p_reservation_id then
-      return to_jsonb(v_movement);
+      select * into v_reservation
+      from public.inventory_reservations
+      where tenant_id = p_tenant_id and reservation_id = p_reservation_id;
+      return jsonb_build_object(
+        'reservation', to_jsonb(v_reservation),
+        'movement', to_jsonb(v_movement)
+      );
     end if;
     raise exception 'Consumption idempotency key was reused with different input' using errcode = '23505';
   end if;
@@ -561,7 +575,7 @@ for select to authenticated
 using (private.adineh_is_tenant_member(tenant_id));
 
 grant select on public.inventory_sites, public.inventory_movements, public.inventory_reservations to authenticated;
-grant select on public.inventory_lot_balances to authenticated;
+grant select on public.inventory_lot_balances to authenticated, service_role;
 grant all on public.inventory_sites, public.inventory_movements, public.inventory_reservations to service_role;
 
 revoke all on function public.adineh_create_inventory_site(uuid,uuid,text,text,uuid,text) from public, anon, authenticated;
