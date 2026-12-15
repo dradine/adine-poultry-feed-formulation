@@ -9,7 +9,7 @@ from scipy.optimize import Bounds, LinearConstraint, linprog, milp
 from .errors import InputValidationError, MissingNutrientError, MetadataMismatchError
 from .provenance import sha256_snapshot
 from .schemas import FormulationRequest, Ingredient, NutrientRequirement, RationAnalysisRequest
-from .validation import independently_validate
+from .validation import independently_validate, RATIO_DENOMINATOR_MINIMUM
 from .rounding import round_inclusions_with_mass_balance
 
 
@@ -59,8 +59,10 @@ def _ratio_supply(fractions, ingredients, requirement):
             raise MissingNutrientError("Ratio constraints require known nutrient and energy values")
         numerator += fractions[ingredient.ingredient_id] * _check_finite(rec.value, "ratio numerator")
         denominator += fractions[ingredient.ingredient_id] * _check_finite(energy.value, "ratio denominator")
-    if denominator <= 0:
-        raise InputValidationError("Ratio denominator energy supply must be positive")
+    if denominator < RATIO_DENOMINATOR_MINIMUM:
+        raise InputValidationError(
+            f"Ratio denominator energy supply is below the engine minimum {RATIO_DENOMINATOR_MINIMUM:g}"
+        )
     return 1000.0 * numerator / denominator
 
 
@@ -188,6 +190,11 @@ def _milp_rounding_repair(
                 rows.append(numerator - (req.upper / 1000.0) * denominator)
                 lower_bounds.append(-np.inf)
                 upper_bounds.append(0.0)
+            # Normalize the denominator floor to an O(1) row so HiGHS does not
+            # treat a scientifically meaningful 1e-9 threshold as numerical noise.
+            rows.append(-denominator / RATIO_DENOMINATOR_MINIMUM)
+            lower_bounds.append(-np.inf)
+            upper_bounds.append(-float(scale))
         else:
             coefficients = np.asarray([
                 _requirement_value(ing, req) for ing in request.ingredients
@@ -299,6 +306,10 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             if req.upper is not None:
                 A_ub.append([n - (req.upper / 1000.0) * e for n, e in zip(numerator, denominator)])
                 b_ub.append(0.0)
+            # Keep the LP and independent validator on the same inclusive
+            # denominator boundary; scale the row to avoid tiny coefficients.
+            A_ub.append([-e / RATIO_DENOMINATOR_MINIMUM for e in denominator])
+            b_ub.append(-1.0)
         else:
             coeff = [_require_metadata_match(ing, req).value for ing in request.ingredients]
             if req.lower is not None:
