@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 import numpy as np
@@ -33,9 +34,30 @@ def _metadata_tuple(rec):
     return (rec.unit, rec.basis, rec.digestibility_system, rec.energy_system)
 
 
+def _validate_ratio_unit(requirement: NutrientRequirement) -> None:
+    raw_unit = str(requirement.unit).strip().lower()
+    normalized_unit = re.sub(r"[\\s_]+", "", raw_unit)
+    numerator_unit = str(requirement.ratio_numerator_unit or "")
+    numerator_symbol = numerator_unit.split("/", 1)[0].strip().lower()
+    energy_system = str(requirement.energy_system or "").strip().lower()
+    expected_base = f"{numerator_symbol}/1000kcal" if numerator_symbol else ""
+    allowed = {expected_base, f"{expected_base}{energy_system}"} if expected_base else set()
+    if (
+        not numerator_symbol
+        or energy_system not in {"me", "ame", "amen", "ne"}
+        or normalized_unit not in allowed
+        or str(requirement.ratio_denominator_unit or "").strip().lower() != "kcal/kg"
+    ):
+        raise MetadataMismatchError(
+            f"Unsupported ratio unit {requirement.unit!r}; expected mass/1000kcal "
+            "with an optional matching energy-system label and kcal/kg denominator."
+        )
+
+
 def _require_metadata_match(ingredient: Ingredient, requirement: NutrientRequirement):
     rec = _nutrient(ingredient, requirement.nutrient_id)
     if requirement.ratio_energy_nutrient_id:
+        _validate_ratio_unit(requirement)
         expected_num = (requirement.ratio_numerator_unit, requirement.basis, requirement.digestibility_system, None)
         if _metadata_tuple(rec) != expected_num:
             raise MetadataMismatchError(f"Ratio numerator metadata mismatch for {requirement.nutrient_id} in {ingredient.ingredient_id}")
@@ -585,6 +607,7 @@ def _requirement_record(ingredient, req):
 def _requirement_match(ingredient, req):
     rec = _nutrient(ingredient, req.nutrient_id)
     if req.ratio_energy_nutrient_id:
+        _validate_ratio_unit(req)
         expected_num = (req.ratio_numerator_unit, req.basis, req.digestibility_system, None)
         if _metadata_tuple(rec) != expected_num:
             raise MetadataMismatchError(f"Ratio numerator metadata mismatch for {req.nutrient_id} in {ingredient.ingredient_id}")
