@@ -182,6 +182,7 @@ export default function App() {
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [activeManualDraftId, setActiveManualDraftId] = useState<string | null>(null);
   const [activeManualInclusions, setActiveManualInclusions] = useState<Record<string, number>>({});
+  const [activeManualLotIds, setActiveManualLotIds] = useState<Record<string, string>>({});
   const [manualRevision, setManualRevision] = useState(0);
   const localScopeId = workspace?.tenantId ?? "local-only";
   const candidateLotRows = useMemo(() => {
@@ -240,6 +241,7 @@ export default function App() {
     setManualPercentByLot({});
     setActiveManualDraftId(null);
     setActiveManualInclusions({});
+    setActiveManualLotIds({});
     setManualRevision(0);
   }, [localScopeId]);
 
@@ -253,6 +255,7 @@ export default function App() {
     setManualPercentByLot({});
     setActiveManualDraftId(null);
     setActiveManualInclusions({});
+    setActiveManualLotIds({});
     setManualRevision(0);
   }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
   useEffect(() => {
@@ -1209,9 +1212,11 @@ export default function App() {
     })));
     const savedIds = Object.keys(activeManualInclusions).sort();
     const currentIds = Object.keys(current.fractions).sort();
+    const currentLotIds = Object.fromEntries(selectedCandidateLots.map((lot) => [lot.ingredientId, lot.id]));
     const unchanged = current.valid && savedIds.length === currentIds.length
       && savedIds.every((id) => current.fractions[id] !== undefined
-        && Math.abs(current.fractions[id] - activeManualInclusions[id]) <= 1e-10);
+        && Math.abs(current.fractions[id] - activeManualInclusions[id]) <= 1e-10
+        && currentLotIds[id] === activeManualLotIds[id]);
     if (!unchanged) {
       setCandidateMessage("فرمول یا فهرست مواد از آخرین نسخه ذخیره‌شده تغییر کرده است؛ ابتدا نسخه جدید را ذخیره کنید و سپس بهینه‌سازی مجدد را اجرا کنید.");
       return;
@@ -1253,11 +1258,13 @@ export default function App() {
       digestibilityPreference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference as "SID" | "digestible" | "total",
       proxyAcknowledged: arianProxyAcknowledged,
       manualInclusions,
+      manualLotIds: Object.fromEntries(selectedCandidateLots.map((lot) => [lot.ingredientId, lot.id])),
       parentDraftId: activeManualDraftId,
       formulaRevision: manualRevision + 1
     });
     setActiveManualDraftId(saved.id);
     setActiveManualInclusions(manualInclusions);
+    setActiveManualLotIds(Object.fromEntries(selectedCandidateLots.map((lot) => [lot.ingredientId, lot.id])));
     setManualRevision(saved.formulaRevision ?? manualRevision + 1);
     setDraftMessage(`نسخه ${saved.formulaRevision ?? manualRevision + 1} پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ بردار دستی ${Object.keys(manualInclusions).length ? "نیز ثبت شد" : "هنوز ثبت نشده است"}.`);
     setCounts(await getLocalCounts(localScopeId));
