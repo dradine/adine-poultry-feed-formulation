@@ -81,11 +81,11 @@ SELECT throws_ok(
 -- Idempotent replay must still re-check current membership before the
 -- original RPC can return a previously stored response.
 SELECT throws_ok(
-  $SELECT public.adineh_apply_sync_batch_guarded(
+  $$SELECT public.adineh_apply_sync_batch_guarded(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       'ffffffff-ffff-4fff-8fff-ffffffffffff',
       '[]'::jsonb
-    )$,
+    )$$,
   '42501',
   'Sync actor is not an active member of this tenant',
   'sync replay rejects a revoked or inactive tenant membership before idempotency lookup'
