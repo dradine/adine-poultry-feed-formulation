@@ -168,7 +168,13 @@ def test_legacy_and_v163_engines_are_numerically_comparable_on_same_synthetic_ca
 
 
 def test_candidate_persistence_uses_rounded_final_inclusions_and_hash(monkeypatch):
-    payload_request = request(operational=True)
+    payload_request = request()
+    payload_request = payload_request.model_copy(update={
+        "ingredients": [
+            item.model_copy(update={"lot_id": f"lot-{item.ingredient_id}"})
+            for item in payload_request.ingredients
+        ]
+    })
     result = formulate(payload_request)
     captured = {}
 
