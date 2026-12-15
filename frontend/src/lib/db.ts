@@ -571,6 +571,19 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
           ? preferenceValue : null;
       const targetWeight = row.target_market_weight_g == null ? null : Number(row.target_market_weight_g);
       const liveWeight = payload.live_weight_g == null ? null : Number(payload.live_weight_g);
+      const rawManualInclusions = payload.manual_inclusions;
+      const manualInclusions: Record<string, number> = {};
+      if (rawManualInclusions && typeof rawManualInclusions === "object" && !Array.isArray(rawManualInclusions)) {
+        for (const [ingredientId, rawFraction] of Object.entries(rawManualInclusions as Record<string, unknown>)) {
+          const fraction = Number(rawFraction);
+          if (ingredientId.trim() && Number.isFinite(fraction) && fraction >= 0 && fraction <= 1) {
+            manualInclusions[ingredientId] = fraction;
+          }
+        }
+      }
+      const formulaRevisionValue = Number(payload.formula_revision ?? 1);
+      const formulaRevision = Number.isSafeInteger(formulaRevisionValue) && formulaRevisionValue > 0
+        ? formulaRevisionValue : 1;
       draftsToPut.push({
         id,
         tenantId,
@@ -585,6 +598,9 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         earlyDeveloping: payload.early_developing === true,
         digestibilityPreference,
         proxyAcknowledged: payload.proxy_acknowledged === true,
+        manualInclusions,
+        parentDraftId: payload.parent_draft_id == null ? null : String(payload.parent_draft_id),
+        formulaRevision,
         version: remoteVersion,
         createdAt: String(row.created_at ?? new Date().toISOString()),
         updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
