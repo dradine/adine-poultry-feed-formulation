@@ -6,6 +6,7 @@ from fastapi import HTTPException
 
 from adineh import engine_guard
 from adineh.schemas import FormulationRequest
+from adineh.requirements import RequirementContext
 from adineh.engine_guard import validate_formulation_coverage, validate_source_license
 
 
@@ -335,3 +336,25 @@ def test_formulation_request_integrates_added_supplement_fail_closed_gate(monkey
         asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
     assert exc.value.status_code == 422
     assert exc.value.detail["code"] == "BLOCKED_ADDED_SUPPLEMENT_SPECS_NOT_INTEGRATED"
+
+
+
+def test_ingredient_use_policy_scope_rejects_mismatched_phase():
+    context = RequirementContext(
+        strain_profile_id="ROSS_308",
+        sex_basis="as_hatched",
+        age_day=14,
+        phase_code="starter",
+    )
+    scope = {
+        "species": "chicken",
+        "production_class": "broiler",
+        "strain_profile_ids": ["ROSS_308"],
+        "sex_basis": ["as_hatched"],
+        "age_day_min": 1,
+        "age_day_max": 35,
+        "phase_code": "grower",
+    }
+    assert engine_guard.ingredient_policy_scope_matches(scope, context) is False
+    scope["phase_code"] = "STARTER"
+    assert engine_guard.ingredient_policy_scope_matches(scope, context) is True
