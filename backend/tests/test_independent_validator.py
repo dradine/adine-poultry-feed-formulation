@@ -129,9 +129,10 @@ def test_independent_validator_enforces_ratio_denominator_minimum_at_boundary():
     assert result["nutrients"][0]["supply"] == pytest.approx(500)
 
 
-def test_independent_validator_rejects_positive_ratio_denominator_below_engine_minimum():
+def test_independent_validator_reports_positive_ratio_denominator_below_engine_minimum_as_invalid():
     item = ingredient("a", 2.5e-10, 5e-10, 100)
     candidate = {"currency": "IRR", "inclusions": {"a": 1.0}, "cost_per_kg_as_fed": 100}
     req = requirement(ratio=True).model_copy(update={"lower": 500, "upper": 500})
-    with pytest.raises(InputValidationError, match="below the engine minimum"):
-        independently_validate(candidate, [item], [req], currency="IRR")
+    result = independently_validate(candidate, [item], [req], currency="IRR")
+    assert result["valid"] is False
+    assert result["nutrients"][0]["denominator_ok"] is False
