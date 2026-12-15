@@ -445,3 +445,35 @@ def test_v163_ratio_unit_rejects_printed_me_label_when_denominator_is_amen():
         formulate_v163_preview(payload)
 
     assert error.value.code == "V163_UNSUPPORTED_RATIO_UNIT"
+
+
+@pytest.mark.parametrize(
+    "malformed_unit",
+    [
+        "g/1000 kcal ME/kg",
+        "g/1000 kcal ME_extra",
+        "g/1000 kcal MEfoo",
+        "g/1000 kcal AMEn/1000",
+    ],
+)
+def test_v163_ratio_unit_rejects_trailing_or_extra_unit_tokens(malformed_unit):
+    payload = request()
+    payload.requirements[0].unit = malformed_unit
+
+    with pytest.raises(V163AdapterError) as error:
+        formulate_v163_preview(payload)
+
+    assert error.value.code == "V163_UNSUPPORTED_RATIO_UNIT"
+
+
+@pytest.mark.parametrize("valid_unit", ["g/1000 kcal ME", "g/1000kcal_ME", "g/1000kcal"])
+def test_v163_ratio_unit_accepts_only_canonical_me_ratio_forms(valid_unit):
+    payload = request()
+    payload.requirements[0].unit = valid_unit
+
+    result = formulate_v163_preview(payload)
+
+    assert result["status"] in {
+        "CANDIDATE_NOT_APPROVED",
+        "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION",
+    }
