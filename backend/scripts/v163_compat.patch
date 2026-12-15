@@ -276,6 +276,7 @@
 
 
 --- a/backend/src/adineh_v163/infeasibility.py
++++ b/backend/src/adineh_v163/infeasibility.py
 @@ -14,10 +14,12 @@
 -def diagnose_infeasibility(
 -    ingredients: Sequence[Ingredient],
