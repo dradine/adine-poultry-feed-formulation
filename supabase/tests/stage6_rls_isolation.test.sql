@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(3);
+SELECT plan(4);
 
 -- Two synthetic tenants and principals. Disable FK triggers only while creating
 -- membership fixtures because this database test does not create auth.users.
@@ -62,6 +62,8 @@ UPDATE pg_temp.stage6_rls_results
 SET tenant_b_visible = (SELECT count(*)::integer FROM public.ingredient_lots);
 RESET ROLE;
 
+SELECT ok(has_table_privilege('authenticated','public.ingredient_lots','INSERT'),
+  'authenticated role has INSERT privilege so cross-tenant denial is enforced by RLS');
 SELECT is((SELECT tenant_a_visible FROM pg_temp.stage6_rls_results), 1,
   'tenant A principal can read only tenant A ingredient lots');
 SELECT is((SELECT cross_tenant_insert FROM pg_temp.stage6_rls_results), 'denied',
