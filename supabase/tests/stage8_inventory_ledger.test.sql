@@ -318,6 +318,20 @@ SELECT is((SELECT tenant_b_sites FROM pg_temp.stage8_rls_results), 1,
   'tenant B reads only its own inventory sites');
 
 SELECT ok(
+  not has_function_privilege(
+    'authenticated',
+    'public.adineh_record_inventory_movement(uuid,uuid,uuid,uuid,text,numeric,uuid,text,uuid,text,timestamptz)',
+    'EXECUTE'
+  )
+  and has_function_privilege(
+    'service_role',
+    'public.adineh_record_inventory_movement(uuid,uuid,uuid,uuid,text,numeric,uuid,text,uuid,text,timestamptz)',
+    'EXECUTE'
+  ),
+  'inventory write RPCs are restricted to service role'
+);
+
+SELECT ok(
   (SELECT relrowsecurity FROM pg_class WHERE oid='public.inventory_movements'::regclass)
   and (SELECT relrowsecurity FROM pg_class WHERE oid='public.inventory_reservations'::regclass)
   and (SELECT relrowsecurity FROM pg_class WHERE oid='public.inventory_sites'::regclass),
