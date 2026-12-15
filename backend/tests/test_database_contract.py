@@ -459,3 +459,26 @@ def test_candidate_persistence_rejects_nonfinite_or_out_of_range_inclusions():
     assert "v_inclusion_fraction numeric" in migration
     assert "v_inclusion_fraction::text in ('nan', 'infinity', '-infinity')" in migration
     assert "v_inclusion_fraction <= 0 or v_inclusion_fraction > 1" in migration
+
+
+def test_coa_storage_is_private_tenant_scoped_and_create_only():
+    migration = (ROOT.parent / "supabase/migrations/20261204154254_v010_sync_provenance_storage.sql").read_text(encoding="utf-8").lower()
+    immutability = (ROOT.parent / "supabase/migrations/20261204184430_coa_object_immutability.sql").read_text(encoding="utf-8").lower()
+    assert "values ('ingredient-coa','ingredient-coa',false,10485760" in migration
+    assert "bucket_id='ingredient-coa'" in migration
+    assert "private.adineh_is_tenant_member(((storage.foldername(name))[1])::uuid)" in migration
+    assert "private.adineh_has_tenant_role(((storage.foldername(name))[1])::uuid" in migration
+    assert "array['owner','nutritionist','lab_technician']" in migration
+    assert "drop policy if exists ingredient_coa_update on storage.objects" in immutability
+    assert "create policy ingredient_coa_update" not in immutability
+
+
+def test_coa_metadata_replacement_resets_review_and_lot_verification():
+    migration = (ROOT.parent / "supabase/migrations/20261204185007_coa_attach_audit_validation.sql").read_text(encoding="utf-8").lower()
+    assert "coa_review_status='pending'" in migration
+    assert "coa_reviewed_by=null" in migration
+    assert "coa_reviewed_at=null" in migration
+    assert "status='provisional'" in migration
+    assert "verified_by=null" in migration
+    assert "verified_at=null" in migration
+    assert "for update" in migration
