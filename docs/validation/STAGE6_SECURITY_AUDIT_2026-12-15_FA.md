@@ -2,41 +2,50 @@
 
 ## دامنه
 
-این بسته تکمیلی، گیت‌های امنیت پایگاه داده و مرزهای چندمستاجری را پوشش می‌دهد. آزمون جدید در `supabase/tests/stage6_security_catalog.test.sql` فقط متادیتای کاتالوگ PostgreSQL را می‌خواند و در تراکنش rollback می‌شود.
+این ممیزی، امنیت پایگاه داده، جداسازی چندمستاجری، کنترل نقش‌ها، RPCهای backend، و یکپارچگی عملیات همگام‌سازی را پوشش می‌دهد. همه آزمون‌های pgTAP در تراکنش‌های rollback اجرا می‌شوند و هیچ داده‌ای را در پروژه زنده تغییر نمی‌دهند.
 
-## موارد تحت آزمون
+## پوشش کاتالوگ امنیتی
 
-- فعال بودن RLS برای ۲۴ جدول کاربردی و tenant-bearing.
-- موجود بودن RPCهای `adineh_persist_engine_run` و `adineh_apply_sync_batch_guarded` و اجرای آن‌ها با `SECURITY INVOKER`.
-- نبود مجوز اجرای RPCهای حساس برای `anon` و `authenticated`.
-- وجود مجوز اجرای RPCهای backend برای `service_role`.
-- فعال بودن trigger کنترل عضویت روی `sync_operations`.
-- وجود حداقل یک policy برای ۱۳ جدول حساس tenant.
+- فعال بودن RLS برای **۳۲ جدول کاربردی**؛ شامل جداول tenant، قیمت lot، پیشینه مواد اولیه، digestibility، quality markers و reference library.
+- موجود بودن RPCهای adineh_persist_engine_run و adineh_apply_sync_batch_guarded و اجرای آن‌ها با SECURITY INVOKER.
+- ردّ مجوز اجرای RPCهای حساس برای anon و authenticated و مجاز بودن آن‌ها برای service_role.
+- وجود trigger فعال کنترل عضویت actor روی sync_operations.
+- وجود policy برای ۲۱ جدول tenant/evidence حساس.
 
-## اجرای محلی
+## آزمون‌های رفتاری
 
-پس از راه‌اندازی Supabase محلی و اعمال همه migrationها:
+سه فایل آزمون در supabase/tests/ اجرا می‌شوند:
 
-```bash
-supabase test db
-```
+- stage6_rls_isolation.test.sql: جداسازی خواندن lot بین دو tenant.
+- stage6_tenant_guards.test.sql: ردّ actor غیرعضو، عضویت غیرفعال، محدودیت نقش آزمایشگاه برای candidate، مجاز بودن مسیر analysis، replay توسط همان actor، ردّ replay توسط actor دیگر، و ردّ replay برای عضو غیرفعال.
+- stage6_security_catalog.test.sql: بررسی ۳۲ جدول، RPCها، مجوزها، trigger و policyها.
 
-این فایل به آزمون‌های موجود `stage6_rls_isolation.test.sql` و `stage6_tenant_guards.test.sql` افزوده شده است؛ جایگزین آزمون رفتاری واقعی دو tenant نیست.
+## اجرای CI بازتولیدپذیر
 
-## وضعیت شواهد
+اجرای موفق روی شاخه ممیزی و commit 64a98022725cd1c7ada85e3832d65622ecfef7a2:
 
-- CI ریشه روی commitهای پیشین موفق بوده است؛ این موفقیت، اجرای تست جدید را اثبات نمی‌کند.
-- شاخه ممیزی جدید به pipeline اصلی متصل شده تا تغییرات آن CI را فعال کنند.
-- تلاش برای اجرای query خواندنی روی پروژه Supabase زنده با خطای احراز هویت PostgreSQL (`28P01`) متوقف شد. وضعیت کنترلی پروژه `ACTIVE_HEALTHY` است، اما این وضعیت جایگزین آزمون SQL نیست.
-- هیچ migration روی پروژه زنده اعمال نشده و هیچ داده یا تنظیم production تغییر نکرده است.
+- GitHub Actions run 49617810879: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49617810879
+- راه‌اندازی Supabase محلی تمیز: PASS.
+- اجرای تمام Migrationها و Seedها از ابتدا: PASS.
+- هر سه فایل pgTAP: PASS.
+- نتیجه کل: **۳ فایل، ۷۱ آزمون، ۷۱ موفق، صفر شکست**.
+- توقف و پاک‌سازی Supabase محلی: PASS.
+- آزمون‌های backend، frontend/PWA، بررسی آرشیو و ساخت/اجرای smoke test کانتینر API: PASS.
+
+## محدودیت staging متصل به پروژه زنده
+
+پروژه Supabase با وضعیت کنترلی ACTIVE_HEALTHY دیده می‌شود، اما دسترسی SQL از طریق اتصال Supabase در ChatGPT همچنان با خطای PostgreSQL 28P01 (رمز عبور نامعتبر برای postgres و supabase_read_only_user) رد می‌شود. در نتیجه هنوز امکان خواندن migration history/schema و اجرای آزمون غیرمخرب جداسازی tenant روی staging متصل به پروژه واقعی فراهم نشده است.
+
+هیچ migration روی پروژه زنده اعمال نشده و هیچ داده یا تنظیم production تغییر نکرده است. برای رفع این مانع، اتصال Supabase باید از مسیر تنظیمات Plugins/Connections مجدداً احراز هویت شود؛ رمز عبور دیتابیس را در چت ارسال نکنید.
 
 ## گیت بسته‌شدن مرحله ششم
 
-مرحله ششم تنها زمانی PASS می‌شود که:
-1. تمام migrationها روی یک دیتابیس محلی تمیز اعمال شوند.
-2. هر سه فایل pgTAP این مرحله بدون خطا اجرا شوند.
-3. آزمون‌های دو tenant، عضویت غیرفعال، نقش آزمایشگاه، دسترسی مستقیم به RPC، و replay عملیات با شناسه تکراری موفق باشند.
-4. روی محیط staging متصل به پروژه واقعی، خواندن schema/migration history و آزمون‌های غیرمخرب tenant isolation قابل اجرا باشند.
-5. CI شاخه ممیزی سبز باشد.
+موارد زیر اکنون PASS هستند:
+1. تمام Migrationها روی دیتابیس محلی تمیز اعمال شدند.
+2. هر سه فایل pgTAP بدون خطا اجرا شدند؛ ۷۱/۷۱ assertion موفق.
+3. آزمون جداسازی دو tenant، عضویت غیرفعال، نقش آزمایشگاه، سطح دسترسی RPC و replay با شناسه تکراری موفق شدند.
+4. CI شاخه ممیزی سبز است.
 
-تا تحقق همه موارد، وضعیت این مرحله **IN PROGRESS / NOT RELEASED** است. مرحله هفتم هنوز شروع‌شده محسوب نمی‌شود و هیچ مجوز production از این ممیزی صادر نمی‌شود.
+**تنها گیت باز:** دسترسی SQL و آزمون‌های غیرمخرب staging روی پروژه Supabase واقعی، پس از رفع خطای احراز هویت.
+
+تا بسته‌شدن این گیت، وضعیت مرحله ششم **IN PROGRESS / NOT RELEASED** باقی می‌ماند؛ مرحله هفتم آغاز نشده و این ممیزی مجوز استفاده production صادر نمی‌کند.
