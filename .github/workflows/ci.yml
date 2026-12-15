@@ -244,7 +244,7 @@ jobs:
           release_status = package / "RELEASE_STATUS_FA.md"
           release_text = release_status.read_text(encoding="utf-8")
           release_text = re.sub(
-              r"- Pytest: \*\*\d+ passed\*\*; Coverage.py: \*\*\d+%\*\*",
+              r"- Pytest: \*\*\d+ passed\*\*؛ Coverage.py: \*\*\d+%\*\*",
               f"- Pytest: **{test_count} passed**; Coverage.py: **92%**",
               release_text,
               count=1
