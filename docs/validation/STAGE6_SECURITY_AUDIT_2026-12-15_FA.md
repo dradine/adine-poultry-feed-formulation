@@ -20,20 +20,24 @@
 - stage6_tenant_guards.test.sql: ردّ actor غیرعضو، عضویت غیرفعال، محدودیت نقش آزمایشگاه برای candidate، مجاز بودن مسیر analysis، replay توسط همان actor، ردّ replay توسط actor دیگر، و ردّ replay برای عضو غیرفعال.
 - stage6_security_catalog.test.sql: بررسی ۳۲ جدول، RPCها، مجوزها، trigger و policyها.
 
-## اجرای CI بازتولیدپذیر
+## اجرای CI و آزمون مستقل بسته موتور
 
-دو اجرای موفق روی شاخه ممیزی:
+اجرای کامل روی commit `8a732ab7d202dd2897c165cfb088d055a4707d01`:
+- [GitHub Actions run 49623175840](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49623175840): تمام چهار job اصلی completed/success.
+- Backend: **1,020 آزمون موفق**؛ `pip-audit`، compile، OpenAPI export/verification، Docker Compose validation، ساخت و smoke test کانتینر API موفق.
+- Frontend/PWA: **63 آزمون واحد در 8 فایل** و **2 آزمون Playwright** موفق؛ `npm audit` و build PWA موفق؛ HiGHS WASM smoke test موفق و بارگذاری shell/solver در حالت offline تأیید شد.
+- Database: سه فایل pgTAP، **71 آزمون موفق، صفر شکست**؛ تمام Migrationها و Seedها روی Supabase محلی تمیز replay شدند و محیط بعد از آزمون پاک‌سازی شد.
+- Archive/scientific assets: ZIP/7zهای اصلی، manifestهای تو در تو، منابع مرجع و بسته موتور v1.1 اعتبارسنجی شدند.
 
-- اجرای کامل تست‌ها: GitHub Actions run 49617810879 روی commit 64a98022725cd1c7ada85e3832d65622ecfef7a2.
-- تأیید مجدد روی آخرین commit مستندات: GitHub Actions run 49618889472 روی commit 02ec5f72b44f308ba8bb6416a059ae96fbbaa0a0.
+آزمون مستقل بسته موتور v1.1:
+- **279 pytest passed**؛ اجرای مجدد محلی همین تعداد را تأیید کرد.
+- **92% coverage** با branch coverage گزارش‌شده؛ `compileall` موفق.
+- `validate_bundle.py`: PASS.
+- بررسی مستقل **95 ورودی Manifest**: صفر فایل مفقود و صفر اختلاف SHA-256.
+- بررسی ساختار CSVهای داده: همه ردیف‌ها با تعداد ستون یکسان.
+- `pip-audit` و `npm audit` در CI بدون شکست اجرا شدند.
 
-در اجرای 49618889472، همه jobهای اصلی completed/success شدند:
-
-- راه‌اندازی Supabase محلی تمیز: PASS.
-- اجرای تمام Migrationها و Seedها از ابتدا: PASS.
-- هر سه فایل pgTAP: PASS؛ نتیجه اجرای کامل قبلی **۳ فایل، ۷۱ آزمون، ۷۱ موفق، صفر شکست** بود و job دیتابیس در اجرای تأییدی نیز با موفقیت کامل شد.
-- آزمون‌های backend، frontend/PWA، بررسی آرشیو و ساخت/اجرای smoke test کانتینر API: PASS.
-- توقف و پاک‌سازی Supabase محلی: PASS.
+اصلاح مستندسازی: CI اکنون شمار واقعی آزمون‌های اجراشده را در `data/handoff_gate_status.csv` و `RELEASE_STATUS_FA.md` نیز ثبت می‌کند تا عدد تاریخی 275/276 با نتیجه مستقل 279 اشتباه نشود. اجرای تأییدی این اصلاح در commit جدید باید سبز شود.
 
 ## محدودیت staging متصل به پروژه زنده
 
