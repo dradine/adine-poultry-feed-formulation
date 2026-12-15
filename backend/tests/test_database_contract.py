@@ -394,6 +394,7 @@ def test_pending_supabase_hardening_migrations_are_parseable_postgresql():
         migration_dir / "20261206120000_assay_cohort_supersession.sql",
         migration_dir / "20261206130000_serialize_assay_cohort_review.sql",
         migration_dir / "20261206140000_reject_nonfinite_numeric_inputs.sql",
+        migration_dir / "20261215170000_harden_engine_candidate_tenant_lot_guards.sql",
     ]
     for path in paths:
         sql = path.read_text(encoding="utf-8")
@@ -409,3 +410,19 @@ def test_lot_price_table_rejects_direct_authenticated_writes():
     assert '"/v1/ingredients/lots/{lot_id}/price"' in main
     database_source = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
     assert 'await _rpc("adineh_record_lot_price"' in database_source
+
+
+
+def test_engine_candidate_persistence_rechecks_active_membership_and_verified_lot_assays():
+    migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8")
+    lowered = migration.lower()
+    assert "membership.tenant_id = p_tenant_id" in lowered
+    assert "membership.user_id = p_actor_user_id" in lowered
+    assert "membership.is_active = true" in lowered
+    assert "lot.tenant_id = p_tenant_id" in lowered
+    assert "lot.ingredient_id = v_line->>'ingredient_id'" in lowered
+    assert "lot.status = 'verified'" in lowered
+    assert "lot.deleted_at is null" in lowered
+    assert "lot.coa_review_status in ('approved','accepted')" in lowered
+    assert "assay.review_status = 'approved'" in lowered
+    assert "assay.superseded_at is null" in lowered
