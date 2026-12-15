@@ -106,6 +106,21 @@ SELECT throws_ok(
   'inactive member cannot replay a previously applied operation'
 );
 
+-- Inactive membership must also block engine persistence.
+SELECT throws_ok(
+  $$SELECT public.adineh_persist_engine_run(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      'missing-engine', '0.0.0',
+      repeat('a',64), repeat('b',64),
+      '{}'::jsonb, '{}'::jsonb, '[]'::jsonb, '{}'::jsonb,
+      'analysis', NULL, NULL, NULL
+    )$$,
+  '42501',
+  'Engine actor is not an active member of this tenant',
+  'inactive tenant membership is rejected for engine persistence'
+);
+
 -- A legitimate replay by the original active actor returns the stored response.
 SELECT is(
   public.adineh_apply_sync_batch_guarded(
