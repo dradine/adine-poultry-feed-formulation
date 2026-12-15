@@ -52,3 +52,12 @@ def test_stage8_receipts_and_adjustments_are_idempotent_and_nonnegative():
     assert "adjustment would reduce free stock below zero" in LOWER
     assert "for update" in LOWER
     assert "unique (tenant_id, operation_id)" in LOWER
+
+
+def test_stage8_inventory_reservation_foreign_keys_are_indexed():
+    index_migration = ROOT / "supabase/migrations/20261215233049_stage8_inventory_fk_indexes.sql"
+    index_sql = index_migration.read_text(encoding="utf-8").lower()
+    assert "inventory_reservations_tenant_lot_fk_idx" in index_sql
+    assert "on public.inventory_reservations (tenant_id, lot_id)" in index_sql
+    assert "inventory_reservations_tenant_consumed_movement_fk_idx" in index_sql
+    assert "on public.inventory_reservations (tenant_id, consumed_movement_id)" in index_sql
