@@ -412,6 +412,22 @@ jobs:
         run: supabase test db
       - name: Run real JWT, PostgREST and Storage HTTP E2E
         run: python supabase/tests/stage6_http_e2e.py
+      - name: Set up Python for FastAPI inventory E2E
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/pyproject.toml
+            backend/requirements.lock
+      - name: Install hash-locked API runtime
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade "pip==26.3" "setuptools>=84.1.0,<85"
+          pip install --require-hashes -r requirements.lock
+          pip install --no-deps -e .
+      - name: Run real JWT FastAPI inventory API E2E
+        run: python supabase/tests/stage8_inventory_http_e2e.py
       - name: Stop local Supabase stack
         if: always() && steps.setup-supabase-cli.outcome == 'success'
         run: supabase stop --no-backup
