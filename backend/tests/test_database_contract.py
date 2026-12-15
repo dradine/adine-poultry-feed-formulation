@@ -427,3 +427,12 @@ def test_engine_candidate_persistence_rechecks_active_membership_and_verified_lo
     assert "lot.coa_review_status in ('approved','accepted')" in lowered
     assert "assay.review_status = 'approved'" in lowered
     assert "assay.superseded_at is null" in lowered
+
+
+def test_sync_rpc_writes_require_active_actor_membership_in_same_tenant():
+    migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8").lower()
+    assert "create trigger sync_operations_actor_membership_guard" in migration
+    assert "before insert on public.sync_operations" in migration
+    assert "membership.tenant_id = new.tenant_id" in migration
+    assert "membership.user_id = new.actor_user_id" in migration
+    assert "membership.is_active = true" in migration
