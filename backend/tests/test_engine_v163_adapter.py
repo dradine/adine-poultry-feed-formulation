@@ -428,3 +428,17 @@ def test_v163_digestible_aa_per_1000_kcal_ratio_uses_explicit_me_denominator_and
     ratio = result["ratio_values"]["DIG_LYS/ME"]
     assert 4.3 - 1e-8 <= ratio <= 4.4 + 1e-8
     assert result["analysis"][0]["supply"] == pytest.approx(ratio, abs=1e-8)
+
+
+def test_v163_ratio_unit_rejects_printed_me_label_when_denominator_is_amen():
+    payload = request()
+    payload.requirements[0].energy_system = "AMEn"
+    # Ingredient denominator metadata agrees with AMEn; only the printed unit
+    # suffix contradicts it. This must fail before LP construction.
+    for item in payload.ingredients:
+        item.nutrients["ME"].energy_system = "AMEn"
+
+    with pytest.raises(V163AdapterError) as error:
+        formulate_v163_preview(payload)
+
+    assert error.value.code == "V163_UNSUPPORTED_RATIO_UNIT"
