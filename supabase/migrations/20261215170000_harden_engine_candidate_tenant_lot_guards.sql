@@ -30,6 +30,7 @@ DECLARE
   v_line jsonb;
   v_lot_id uuid;
   v_fraction_sum numeric := 0;
+  v_inclusion_fraction numeric;
   v_candidate_hash text;
 BEGIN
   IF p_tenant_id IS NULL OR p_actor_user_id IS NULL THEN
@@ -162,13 +163,20 @@ BEGIN
         RAISE EXCEPTION 'Candidate line is missing inclusion_fraction' USING errcode = '22023';
       END IF;
 
-      v_fraction_sum := v_fraction_sum + (v_line->>'inclusion_fraction')::numeric;
+      v_inclusion_fraction := (v_line->>'inclusion_fraction')::numeric;
+      IF v_inclusion_fraction::text IN ('NaN','Infinity','-Infinity')
+         OR v_inclusion_fraction <= 0
+         OR v_inclusion_fraction > 1 THEN
+        RAISE EXCEPTION 'Candidate inclusion fraction must be finite and in (0,1]'
+          USING errcode = '22023';
+      END IF;
+      v_fraction_sum := v_fraction_sum + v_inclusion_fraction;
 
       INSERT INTO public.formula_lines (
         tenant_id, formula_candidate_id, ingredient_id, lot_id, inclusion_fraction
       ) VALUES (
         p_tenant_id, v_candidate_id, v_line->>'ingredient_id',
-        v_lot_id, (v_line->>'inclusion_fraction')::numeric
+        v_lot_id, v_inclusion_fraction
       );
     END LOOP;
 
