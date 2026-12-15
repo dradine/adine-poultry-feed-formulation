@@ -78,7 +78,7 @@ def _system_id(digestibility_system: str, energy_system: str | None, context: st
 
 def _ratio_scale(requirement: Any) -> float:
     raw_unit = str(requirement.unit).strip().lower()
-    unit = re.sub(r"\\s+", "", raw_unit)
+    unit = re.sub(r"\s+", "", raw_unit)
     numerator_unit = str(requirement.ratio_numerator_unit or "")
     denominator_unit = str(requirement.ratio_denominator_unit or "")
     numerator_symbol = numerator_unit.split("/", 1)[0].lower()
