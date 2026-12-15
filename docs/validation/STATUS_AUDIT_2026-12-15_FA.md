@@ -49,3 +49,40 @@
 6. آزمون کارخانه و holdout فارم، سپس بازبینی مستقل و تصمیم release.
 
 این سند یک checkpoint ممیزی است و ادعای رفع گیت‌های باز را ندارد.
+
+
+## اصلاح مورد ۱ — خطای دامنه سنی Hubbard Efficiency Plus (2026-12-15)
+
+### منبع مرجع و خطای قطعی
+- منبع رسمی: Hubbard Efficiency Plus Broiler Guide and Nutrient Specifications, 2022، صفحه PDF 8، بخش 5.2.
+- نشانی رسمی: https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf
+- جدول رسمی صریحاً دو دامنه جدا دارد:
+  - بازار 1.8–2.2 kg: Finisher از روز 22 تا پایان؛ Finisher 2 ندارد.
+  - بازار 2.2–3.0 kg: Finisher روزهای 22–38 و Finisher 2 از روز 38 تا پایان.
+- نسخه قبلی سازنده داده، دامنه «22-end» را برای هر دو بازار تولید می‌کرد. در نتیجه 22 ردیف بازار سنگین برای 22 ماده مغذی دامنه نادرست داشتند؛ از روز 39 به بعد resolver با دو فاز هم‌پوشان مواجه می‌شد و به‌درستی نمی‌توانست یک فاز یکتا انتخاب کند.
+
+### اصلاح انجام‌شده
+- منطق سازنده `build_breeder_specs.py` اصلاح شد: فقط برای بازار 2.2–3.0 kg، فاز FINISHER برابر 22–38 ساخته می‌شود؛ بازار 1.8–2.2 kg همچنان 22-end می‌ماند.
+- هر 22 ردیف در `breeder_nutrition_specs.csv` و `breeder_nutrition_specs_generated.csv` اصلاح شد.
+- در هر دو فایل، `age_min_day=22` و `age_max_day=38` ثبت شده است.
+- آزمون regression برای ME، DIG_LYS، TOTAL_LYS و CRUDE_PROTEIN اضافه شد:
+  - روز 37: فقط FINISHER.
+  - روز 38: هر دو بازه چاپ‌شده شامل این روزند؛ resolver باید ambiguity را اعلام کند و حدس نزند.
+  - روز 39: فقط FINISHER2 در بازار سنگین.
+  - روز 39 در بازار سبک: همچنان FINISHER.
+- همان regression در تست فعال برنامه و تست بسته مستقل v1.6.3 ثبت شده است.
+
+### اعتبارسنجی
+- بازبینی مستقل CSV اصلاح‌شده: 22 از 22 ردیف بازار سنگین FINISHER دارای 22–38 و حد بالای 38 هستند.
+- آزمون منطقی دامنه‌های سن روی داده اصلاح‌شده: هر چهار حالت روز/بازار مطابق دامنه مرجع.
+- Vendor CI run `49510840910`: **SUCCESS**.
+  - Active isolated runtime: **960 passed**.
+  - Core engine: **484 passed**.
+  - Iran ingredient bank: **5 passed**.
+  - Bundle validator و manifest: **PASS**؛ 277 فایل در manifest هسته.
+  - Docker production API image: **PASS**.
+  - تمام migrationها و seedها روی Supabase محلی تازه: **PASS**؛ این آزمون، migration روی پروژه زنده نیست.
+- Vendor-generated package و runtime در commit `d46b89c89a18570402834d3771241a0bef68e2aa` ثبت شده‌اند.
+
+### مرز اصلاح
+این اصلاح خطای جدول Hubbard را برطرف می‌کند و اتصال resolver به داده اصلاح‌شده را در تست‌های vendor پوشش می‌دهد. روز 38 عمداً مبهم باقی می‌ماند، چون منبع رسمی هر دو بازه را شامل 38 چاپ کرده و بدون سند تکمیلی نباید مرز را به‌صورت قراردادی به یکی از فازها نسبت داد. این اصلاح به‌تنهایی تأیید پروفایل، دوز مکمل‌ها، مجوز تولید یا Production GO ایجاد نمی‌کند.
