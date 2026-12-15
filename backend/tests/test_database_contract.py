@@ -419,6 +419,7 @@ def test_engine_candidate_persistence_rechecks_active_membership_and_verified_lo
     assert "membership.tenant_id = p_tenant_id" in lowered
     assert "membership.user_id = p_actor_user_id" in lowered
     assert "membership.is_active = true" in lowered
+    assert "membership.role in ('owner','nutritionist')" in lowered
     assert "lot.tenant_id = p_tenant_id" in lowered
     assert "lot.ingredient_id = v_line->>'ingredient_id'" in lowered
     assert "lot.status = 'verified'" in lowered
