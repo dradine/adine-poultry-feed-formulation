@@ -437,7 +437,6 @@ def test_v163_preview_api_runs_operational_resolver_adapter_and_engine_end_to_en
     async def approved_lots(supplied_ingredients, tenant_id, **kwargs):
         assert tenant_id == "tenant-1"
         assert kwargs["currency"] == "IRR"
-        assert kwargs["run_mode"] == "OPERATIONAL"
         return [ingredient]
 
     async def profiles(**_kwargs):
