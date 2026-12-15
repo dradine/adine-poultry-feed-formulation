@@ -449,7 +449,7 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         if requirement.ratio_energy_nutrient_id:
             key = f"{nutrient_id}/{requirement.ratio_energy_nutrient_id}"
             unrounded_ratio_values[key] = float(_ratio_supply(fractions, request.ingredients, requirement))
-            rounded_ratio_values[key] = float(_ratio_supply(rounded, request.ingredients, requirement))
+            rounded_ratio_values[key] = _safe_ratio_supply(rounded, request.ingredients, requirement)
 
     candidate["unrounded_analysis"] = unrounded_analysis
     candidate["analysis"] = rounded_analysis
@@ -496,21 +496,36 @@ def _candidate_payload(request: FormulationRequest) -> dict:
     return candidate
 
 
+def _safe_ratio_supply(fractions, ingredients, requirement):
+    try:
+        return float(_ratio_supply(fractions, ingredients, requirement))
+    except InputValidationError as exc:
+        if "denominator energy supply is below the engine minimum" in str(exc):
+            return None
+        raise
+
+
 def _analyze_vector(fractions, ingredients, requirements):
     results = []
     for req in requirements:
-        supply = (_ratio_supply(fractions, ingredients, req) if req.ratio_energy_nutrient_id else sum(fractions[i.ingredient_id] * _requirement_value(i, req) for i in ingredients))
+        supply = (
+            _safe_ratio_supply(fractions, ingredients, req)
+            if req.ratio_energy_nutrient_id
+            else sum(fractions[i.ingredient_id] * _requirement_value(i, req) for i in ingredients)
+        )
+        status = (
+            "INVALID_DENOMINATOR" if supply is None else
+            "LOW" if req.lower is not None and supply < req.lower - 1e-8 else
+            "HIGH" if req.upper is not None and supply > req.upper + 1e-8 else
+            "WITHIN_RANGE"
+        )
         results.append({
-            "nutrient_id": req.nutrient_id, "supply": float(supply),
+            "nutrient_id": req.nutrient_id, "supply": None if supply is None else float(supply),
             "unit": req.unit, "basis": req.basis,
             "digestibility_system": req.digestibility_system,
             "energy_system": req.energy_system,
             "lower": req.lower, "upper": req.upper,
-            "status": (
-                "LOW" if req.lower is not None and supply < req.lower - 1e-8 else
-                "HIGH" if req.upper is not None and supply > req.upper + 1e-8 else
-                "WITHIN_RANGE"
-            ),
+            "status": status,
             "source_id": req.provenance.source_id,
             "source_version": req.provenance.source_version,
             "source_hash": req.provenance.source_hash,
@@ -546,7 +561,7 @@ def _rounding_impact(raw_fractions, rounded_fractions, ingredients, requirements
     for req in requirements:
         def supply_for(vector):
             if req.ratio_energy_nutrient_id:
-                return float(_ratio_supply(vector, ingredients, req))
+                return _safe_ratio_supply(vector, ingredients, req)
             return float(sum(
                 vector[ing.ingredient_id] * _requirement_value(ing, req)
                 for ing in ingredients
@@ -554,18 +569,21 @@ def _rounding_impact(raw_fractions, rounded_fractions, ingredients, requirements
 
         raw_supply = supply_for(raw_fractions)
         rounded_supply = supply_for(rounded_fractions)
-        lower_margin = None if req.lower is None else rounded_supply - float(req.lower)
-        upper_margin = None if req.upper is None else float(req.upper) - rounded_supply
+        lower_margin = None if req.lower is None or rounded_supply is None else rounded_supply - float(req.lower)
+        upper_margin = None if req.upper is None or rounded_supply is None else float(req.upper) - rounded_supply
         margins = [m for m in (lower_margin, upper_margin) if m is not None]
         nutrient_rows.append({
             "nutrient_id": req.nutrient_id,
             "unit": req.unit,
             "raw_supply": raw_supply,
             "rounded_supply": rounded_supply,
-            "absolute_supply_change": rounded_supply - raw_supply,
+            "denominator_valid_after_rounding": rounded_supply is not None,
+            "absolute_supply_change": (
+                None if rounded_supply is None or raw_supply is None else rounded_supply - raw_supply
+            ),
             "relative_supply_change_percent": (
                 (rounded_supply - raw_supply) / abs(raw_supply) * 100.0
-                if abs(raw_supply) > 1e-12 else None
+                if rounded_supply is not None and raw_supply is not None and abs(raw_supply) > 1e-12 else None
             ),
             "lower_margin_after_rounding": lower_margin,
             "upper_margin_after_rounding": upper_margin,
