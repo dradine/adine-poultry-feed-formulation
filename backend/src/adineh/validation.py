@@ -134,9 +134,14 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
                     raise InputValidationError("Independent validator found negative concentration")
                 supply += checked_fractions[iid] * concentration
         if req.ratio_energy_nutrient_id:
-            if denominator_supply < RATIO_DENOMINATOR_MINIMUM:
-                raise InputValidationError("Independent validator found ratio denominator below the engine minimum")
-            supply = 1000.0 * numerator_supply / denominator_supply
+            denominator_ok = denominator_supply >= RATIO_DENOMINATOR_MINIMUM
+            supply = (
+                1000.0 * numerator_supply / denominator_supply
+                if denominator_supply > 0
+                else 0.0
+            )
+        else:
+            denominator_ok = True
         lower_ok = lower is None or supply >= lower - tolerance_value
         upper_ok = upper is None or supply <= upper + tolerance_value
         nutrient_checks.append({
@@ -144,7 +149,8 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
             "supply": float(supply),
             "lower_ok": bool(lower_ok),
             "upper_ok": bool(upper_ok),
-            "valid": bool(lower_ok and upper_ok),
+            "denominator_ok": bool(denominator_ok),
+            "valid": bool(lower_ok and upper_ok and denominator_ok),
             "unit": req.unit,
             "basis": req.basis,
             "source_id": req.provenance.source_id,
