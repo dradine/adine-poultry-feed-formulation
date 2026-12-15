@@ -23,20 +23,24 @@ FROM unnest(ARRAY[
 
 -- The service-only persistence functions must remain SECURITY INVOKER.
 SELECT ok(
-  NOT p.prosecdef,
-  'engine persistence RPC is SECURITY INVOKER'
-)
-FROM pg_proc p
-WHERE p.oid = to_regprocedure(
-  'public.adineh_persist_engine_run(uuid,uuid,text,text,text,text,jsonb,jsonb,jsonb,jsonb,text,text,text,jsonb)'
+  coalesce((
+    SELECT NOT p.prosecdef
+    FROM pg_proc p
+    WHERE p.oid = to_regprocedure(
+      'public.adineh_persist_engine_run(uuid,uuid,text,text,text,text,jsonb,jsonb,jsonb,jsonb,text,text,text,jsonb)'
+    )
+  ), false),
+  'engine persistence RPC exists and is SECURITY INVOKER'
 );
 
 SELECT ok(
-  NOT p.prosecdef,
-  'guarded sync RPC is SECURITY INVOKER'
-)
-FROM pg_proc p
-WHERE p.oid = to_regprocedure('public.adineh_apply_sync_batch_guarded(uuid,uuid,jsonb)');
+  coalesce((
+    SELECT NOT p.prosecdef
+    FROM pg_proc p
+    WHERE p.oid = to_regprocedure('public.adineh_apply_sync_batch_guarded(uuid,uuid,jsonb)')
+  ), false),
+  'guarded sync RPC exists and is SECURITY INVOKER'
+);
 
 -- Browser roles must not execute privileged persistence RPCs; backend role must.
 SELECT ok(
