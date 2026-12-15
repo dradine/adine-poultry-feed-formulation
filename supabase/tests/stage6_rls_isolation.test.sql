@@ -34,6 +34,7 @@ CREATE TEMP TABLE stage6_rls_results (
   cross_tenant_insert text
 );
 GRANT UPDATE ON stage6_rls_results TO authenticated;
+INSERT INTO stage6_rls_results DEFAULT VALUES;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',TRUE);
