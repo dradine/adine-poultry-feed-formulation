@@ -304,7 +304,7 @@ def test_v163_preview_api_runs_operational_resolver_adapter_and_engine_end_to_en
     import adineh.engine_guard as engine_guard
     from adineh.provenance import sha256_snapshot
 
-    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("APP_ENV", "development")
     matrix_provenance = SourceProvenance(
         source_id="APPROVED_LOT_ANALYSIS_SET",
         source_version="lot-analysis-v1",
