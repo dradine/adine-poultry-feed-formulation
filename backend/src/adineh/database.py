@@ -71,10 +71,24 @@ async def _rpc(function_name: str, payload: dict[str, Any]) -> Any:
             headers=_admin_headers(key),
         )
     if response.status_code >= 400:
-        raise HTTPException(
-            status_code=503,
-            detail=f"Supabase operation {function_name} failed ({response.status_code}).",
+        try:
+            error_payload = response.json()
+        except ValueError:
+            error_payload = {}
+        sqlstate = str(error_payload.get("code", "")) if isinstance(error_payload, dict) else ""
+        safe_errors = {
+            "42501": (403, "Inventory operation is not authorized for this workspace."),
+            "23503": (404, "The referenced inventory site or ingredient lot was not found."),
+            "23505": (409, "The operation identifier was already used with different input."),
+            "23514": (409, "The inventory quantity or reservation violates an availability rule."),
+            "22023": (422, "The inventory operation contains invalid values."),
+            "P0002": (404, "The inventory reservation was not found."),
+        }
+        status_code, message = safe_errors.get(
+            sqlstate,
+            (503, f"Supabase operation {function_name} failed ({response.status_code})."),
         )
+        raise HTTPException(status_code=status_code, detail={"code": sqlstate or "SUPABASE_RPC_ERROR", "message": message})
     return response.json()
 
 
