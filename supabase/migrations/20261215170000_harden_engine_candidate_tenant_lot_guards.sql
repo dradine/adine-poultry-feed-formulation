@@ -190,3 +190,33 @@ REVOKE ALL ON FUNCTION public.adineh_persist_engine_run(
 GRANT EXECUTE ON FUNCTION public.adineh_persist_engine_run(
   uuid,uuid,text,text,text,text,jsonb,jsonb,jsonb,jsonb,text,text,text,jsonb
 ) TO service_role;
+
+
+-- Sync operations are inserted before any entity mutation in adineh_apply_sync_batch.
+-- This trigger makes the actor/tenant membership invariant hold inside the database too.
+CREATE OR REPLACE FUNCTION private.adineh_assert_sync_actor_membership()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog
+AS $$
+BEGIN
+  IF NEW.tenant_id IS NULL OR NEW.actor_user_id IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM public.tenant_memberships AS membership
+    WHERE membership.tenant_id = NEW.tenant_id
+      AND membership.user_id = NEW.actor_user_id
+      AND membership.is_active = TRUE
+  ) THEN
+    RAISE EXCEPTION 'Sync actor is not an active member of this tenant'
+      USING errcode = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION private.adineh_assert_sync_actor_membership() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS sync_operations_actor_membership_guard ON public.sync_operations;
+CREATE TRIGGER sync_operations_actor_membership_guard
+BEFORE INSERT ON public.sync_operations
+FOR EACH ROW EXECUTE FUNCTION private.adineh_assert_sync_actor_membership();
