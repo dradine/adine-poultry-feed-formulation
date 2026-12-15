@@ -21,24 +21,12 @@
 -from dataclasses import dataclass
 +from dataclasses import dataclass, replace
  from typing import Mapping, Sequence
-@@ -225,7 +225,65 @@
-         "numerator": {"unit":r.numerator_unit,"basis":r.numerator_basis,"system_id":r.numerator_system_id},
-         "denominator": {"unit":r.denominator_unit,"basis":r.denominator_basis,"system_id":r.denominator_system_id},
-     } for r in ratios if r.numerator_unit is not None}
+@@ -228,2 +228,2 @@
 -    return validate_formula(result.inclusion_fraction,nutrient_map,c_map,
-+    report = validate_formula(
-+        result.inclusion_fraction,
-+        nutrient_map,
-+        c_map,
++    report = validate_formula(result.inclusion_fraction,nutrient_map,c_map,
          inclusion_bounds={i.ingredient_id:(i.min_inclusion,i.max_inclusion) for i in ingredients},
--        ratio_constraints=ratio_tuples,nutrient_metadata=nutrient_meta,
--        constraint_metadata=c_meta,require_metadata=True,ratio_metadata=ratio_meta)
-+        ratio_constraints=ratio_tuples,
-+        nutrient_metadata=nutrient_meta,
-+        constraint_metadata=c_meta,
-+        require_metadata=True,
-+        ratio_metadata=ratio_meta,
-+    )
+@@ -231,1 +231,52 @@
+         constraint_metadata=c_meta,require_metadata=True,ratio_metadata=ratio_meta)
 +    errors = list(report.errors)
 +    ingredient_ids = {i.ingredient_id for i in ingredients}
 +    if set(result.inclusion_fraction) == ingredient_ids:
