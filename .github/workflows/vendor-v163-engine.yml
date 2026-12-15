@@ -11,8 +11,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: vendor-v163-${{ github.ref_name }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: vendor-v163-${{ github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   supabase-migration-check:
