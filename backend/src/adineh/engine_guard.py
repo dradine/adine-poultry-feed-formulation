@@ -15,7 +15,7 @@ from .database import (
 )
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, phase_codes_match, resolve_requirements
-from .schemas import FormulationRequest
+from .schemas import FormulationRequest, RationAnalysisRequest
 
 
 def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> bool:
@@ -250,7 +250,10 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
 
 
     ingredient_policy_manifest: list[dict[str, Any]] = []
-    if isinstance(request, FormulationRequest):
+    if isinstance(request, (FormulationRequest, RationAnalysisRequest)):
+        # Inclusion bounds are always server-resolved. In particular, an exact
+        # manual-analysis request must not be able to widen bounds by submitting
+        # client-controlled min/max values.
         policy_rows = await fetch_ingredient_use_policies(
             [ingredient.ingredient_id for ingredient in request.ingredients]
         )
@@ -270,7 +273,8 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             policy_map[ingredient.ingredient_id]
             for ingredient in request.ingredients
         ]
-        request.ingredient_use_policy_manifest = ingredient_policy_manifest
+        if isinstance(request, FormulationRequest):
+            request.ingredient_use_policy_manifest = ingredient_policy_manifest
 
     profiles = await fetch_requirement_profiles(include_draft=True)
     profile_provenance = request.profile_provenance
