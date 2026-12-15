@@ -415,8 +415,23 @@ async def fetch_approved_lot_inputs(
 ) -> list[Ingredient]:
     if not supplied_ingredients:
         raise HTTPException(status_code=422, detail="At least one ingredient lot is required.")
-    lot_ids = [str(item.lot_id) if item.lot_id else "" for item in supplied_ingredients]
-    if any(not item for item in lot_ids) or len(set(lot_ids)) != len(lot_ids):
+    try:
+        tenant_id = str(UUID(str(tenant_id)))
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise HTTPException(status_code=400, detail={"code": "INVALID_TENANT_ID"}) from exc
+
+    lot_ids: list[str] = []
+    for item in supplied_ingredients:
+        if not item.lot_id:
+            raise HTTPException(status_code=422, detail={"code": "BLOCKED_MISSING_LOT_ID", "ingredient_id": item.ingredient_id})
+        try:
+            lot_ids.append(str(UUID(str(item.lot_id))))
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "BLOCKED_INVALID_LOT_ID", "ingredient_id": item.ingredient_id},
+            ) from exc
+    if len(set(lot_ids)) != len(lot_ids):
         raise HTTPException(status_code=422, detail="Every ingredient must reference a unique ingredient lot.")
     url, key = _admin_config()
     headers = _admin_headers(key)
@@ -477,8 +492,7 @@ async def fetch_approved_lot_inputs(
 
     now = datetime.now(timezone.utc)
     result: list[Ingredient] = []
-    for supplied in supplied_ingredients:
-        lot_id = str(supplied.lot_id)
+    for supplied, lot_id in zip(supplied_ingredients, lot_ids, strict=True):
         lot = lots_by_id[lot_id]
         if supplied.ingredient_id != lot["ingredient_id"]:
             raise HTTPException(status_code=422, detail={"code":"LOT_INGREDIENT_MISMATCH","lot_id":lot_id})
