@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from uuid import uuid4
+from decimal import Decimal
 
 import pytest
 from fastapi import HTTPException
@@ -34,7 +35,7 @@ def test_inventory_movement_schema_does_not_allow_unreserved_consumption():
 
 
 def test_inventory_schemas_reject_nonpositive_or_nonfinite_quantities():
-    for value in (0, -1, float("nan"), float("inf")):
+    for value in (0, -1, float("nan"), float("inf"), Decimal("0.0000001"), Decimal("1000000000000")):
         with pytest.raises(ValidationError):
             InventoryMovementCreateRequest(
                 operation_id=uuid4(), site_id=uuid4(), lot_id=uuid4(),
@@ -159,3 +160,21 @@ def test_inventory_rpc_rejects_missing_verified_actor_before_database_call(monke
         ))
     assert forbidden.value.status_code == 403
     assert called is False
+
+
+def test_inventory_quantity_preserves_exact_six_decimal_precision(monkeypatch):
+    tenant_id, actor_id, site_id, lot_id, operation_id = [str(uuid4()) for _ in range(5)]
+    captured = {}
+
+    async def rpc(name, payload):
+        captured.update(name=name, payload=payload)
+        return {"movement_id": str(uuid4())}
+
+    monkeypatch.setattr(database, "_rpc", rpc)
+    result = asyncio.run(database.record_inventory_movement(
+        tenant_id=tenant_id, actor_user_id=actor_id, site_id=site_id, lot_id=lot_id,
+        movement_type="receipt", quantity_kg=Decimal("1.234567"),
+        operation_id=operation_id,
+    ))
+    assert result["movement_id"]
+    assert captured["payload"]["p_quantity_kg"] == "1.234567"
