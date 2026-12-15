@@ -631,3 +631,27 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - Jobهای هر دو workflow در GitHub با conclusion=success بسته شده‌اند.
 - commit بعدی `7b466a11d54e88b0525a6f0c92ea0635964ba86f` فقط سند وضعیت اتصال را تغییر داده است؛ PR workflow run `49033318406` با conclusion=`action_required` بسته شده و برای این commit اجرای کامل مجدد CI قابل استناد نیست. بنابراین اعداد بالا به commit `834573d...` تعلق دارند، نه head فعلی.
 - PR #6 همچنان Draft/Open/Unmerged است. وضعیت تولید همچنان NO-GO؛ هیچ ادعای اجرای migration روی Supabase زنده، E2E دو-tenant، تأیید سویه‌ها یا آمادگی کارخانه‌ای وجود ندارد.
+
+
+## Checkpoint ممیزی مرحله پنجم — 2026-12-15
+
+### اصلاحات فنی و رگرسیون‌های افزوده‌شده
+- [x] تطبیق مستقل هزینه بازسازی‌شده جیره با objective_cost_per_kg و objective_value حل‌گر؛ تطبیق نام تابع هدف، ارز، سقف هزینه و مجموعه شناسه مواد اولیه.
+- [x] اعتبارسنجی عددی ورودی‌های سقف هزینه با tolerance نسبی مقیاس‌پذیر و رد NaN/Inf/boolean.
+- [x] ارسال phase_code انتخاب‌شده از UI به Requirement Resolver؛ جلوگیری از انتخاب requirement متعلق به فاز دیگر.
+- [x] عدم تبدیل advisory target_value به کران سخت LP؛ نگاشت lower_value و upper_value به‌صورت مستقل.
+- [x] اصلاح تشخیص infeasibility برای ratio-only constraints، اعمال صحیح ratio_scale، پشتیبانی از maximum_ratio و کنترل مقادیر/حدود نامعتبر.
+- [x] افزودن regression test برای ratio-only feasible band، تعارض maximum-ratio و اعتبارسنج مستقل upper-bound.
+- [x] ثبت اصلاح تشخیص ratio در Overlay نسخه‌دار Vendor و بازسازی هر دو لایه Manifest؛ آرشیو canonical اصلی دست‌نخورده باقی ماند.
+- [x] اصلاح assertion آزمون API برای قرارداد واقعی candidate persistence (final_inclusions).
+
+### شواهد آزمون
+- Root CI run 49582625334 روی revision 1bc99bdc7ad606ad10de83ee601ec73065da0e12: SUCCESS؛ Backend **1007 passed**، Frontend/Vitest **63 passed**، Playwright **2 passed**؛ OpenAPI، PWA، HiGHS WASM، Docker build/smoke و archive integrity موفق.
+- Vendor workflow run 49582598096: SUCCESS؛ active backend **1007 passed**، isolated v1.6.3 core engine **486 passed**، Iran ingredient bank **7 passed**؛ overlay/root/core manifests، source/SQL validators و Docker image موفق.
+- Supabase local migration workflow در همان Vendor run: SUCCESS؛ reset، اعمال migrationها و بررسی schema/history روی دیتابیس محلی تازه موفق.
+- Vendor bot commit 80c543fda8fc6be1a987682c61b3796c67be0cad بسته runtime و Manifestهای به‌روزشده را ثبت کرد.
+- Root CI برای bot commit با conclusion=action_required اجرا نشد؛ بنابراین شواهد Root CI فوق به revision 1bc99bd... مربوط است، نه commit bot. این تفاوت باید در handoff حفظ شود.
+
+### تصمیم و محدودیت
+- ممیزی خودکار موتور، API، ratio diagnostics، independent validation، rounding gate، فرانت‌اند و بسته مستقل v1.6.3 برای revision آزمون‌شده: **PASS**.
+- این نتیجه به معنی تأیید جیره برای مصرف فارم یا release تولیدی نیست. تا تأیید علمی/حقوقی منبع و requirement، approval سیاست مصرف مواد اولیه، tenant/lot/COA/assay/price واقعی، E2E دو-tenant، آزمون آفلاین دستگاه واقعی، feed-mill validation و امضای مستقل متخصص تغذیه، **Production = NO-GO** باقی می‌ماند.
