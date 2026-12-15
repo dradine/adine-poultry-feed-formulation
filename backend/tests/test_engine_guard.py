@@ -358,3 +358,103 @@ def test_ingredient_use_policy_scope_rejects_mismatched_phase():
     assert engine_guard.ingredient_policy_scope_matches(scope, context) is False
     scope["phase_code"] = "STARTER"
     assert engine_guard.ingredient_policy_scope_matches(scope, context) is True
+
+
+def test_resolver_rejects_approved_profile_from_unrequested_version_even_if_values_match(monkeypatch):
+    digest = "a" * 64
+    requirement = SimpleNamespace(
+        nutrient_id="CP", unit="g/kg", basis="as_fed",
+        digestibility_system="total", energy_system=None,
+        ratio_energy_nutrient_id=None, ratio_numerator_unit=None,
+        ratio_denominator_unit=None, lower=150.0, upper=None,
+        provenance=SimpleNamespace(
+            evidence_class="breeder_recommendation", source_id="ROSS_SOURCE",
+            source_version="2026", source_hash=digest, locator="Ross CP table",
+        ),
+    )
+    ingredient = SimpleNamespace(nutrients={
+        "CP": SimpleNamespace(
+            value=200.0, unit="g/kg", basis="as_fed",
+            digestibility_system="total", energy_system=None,
+        )
+    })
+    request = SimpleNamespace(
+        requirement_policy="breeder_recommendation",
+        ingredients=[ingredient],
+        strain_profile_id="ROSS_308",
+        profile_version="2026-v1",
+        profile_provenance=SimpleNamespace(
+            source_id="ROSS_SOURCE", source_version="2026", source_hash=digest,
+            evidence_class="breeder_recommendation", license_status="unknown",
+            locator="Ross CP table",
+        ),
+        phase_code="starter",
+        sex_basis="as_hatched",
+        age_day=14,
+        target_market_weight_g=None,
+        live_weight_g=None,
+        market_class=None,
+        early_developing=False,
+        proxy_declaration=None,
+        digestibility_preference=None,
+        requirements=[requirement],
+    )
+
+    def profile(profile_id, version_label, priority):
+        return {
+            "requirement_profile_id": profile_id,
+            "profile_version_id": f"pv-{version_label}",
+            "evidence_class": "breeder_recommendation",
+            "strain_profile_id": "ROSS_308",
+            "scope": {
+                "strain_profile_ids": ["ROSS_308"],
+                "sex_basis": ["as_hatched"],
+                "age_day_min": 1,
+                "age_day_max": 35,
+                "phase_code": "starter",
+                "coverage_status": "complete",
+            },
+            "strain_profile_versions": {
+                "strain_profile_id": "ROSS_308",
+                "version_label": version_label,
+                "approval_status": "approved",
+            },
+            "values": [{
+                "nutrient_id": "CP", "lower_value": 150.0,
+                "target_value": None, "upper_value": None,
+                "age_day_min": 1, "age_day_max": 35,
+                "bw_g_min": None, "bw_g_max": None,
+                "phase_code": "starter",
+                "unit": "g/kg", "basis": "as_fed",
+                "digestibility_system": "total", "energy_system": None,
+                "source_locator": "Ross CP table",
+            }],
+            "source_id": "ROSS_SOURCE",
+            "source_version": "2026",
+            "source_hash": digest,
+            "approval_status": "approved",
+            "source_version_approval_status": "approved",
+            "strain_profile_approval_status": "approved",
+            "license_status": "unknown",
+            "priority": priority,
+            "policy_label": profile_id,
+        }
+
+    requested_profile = profile("requested-profile", "2026-v1", 10)
+    higher_priority_other_version = profile("other-version-profile", "2025-v1", 1)
+
+    async def approved_lots(**kwargs):
+        return kwargs["supplied_ingredients"]
+
+    async def profiles(**_kwargs):
+        return [higher_priority_other_version, requested_profile]
+
+    monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", approved_lots)
+    monkeypatch.setattr(engine_guard, "fetch_requirement_profiles", profiles)
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "PROFILE_VERSION_SELECTION_MISMATCH"
+    assert exc.value.detail["profile_ids"] == ["other-version-profile"]
