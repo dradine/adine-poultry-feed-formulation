@@ -181,6 +181,7 @@ export default function App() {
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [activeManualDraftId, setActiveManualDraftId] = useState<string | null>(null);
+  const [activeManualInclusions, setActiveManualInclusions] = useState<Record<string, number>>({});
   const [manualRevision, setManualRevision] = useState(0);
   const localScopeId = workspace?.tenantId ?? "local-only";
   const candidateLotRows = useMemo(() => {
@@ -1186,11 +1187,24 @@ export default function App() {
   }
 
   async function handleReoptimizeManualFormula() {
-    if (!activeManualDraftId) {
-      setCandidateMessage("ابتدا نسخه فعلی فرمول دستی را ذخیره کنید؛ بهینه‌سازی مجدد باید به همان نسخه والد ارجاع داشته باشد.");
+    if (!activeManualDraftId || !Object.keys(activeManualInclusions).length) {
+      setCandidateMessage("ابتدا یک فرمول دستی کامل با تراز جرمی ۱۰۰٪ ذخیره کنید؛ بهینه‌سازی مجدد باید به همان نسخه والد ارجاع داشته باشد.");
       return;
     }
-    setManualAnalysisMessage(`بهینه‌سازی مجدد از نسخه دستی ${manualRevision} اجرا شد؛ شناسه نسخه والد در snapshot اجرای Candidate ثبت می‌شود و فرمول دستی تغییر نمی‌کند.`);
+    const current = validateManualInclusions(selectedCandidateLots.map((lot) => ({
+      ingredientId: lot.ingredientId, lotId: lot.id,
+      percent: manualPercentByLot[lot.id]?.trim() ? Number(manualPercentByLot[lot.id]) : Number.NaN
+    })));
+    const savedIds = Object.keys(activeManualInclusions).sort();
+    const currentIds = Object.keys(current.fractions).sort();
+    const unchanged = current.valid && savedIds.length === currentIds.length
+      && savedIds.every((id) => current.fractions[id] !== undefined
+        && Math.abs(current.fractions[id] - activeManualInclusions[id]) <= 1e-10);
+    if (!unchanged) {
+      setCandidateMessage("فرمول یا فهرست مواد از آخرین نسخه ذخیره‌شده تغییر کرده است؛ ابتدا نسخه جدید را ذخیره کنید و سپس بهینه‌سازی مجدد را اجرا کنید.");
+      return;
+    }
+    setManualAnalysisMessage(`بهینه‌سازی مجدد از نسخه دستی ${manualRevision} اجرا می‌شود؛ شناسه نسخه والد در snapshot اجرای Candidate ثبت می‌شود و فرمول دستی تغییر نمی‌کند.`);
     await handleRunCandidate("legacy", activeManualDraftId);
   }
 
@@ -1231,6 +1245,7 @@ export default function App() {
       formulaRevision: manualRevision + 1
     });
     setActiveManualDraftId(saved.id);
+    setActiveManualInclusions(manualInclusions);
     setManualRevision(saved.formulaRevision ?? manualRevision + 1);
     setDraftMessage(`نسخه ${saved.formulaRevision ?? manualRevision + 1} پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ بردار دستی ${Object.keys(manualInclusions).length ? "نیز ثبت شد" : "هنوز ثبت نشده است"}.`);
     setCounts(await getLocalCounts(localScopeId));
@@ -1421,7 +1436,7 @@ export default function App() {
                       <div className="panel-footer">
                         <button type="button" className="secondary-button" disabled={!online || manualAnalysisLoading || selectedCandidateLots.length === 0}
                           onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل دقیق فرمول دستی"}</button>
-                        <button type="button" className="secondary-button" disabled={!activeManualDraftId || candidateLoading || !candidateOfflineCanRun}
+                        <button type="button" className="secondary-button" disabled={!activeManualDraftId || !Object.keys(activeManualInclusions).length || candidateLoading || !candidateOfflineCanRun}
                           onClick={() => void handleReoptimizeManualFormula()}>بهینه‌سازی مجدد (ساخت Candidate جداگانه)</button>
                       </div>
                       {manualAnalysisMessage && <div className="inline-message"><Beaker size={17} />{manualAnalysisMessage}</div>}
