@@ -36,7 +36,7 @@ def build_request(energy: float) -> FormulationRequest:
         canonical_name="Synthetic boundary ingredient",
         nutrients={
             "SID_LYS": NutrientValue(
-                value=energy * 500.0,
+                value=energy * 0.5,
                 unit="g/kg",
                 basis="as_fed",
                 digestibility_system="SID",
