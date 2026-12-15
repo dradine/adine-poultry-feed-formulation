@@ -13,6 +13,7 @@ import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
 import { DEFAULT_INGREDIENTS } from "./lib/ingredientCatalog";
+import { resolvedHardBounds } from "./lib/requirementBounds";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "settings";
 
@@ -631,8 +632,7 @@ export default function App() {
           basis: decision.basis,
           digestibilitySystem: decision.digestibility_system as NutrientObservation["digestibilitySystem"],
           energySystem: decision.energy_system as NutrientObservation["energySystem"],
-          lower: decision.lower_value ?? decision.target_value ?? undefined,
-          upper: decision.upper_value ?? decision.target_value ?? undefined,
+          ...resolvedHardBounds(decision),
           ratioEnergyNutrientId: decision.ratio_energy_nutrient_id ?? undefined,
           ratioNumeratorUnit: decision.ratio_numerator_unit ?? undefined,
           ratioDenominatorUnit: decision.ratio_denominator_unit ?? undefined
