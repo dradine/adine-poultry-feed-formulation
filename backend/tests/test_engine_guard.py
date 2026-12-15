@@ -96,8 +96,8 @@ def test_explicit_nasem_minimum_policy_resolves_scoped_nasem_profile(monkeypatch
         "priority": 20, "policy_label": "NASEM Table 14-3",
     }
 
-    async def approved_lots(**kwargs):
-        return kwargs["supplied_ingredients"]
+    async def approved_lots(supplied_ingredients, _tenant_id, **_kwargs):
+        return supplied_ingredients
 
     async def approved_profiles(**_kwargs):
         return [nasem_profile]
@@ -380,6 +380,7 @@ def test_resolver_rejects_approved_profile_from_unrequested_version_even_if_valu
     })
     request = SimpleNamespace(
         requirement_policy="breeder_recommendation",
+        currency="IRR",
         ingredients=[ingredient],
         strain_profile_id="ROSS_308",
         profile_version="2026-v1",
