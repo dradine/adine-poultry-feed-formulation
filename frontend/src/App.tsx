@@ -1415,6 +1415,7 @@ export default function App() {
                             <input type="checkbox" checked={selected} disabled={disabled && !selected}
                               onChange={(event) => {
                                 setCandidateResult(null); setCandidateMessage("");
+                                setManualAnalysisResult(null); setManualAnalysisMessage("");
                                 setSelectedLotIds((current) => event.target.checked
                                   ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
                                   : current.filter((id) => id !== lot.id));
