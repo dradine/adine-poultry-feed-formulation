@@ -338,5 +338,15 @@ SELECT ok(
   'RLS is enabled on all inventory base tables'
 );
 
+SELECT ok(
+  to_regclass('public.inventory_reservations_tenant_lot_fk_idx') is not null,
+  'reservation tenant/lot foreign key has a covering index'
+);
+
+SELECT ok(
+  to_regclass('public.inventory_reservations_tenant_consumed_movement_fk_idx') is not null,
+  'reservation tenant/consumed-movement foreign key has a covering index'
+);
+
 SELECT * FROM finish();
 ROLLBACK;
