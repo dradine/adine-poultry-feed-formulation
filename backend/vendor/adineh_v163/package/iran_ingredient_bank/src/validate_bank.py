@@ -14,6 +14,7 @@ def validate():
     variants=read("data/catalogs/ingredient_variants.csv")
     sources=read("data/catalogs/source_registry.csv")
     obs=read("data/iran_studies/nutrient_observations.csv")
+    nutrient_definitions=read("data/catalogs/nutrient_definition.csv")
     nasem=read("data/catalogs/nasem2026_table20_2_ingredients.csv")
     qc=read("data/catalogs/quality_control_analytes.csv")
     bounds=read("data/templates/formulation_constraint_template.csv")
@@ -48,6 +49,29 @@ def validate():
     assert len(sids)==len(set(sids)), "duplicate source_id"
     observation_ids=[r["observation_id"] for r in obs]
     assert len(observation_ids)==len(set(observation_ids)), "duplicate observation_id"
+    definition_by_analyte={r["analyte"]:r for r in nutrient_definitions}
+    assert len(definition_by_analyte)==len(nutrient_definitions), "duplicate analyte definition"
+    semantic_keys=set()
+    for r in obs:
+        definition=definition_by_analyte.get(r["analyte"])
+        assert definition is not None, f"undefined analyte {r['analyte']}"
+        if definition["system_required"].lower()=="true":
+            group=definition["analyte_group"]
+            if group=="ENERGY":
+                assert r["energy_system"], f"{r['observation_id']}: energy system missing"
+                assert not r["digestibility_system"], f"{r['observation_id']}: unexpected digestibility system on energy analyte"
+            elif group in {"AMINO_ACID","DIGESTIBILITY"}:
+                assert r["digestibility_system"], f"{r['observation_id']}: digestibility system missing"
+                assert not r["energy_system"], f"{r['observation_id']}: unexpected energy system on amino-acid/digestibility analyte"
+            else:
+                assert r["energy_system"] or r["digestibility_system"], f"{r['observation_id']}: required system missing"
+        semantic_key=tuple(r[k] for k in (
+            "source_id","ingredient_id","variant_id","analyte","value","unit","basis",
+            "energy_system","digestibility_system","geography","sample_n","replicate_n",
+            "sd","min","max","method","source_locator"
+        ))
+        assert semantic_key not in semantic_keys, f"duplicate semantic observation {r['observation_id']}"
+        semantic_keys.add(semantic_key)
     assert all(r["solver_eligible"].lower()=="false" for r in sources)
     known_i=set(iids); known_v=set(vids); known_s=set(sids)
 
