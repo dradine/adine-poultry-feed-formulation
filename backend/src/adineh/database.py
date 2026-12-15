@@ -5,6 +5,7 @@ import hashlib
 import math
 import os
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 from urllib.parse import quote
@@ -1098,7 +1099,7 @@ async def create_inventory_site(
 
 async def record_inventory_movement(
     *, tenant_id: str, actor_user_id: str, site_id: str, lot_id: str,
-    movement_type: str, quantity_kg: float, operation_id: str,
+    movement_type: str, quantity_kg: Decimal, operation_id: str,
     reference_type: str | None = None, reference_id: str | None = None,
     notes: str | None = None, occurred_at: str | None = None,
 ) -> dict[str, Any]:
@@ -1106,7 +1107,7 @@ async def record_inventory_movement(
     result = await _rpc("adineh_record_inventory_movement", {
         "p_tenant_id": tenant, "p_actor_user_id": actor,
         "p_site_id": str(UUID(site_id)), "p_lot_id": str(UUID(lot_id)),
-        "p_movement_type": movement_type, "p_quantity_kg": quantity_kg,
+        "p_movement_type": movement_type, "p_quantity_kg": format(quantity_kg, "f"),
         "p_operation_id": str(UUID(operation_id)), "p_reference_type": reference_type,
         "p_reference_id": str(UUID(reference_id)) if reference_id else None,
         "p_notes": notes, "p_occurred_at": occurred_at,
@@ -1118,14 +1119,14 @@ async def record_inventory_movement(
 
 async def reserve_inventory_stock(
     *, tenant_id: str, actor_user_id: str, site_id: str, lot_id: str,
-    quantity_kg: float, operation_id: str, reference_type: str = "manual",
+    quantity_kg: Decimal, operation_id: str, reference_type: str = "manual",
     reference_id: str | None = None, expires_at: str | None = None,
 ) -> dict[str, Any]:
     tenant, actor = await _inventory_actor(tenant_id, actor_user_id)
     result = await _rpc("adineh_reserve_inventory_stock", {
         "p_tenant_id": tenant, "p_actor_user_id": actor,
         "p_site_id": str(UUID(site_id)), "p_lot_id": str(UUID(lot_id)),
-        "p_quantity_kg": quantity_kg, "p_operation_id": str(UUID(operation_id)),
+        "p_quantity_kg": format(quantity_kg, "f"), "p_operation_id": str(UUID(operation_id)),
         "p_reference_type": reference_type,
         "p_reference_id": str(UUID(reference_id)) if reference_id else None,
         "p_expires_at": expires_at,
