@@ -16,6 +16,7 @@ class RequirementContext:
     allow_nasem_fallback: bool = True
     proxy_acknowledged: bool = False
     digestibility_preference: str | None = None
+    phase_code: str | None = None
 
 
 @dataclass(frozen=True)
@@ -71,9 +72,24 @@ def _sex_matches(requested: str, supported: str) -> bool:
     return requested == supported
 
 
+def _normalize_phase_code(value: Any) -> str | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    normalized = value.strip().lower().replace("-", "_").replace(" ", "_")
+    return None if normalized in {"all", "any", "unspecified", "not_applicable"} else normalized
+
+
+def _phase_matches(requested: Any, supported: Any) -> bool:
+    requested_phase = _normalize_phase_code(requested)
+    supported_phase = _normalize_phase_code(supported)
+    return requested_phase is None or supported_phase is None or requested_phase == supported_phase
+
+
 def _scope_matches(profile: dict[str, Any], ctx: RequirementContext) -> bool:
     scope = profile.get("scope") or {}
     if profile.get("strain_profile_id") != ctx.strain_profile_id:
+        return False
+    if not _phase_matches(ctx.phase_code, scope.get("phase_code")):
         return False
     if scope.get("bird_class", "broiler") != "broiler":
         return False
@@ -100,7 +116,8 @@ def _row_matches(row: dict[str, Any], ctx: RequirementContext) -> bool:
         or row.get("digestibility_system") == ctx.digestibility_preference
     )
     return (
-        _in_range(ctx.age_day, row.get("age_day_min"), row.get("age_day_max"))
+        _phase_matches(ctx.phase_code, row.get("phase_code"))
+        and _in_range(ctx.age_day, row.get("age_day_min"), row.get("age_day_max"))
         and _in_range(ctx.live_weight_g, row.get("bw_g_min"), row.get("bw_g_max"))
         and digestibility_ok
     )
@@ -150,6 +167,8 @@ def _nasem_eligible(profile: dict[str, Any], ctx: RequirementContext) -> bool:
     if ctx.strain_profile_id not in scope.get("strain_profile_ids", []):
         return False
     if ctx.sex_basis not in scope.get("sex_basis", []):
+        return False
+    if not _phase_matches(ctx.phase_code, scope.get("phase_code")):
         return False
     if not _in_range(ctx.age_day, scope.get("age_day_min"), scope.get("age_day_max")):
         return False
