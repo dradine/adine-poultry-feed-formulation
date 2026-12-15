@@ -12,6 +12,10 @@ import math
 from .errors import InputValidationError, MissingNutrientError, MetadataMismatchError
 
 
+# Must match the default denominator guard in adineh_v163.formulation.RatioConstraint.
+RATIO_DENOMINATOR_MINIMUM = 1e-9
+
+
 def _finite(value: float, label: str) -> float:
     try:
         result = float(value)
@@ -111,8 +115,8 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
                     raise InputValidationError("Independent validator found negative concentration")
                 supply += checked_fractions[iid] * concentration
         if req.ratio_energy_nutrient_id:
-            if denominator_supply <= 0:
-                raise InputValidationError("Independent validator found non-positive ratio denominator")
+            if denominator_supply < RATIO_DENOMINATOR_MINIMUM:
+                raise InputValidationError("Independent validator found ratio denominator below the engine minimum")
             supply = 1000.0 * numerator_supply / denominator_supply
         lower_ok = lower is None or supply >= lower - tolerance_value
         upper_ok = upper is None or supply <= upper + tolerance_value
