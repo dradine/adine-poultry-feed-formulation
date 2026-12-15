@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from adineh.engine import _milp_rounding_repair, analyze, formulate
+from adineh.engine import _analyze_vector, _milp_rounding_repair, _rounding_impact, analyze, formulate
 from adineh.errors import InputValidationError
 from adineh.schemas import (
     FormulationRequest,
@@ -130,3 +130,23 @@ def test_milp_rounding_repair_uses_the_same_inclusive_denominator_floor():
     below_boundary = build_request(DENOMINATOR_MINIMUM * 0.5)
     rejected = _milp_rounding_repair(below_boundary, np.asarray([100.0]), 5)
     assert rejected is None
+
+
+
+def test_invalid_rounded_denominator_is_reported_without_crashing_candidate_display():
+    request = build_request(DENOMINATOR_MINIMUM * 0.5)
+    vector = {"only": 1.0}
+
+    analysis = _analyze_vector(vector, request.ingredients, request.requirements)
+    assert analysis["nutrients"][0]["supply"] is None
+    assert analysis["nutrients"][0]["status"] == "INVALID_DENOMINATOR"
+
+    impact = _rounding_impact(
+        vector,
+        vector,
+        request.ingredients,
+        request.requirements,
+    )
+    ratio_impact = impact["nutrient_changes"][0]
+    assert ratio_impact["denominator_valid_after_rounding"] is False
+    assert ratio_impact["absolute_supply_change"] is None
