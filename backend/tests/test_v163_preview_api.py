@@ -142,7 +142,9 @@ def test_v163_persistence_uses_registered_semver_and_rounded_cost(monkeypatch):
     }
     persisted = asyncio.run(
         main_module._persist_response(
-            _payload(),
+            _payload().model_copy(update={
+                "ingredients": [_payload().ingredients[0].model_copy(update={"lot_id": "lot-A"})]
+            }),
             result,
             _principal(),
             engine_id="ration_lp_v163_preview",
@@ -498,3 +500,36 @@ def test_v163_preview_rejects_client_supplied_tenant_id(monkeypatch):
     )
 
     assert response.status_code == 422
+
+
+def test_v163_candidate_without_tenant_lot_is_saved_as_run_but_not_candidate(monkeypatch):
+    captured = {}
+
+    async def fake_persist_engine_run(**kwargs):
+        captured.update(kwargs)
+        return {"persisted": True, "engine_run_id": "run-analysis-only"}
+
+    monkeypatch.setattr(main_module, "persist_engine_run", fake_persist_engine_run)
+    result = {
+        "status": "CANDIDATE_NOT_APPROVED",
+        "inclusions": {"A": 1.0},
+        "currency": "IRR",
+        "cost_per_kg_as_fed": 1.0,
+        "independent_validation": {"valid": True},
+        "rounded_validation": {"valid": True},
+        "warnings": [],
+    }
+
+    response = asyncio.run(
+        main_module._persist_response(
+            _payload(),
+            result,
+            _principal(),
+            engine_id="ration_lp_v163_preview",
+            result_class="candidate_only",
+        )
+    )
+
+    assert response["persistence"]["persisted"] is True
+    assert response["candidate_persistence_blocked_reason"]
+    assert captured["candidate"] is None
