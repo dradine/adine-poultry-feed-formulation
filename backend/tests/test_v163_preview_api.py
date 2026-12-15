@@ -187,3 +187,37 @@ def test_v163_preview_maps_adapter_failures_to_safe_http_errors(monkeypatch):
 
 def test_v163_preview_route_is_in_openapi():
     assert "/v1/rations/formulate/v1.6.3-preview" in app.openapi()["paths"]
+
+
+def test_v163_preview_api_executes_real_synthetic_resolver_and_adapter(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
+    captured = {}
+
+    async def persist(**kwargs):
+        captured.update(kwargs)
+        return {
+            "persisted": True,
+            "engine_run_id": "run-e2e",
+            "formula_candidate_id": "candidate-e2e",
+        }
+
+    monkeypatch.setattr(main_module, "persist_engine_run", persist)
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
+
+    response = TestClient(app).post(
+        "/v1/rations/formulate/v1.6.3-preview",
+        json=_payload().model_dump(mode="json"),
+    )
+
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["engine_id"] == "ration_lp_v163_preview"
+    assert result["engine_version"] == "1.6.3+adapter.1"
+    assert result["requirement_resolution"]["status"] == "DEVELOPMENT_SYNTHETIC"
+    assert result["status"] == "CANDIDATE_NOT_APPROVED"
+    assert result["production_eligible"] is False
+    assert result["independent_validation"]["valid"] is True
+    assert result["rounded_validation"]["valid"] is True
+    assert captured["engine_id"] == "ration_lp_v163_preview"
+    assert captured["candidate"]["inclusions"] == {"A": 1.0}
