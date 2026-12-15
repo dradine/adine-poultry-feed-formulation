@@ -459,7 +459,8 @@ def test_candidate_persistence_rejects_nonfinite_or_out_of_range_inclusions():
     migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8").lower()
     assert "v_inclusion_fraction numeric" in migration
     assert "v_inclusion_fraction::text in ('nan','infinity','-infinity')" in migration
-    assert "v_inclusion_fraction <= 0 or v_inclusion_fraction > 1" in migration
+    assert "v_inclusion_fraction <= 0" in migration
+    assert "v_inclusion_fraction > 1" in migration
 
 
 def test_coa_storage_is_private_tenant_scoped_and_create_only():
