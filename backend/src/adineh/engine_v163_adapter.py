@@ -78,33 +78,27 @@ def _system_id(digestibility_system: str, energy_system: str | None, context: st
 
 def _ratio_scale(requirement: Any) -> float:
     raw_unit = str(requirement.unit).strip().lower()
-    unit = re.sub(r"\s+", "", raw_unit)
+    # Accept only documented forms: mass/1000kcal, optionally followed by
+    # the declared energy system. Spaces/underscores are presentation separators;
+    # arbitrary suffixes or additional denominators are never accepted.
+    unit = re.sub(r"[\s_]+", "", raw_unit)
     numerator_unit = str(requirement.ratio_numerator_unit or "")
     denominator_unit = str(requirement.ratio_denominator_unit or "")
-    numerator_symbol = numerator_unit.split("/", 1)[0].lower()
-    # If the printed unit names an energy system (for example, "g/1000 kcal ME"),
-    # it must agree with the independently declared denominator metadata. A unit
-    # without a suffix remains valid only because energy_system is explicit.
-    compact_unit = unit.replace(" ", "")
-    printed_system = next(
-        (system for system in ("amen", "ame", "me", "ne") if compact_unit.endswith(system)),
-        None,
-    )
+    numerator_symbol = numerator_unit.split("/", 1)[0].strip().lower()
     declared_system = str(requirement.energy_system or "").strip().lower()
+    base_unit = f"{numerator_symbol}/1000kcal" if numerator_symbol else ""
+    allowed_units = {base_unit, f"{base_unit}{declared_system}"} if base_unit else set()
     if (
-        "/1000kcal" not in unit
-        or not numerator_symbol
-        or not unit.startswith(numerator_symbol + "/1000kcal")
-        or denominator_unit.lower() != "kcal/kg"
-        or not declared_system
-        or (printed_system is not None and printed_system != declared_system)
+        not numerator_symbol
+        or declared_system not in {"me", "ame", "amen", "ne"}
+        or unit not in allowed_units
+        or denominator_unit.strip().lower() != "kcal/kg"
     ):
         raise V163AdapterError(
             "V163_UNSUPPORTED_RATIO_UNIT",
-            f"{requirement.nutrient_id}: ratio unit must explicitly identify mass per 1000 kcal and must not contradict energy_system={requirement.energy_system!r}; got {requirement.unit!r}.",
+            f"{requirement.nutrient_id}: ratio unit must be exactly mass/1000kcal with an optional matching ME/AME/AMEn/NE label; got {requirement.unit!r} with energy_system={requirement.energy_system!r}.",
         )
     return 1000.0
-
 
 def _validate_active_metadata(request: Any) -> None:
     for requirement in request.requirements:
