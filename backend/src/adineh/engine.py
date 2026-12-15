@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 import numpy as np
@@ -9,7 +10,7 @@ from scipy.optimize import Bounds, LinearConstraint, linprog, milp
 from .errors import InputValidationError, MissingNutrientError, MetadataMismatchError
 from .provenance import sha256_snapshot
 from .schemas import FormulationRequest, Ingredient, NutrientRequirement, RationAnalysisRequest
-from .validation import independently_validate
+from .validation import independently_validate, RATIO_DENOMINATOR_MINIMUM
 from .rounding import round_inclusions_with_mass_balance
 
 
@@ -33,9 +34,30 @@ def _metadata_tuple(rec):
     return (rec.unit, rec.basis, rec.digestibility_system, rec.energy_system)
 
 
+def _validate_ratio_unit(requirement: NutrientRequirement) -> None:
+    raw_unit = str(requirement.unit).strip().lower()
+    normalized_unit = re.sub(r"[\s_]+", "", raw_unit)
+    numerator_unit = str(requirement.ratio_numerator_unit or "")
+    numerator_symbol = numerator_unit.split("/", 1)[0].strip().lower()
+    energy_system = str(requirement.energy_system or "").strip().lower()
+    expected_base = f"{numerator_symbol}/1000kcal" if numerator_symbol else ""
+    allowed = {expected_base, f"{expected_base}{energy_system}"} if expected_base else set()
+    if (
+        not numerator_symbol
+        or energy_system not in {"me", "ame", "amen", "ne"}
+        or normalized_unit not in allowed
+        or str(requirement.ratio_denominator_unit or "").strip().lower() != "kcal/kg"
+    ):
+        raise MetadataMismatchError(
+            f"Unsupported ratio unit {requirement.unit!r}; expected mass/1000kcal "
+            "with an optional matching energy-system label and kcal/kg denominator."
+        )
+
+
 def _require_metadata_match(ingredient: Ingredient, requirement: NutrientRequirement):
     rec = _nutrient(ingredient, requirement.nutrient_id)
     if requirement.ratio_energy_nutrient_id:
+        _validate_ratio_unit(requirement)
         expected_num = (requirement.ratio_numerator_unit, requirement.basis, requirement.digestibility_system, None)
         if _metadata_tuple(rec) != expected_num:
             raise MetadataMismatchError(f"Ratio numerator metadata mismatch for {requirement.nutrient_id} in {ingredient.ingredient_id}")
@@ -59,8 +81,10 @@ def _ratio_supply(fractions, ingredients, requirement):
             raise MissingNutrientError("Ratio constraints require known nutrient and energy values")
         numerator += fractions[ingredient.ingredient_id] * _check_finite(rec.value, "ratio numerator")
         denominator += fractions[ingredient.ingredient_id] * _check_finite(energy.value, "ratio denominator")
-    if denominator <= 0:
-        raise InputValidationError("Ratio denominator energy supply must be positive")
+    if denominator < RATIO_DENOMINATOR_MINIMUM:
+        raise InputValidationError(
+            f"Ratio denominator energy supply is below the engine minimum {RATIO_DENOMINATOR_MINIMUM:g}"
+        )
     return 1000.0 * numerator / denominator
 
 
@@ -188,6 +212,11 @@ def _milp_rounding_repair(
                 rows.append(numerator - (req.upper / 1000.0) * denominator)
                 lower_bounds.append(-np.inf)
                 upper_bounds.append(0.0)
+            # Normalize the denominator floor to an O(1) row so HiGHS does not
+            # treat a scientifically meaningful 1e-9 threshold as numerical noise.
+            rows.append(-denominator / RATIO_DENOMINATOR_MINIMUM)
+            lower_bounds.append(-np.inf)
+            upper_bounds.append(-float(scale))
         else:
             coefficients = np.asarray([
                 _requirement_value(ing, req) for ing in request.ingredients
@@ -200,6 +229,11 @@ def _milp_rounding_repair(
                 rows.append(coefficients)
                 lower_bounds.append(-np.inf)
                 upper_bounds.append(float(req.upper) * scale)
+
+    if request.max_cost_per_kg_as_fed is not None:
+        rows.append(np.asarray(costs, dtype=float))
+        lower_bounds.append(-np.inf)
+        upper_bounds.append(float(request.max_cost_per_kg_as_fed) * scale)
 
     minimum_ticks = np.asarray([
         math.ceil(ing.min_inclusion * scale - 1e-9)
@@ -253,9 +287,27 @@ def _milp_rounding_repair(
         candidate, request.ingredients, request.requirements,
         currency=request.currency, tolerance=1e-8
     )
+    validation = _attach_cost_cap_validation(validation, cost, request.max_cost_per_kg_as_fed)
     if not validation["valid"]:
         return None
     return fractions, cost, validation
+
+
+def _attach_cost_cap_validation(validation: dict, cost: float, cap: float | None) -> dict:
+    passed = cap is None or float(cost) <= float(cap) + 1e-8
+    cap_report = {
+        "configured": cap is not None,
+        "limit_per_kg_as_fed": float(cap) if cap is not None else None,
+        "actual_per_kg_as_fed": float(cost),
+        "passed": bool(passed),
+        "excess_per_kg": max(0.0, float(cost) - float(cap)) if cap is not None else 0.0,
+    }
+    result = dict(validation)
+    result["cost_cap_validation"] = cap_report
+    result["valid"] = bool(result.get("valid")) and bool(passed)
+    if not passed:
+        result["violations"] = list(result.get("violations", [])) + ["MAX_COST_PER_KG_AS_FED_EXCEEDED"]
+    return result
 
 
 def _candidate_payload(request: FormulationRequest) -> dict:
@@ -276,6 +328,10 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             if req.upper is not None:
                 A_ub.append([n - (req.upper / 1000.0) * e for n, e in zip(numerator, denominator)])
                 b_ub.append(0.0)
+            # Keep the LP and independent validator on the same inclusive
+            # denominator boundary; scale the row to avoid tiny coefficients.
+            A_ub.append([-e / RATIO_DENOMINATOR_MINIMUM for e in denominator])
+            b_ub.append(-1.0)
         else:
             coeff = [_require_metadata_match(ing, req).value for ing in request.ingredients]
             if req.lower is not None:
@@ -284,6 +340,9 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             if req.upper is not None:
                 A_ub.append(coeff)
                 b_ub.append(req.upper)
+    if request.max_cost_per_kg_as_fed is not None:
+        A_ub.append(c.tolist())
+        b_ub.append(float(request.max_cost_per_kg_as_fed))
     result = linprog(
         c,
         A_ub=np.asarray(A_ub, dtype=float) if A_ub else None,
@@ -299,6 +358,7 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             "result_class": "candidate_only",
             "solver_status": int(result.status),
             "solver_message": result.message,
+            "cost_cap_per_kg_as_fed": request.max_cost_per_kg_as_fed,
             "candidate": None,
         }
     # Keep full precision until independent validation. Round only for display/output.
@@ -317,6 +377,7 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         "solver": "scipy.optimize.linprog(method=highs)",
         "currency": request.currency,
         "cost_per_kg_as_fed": cost,
+        "cost_cap_per_kg_as_fed": request.max_cost_per_kg_as_fed,
         "inclusions": fractions,
         "analysis": _analyze_vector(fractions, request.ingredients, request.requirements),
     }
@@ -348,6 +409,9 @@ def _candidate_payload(request: FormulationRequest) -> dict:
             trial_candidate, request.ingredients, request.requirements,
             currency=request.currency, tolerance=1e-8
         )
+        trial_validation = _attach_cost_cap_validation(
+            trial_validation, trial_cost, request.max_cost_per_kg_as_fed
+        )
         rounded, rounded_cost, rounded_validation = trial, trial_cost, trial_validation
         rounding_decimals_used = precision
         if trial_validation["valid"]:
@@ -356,10 +420,45 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         repaired = _milp_rounding_repair(request, c, precision)
         if repaired is not None:
             rounded, rounded_cost, rounded_validation = repaired
-            rounding_decimals_used = precision
-            rounding_repair_used = True
-            break
+            rounded_validation = _attach_cost_cap_validation(
+                rounded_validation, rounded_cost, request.max_cost_per_kg_as_fed
+            )
+            if rounded_validation["valid"]:
+                rounding_decimals_used = precision
+                rounding_repair_used = True
+                break
     assert rounded is not None and rounded_validation is not None and rounded_cost is not None
+    # Keep the continuous LP result for audit, but make all default analysis
+    # fields describe the exact rounded formula presented to users and persisted.
+    unrounded_analysis = candidate["analysis"]
+    rounded_analysis = _analyze_vector(rounded, request.ingredients, request.requirements)
+    unrounded_nutrient_totals = {}
+    rounded_nutrient_totals = {}
+    unrounded_ratio_values = {}
+    rounded_ratio_values = {}
+    for requirement in request.requirements:
+        nutrient_id = requirement.nutrient_id
+        unrounded_nutrient_totals[nutrient_id] = float(sum(
+            fractions[item.ingredient_id] * _requirement_value(item, requirement)
+            for item in request.ingredients
+        ))
+        rounded_nutrient_totals[nutrient_id] = float(sum(
+            rounded[item.ingredient_id] * _requirement_value(item, requirement)
+            for item in request.ingredients
+        ))
+        if requirement.ratio_energy_nutrient_id:
+            key = f"{nutrient_id}/{requirement.ratio_energy_nutrient_id}"
+            unrounded_ratio_values[key] = float(_ratio_supply(fractions, request.ingredients, requirement))
+            rounded_ratio_values[key] = _safe_ratio_supply(rounded, request.ingredients, requirement)
+
+    candidate["unrounded_analysis"] = unrounded_analysis
+    candidate["analysis"] = rounded_analysis
+    candidate["unrounded_nutrient_totals"] = unrounded_nutrient_totals
+    candidate["nutrient_totals"] = rounded_nutrient_totals
+    candidate["unrounded_ratio_values"] = unrounded_ratio_values
+    candidate["ratio_values"] = rounded_ratio_values
+    candidate["final_inclusions"] = rounded
+    candidate["final_cost_per_kg_as_fed"] = rounded_cost
     candidate["rounded_inclusions"] = rounded
     candidate["rounded_cost_per_kg_as_fed"] = rounded_cost
     candidate["rounding_decimals_used"] = rounding_decimals_used
@@ -376,7 +475,8 @@ def _candidate_payload(request: FormulationRequest) -> dict:
         "grid_step_percentage_points": 100 * (10 ** (-rounding_decimals_used)),
         "nutrient_tolerance_relaxed": False,
         "independent_validation_tolerance": 1e-8,
-        "critical_rule": "No rounded candidate is accepted unless every original nutrient bound, ratio, ingredient bound and mass-balance constraint passes independent validation.",
+        "cost_cap_is_hard_constraint": request.max_cost_per_kg_as_fed is not None,
+        "critical_rule": "No rounded candidate is accepted unless every original nutrient bound, ratio, ingredient bound, mass-balance constraint and configured cost cap passes independent validation.",
     }
     candidate["approval_required"] = True
     candidate["plant_feasibility"] = "NOT_ASSESSED"
@@ -396,21 +496,36 @@ def _candidate_payload(request: FormulationRequest) -> dict:
     return candidate
 
 
+def _safe_ratio_supply(fractions, ingredients, requirement):
+    try:
+        return float(_ratio_supply(fractions, ingredients, requirement))
+    except InputValidationError as exc:
+        if "denominator energy supply is below the engine minimum" in str(exc):
+            return None
+        raise
+
+
 def _analyze_vector(fractions, ingredients, requirements):
     results = []
     for req in requirements:
-        supply = (_ratio_supply(fractions, ingredients, req) if req.ratio_energy_nutrient_id else sum(fractions[i.ingredient_id] * _requirement_value(i, req) for i in ingredients))
+        supply = (
+            _safe_ratio_supply(fractions, ingredients, req)
+            if req.ratio_energy_nutrient_id
+            else sum(fractions[i.ingredient_id] * _requirement_value(i, req) for i in ingredients)
+        )
+        status = (
+            "INVALID_DENOMINATOR" if supply is None else
+            "LOW" if req.lower is not None and supply < req.lower - 1e-8 else
+            "HIGH" if req.upper is not None and supply > req.upper + 1e-8 else
+            "WITHIN_RANGE"
+        )
         results.append({
-            "nutrient_id": req.nutrient_id, "supply": float(supply),
+            "nutrient_id": req.nutrient_id, "supply": None if supply is None else float(supply),
             "unit": req.unit, "basis": req.basis,
             "digestibility_system": req.digestibility_system,
             "energy_system": req.energy_system,
             "lower": req.lower, "upper": req.upper,
-            "status": (
-                "LOW" if req.lower is not None and supply < req.lower - 1e-8 else
-                "HIGH" if req.upper is not None and supply > req.upper + 1e-8 else
-                "WITHIN_RANGE"
-            ),
+            "status": status,
             "source_id": req.provenance.source_id,
             "source_version": req.provenance.source_version,
             "source_hash": req.provenance.source_hash,
@@ -446,7 +561,7 @@ def _rounding_impact(raw_fractions, rounded_fractions, ingredients, requirements
     for req in requirements:
         def supply_for(vector):
             if req.ratio_energy_nutrient_id:
-                return float(_ratio_supply(vector, ingredients, req))
+                return _safe_ratio_supply(vector, ingredients, req)
             return float(sum(
                 vector[ing.ingredient_id] * _requirement_value(ing, req)
                 for ing in ingredients
@@ -454,18 +569,21 @@ def _rounding_impact(raw_fractions, rounded_fractions, ingredients, requirements
 
         raw_supply = supply_for(raw_fractions)
         rounded_supply = supply_for(rounded_fractions)
-        lower_margin = None if req.lower is None else rounded_supply - float(req.lower)
-        upper_margin = None if req.upper is None else float(req.upper) - rounded_supply
+        lower_margin = None if req.lower is None or rounded_supply is None else rounded_supply - float(req.lower)
+        upper_margin = None if req.upper is None or rounded_supply is None else float(req.upper) - rounded_supply
         margins = [m for m in (lower_margin, upper_margin) if m is not None]
         nutrient_rows.append({
             "nutrient_id": req.nutrient_id,
             "unit": req.unit,
             "raw_supply": raw_supply,
             "rounded_supply": rounded_supply,
-            "absolute_supply_change": rounded_supply - raw_supply,
+            "denominator_valid_after_rounding": rounded_supply is not None,
+            "absolute_supply_change": (
+                None if rounded_supply is None or raw_supply is None else rounded_supply - raw_supply
+            ),
             "relative_supply_change_percent": (
                 (rounded_supply - raw_supply) / abs(raw_supply) * 100.0
-                if abs(raw_supply) > 1e-12 else None
+                if rounded_supply is not None and raw_supply is not None and abs(raw_supply) > 1e-12 else None
             ),
             "lower_margin_after_rounding": lower_margin,
             "upper_margin_after_rounding": upper_margin,
@@ -507,6 +625,7 @@ def _requirement_record(ingredient, req):
 def _requirement_match(ingredient, req):
     rec = _nutrient(ingredient, req.nutrient_id)
     if req.ratio_energy_nutrient_id:
+        _validate_ratio_unit(req)
         expected_num = (req.ratio_numerator_unit, req.basis, req.digestibility_system, None)
         if _metadata_tuple(rec) != expected_num:
             raise MetadataMismatchError(f"Ratio numerator metadata mismatch for {req.nutrient_id} in {ingredient.ingredient_id}")

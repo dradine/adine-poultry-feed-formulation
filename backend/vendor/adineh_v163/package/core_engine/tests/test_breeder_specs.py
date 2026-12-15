@@ -156,3 +156,34 @@ def test_total_calcium_is_not_total_amino_acid_metadata(r):
     ca=r.resolve("COBB_500","MEDIUM_LARGE","STARTER","TOTAL_CA","2022")
     lys=r.resolve("HUBBARD_EFFICIENCY_PLUS","1.8-2.2kg","STARTER","TOTAL_LYS","2022")
     assert ca["digestibility_system"]=="not_applicable" and lys["digestibility_system"]=="total"
+
+
+@pytest.mark.parametrize("nutrient_id", ["ME", "DIG_LYS", "TOTAL_LYS", "CRUDE_PROTEIN"])
+def test_hubbard_heavy_market_finisher_age_domain_matches_official_table(r, nutrient_id):
+    # Official Hubbard Efficiency Plus Broiler Guide, 2022, p.8, section 5.2:
+    # heavy-market Finisher = days 22-38; Finisher 2 = day 38-end.
+    finisher = r.resolve_by_age(
+        "HUBBARD_EFFICIENCY_PLUS", "2.2-3.0kg", 37, nutrient_id, "2022"
+    )
+    assert finisher["phase"] == "FINISHER"
+    assert finisher["age_days"] == "22-38"
+    assert finisher["age_max_day"] == "38"
+
+    # Day 38 is printed in both source intervals; do not silently choose a phase.
+    with pytest.raises(BreederSpecError, match="overlapping source age ranges"):
+        r.resolve_by_age(
+            "HUBBARD_EFFICIENCY_PLUS", "2.2-3.0kg", 38, nutrient_id, "2022"
+        )
+
+    finisher2 = r.resolve_by_age(
+        "HUBBARD_EFFICIENCY_PLUS", "2.2-3.0kg", 39, nutrient_id, "2022"
+    )
+    assert finisher2["phase"] == "FINISHER2"
+    assert finisher2["age_days"] == "38-end"
+
+    # The lighter market has no Finisher 2 column and remains on Finisher.
+    light = r.resolve_by_age(
+        "HUBBARD_EFFICIENCY_PLUS", "1.8-2.2kg", 39, nutrient_id, "2022"
+    )
+    assert light["phase"] == "FINISHER"
+    assert light["age_days"] == "22-end"

@@ -72,8 +72,9 @@ def test_database_migration_prevents_overlapping_lot_price_windows():
 def test_engine_persistence_uses_the_package_semantic_version():
     main = (ROOT / "src/adineh/main.py").read_text(encoding="utf-8")
     package = (ROOT / "src/adineh/__init__.py").read_text(encoding="utf-8")
-    assert '__version__ = "0.10.2"' in package
-    assert "semantic_version=__version__" in main
+    assert '__version__ = "0.10.3"' in package
+    assert "semantic_version=semantic_version or __version__" in main
+    assert "semantic_version: str | None = None" in main
     assert 'semantic_version="0.10.1"' not in main
 
 
@@ -393,6 +394,7 @@ def test_pending_supabase_hardening_migrations_are_parseable_postgresql():
         migration_dir / "20261206120000_assay_cohort_supersession.sql",
         migration_dir / "20261206130000_serialize_assay_cohort_review.sql",
         migration_dir / "20261206140000_reject_nonfinite_numeric_inputs.sql",
+        migration_dir / "20261215170000_harden_engine_candidate_tenant_lot_guards.sql",
     ]
     for path in paths:
         sql = path.read_text(encoding="utf-8")
@@ -408,3 +410,77 @@ def test_lot_price_table_rejects_direct_authenticated_writes():
     assert '"/v1/ingredients/lots/{lot_id}/price"' in main
     database_source = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
     assert 'await _rpc("adineh_record_lot_price"' in database_source
+
+
+
+def test_engine_candidate_persistence_rechecks_active_membership_and_verified_lot_assays():
+    migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8")
+    lowered = migration.lower()
+    assert "membership.tenant_id = p_tenant_id" in lowered
+    assert "membership.user_id = p_actor_user_id" in lowered
+    assert "membership.is_active = true" in lowered
+    assert "for share" in lowered
+    assert "v_actor_role not in ('owner','nutritionist')" in lowered
+    assert "p_result_class = 'candidate_only'" in lowered
+    assert "lot.tenant_id = p_tenant_id" in lowered
+    assert "lot.ingredient_id = v_line->>'ingredient_id'" in lowered
+    assert "lot.status = 'verified'" in lowered
+    assert "lot.deleted_at is null" in lowered
+    assert "lot.coa_review_status in ('approved','accepted')" in lowered
+    assert "assay.review_status = 'approved'" in lowered
+    assert "assay.superseded_at is null" in lowered
+
+
+def test_sync_rpc_writes_require_active_actor_membership_in_same_tenant():
+    migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8").lower()
+    assert "create trigger sync_operations_actor_membership_guard" in migration
+    assert "before insert on public.sync_operations" in migration
+    assert "membership.tenant_id = new.tenant_id" in migration
+    assert "membership.user_id = new.actor_user_id" in migration
+    assert "membership.is_active = true" in migration
+
+
+def test_sync_idempotent_replay_checks_current_membership_before_calling_original_rpc():
+    migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8").lower()
+    wrapper = migration.split("create or replace function public.adineh_apply_sync_batch_guarded", 1)[1]
+    membership_check = wrapper.index("membership.is_active = true")
+    delegated_call = wrapper.index("return public.adineh_apply_sync_batch(")
+    assert membership_check < delegated_call
+    assert "membership.tenant_id = p_tenant_id" in wrapper
+    assert "membership.user_id = p_actor_user_id" in wrapper
+    assert "grant execute on function public.adineh_apply_sync_batch_guarded(uuid,uuid,jsonb)" in wrapper
+
+    database_source = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
+    assert '"adineh_apply_sync_batch_guarded"' in database_source
+    assert '"adineh_apply_sync_batch",' not in database_source
+
+
+def test_candidate_persistence_rejects_nonfinite_or_out_of_range_inclusions():
+    migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8").lower()
+    assert "v_inclusion_fraction numeric" in migration
+    assert "v_inclusion_fraction::text in ('nan','infinity','-infinity')" in migration
+    assert "v_inclusion_fraction <= 0" in migration
+    assert "v_inclusion_fraction > 1" in migration
+
+
+def test_coa_storage_is_private_tenant_scoped_and_create_only():
+    migration = (ROOT.parent / "supabase/migrations/20261204154254_v010_sync_provenance_storage.sql").read_text(encoding="utf-8").lower()
+    immutability = (ROOT.parent / "supabase/migrations/20261204184430_coa_object_immutability.sql").read_text(encoding="utf-8").lower()
+    assert "values ('ingredient-coa','ingredient-coa',false,10485760" in migration
+    assert "bucket_id='ingredient-coa'" in migration
+    assert "private.adineh_is_tenant_member(((storage.foldername(name))[1])::uuid)" in migration
+    assert "private.adineh_has_tenant_role(((storage.foldername(name))[1])::uuid" in migration
+    assert "array['owner','nutritionist','lab_technician']" in migration
+    assert "drop policy if exists ingredient_coa_update on storage.objects" in immutability
+    assert "create policy ingredient_coa_update" not in immutability
+
+
+def test_coa_metadata_replacement_resets_review_and_lot_verification():
+    migration = (ROOT.parent / "supabase/migrations/20261204185007_coa_attach_audit_validation.sql").read_text(encoding="utf-8").lower()
+    assert "coa_review_status='pending'" in migration
+    assert "coa_reviewed_by=null" in migration
+    assert "coa_reviewed_at=null" in migration
+    assert "status='provisional'" in migration
+    assert "verified_by=null" in migration
+    assert "verified_at=null" in migration
+    assert "for update" in migration

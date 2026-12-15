@@ -7,9 +7,14 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from .database import fetch_approved_lot_inputs, fetch_ingredient_use_policies, fetch_requirement_profiles
+from .database import (
+    fetch_added_supplement_specs,
+    fetch_approved_lot_inputs,
+    fetch_ingredient_use_policies,
+    fetch_requirement_profiles,
+)
 from .provenance import sha256_snapshot
-from .requirements import RequirementContext, resolve_requirements
+from .requirements import RequirementContext, phase_codes_match, resolve_requirements
 from .schemas import FormulationRequest
 
 
@@ -31,6 +36,8 @@ def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> 
         or (context.sex_basis in {"mixed", "as_hatched"} and bool(sex_values & {"mixed", "as_hatched"}))
     )
     if not sex_matches:
+        return False
+    if not phase_codes_match(context.phase_code, scope.get("phase_code")):
         return False
     age_min, age_max = scope.get("age_day_min"), scope.get("age_day_max")
     if (not isinstance(age_min, (int, float)) or isinstance(age_min, bool)
@@ -174,6 +181,30 @@ def validate_formulation_coverage(decisions: list[Any]) -> None:
         )
 
 
+def validate_added_supplement_coverage(specs: list[dict[str, Any]]) -> None:
+    """Fail closed while breeder added-dose specs have no active premix dosing model."""
+    if not specs:
+        return
+    nutrient_ids = sorted({
+        str(row.get("nutrient_id"))
+        for row in specs
+        if isinstance(row, dict) and row.get("nutrient_id")
+    })
+    raise HTTPException(
+        status_code=422,
+        detail={
+            "code": "BLOCKED_ADDED_SUPPLEMENT_SPECS_NOT_INTEGRATED",
+            "nutrients": nutrient_ids,
+            "specification_rows": len(specs),
+            "message": (
+                "The selected breeder profile specifies added vitamins/trace minerals per kg feed. "
+                "The active formulation API does not yet model premix composition, added-dose constraints "
+                "and post-rounding dose validation; a complete production candidate is blocked."
+            ),
+        },
+    )
+
+
 async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str, Any]:
     """Validate all client-supplied requirements against approved, versioned database rows."""
     policy = request.requirement_policy
@@ -214,6 +245,7 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         allow_nasem_fallback=policy in {"auto", "NASEM_minimum"} and not is_arian_proxy,
         proxy_acknowledged=not is_arian_proxy or bool(request.proxy_declaration and request.proxy_declaration.user_acknowledgement),
         digestibility_preference=getattr(request, "digestibility_preference", None),
+        phase_code=getattr(request, "phase_code", None),
     )
 
 
@@ -265,6 +297,9 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
                 "message": "Strain profile version, source ID, source version and hash must match the approved registry record.",
             },
         )
+    # Keep all in-scope breeder profiles in the resolver so a higher-priority
+    # pending profile still blocks NASEM fallback. The selected profile ID is
+    # checked against the requested version immediately after approval checks.
     breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
     nasem_profiles = [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
     if policy == "NASEM_minimum":
@@ -338,6 +373,45 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
                 "message": "A higher-priority source profile exists for this scope but has not passed approval; NASEM fallback is not used to bypass pending breeder-source review.",
             },
         )
+
+    allowed_profile_ids = {
+        profile.get("requirement_profile_id")
+        for profile in profile_matches
+        if isinstance(profile.get("requirement_profile_id"), str)
+    }
+    must_match_requested_profile = (
+        policy in {"breeder_recommendation", "NASEM_minimum"}
+        or is_arian_proxy
+        or profile_provenance.evidence_class == "NASEM_minimum"
+    )
+    wrong_profile_decisions = [
+        item for item in resolution.decisions
+        if (
+            item.evidence_class in {"breeder_recommendation", "owner_proxy"}
+            or (must_match_requested_profile and item.evidence_class == "NASEM_minimum")
+        )
+        and item.profile_id not in allowed_profile_ids
+    ]
+    if wrong_profile_decisions:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "PROFILE_VERSION_SELECTION_MISMATCH",
+                "nutrients": [item.nutrient_id for item in wrong_profile_decisions],
+                "profile_ids": sorted({item.profile_id for item in wrong_profile_decisions}),
+                "message": "The resolver selected a source profile outside the requested approved profile version.",
+            },
+        )
+
+    if isinstance(request, FormulationRequest):
+        profile_version_ids = sorted({
+            profile.get("profile_version_id")
+            for profile in profile_matches
+            if isinstance(profile.get("profile_version_id"), str) and profile.get("profile_version_id")
+        })
+        for profile_version_id in profile_version_ids:
+            supplement_specs = await fetch_added_supplement_specs(profile_version_id)
+            validate_added_supplement_coverage(supplement_specs)
 
     partial = [item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"]
     if isinstance(request, FormulationRequest):

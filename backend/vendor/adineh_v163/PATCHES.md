@@ -6,4 +6,5 @@ The runtime copy receives these narrow, regression-tested changes:
 2. Zero prices are blocked for ordinary operational and scenario formulations. The only exception is the internal ENTRY_PRICE_* scenario probe used by break-even ingredient-entry-price analysis.
 3. The active app's APPROVED_LOT_ANALYSIS_SET provenance is accepted only after the backend has fetched and verified the same-tenant lot and approved assay cohort; arbitrary client-supplied source IDs remain rejected.
 4. Regression tests cover ratio scaling, both bounds, metadata mismatch, zero-price behavior and the server-validated lot provenance contract.
+5. The independent phase validator recomputes feed cost, checks the MIN_COST objective, currency consistency and any configured cost cap; blank currencies fail closed.
 No source values, NASEM tables, ingredient-bank data or vendor migrations are modified.

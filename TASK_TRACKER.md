@@ -568,3 +568,183 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - v1.6.3 integration/vendor workflow run 70: **SUCCESS** — active-app tests 820 passed; isolated/vendor tests 5 passed; runtime compile, manifests, ingredient bank/vendor SQL validation and Docker build passed.
 - The four synthetic ration tests now verify that raw LP solutions pass, while 5-decimal rounded solutions that cross constraints are safely withheld. This is a validated fail-closed behavior, not a released feeding formula.
 - CI green confirms automated software checks for this tested head only. Production remains NO-GO pending approved source/requirement/policy data, real lot/COA/assays/prices, operational tenant records, UI/API end-to-end, multi-tenant/offline/device tests, feed-mill validation and scientific/farm review.
+
+
+## وضعیت ممیزی جامع 2026-12-11
+
+### تکمیل‌شده
+- [x] Root CI run 2181: backend 930، frontend 63، Playwright 2؛ npm audit، PWA/HiGHS WASM، OpenAPI، Compose، Docker build و hardened-container smoke همگی PASS.
+- [x] Vendor v1.6.3 run 378: core engine 468، ingredient bank 5؛ canonical/overlay manifests، source manifest، ingredient bank، vendor SQL و Docker image PASS.
+- [x] Supabase local migration reset/history/schema check در CI PASS؛ هیچ migration روی Supabase زنده اعمال نشده است.
+- [x] 38 سناریوی synthetic source-derived برای فاز/کلاس‌های وزنی Ross، Arbor Acres، Cobb 500 و Cobb 700؛ حل LP و دو اعتبارسنج مستقل و post-rounding PASS.
+- [x] آزمون fail-closed برای Hubbard per-1000-kcal، Arian as-reported و Cobb700 digestible-lysine ratio؛ تبدیل Hubbard فقط با ME انتخاب‌شده.
+- [x] ممیزی read-only Supabase: RLS 36/36؛ 13 requirement profiles، 7 strain versions، 52 source versions و صفر approval؛ صفر policy، lot، assay، price، tenant، membership و Auth user.
+- [x] ثبت وضعیت علمی بانک پژوهشی: 41 variant، 35 source، 445 observation؛ 84 انرژی قرنطینه؛ 10 source issue؛ همه داده‌های مطالعه‌ای solver-ineligible.
+- [x] README و HANDOFF به‌روزرسانی شدند.
+
+### مسدودکننده‌های انتشار — باز
+- [ ] تأیید علمی/حقوقی نسخه‌دار برای source و requirement profiles.
+- [ ] تدوین، بازبینی و approval سیاست مصرف مواد اولیه برای هر ingredient/variant/مرحله.
+- [ ] reviewer مجاز و فرایند review؛ در Supabase فعلاً هیچ Auth user وجود ندارد.
+- [ ] ایجاد tenant و عضویت owner/nutritionist؛ ثبت lot، COA، assay تأییدشده و قیمت واقعی.
+- [ ] آزمون end-to-end با داده واقعی و حداقل دو tenant.
+- [ ] آزمون آفلاین روی دستگاه واقعی و همگام‌سازی/تعارض چنددستگاهی.
+- [ ] feed-mill feasibility، دقت توزین/میکس، pellet quality و backtest فارم.
+- [ ] استقرار میزبانی‌شده، secrets/CORS و URL عمومی؛ فعلاً deployment manifest/host فعال وجود ندارد.
+- [ ] بازبینی مستقل متخصص تغذیه و تأیید release.
+
+**تصمیم:** Automated QA = PASS؛ synthetic strain/phase solver QA = PASS؛ production feeding = **NO-GO**. PR #4 Draft بماند؛ موتور قدیمی حذف نشود؛ branch fix بدون reconciliation ادغام نشود.
+
+
+## Checkpoint اصلاح و ممیزی 2026-12-13 — آخرین وضعیت
+
+### تکمیل‌شده روی revision آزمون‌شده
+- [x] تست regression مرز سنی Cobb 800: روز 50 بدون منبع می‌ماند و phase از روی روزهای مجاور حدس زده نمی‌شود.
+- [x] تست fail-closed برای Ross 308 AP، Hubbard REDBRO و Hubbard MINI؛ هیچ پروفایل نزدیک جایگزین نمی‌شود.
+- [x] تست source/table و دامنه سنی اختصاصی Arian 1399؛ DIG_LYS بعد از روز 45 و TOTAL_LYS بعد از روز 42 رد می‌شوند.
+- [x] گزارش ممیزی strain/connectivity با آخرین CI و محدودیت‌های واقعی به‌روزرسانی شد.
+- [x] سند اتصال v1.6.3 اصلاح شد: اتصال route/UI و parity fixture مشخص است و از آزمون واقعی lot/tenant و آمادگی production تفکیک شده است.
+- [x] Root CI روی commit `51dfc2b90a90ba58f9d99fa302aafe30dbde7e86`: Backend 947، Frontend 63، Playwright 2؛ archive integrity، HiGHS WASM smoke، PWA/offline، OpenAPI و Docker build/smoke موفق.
+- [x] Vendor workflow روی همان commit: active backend 947، v1.6.3 core 472، Iran ingredient bank 5؛ bundle validators و Docker build موفق.
+- [x] Supabase local migration reset/history check موفق؛ این نتیجه به معنی اعمال migration روی Supabase زنده نیست.
+
+### کارهای مسدودکننده که هنوز نباید به‌صورت انجام‌شده علامت بخورند
+- [ ] E2E احراز هویت‌شده با دو tenant/دو حساب و داده lot/COA/assay/price واقعی.
+- [ ] اتصال و اجرای migrationهای شاخه روی Supabase زنده پس از drift review و تأیید سازگاری؛ در حال حاضر اجرا نشده‌اند.
+- [ ] ورود و تأیید علمی داده‌های lot و ingredient-use policy واقعی؛ شمار approved/operational در آخرین snapshot صفر است.
+- [ ] تکمیل adapter مستقل Hubbard Efficiency Plus و Arian با حفظ ratio/energy/digestibility basis منبع؛ هیچ تبدیل یا relabeling ضمنی مجاز نیست.
+- [ ] اتصال رسمی مسیر مستقل Indian River به workflow و تست‌های API/UI.
+- [ ] پروفایل‌های مستقل و منبع‌دار برای Ross 308 AP، Ross 708، Hubbard EDGE، Hubbard REDBRO، Hubbard MINI و Arbor Acres Plus S؛ در نبود سند معتبر fail-closed باقی بمانند.
+- [ ] مدل و آزمون مستقل premix، added vitamins/minerals، enzyme matrix و minimum weighable dose؛ تا آن زمان پروفایل دارای added-supplement spec قابل آزادسازی نیست.
+- [ ] آزمون batch scale، mixer CV، micro-dosing، feed-mill constraints و validation واقعی فارم.
+- [ ] آزمون iOS Safari/Android و offline multi-device acceptance.
+- [ ] بازبینی مستقل و امضای release توسط متخصص تغذیه طیور.
+
+**Release gate همچنان NO-GO.** Automated CI PASS به معنی تأیید علمی/میدانی یا مجوز تولید نیست. این checkpoint جایگزین یا بازنویسی تاریخچه قبلی نیست و فقط وضعیت آخرین revision را ثبت می‌کند.
+
+
+## Checkpoint CI و head شاخه — 2026-12-13 (تکمیل شواهد)
+
+- آخرین commit دارای اجرای کامل کد و آزمون: `834573d6c306aa8b070057f493c6e8008a2b1b9a`.
+- Root CI run `49032950306`: Backend/API **948 passed**؛ Frontend Vitest **63 passed**؛ Playwright **2 passed**؛ archive integrity، OpenAPI، npm audit، Docker build و hardened-container smoke موفق.
+- Vendor workflow run `49032950290`: core-engine **472 passed**؛ Iran ingredient bank **5 passed**؛ bundle validator و Docker image موفق؛ Supabase migration reset/history روی دیتابیس محلی تازه موفق.
+- Jobهای هر دو workflow در GitHub با conclusion=success بسته شده‌اند.
+- commit بعدی `7b466a11d54e88b0525a6f0c92ea0635964ba86f` فقط سند وضعیت اتصال را تغییر داده است؛ PR workflow run `49033318406` با conclusion=`action_required` بسته شده و برای این commit اجرای کامل مجدد CI قابل استناد نیست. بنابراین اعداد بالا به commit `834573d...` تعلق دارند، نه head فعلی.
+- PR #6 همچنان Draft/Open/Unmerged است. وضعیت تولید همچنان NO-GO؛ هیچ ادعای اجرای migration روی Supabase زنده، E2E دو-tenant، تأیید سویه‌ها یا آمادگی کارخانه‌ای وجود ندارد.
+
+
+## Checkpoint ممیزی مرحله پنجم — 2026-12-15
+
+### اصلاحات فنی و رگرسیون‌های افزوده‌شده
+- [x] تطبیق مستقل هزینه بازسازی‌شده جیره با objective_cost_per_kg و objective_value حل‌گر؛ تطبیق نام تابع هدف، ارز، سقف هزینه و مجموعه شناسه مواد اولیه.
+- [x] اعتبارسنجی عددی ورودی‌های سقف هزینه با tolerance نسبی مقیاس‌پذیر و رد NaN/Inf/boolean.
+- [x] ارسال phase_code انتخاب‌شده از UI به Requirement Resolver؛ جلوگیری از انتخاب requirement متعلق به فاز دیگر.
+- [x] عدم تبدیل advisory target_value به کران سخت LP؛ نگاشت lower_value و upper_value به‌صورت مستقل.
+- [x] اصلاح تشخیص infeasibility برای ratio-only constraints، اعمال صحیح ratio_scale، پشتیبانی از maximum_ratio و کنترل مقادیر/حدود نامعتبر.
+- [x] افزودن regression test برای ratio-only feasible band، تعارض maximum-ratio و اعتبارسنج مستقل upper-bound.
+- [x] ثبت اصلاح تشخیص ratio در Overlay نسخه‌دار Vendor و بازسازی هر دو لایه Manifest؛ آرشیو canonical اصلی دست‌نخورده باقی ماند.
+- [x] اصلاح assertion آزمون API برای قرارداد واقعی candidate persistence (final_inclusions).
+
+### شواهد آزمون
+- Root CI run 49582625334 روی revision 1bc99bdc7ad606ad10de83ee601ec73065da0e12: SUCCESS؛ Backend **1007 passed**، Frontend/Vitest **63 passed**، Playwright **2 passed**؛ OpenAPI، PWA، HiGHS WASM، Docker build/smoke و archive integrity موفق.
+- Vendor workflow run 49582598096: SUCCESS؛ active backend **1007 passed**، isolated v1.6.3 core engine **486 passed**، Iran ingredient bank **7 passed**؛ overlay/root/core manifests، source/SQL validators و Docker image موفق.
+- Supabase local migration workflow در همان Vendor run: SUCCESS؛ reset، اعمال migrationها و بررسی schema/history روی دیتابیس محلی تازه موفق.
+- Vendor bot commit 80c543fda8fc6be1a987682c61b3796c67be0cad بسته runtime و Manifestهای به‌روزشده را ثبت کرد.
+- Root CI برای bot commit با conclusion=action_required اجرا نشد؛ بنابراین شواهد Root CI فوق به revision 1bc99bd... مربوط است، نه commit bot. این تفاوت باید در handoff حفظ شود.
+
+### تصمیم و محدودیت
+- ممیزی خودکار موتور، API، ratio diagnostics، independent validation، rounding gate، فرانت‌اند و بسته مستقل v1.6.3 برای revision آزمون‌شده: **PASS**.
+- این نتیجه به معنی تأیید جیره برای مصرف فارم یا release تولیدی نیست. تا تأیید علمی/حقوقی منبع و requirement، approval سیاست مصرف مواد اولیه، tenant/lot/COA/assay/price واقعی، E2E دو-tenant، آزمون آفلاین دستگاه واقعی، feed-mill validation و امضای مستقل متخصص تغذیه، **Production = NO-GO** باقی می‌ماند.
+
+
+## شروع مرحله ششم — امنیت و یکپارچگی عملیاتی — 2026-12-15
+
+### زیرمرحله 6-A: مرز Tenant، Lot و Persistence
+- [x] اعتبارسنجی UUID مربوط به tenant و lot پیش از هر Service Role query؛ canonicalization و رد شناسه‌های تکراری پس از normalization.
+- [x] Regression tests برای tenant نامعتبر، Lot ID تزریقی، شناسه‌های تکراری و اطمینان از عدم ساخت DB client پیش از validation.
+- [x] آزمون query scope: lot، assay و price با tenant_id احراز‌شده و lot UUID استانداردشده فیلتر می‌شوند.
+- [x] رد tenant_id ارسالی از payload کاربر در API؛ tenant و actor ذخیره‌سازی از TenantPrincipal گرفته می‌شوند.
+- [x] Migration جدید persistence را به عضویت فعال actor در همان tenant مقید می‌کند؛ برای candidate_only نقش owner/nutritionist الزامی است و analysis برای سایر اعضای فعال مجاز می‌ماند.
+- [x] در persistence هر خط candidate باید lot_id داشته باشد و lot با همان tenant و ingredient_id، وضعیت verified، عدم حذف و COA تأییدشده (در صورت وجود) تطبیق داشته باشد؛ حداقل یک assay تأییدشده و superseded‌نشده نیز الزامی است.
+- [x] Trigger دیتابیس برای sync_operations، actor را به عضویت فعال در همان tenant مقید می‌کند.
+- [x] آزمون‌های static SQL، parse migration و reset کامل Supabase محلی.
+
+### شواهد آزمون زیرمرحله 6-A
+- Root CI run 49586298083 روی revision 1f8be3341119cc7e222274da4861032acfdf26f4: SUCCESS؛ Backend **1014 passed**، Frontend/Vitest **63 passed**، Playwright **2 passed**؛ OpenAPI، PWA، HiGHS WASM، Docker build/smoke و archive integrity موفق.
+- Vendor workflow run 49586283227: SUCCESS؛ isolated v1.6.3 core engine **486 passed**، Iran ingredient bank **7 passed**، source manifests، vendor SQL و Docker image موفق.
+- Supabase local migration check در همان Vendor run: SUCCESS؛ تمام migrationها روی دیتابیس محلی تازه اعمال و migration history/schema بررسی شد.
+- زیرمرحله 6-A برای کد و آزمون خودکار: **PASS**.
+
+### ادامه مرحله ششم — موارد باز
+- [ ] E2E با دو tenant واقعی و دو کاربر JWT واقعی؛ اثبات عدم خواندن/نوشتن بین tenantها در API و Service Role مسیرها.
+- [ ] آزمون واقعی Storage RLS برای COA: upload/read/update با نقش‌های مجاز و رد tenant/role نامجاز.
+- [ ] آزمون idempotency و revoked-membership replay در sync؛ آزمون conflict و tombstone روی Supabase واقعی/محلی.
+- [ ] آزمون race بین تغییر assay cohort، قیمت و اجرای formulation؛ اطمینان از رد snapshot کهنه.
+- [ ] آزمون offline/outbox روی دستگاه و reconnect واقعی؛ بررسی retry، duplicate، conflict و tombstone.
+- [ ] تأیید واقعی feed-mill و امضای مستقل علمی/عملیاتی قبل از هر release.
+
+Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA/assay/price، آزمون‌های دو-tenant و offline واقعی، و تأیید علمی/حقوقی و feed-mill تکمیل شوند.
+
+
+### زیرمرحله 6-B: اصلاح replay همگام‌سازی و ایمنی ذخیره کاندیدا — 2026-12-15
+- [x] ایراد یافت‌شده در ممیزی عمیق: trigger روی `sync_operations` فقط هنگام INSERT اجرا می‌شد؛ بنابراین replay یک operation_id قدیمی پس از لغو عضویت می‌توانست قبل از trigger به idempotency lookup برسد.
+- [x] افزودن RPC محافظ `adineh_apply_sync_batch_guarded` که عضویت فعال actor در همان tenant را **پیش از فراخوانی RPC قدیمی و پیش از idempotency lookup** دوباره بررسی می‌کند.
+- [x] تغییر Backend برای فراخوانی RPC محافظ؛ مسیر API دیگر RPC قدیمی را مستقیم صدا نمی‌زند.
+- [x] افزودن آزمون ترتیب guard-before-delegation و آزمون واحد انتخاب RPC محافظ.
+- [x] افزودن کنترل دیتابیسی برای inclusion fraction هر خط candidate: مقدار باید finite و در بازه (0,1] باشد؛ سپس mass balance کل کنترل می‌شود.
+- [x] رفع ناسازگاری lot اختیاری در API: اگر فرمول محاسباتی معتبر باشد ولی ingredient lot tenant-scoped ارائه نشده باشد، run و snapshot ذخیره می‌شوند اما candidate عملیاتی ساخته نمی‌شود؛ API به‌جای خطای 503، علت عدم ذخیره candidate را صریح برمی‌گرداند.
+- [x] افزودن regression test برای مسیر بدون lot و آزمون‌های Storage COA: bucket خصوصی، دسترسی tenant-scoped، نقش‌های مجاز upload و create-only بودن object.
+- [x] افزودن آزمون اینکه جایگزینی COA، وضعیت review و verification قبلی محموله را باطل و review جدید را pending می‌کند.
+
+### وضعیت CI پس از اصلاحات 6-B
+- Revision فعلی: `f65c702553b8a4783b0427dfb6ba479958688a9b`.
+- Root CI run: `49594413842` — در حال اجرا هنگام ثبت این checkpoint.
+- Vendor CI run: `49594391784` — در صف/در انتظار اجرا هنگام ثبت این checkpoint.
+- تا دریافت conclusion نهایی این revision، اصلاحات 6-B از نظر کد انجام‌شده‌اند اما از نظر CI هنوز PASS اعلام نمی‌شوند.
+
+### موارد باز برای بستن مرحله ششم
+- [ ] اجرای CI نهایی روی آخرین revision و رفع هر failure تا سبز شدن تمام workflowها.
+- [ ] E2E با دو tenant واقعی و دو JWT واقعی؛ اثبات جداسازی خواندن/نوشتن در مسیرهای API و Service Role.
+- [ ] آزمون واقعی Storage RLS با دو tenant و نقش‌های owner/nutritionist/lab_technician/viewer.
+- [ ] اجرای integration test واقعی برای replay پس از revoked membership، idempotency، conflict و tombstone.
+- [ ] آزمون race بین assay cohort، قیمت و اجرای formulation و رد snapshot منقضی.
+- [ ] آزمون offline/outbox روی دستگاه واقعی و reconnect.
+- [ ] feed-mill validation و تأیید مستقل علمی/عملیاتی.
+
+
+### نتیجه نهایی آزمون‌های خودکار مرحله ششم — revision `cbda037653f67eecf0e67b3cda8628af7491ba2f`
+- Root CI run `49599015772`: **SUCCESS**.
+  - Backend: **1020 passed**.
+  - Frontend/Vitest: **63 passed**.
+  - Playwright: **2 passed**.
+  - OpenAPI export/validation، Compose validation، production API Docker build و hardened-container smoke test: موفق.
+  - PWA build، service-worker/manifest validation، HiGHS WASM smoke test: موفق.
+  - Archive/scientific asset integrity و compilation: موفق.
+- Vendor run `49599015766`: **SUCCESS**.
+  - Active backend suite: **1020 passed**.
+  - Isolated v1.6.3 core engine: **486 passed**.
+  - Iran ingredient bank: **7 passed**.
+  - Source manifests، vendor SQL validation، runtime packaging و production Docker image: موفق.
+- Supabase local migration run `49599015766`: **SUCCESS**.
+  - اجرای همه Migrationها و Seedها روی دیتابیس تازه: موفق.
+  - Migration history/schema verification: موفق.
+  - pgTAP: **8 tests passed** در دو فایل `stage6_rls_isolation.test.sql` و `stage6_tenant_guards.test.sql`.
+  - آزمون‌های دو Tenant در RLS خواندن، عضویت فعال، نقش candidate persistence، رد عضو غیرفعال و guard همگام‌سازی: موفق.
+- زیرمرحله‌های 6-A، 6-B و 6-C برای آزمون خودکار و دیتابیس محلی: **PASS**.
+
+### مرز تأیید و تصمیم انتشار
+- [ ] دو کاربر Supabase واقعی با JWT واقعی در دو tenant مستقل؛ آزمون end-to-end روی پروژه متصل و واقعی.
+- [ ] Storage RLS واقعی برای upload/read با tenantهای جدا و نقش‌های مجاز/غیرمجاز؛ آزمون محلی فعلی سیاست‌های Storage را از نظر ساختار بررسی کرده ولی upload/read واقعی Storage را اجرا نکرده است.
+- [ ] replay و conflict/tombstone با دو دستگاه واقعی و revoked membership روی پروژه عملیاتی.
+- [ ] race واقعی بین assay cohort، قیمت و اجرای formulation؛ رد snapshot کهنه با داده زنده.
+- [ ] offline/outbox و reconnect روی دستگاه واقعی.
+- [ ] تأیید feed-mill، کنترل تطبیق جیره‌های استاندارد breeder در سناریوهای همه سویه‌ها/جنس‌ها و امضای مستقل علمی/عملیاتی.
+
+**تصمیم:** کد و آزمون‌های خودکار Root/Vendor/Supabase در revision بالا PASS هستند؛ اما انتشار production همچنان **NO-GO** باقی می‌ماند تا آزمون‌های متصل/واقعی، feed-mill و تأیید مستقل تکمیل شوند.
+
+
+### اتصال به Supabase عملیاتی — بررسی 2026-12-15
+- پروژه متناظر با اپلیکیشن در حساب متصل Supabase شناسایی شد: `dradinehvand feed`، ref `rizjpwmyvxvtbyzcnnvr`، region `eu-central-2`، وضعیت `ACTIVE_HEALTHY`.
+- دریافت metadata پروژه موفق بود؛ اما ابزارهای read-only دیتابیس برای `list_migrations` با خطای PostgreSQL `28P01 password authentication failed` برای نقش‌های اتصال read-only/postgres مواجه شدند.
+- هیچ SQL یا migration روی پروژه عملیاتی اجرا یا تغییری اعمال نشد.
+- برای تکمیل 6-D باید اتصال Supabase دوباره authorize/repair شود؛ پس از آن ابتدا فقط فهرست migrationها، schema، RLS/Storage policies و advisors به‌صورت read-only بررسی می‌شوند، سپس آزمون کنترل‌شده دو-tenant اجرا خواهد شد.

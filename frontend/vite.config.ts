@@ -17,7 +17,7 @@ function adinehOfflineShell(): Plugin {
         "/solver-assets/highs.wasm",
       ]));
       const cacheFingerprint = (JSON.stringify(precacheUrls) + "|wasm-idb-page-bootstrap-v1").split("").reduce((hash, character) => Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16).padStart(8, "0");
-      const worker = `const CACHE_NAME = "adineh-static-v0.10.2-${cacheFingerprint}";
+      const worker = `const CACHE_NAME = "adineh-static-v0.10.3-${cacheFingerprint}";
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
 
 function openOfflineAssetDatabase() {

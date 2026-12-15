@@ -1,7 +1,7 @@
 # آدینه | سامانه تخصصی تحلیل و فرمولاسیون جیره طیور
 
-نسخه توسعه فعلی: **0.10.2**  
-شاخه توسعه: `feature/v0.10-foundation`  
+نسخه توسعه فعلی: **0.10.3**  
+شاخه ممیزی و آزمون: `fix/precision-aware-batch-validation-2026-12-10`  
 وضعیت: **Research / Candidate-only — غیرمجاز برای توصیه تولیدی**
 
 این مخزن شامل API پایتون، موتور تحلیل و بهینه‌سازی جیره، رابط فارسی PWA با قابلیت آفلاین، مدل داده Supabase و رجیستری منابع علمی است. دامنه اجرایی فعلی MVP روی جیره گوشتی متمرکز است؛ سایر خانواده‌های طیور تا زمان تکمیل مدل و داده اختصاصی فعال نیستند.
@@ -63,26 +63,27 @@ docker compose --env-file .env -f backend/docker-compose.yml up --build -d
 
 تصویر production از Python 3.11 و lock تولیدی دارای hash استفاده می‌کند. سرویس non-root، read-only و با capabilityهای حذف‌شده اجرا می‌شود. کلید service-role فقط در backend قرار می‌گیرد و هرگز نباید به frontend منتقل یا در Git commit شود.
 
-## کنترل کیفیت آخرین نسخه
+## کنترل کیفیت آخرین نسخه — 2026-12-11
 
-گزارش کامل: [CI v0.10.2 final](docs/validation/CI_2026-12-05_final.md)
-
-- Backend: 356 تست موفق.
-- Frontend: 58 تست Vitest و 2 تست Playwright موفق.
-- pip-audit بدون آسیب‌پذیری شناخته‌شده و npm audit با صفر آسیب‌پذیری.
-- آزمون HiGHS WASM، بارگذاری PWA آفلاین، ساخت Docker و smoke test کانتینر موفق.
-- 192 ورودی manifest از دو آرشیو اصلی با SHA-256 تأیید شده‌اند؛ manifest نسخه 0.9 در مخزن با نسخه داخل ZIP اصلی byte-for-byte تطبیق دارد.
-- آخرین تطبیق زنده ثبت‌شده 75/75 migration بود؛ branch فعلی یک migration جدید `20261206130000_serialize_assay_cohort_review.sql` دارد که هنوز روی Supabase زنده اعمال نشده است.
+- Root CI run **2181** روی commit آزمون سویه‌ها: **SUCCESS**؛ Backend: **930 passed**؛ Frontend/Vitest: **63 passed**؛ Playwright: **2 passed**.
+- npm audit: صفر آسیب‌پذیری؛ PWA precache: هشت فایل تأییدشده؛ HiGHS WASM در مرورگر حل LP را با موفقیت انجام داد.
+- OpenAPI export، Compose validation، production Docker build و smoke test کانتینر hardened موفق.
+- Vendor workflow run **378: SUCCESS**؛ هسته مستقل v1.6.3: **468 passed**؛ بانک مواد اولیه: **5 passed**؛ Manifestهای اصلی و Overlay، SQL static validation و ساخت Docker موفق.
+- Supabase local migration check: تمام migrationها روی دیتابیس محلی تازه اعمال و schema/history تأیید شد؛ این نتیجه به معنی اعمال migration روی پروژه زنده نیست.
+- 38 سناریوی حل مصنوعی برای فازها/کلاس‌های وزنی Ross، Arbor Acres، Cobb 500 و Cobb 700 اضافه شد؛ سه مسیر مبنای غیرقابل‌پشتیبانی Hubbard/Arian/Cobb700 ratio به‌صورت fail-closed آزمون شدند. اینها جیره‌های تجاری نیستند.
+- [Root CI run 2181](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/48658432973) · [Vendor v1.6.3 run 378](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/48658432882)
 
 ## محدودیت‌های علمی و انتشار
 
-- تمام 13 پروفایل نیاز غذایی هنوز draft/partial هستند و مجوز هر شش سند منبع unknown است؛ هیچ داده عددی برای استفاده تجاری تأیید نشده است.
-- مقادیر عددی منبع تا تأیید علمی، تأیید نسخه منبع و مجوز تجاری یا public-domain نمایش داده نمی‌شوند.
+- در Supabase زنده 13 پروفایل نیاز غذایی، 7 نسخه پروفایل سویه و 52 نسخه منبع وجود دارد؛ **هیچ‌کدام approved نیستند**. وضعیت مجوز اسناد منبع نیز برای داده‌های اصلی هنوز نامشخص است.
+- policy مصرف مواد در Backend به‌صورت server-side enforce می‌شود، اما فعلاً **صفر policy تأییدشده** وجود دارد؛ ورودی کاربر نمی‌تواند محدودیت علمی را دور بزند.
 - 432 مشخصه افزودنی از نیاز کل جیره جدا هستند؛ تا تعیین semantics، ترکیب واقعی premix، COA و تأیید منبع وارد قید LP نمی‌شوند.
-- 27 ماده اولیه پایه به معنی وجود داده محموله نیست؛ در حال حاضر lot، COA، آنالیز آزمایشگاهی و قیمت واقعی ثبت نشده است.
-- حدود inclusion فعلی از ورودی کاربر می‌آیند (در UI فعلاً 0 تا 1) و policy علمیِ منبع‌دار و تأییدشده برای سقف/کف مصرف هر ماده در سرور وجود ندارد؛ این مانع جدی انتشار است.
+- کاتالوگ زنده 27 ماده فعال و 21 ماده غیرفعال دارد؛ بانک پژوهشی مستقل 41 واریانت/35 منبع/445 مشاهده دارد، اما همه آن‌ها پیش‌فرض solver-ineligible هستند.
+- در پایگاه زنده هیچ lot، COA/assay تأییدشده، قیمت محموله، tenant، عضویت tenant یا کاربر Auth ثبت نشده است. بنابراین اجرای عملیاتی با داده واقعی هنوز ممکن نیست.
+- در بانک پژوهشی 84 مقدار انرژی به‌دلیل ابهام واحد قرنطینه شده و 10 مسئله منبع به‌صورت شفاف ثبت شده‌اند؛ از 125 سلول Table 14-5 فقط 14 سلول طبقه‌بندی Empirical Minimum دارند. داده‌های پژوهشی نباید به‌عنوان حداقل قانونی/عملیاتی تلقی شوند.
 - سری وزن بدن روزانه در جدول NASEM 14-1 در CSV مرجع وجود دارد، اما هنوز به‌صورت داده reference جداگانه در Supabase ذخیره نشده است.
 - خروجی موتور فقط Candidate است. امکان‌پذیری کارخانه، اعتبارسنجی زیستی، داده واقعی فارم و تأیید متخصص هنوز لازم‌اند.
+- هیچ استقرار عمومی یا URL تأییدشده‌ای وجود ندارد؛ تنظیمات محیطی frontend/backend و میزبان production هنوز باید پیکربندی شوند.
 
 اسناد مرجع ادامه کار: [HANDOFF](HANDOFF.md)، [TASK TRACKER](TASK_TRACKER.md)، [DATABASE STATUS](DATABASE_STATUS.md)، [PROJECT MASTER](PROJECT_MASTER.md) و [Architecture v0.10](docs/project/ARCHITECTURE_v0.10.md).
 

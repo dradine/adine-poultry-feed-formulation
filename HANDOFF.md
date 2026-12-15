@@ -528,3 +528,47 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - v1.6.3 integration/vendor workflow run 70: **SUCCESS** — active-app tests 820 passed; isolated/vendor tests 5 passed; runtime compile, manifests, ingredient bank/vendor SQL validation and Docker build passed.
 - The four synthetic ration tests now verify that raw LP solutions pass, while 5-decimal rounded solutions that cross constraints are safely withheld. This is a validated fail-closed behavior, not a released feeding formula.
 - CI green confirms automated software checks for this tested head only. Production remains NO-GO pending approved source/requirement/policy data, real lot/COA/assays/prices, operational tenant records, UI/API end-to-end, multi-tenant/offline/device tests, feed-mill validation and scientific/farm review.
+
+
+## ممیزی جامع و آزمون سویه‌ها — 2026-12-11
+
+### آخرین commit و CI
+- شاخه کاری: `fix/precision-aware-batch-validation-2026-12-10`.
+- commit کد آزمون سویه‌ها: `46c9606adda3dbbf950835f6e69c73b436228a02`.
+- Root CI run **2181**: SUCCESS؛ Backend **930 passed**؛ Frontend/Vitest **63 passed**؛ Playwright **2 passed**؛ npm audit صفر آسیب‌پذیری؛ PWA precache هشت فایل؛ HiGHS WASM smoke؛ OpenAPI، Compose، production Docker build و hardened API container smoke همگی موفق.
+- Vendor v1.6.3 workflow run **378**: SUCCESS؛ core engine **468 passed**؛ Iran ingredient bank **5 passed**؛ canonical ZIP و هر دو Manifest قبل از Overlay سخت‌گیرانه تأیید شدند؛ Overlay مستقل بررسی و runtime نهایی compile شد؛ source manifests، ingredient bank، vendor SQL و production Docker image موفق.
+- Supabase local migration-check در run 378: تمام migrationها روی دیتابیس محلی تازه اعمال و migration history/schema تأیید شد. هیچ migration جدیدی روی Supabase زنده اعمال نشده است.
+- لینک‌ها: [Root CI 2181](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/48658432973) · [Vendor/Local migration CI 378](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/48658432882).
+
+### آزمون واقعی مسیر حل موتور در سطح پروفایل/فاز
+- 38 سناریوی synthetic source-derived برای تمام فازها و کلاس‌های وزنی موجود در کاتالوگ Ross 308، Arbor Acres، Cobb 500 (Small و Medium/Large) و Cobb 700 اضافه شد.
+- هر سناریو چندین اسیدآمینه قابل پشتیبانی به‌علاوه انرژی، Ca، available P و الکترولیت‌ها را به موتور v1.6.3 می‌دهد؛ حل LP، metadata systems، inclusion bounds، mass balance، independent validation و post-rounding validation بررسی می‌شوند.
+- همه 38 سناریو در Backend CI سبز شدند. این آزمون‌ها ماتریس مواد اولیه و قیمت مصنوعی دارند؛ بنابراین فقط سازگاری و صحت عددی مسیر موتور را می‌سنجند و **جیره تجاری یا توصیه تغذیه‌ای نیستند**.
+- مسیرهای Hubbard (g/1000 kcal ME)، Arian (basis as reported) و نسبت Cobb700 به digestible lysine تا زمان تبدیل/DTO معتبر، fail-closed باقی می‌مانند. تبدیل Hubbard با ME انتخاب‌شده و رد ME صفر نیز تست شده است.
+- این پوشش به معنی حل جیره واقعی برای همه سویه‌ها نیست؛ 1643 ردیف کاتالوگ breeder به‌طور جداگانه round-trip/metadata-tested هستند.
+
+### یافته‌های علمی/بانک مواد اولیه
+- بانک پژوهشی مستقل: 41 ingredient variants، 35 source records، 445 observation rows؛ تمام داده‌ها و واریانت‌ها solver-ineligible باقی می‌مانند.
+- 84 مقدار انرژی مطالعه به علت ناسازگاری واحد چاپ‌شده و روش مقاله قرنطینه شده‌اند؛ هیچ تبدیل حدسی انجام نشده است.
+- 10 اختلاف/مسئله منبع در `source_issues.csv` مستند شده‌اند؛ تصمیم هرکدام ثبت شده است. 12 جیره مطالعه‌ای در موازنه جرم 100% هستند اما همچنان solver-ineligible هستند.
+- در Table 14-5 از 125 سلول فقط 14 سلول طبقه‌بندی Empirical Minimum دارند؛ بقیه را نباید حداقل تجربی/قانونی فرض کرد. صفحات NASEM برای بازبینی بصری render شده‌اند، اما render موفق جایگزین امضای علمی مستقل نیست.
+- 9 واریانت سویا از 41 واریانت مواد اولیه، همگی solver-ineligible هستند؛ نام گرید/مبدأ یا میانگین مطالعه‌ای جای COA و آنالیز lot را نمی‌گیرد.
+
+### وضعیت زنده Supabase — فقط خواندنی
+- 36/36 جدول عمومی دارای RLS هستند؛ Security Advisor یافته امنیتی نداشت.
+- requirement_profiles: **13 کل / 0 approved**.
+- strain_profile_versions: **7 / 0 approved**.
+- source_versions: **52 / 0 approved**.
+- ingredient_use_policies: **0**؛ ingredient_lots: **0**؛ ingredient_analyses: **0**؛ ingredient_lot_prices: **0**.
+- tenants: **0**؛ tenant_memberships: **0**؛ Auth users: **0**.
+- ingredient_catalog: **27 active / 21 inactive**؛ ingredient_reference_profiles: **133**؛ ingredient_reference_values: **483**؛ added_supplement_specs: **432**.
+- در این مرحله هیچ داده عملیاتی/محموله‌ای یا approval در Supabase ایجاد نشده است. سه migration جدید شاخه فقط در CI محلی آزموده شده‌اند؛ staging واقعی موجود نیست و به دیتابیس زنده اعمال نشده‌اند.
+
+### Release gate و ادامه کار
+- **Automated software/build QA: PASS.**
+- **Strain/phase synthetic solver QA: PASS برای 38 سناریوی تعریف‌شده.**
+- **Production feeding release: NO-GO.**
+- هنوز نیاز است: تأیید رسمی source/requirement profiles و ingredient-use policies، reviewer مجاز، حساب Auth و tenant onboarding، lot/COA/assay/price واقعی، آزمون end-to-end با دو tenant، پذیرش آفلاین روی دستگاه واقعی، feed-mill feasibility، backtest با داده فارم و امضای متخصص تغذیه.
+- هیچ استقرار میزبانی‌شده یا URL عمومی وجود ندارد؛ CI صرفاً image را build و smoke-test می‌کند.
+- PR #4 همچنان Draft/NO-GO است. شاخه fix با integration diverged است (166 ahead / 3 behind)؛ merge خودکار یا حذف موتور قبلی انجام نشود. شاخه main و داده‌های زنده تغییر نکرده‌اند.
+- README در commit مستندات `d44bd37d2b0a7f6471b993571611d3958cd038e7` به‌روزرسانی شد.

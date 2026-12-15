@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 import re
 from typing import Any
@@ -77,23 +78,28 @@ def _system_id(digestibility_system: str, energy_system: str | None, context: st
 
 
 def _ratio_scale(requirement: Any) -> float:
-    unit = re.sub(r"\s+", "", str(requirement.unit)).lower()
+    raw_unit = str(requirement.unit).strip().lower()
+    # Accept only documented forms: mass/1000kcal, optionally followed by
+    # the declared energy system. Spaces/underscores are presentation separators;
+    # arbitrary suffixes or additional denominators are never accepted.
+    unit = re.sub(r"[\s_]+", "", raw_unit)
     numerator_unit = str(requirement.ratio_numerator_unit or "")
     denominator_unit = str(requirement.ratio_denominator_unit or "")
-    numerator_symbol = numerator_unit.split("/", 1)[0].lower()
+    numerator_symbol = numerator_unit.split("/", 1)[0].strip().lower()
+    declared_system = str(requirement.energy_system or "").strip().lower()
+    base_unit = f"{numerator_symbol}/1000kcal" if numerator_symbol else ""
+    allowed_units = {base_unit, f"{base_unit}{declared_system}"} if base_unit else set()
     if (
-        "/1000kcal" not in unit
-        or not numerator_symbol
-        or not unit.startswith(numerator_symbol + "/1000kcal")
-        or denominator_unit.lower() != "kcal/kg"
-        or requirement.energy_system is None
+        not numerator_symbol
+        or declared_system not in {"me", "ame", "amen", "ne"}
+        or unit not in allowed_units
+        or denominator_unit.strip().lower() != "kcal/kg"
     ):
         raise V163AdapterError(
             "V163_UNSUPPORTED_RATIO_UNIT",
-            f"{requirement.nutrient_id}: only explicitly declared mass-per-1000-kcal ratios with kcal/kg denominator are supported; got {requirement.unit!r}.",
+            f"{requirement.nutrient_id}: ratio unit must be exactly mass/1000kcal with an optional matching ME/AME/AMEn/NE label; got {requirement.unit!r} with energy_system={requirement.energy_system!r}.",
         )
     return 1000.0
-
 
 def _validate_active_metadata(request: Any) -> None:
     for requirement in request.requirements:
@@ -313,10 +319,44 @@ def _active_validation_payload(report: dict[str, Any], v163_report: Any) -> dict
     }
 
 
-def _analysis(request: Any, result: Any, report: Any) -> list[dict[str, Any]]:
+def _attach_cost_cap_validation(validation: dict[str, Any], cost: float, cap: float | None) -> dict[str, Any]:
+    numeric_inputs_valid = (
+        isinstance(cost, (int, float)) and not isinstance(cost, bool) and math.isfinite(float(cost))
+        and (cap is None or (isinstance(cap, (int, float)) and not isinstance(cap, bool) and math.isfinite(float(cap))))
+    )
+    tolerance = (
+        1e-8 * max(1.0, abs(float(cost)), abs(float(cap)))
+        if cap is not None and numeric_inputs_valid else 0.0
+    )
+    passed = numeric_inputs_valid and (
+        cap is None or float(cost) <= float(cap) + tolerance
+    )
+    cap_report = {
+        "configured": cap is not None,
+        "limit_per_kg_as_fed": float(cap) if cap is not None and numeric_inputs_valid else None,
+        "actual_per_kg_as_fed": float(cost) if numeric_inputs_valid else None,
+        "tolerance_per_kg": tolerance,
+        "passed": bool(passed),
+        "excess_per_kg": max(0.0, float(cost) - float(cap)) if cap is not None and numeric_inputs_valid else None,
+    }
+    result = dict(validation)
+    result["cost_cap_validation"] = cap_report
+    result["valid"] = bool(result.get("valid")) and bool(passed)
+    if not passed:
+        result["errors"] = list(result.get("errors", [])) + ["MAX_COST_PER_KG_AS_FED_EXCEEDED"]
+    return result
+
+
+def _analysis(
+    request: Any,
+    result: Any,
+    report: Any,
+    *,
+    ratio_values: dict[str, float] | None = None,
+) -> list[dict[str, Any]]:
     rows = []
     totals = dict(report.nutrient_totals)
-    ratios = dict(result.ratio_values or {})
+    ratios = dict(result.ratio_values or {}) if ratio_values is None else dict(ratio_values)
     for requirement in request.requirements:
         if requirement.ratio_energy_nutrient_id:
             supply = ratios.get(f"{requirement.nutrient_id}/{requirement.ratio_energy_nutrient_id}")
@@ -363,6 +403,7 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
             constraints,
             ratio_constraints=ratios,
             run_mode=run_mode,
+            max_cost_per_kg=request.max_cost_per_kg_as_fed,
             objective_name="MIN_COST",
         )
     except FormulationError as exc:
@@ -377,6 +418,7 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         "solver_message": result.message,
         "run_mode": run_mode,
         "currency": request.currency,
+        "cost_cap_per_kg_as_fed": request.max_cost_per_kg_as_fed,
         "production_eligible": False,
         "approval_required": True,
         "plant_feasibility": "NOT_ASSESSED",
@@ -394,7 +436,38 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         return {**base, "status": "NO_CANDIDATE", "candidate": None, "inclusions": {}, "cost_per_kg_as_fed": None}
 
     fractions = {str(key): float(value) for key, value in result.inclusion_fraction.items()}
+    expected_ingredient_ids = {item.ingredient_id for item in request.ingredients}
+    if set(fractions) != expected_ingredient_ids:
+        raise V163AdapterError(
+            "V163_INCLUSION_VECTOR_MISMATCH",
+            "The isolated solver returned an inclusion vector that does not match the resolved ingredient snapshot.",
+        )
+    if result.objective_name != "MIN_COST":
+        raise V163AdapterError(
+            "V163_OBJECTIVE_NAME_MISMATCH",
+            "The isolated solver did not return the requested MIN_COST objective.",
+        )
+    if result.cost_currency != request.currency:
+        raise V163AdapterError(
+            "V163_COST_CURRENCY_MISMATCH",
+            "The isolated solver currency does not match the resolved request currency.",
+        )
+    if result.cost_cap_per_kg != request.max_cost_per_kg_as_fed:
+        raise V163AdapterError(
+            "V163_COST_CAP_MISMATCH",
+            "The isolated solver did not preserve the requested hard cost cap.",
+        )
     cost = float(sum(fractions[item.ingredient_id] * item.cost_per_kg for item in request.ingredients))
+    if not math.isclose(float(result.objective_cost_per_kg), cost, rel_tol=1e-8, abs_tol=1e-8):
+        raise V163AdapterError(
+            "V163_OBJECTIVE_COST_MISMATCH",
+            "The solver-reported feed cost does not match the independently recomputed ingredient cost.",
+        )
+    if result.objective_value is None or not math.isclose(float(result.objective_value), cost, rel_tol=1e-8, abs_tol=1e-8):
+        raise V163AdapterError(
+            "V163_OBJECTIVE_VALUE_MISMATCH",
+            "The MIN_COST objective value does not match the independently recomputed feed cost.",
+        )
     v163_raw = _v163_validate(fractions, ingredients, constraints, ratios, validate_formula)
     raw_active = independently_validate(
         {"currency": request.currency, "inclusions": fractions, "cost_per_kg_as_fed": cost},
@@ -403,7 +476,9 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         currency=request.currency,
         tolerance=1e-8,
     )
-    independent_validation = _active_validation_payload(raw_active, v163_raw)
+    independent_validation = _attach_cost_cap_validation(
+        _active_validation_payload(raw_active, v163_raw), cost, request.max_cost_per_kg_as_fed
+    )
     costs = np.asarray([item.cost_per_kg for item in request.ingredients], dtype=float)
     rounded = None
     rounded_cost = None
@@ -428,7 +503,10 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         trial_v163 = _v163_validate(
             trial, ingredients, constraints, ratios, validate_formula
         )
-        trial_validation = _active_validation_payload(trial_active, trial_v163)
+        trial_validation = _attach_cost_cap_validation(
+            _active_validation_payload(trial_active, trial_v163),
+            trial_cost, request.max_cost_per_kg_as_fed,
+        )
         rounded, rounded_cost, rounded_validation = trial, trial_cost, trial_validation
         rounding_decimals_used = precision
         if trial_validation["valid"]:
@@ -440,8 +518,9 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
             repaired_v163 = _v163_validate(
                 repaired_fractions, ingredients, constraints, ratios, validate_formula
             )
-            repaired_validation = _active_validation_payload(
-                repaired_active, repaired_v163
+            repaired_validation = _attach_cost_cap_validation(
+                _active_validation_payload(repaired_active, repaired_v163),
+                repaired_cost, request.max_cost_per_kg_as_fed,
             )
             if repaired_validation["valid"]:
                 rounded = repaired_fractions
@@ -460,10 +539,29 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         currency=request.currency,
         tolerance=1e-8,
     )
-    rounded_validation = _active_validation_payload(rounded_active, v163_rounded)
+    rounded_validation = _attach_cost_cap_validation(
+        _active_validation_payload(rounded_active, v163_rounded),
+        rounded_cost, request.max_cost_per_kg_as_fed,
+    )
     rounding_impact = _rounding_impact(
         fractions, rounded, request.ingredients, request.requirements
     )
+    rounded_ratio_values: dict[str, float] = {}
+    for requirement in request.requirements:
+        if not requirement.ratio_energy_nutrient_id:
+            continue
+        numerator_supply = sum(
+            rounded[item.ingredient_id] * float(item.nutrients[requirement.nutrient_id].value)
+            for item in request.ingredients
+        )
+        denominator_supply = sum(
+            rounded[item.ingredient_id] * float(item.nutrients[requirement.ratio_energy_nutrient_id].value)
+            for item in request.ingredients
+        )
+        if denominator_supply > 0:
+            rounded_ratio_values[
+                f"{requirement.nutrient_id}/{requirement.ratio_energy_nutrient_id}"
+            ] = 1000.0 * numerator_supply / denominator_supply
 
     status = "CANDIDATE_NOT_APPROVED"
     if not independent_validation["valid"]:
@@ -475,9 +573,18 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         **base,
         "status": status,
         "cost_per_kg_as_fed": cost,
+        "solver_reported_cost_per_kg": float(result.objective_cost_per_kg),
+        "solver_objective_value": float(result.objective_value),
+        "solver_objective_name": result.objective_name,
+        "solver_cost_currency": result.cost_currency,
+        "solver_cost_cap_per_kg": result.cost_cap_per_kg,
         "inclusions": fractions,
+        "unrounded_inclusions": fractions,
         "rounded_inclusions": rounded,
+        "final_inclusions": rounded,
         "rounded_cost_per_kg_as_fed": rounded_cost,
+        "cost_cap_per_kg_as_fed": request.max_cost_per_kg_as_fed,
+        "final_cost_per_kg_as_fed": rounded_cost,
         "rounding_decimals_used": rounding_decimals_used,
         "rounding_repair_used": rounding_repair_used,
         "rounding_impact": rounding_impact,
@@ -488,11 +595,16 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
             "grid_step_percentage_points": 100 * (10 ** (-rounding_decimals_used)),
             "nutrient_tolerance_relaxed": False,
             "independent_validation_tolerance": 1e-8,
-            "critical_rule": "No rounded candidate is accepted unless both the active validator and isolated v1.6.3 validator pass every original nutrient, ratio, mass-balance and inclusion-bound constraint.",
+            "cost_cap_is_hard_constraint": request.max_cost_per_kg_as_fed is not None,
+            "critical_rule": "No rounded candidate is accepted unless both independent validators pass every original nutrient, ratio, mass-balance, inclusion-bound and configured cost-cap constraint.",
         },
-        "nutrient_totals": dict(result.nutrient_totals or {}),
-        "ratio_values": dict(result.ratio_values or {}),
-        "analysis": _analysis(request, result, v163_raw),
+        "nutrient_totals": dict(v163_rounded.nutrient_totals),
+        "ratio_values": rounded_ratio_values,
+        "unrounded_nutrient_totals": dict(result.nutrient_totals or {}),
+        "unrounded_ratio_values": dict(result.ratio_values or {}),
+        "analysis": _analysis(
+            request, result, v163_rounded, ratio_values=rounded_ratio_values
+        ),
         "independent_validation": independent_validation,
         "rounded_validation": rounded_validation,
         "v163_sensitivity_report": result.sensitivity_report,

@@ -297,13 +297,19 @@ def test_numeric_source_read_policies_require_approval_and_commercial_license():
     assert "drop policy if exists requirement_values_read" in migration
 
 
-def test_nasem_14_3_normalized_extract_hash_is_refreshed_after_scope_correction():
-    migration = (ROOT.parent / "supabase/migrations/20261204215039_nasem14_3_extract_hash_refresh.sql").read_text(encoding="utf-8").lower()
-    assert "source_id='nasem14_3'" in migration
-    assert "60315725f8c5903f0fa2e7540b4871a8f769d5eb6caa92aa950fbe15292d67b4" in migration
-    assert "24ab91d2ddb0526df0930f997f815c8de19291dfe8cb164ebcb185d2bada7bb4" in migration
-    assert "hash_scope='normalized_extract'" in migration
-    assert "v_updated <> 1" in migration
+def test_nasem_14_3_source_hash_is_derived_from_the_final_seed_not_a_premature_migration():
+    migration_dir = ROOT.parent / "supabase/migrations"
+    premature_hash_refresh = migration_dir / "20261204215039_nasem14_3_extract_hash_refresh.sql"
+    assert not premature_hash_refresh.exists()
+
+    seed = (ROOT.parent / "supabase/seeds/20261204_nasem_scoped_profiles.sql").read_text(encoding="utf-8")
+    seed_function = (migration_dir / "20261204160258_nasem_scoped_reference.sql").read_text(encoding="utf-8").lower()
+    assert '"source_id":"NASEM14_3"' in seed
+    assert '"source_version_label":"2026"' in seed
+    assert "extensions.digest" in seed_function
+    assert "normalized_extract" in seed_function
+    assert "'draft'" in seed_function
+    assert "nasem source hash mismatch" in seed_function
 
 
 def test_breeder_seed_is_idempotent_and_source_data_is_reproducible():

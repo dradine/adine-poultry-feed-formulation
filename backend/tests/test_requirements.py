@@ -427,3 +427,47 @@ def test_upper_only_source_requirement_is_resolved_without_inventing_a_lower_bou
     assert result.decisions[0].lower_value is None
     assert result.decisions[0].target_value is None
     assert result.decisions[0].upper_value == 0.20
+
+
+def test_requirement_rows_and_profiles_respect_explicit_phase_code():
+    context = RequirementContext("ROSS_308", "as_hatched", 14, phase_code="starter")
+    starter = profile(
+        "ROSS_STARTER", "breeder_recommendation", "ROSS_308",
+        {"bird_class": "broiler", "sex_basis": "any", "phase_code": "STARTER"},
+        [row("CP", 20.0, age_min=1, age_max=21) | {"phase_code": "starter"}],
+    )
+    grower = profile(
+        "ROSS_GROWER", "breeder_recommendation", "ROSS_308",
+        {"bird_class": "broiler", "sex_basis": "any", "phase_code": "grower"},
+        [row("CP", 19.0, age_min=1, age_max=35) | {"phase_code": "grower"}],
+    )
+
+    result = resolve_requirements(
+        context=context,
+        required_nutrients=["CP"],
+        breeder_profiles=[grower],
+    )
+    assert result.status == "BLOCKED_MISSING_REQUIREMENTS"
+
+    result = resolve_requirements(
+        context=context,
+        required_nutrients=["CP"],
+        breeder_profiles=[starter],
+    )
+    assert result.status == "READY_BREEDER_PROFILE"
+    assert result.decisions[0].lower_value == 20.0
+
+
+def test_unscoped_requirement_rows_remain_eligible_when_phase_is_explicit():
+    context = RequirementContext("ROSS_308", "as_hatched", 14, phase_code="starter")
+    generic = profile(
+        "ROSS_GENERIC", "breeder_recommendation", "ROSS_308",
+        {"bird_class": "broiler", "sex_basis": "any"},
+        [row("CP", 20.0, age_min=1, age_max=21)],
+    )
+    result = resolve_requirements(
+        context=context,
+        required_nutrients=["CP"],
+        breeder_profiles=[generic],
+    )
+    assert result.status == "READY_BREEDER_PROFILE"

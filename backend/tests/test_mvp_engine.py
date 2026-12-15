@@ -458,7 +458,18 @@ def test_analysis_endpoint_requires_api_key(monkeypatch):
     assert response.status_code == 401
 
 
+async def _registered_engine(engine_id, semantic_version):
+    return {
+        "engine_id": engine_id,
+        "semantic_version": semantic_version,
+        "approval_status": "test_passed",
+        "code_commit": "a" * 40,
+        "test_report_hash": "b" * 64,
+    }
+
+
 def test_analysis_endpoint_accepts_valid_api_key(monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
     monkeypatch.setenv("APP_ENV", "development")
     monkeypatch.setenv("API_KEY", "unit-test-key")
     client = TestClient(app)
@@ -473,6 +484,7 @@ def test_analysis_endpoint_accepts_valid_api_key(monkeypatch):
 
 
 def test_formulation_endpoint_returns_candidate_only(monkeypatch):
+    monkeypatch.setattr(main_module, "fetch_engine_version", _registered_engine)
     monkeypatch.setenv("APP_ENV", "development")
     monkeypatch.setenv("API_KEY", "unit-test-key")
     client = TestClient(app)

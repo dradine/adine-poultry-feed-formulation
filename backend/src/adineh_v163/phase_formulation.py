@@ -1,6 +1,6 @@
 """Phase-aware LP integration with explicit source/constraint semantics and independent validation."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Mapping, Sequence
 import csv, math
 from pathlib import Path
@@ -9,6 +9,30 @@ from .validator import validate_formula
 from . import indian_river
 
 class PhaseFormulationError(ValueError): pass
+
+
+# The source CSV's "basis" field preserves breeder wording and combines the
+# physical feed basis with nutrient-system labels. Normalize only exact audited
+# strings; never pass composite prose into the solver as a basis/system ID.
+_INDIAN_RIVER_SOURCE_BASIS = {
+    "AMEn; as-fed feed": ("as-fed", "AMEn"),
+    "SID, as-fed diet": ("as-fed", "SID"),
+    "as-fed diet": ("as-fed", "not_applicable"),
+    "total, as-fed diet": ("as-fed", "not_applicable"),
+    "classical available P, as-fed diet": ("as-fed", "AVAILABLE_CLASSICAL"),
+    "minimum in complete feed; ingredient contribution included": ("as-fed", "not_applicable"),
+    "supplemented amount per kg complete feed": ("as-fed", "not_applicable"),
+}
+
+
+def _source_basis_metadata(source_basis: str) -> tuple[str, str]:
+    try:
+        return _INDIAN_RIVER_SOURCE_BASIS[source_basis]
+    except (KeyError, TypeError) as exc:
+        raise PhaseFormulationError(
+            f"unsupported Indian River source basis/system wording: {source_basis!r}"
+        ) from exc
+
 
 @dataclass(frozen=True)
 class PhaseSolveReport:
@@ -82,10 +106,12 @@ def build_indian_river_constraints(profile_code: str, phase_code: str,
             lo=max(0.0,value-float(tol)); hi=value+float(tol)
         else:
             raise PhaseFormulationError(f"unsupported or missing policy mode for {code}: {mode!r}")
-        c=NutrientConstraint(code,lo,hi,r['unit'],r['basis'],r['basis'])
+        normalized_basis, system_id = _source_basis_metadata(r['basis'])
+        c=NutrientConstraint(code,lo,hi,r['unit'],normalized_basis,system_id)
         constraints.append(c)
         metadata[code]={"source_id":r['source_id'],"source_table":r['source_table'],"source_page":r['source_page_printed'],
                         "record_status":r['record_status'],"constraint_semantics":sem,
+                        "source_basis_wording":r['basis'],"normalized_basis":normalized_basis,"system_id":system_id,
                         "constraint_route":"PREMIX_DOSING" if sem=='ADDED_AMOUNT' else "COMPLETE_FEED",
                         "policy":dict(p)}
     if not constraints: raise PhaseFormulationError("policy excluded all nutrients; no LP constraints remain")
@@ -199,12 +225,63 @@ def _independent_validate(result, ingredients: Sequence[Ingredient], constraints
         "numerator": {"unit":r.numerator_unit,"basis":r.numerator_basis,"system_id":r.numerator_system_id},
         "denominator": {"unit":r.denominator_unit,"basis":r.denominator_basis,"system_id":r.denominator_system_id},
     } for r in ratios if r.numerator_unit is not None}
-    return validate_formula(result.inclusion_fraction,nutrient_map,c_map,
+    report = validate_formula(result.inclusion_fraction,nutrient_map,c_map,
         inclusion_bounds={i.ingredient_id:(i.min_inclusion,i.max_inclusion) for i in ingredients},
         ratio_constraints=ratio_tuples,nutrient_metadata=nutrient_meta,
         constraint_metadata=c_meta,require_metadata=True,ratio_metadata=ratio_meta)
 
 
+    errors = list(report.errors)
+    ingredient_ids = {i.ingredient_id for i in ingredients}
+    if set(result.inclusion_fraction) == ingredient_ids:
+        currencies = {i.cost_currency for i in ingredients}
+        currency_values_valid = (
+            len(currencies) == 1
+            and all(isinstance(value, str) and value.strip() for value in currencies)
+            and isinstance(result.cost_currency, str)
+            and bool(result.cost_currency.strip())
+            and result.cost_currency in currencies
+        )
+        if not currency_values_valid:
+            errors.append("independent cost validation: ingredient/result currency mismatch or blank currency")
+        recomputed_cost = 0.0
+        cost_inputs_valid = True
+        for item in ingredients:
+            cost = item.cost_per_kg
+            if isinstance(cost, bool) or not isinstance(cost, (int, float)) or not math.isfinite(cost) or cost < 0:
+                errors.append(f"independent cost validation: invalid price for {item.ingredient_id}")
+                cost_inputs_valid = False
+                continue
+            recomputed_cost += result.inclusion_fraction[item.ingredient_id] * float(cost)
+        if not math.isfinite(recomputed_cost):
+            errors.append("independent cost validation: recomputed cost is non-finite")
+            cost_inputs_valid = False
+        reported_cost = result.objective_cost_per_kg
+        if (
+            reported_cost is None or isinstance(reported_cost, bool)
+            or not isinstance(reported_cost, (int, float))
+            or not math.isfinite(reported_cost) or reported_cost < 0
+        ):
+            errors.append("independent cost validation: solver-reported feed cost is invalid")
+        elif cost_inputs_valid and abs(float(reported_cost) - recomputed_cost) > 1e-8 * max(1.0, abs(recomputed_cost)):
+            errors.append("independent cost validation: solver-reported feed cost differs from recomputed cost")
+        cap = result.cost_cap_per_kg
+        if cap is not None:
+            if isinstance(cap, bool) or not isinstance(cap, (int, float)) or not math.isfinite(cap) or cap < 0:
+                errors.append("independent cost validation: configured cost cap is invalid")
+            elif cost_inputs_valid and recomputed_cost > float(cap) + 1e-8 * max(1.0, abs(float(cap))):
+                errors.append("independent cost validation: recomputed feed cost exceeds configured cost cap")
+        if result.objective_name == "MIN_COST":
+            objective_value = result.objective_value
+            if (
+                objective_value is None or isinstance(objective_value, bool)
+                or not isinstance(objective_value, (int, float)) or not math.isfinite(objective_value)
+                or (cost_inputs_valid and abs(float(objective_value) - recomputed_cost) > 1e-8 * max(1.0, abs(recomputed_cost)))
+            ):
+                errors.append("independent cost validation: MIN_COST objective does not equal recomputed feed cost")
+    else:
+        errors.append("independent cost validation: inclusion vector does not match ingredient snapshot")
+    return replace(report, passed=not errors, errors=tuple(errors))
 def solve_phase_formula(*, profile_id: str, phase_code: str, source_id: str, source_version: str,
                         ingredients: Sequence[Ingredient], constraints: Sequence[NutrientConstraint],
                         ratio_constraints: Sequence[RatioConstraint]=(), run_mode: str="SCENARIO",

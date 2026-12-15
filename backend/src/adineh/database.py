@@ -130,7 +130,7 @@ async def create_tenant_for_user(user_id: str, tenant_name: str) -> str:
 
 async def apply_sync_batch(tenant_id: str, actor_user_id: str, operations: list[dict[str, Any]]) -> Any:
     return await _rpc(
-        "adineh_apply_sync_batch",
+        "adineh_apply_sync_batch_guarded",
         {
             "p_tenant_id": str(UUID(tenant_id)),
             "p_actor_user_id": str(UUID(actor_user_id)),
@@ -143,7 +143,7 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
     url, key = _admin_config()
     params = {
         "select": (
-            "requirement_profile_id,evidence_class,policy_label,source_selection_note,approval_status,scope,priority,market_weight_min_g,market_weight_max_g,market_class,"
+            "requirement_profile_id,profile_version_id,evidence_class,policy_label,source_selection_note,approval_status,scope,priority,market_weight_min_g,market_weight_max_g,market_class,"
             "strain_profile_versions!inner(strain_profile_id,version_label,sex_basis,start_day,end_day,approval_status),"
             "source_versions!inner(version_label,sha256,locator,approval_status,"
             "source_documents!inner(source_id,title,publication_year,license_status,canonical_url)),"
@@ -180,6 +180,7 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
             scope.setdefault("market_class", row.get("market_class"))
         profiles.append({
             "requirement_profile_id": row["requirement_profile_id"],
+            "profile_version_id": row["profile_version_id"],
             "evidence_class": row["evidence_class"],
             "policy_label": row["policy_label"],
             "source_selection_note": row.get("source_selection_note"),
@@ -203,6 +204,64 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
             "values": row.get("requirement_values") or [],
         })
     return profiles
+
+
+async def fetch_engine_version(engine_id: str, semantic_version: str) -> dict[str, Any] | None:
+    """Return a registered, evidence-linked engine version; never infer registration from code."""
+    if not engine_id.strip() or not semantic_version.strip():
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "INVALID_ENGINE_VERSION_IDENTITY"},
+        )
+    url, key = _admin_config()
+    params = {
+        "select": "engine_id,semantic_version,approval_status,code_commit,test_report_hash",
+        "engine_id": f"eq.{engine_id}",
+        "semantic_version": f"eq.{semantic_version}",
+        "limit": "1",
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/engine_versions",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ENGINE_VERSION_REGISTRY_UNAVAILABLE"},
+        )
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ENGINE_VERSION_REGISTRY_INVALID_RESPONSE"},
+        )
+    return rows[0] if rows else None
+
+
+async def fetch_added_supplement_specs(profile_version_id: str) -> list[dict[str, Any]]:
+    """Read breeder-specified added vitamin/mineral doses for a source profile version."""
+    if not isinstance(profile_version_id, str) or not profile_version_id.strip():
+        raise HTTPException(status_code=422, detail="A valid profile_version_id is required for supplement lookup")
+    url, key = _admin_config()
+    params = {
+        "select": "nutrient_id,age_day_min,age_day_max,value,unit,basis,source_locator,scope,approval_status",
+        "profile_version_id": f"eq.{profile_version_id}",
+        "order": "nutrient_id.asc,age_day_min.asc",
+    }
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/added_supplement_specs",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Breeder added-supplement specifications could not be loaded")
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(status_code=503, detail="Breeder added-supplement response was invalid")
+    return rows
 
 
 async def persist_engine_run(
@@ -356,8 +415,23 @@ async def fetch_approved_lot_inputs(
 ) -> list[Ingredient]:
     if not supplied_ingredients:
         raise HTTPException(status_code=422, detail="At least one ingredient lot is required.")
-    lot_ids = [str(item.lot_id) if item.lot_id else "" for item in supplied_ingredients]
-    if any(not item for item in lot_ids) or len(set(lot_ids)) != len(lot_ids):
+    try:
+        tenant_id = str(UUID(str(tenant_id)))
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise HTTPException(status_code=400, detail={"code": "INVALID_TENANT_ID"}) from exc
+
+    lot_ids: list[str] = []
+    for item in supplied_ingredients:
+        if not item.lot_id:
+            raise HTTPException(status_code=422, detail={"code": "BLOCKED_MISSING_LOT_ID", "ingredient_id": item.ingredient_id})
+        try:
+            lot_ids.append(str(UUID(str(item.lot_id))))
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "BLOCKED_INVALID_LOT_ID", "ingredient_id": item.ingredient_id},
+            ) from exc
+    if len(set(lot_ids)) != len(lot_ids):
         raise HTTPException(status_code=422, detail="Every ingredient must reference a unique ingredient lot.")
     url, key = _admin_config()
     headers = _admin_headers(key)
@@ -418,8 +492,7 @@ async def fetch_approved_lot_inputs(
 
     now = datetime.now(timezone.utc)
     result: list[Ingredient] = []
-    for supplied in supplied_ingredients:
-        lot_id = str(supplied.lot_id)
+    for supplied, lot_id in zip(supplied_ingredients, lot_ids, strict=True):
         lot = lots_by_id[lot_id]
         if supplied.ingredient_id != lot["ingredient_id"]:
             raise HTTPException(status_code=422, detail={"code":"LOT_INGREDIENT_MISMATCH","lot_id":lot_id})
