@@ -1,75 +1,83 @@
 # مرحله ۸ — ممیزی چندجیره‌ای، چندمخلوطی، Robust Formulation و مدیریت موجودی
 
-تاریخ شروع: ۲۰۲۶-۱۲-۱۶  
-وضعیت: **IN PROGRESS — زیرمرحله 8.1 پیاده‌سازی شده؛ تأیید CI کد جدید در انتظار است.**
+تاریخ: ۲۰۲۶-۱۲-۱۶  
+وضعیت: **IN PROGRESS — زیرمرحله 8.1 پیاده‌سازی شده؛ آزمون HTTP/JWT نهایی در حال تکرار است.**
 
-## ۸.۰ ممیزی وضعیت موجود
+## ۸.۰ ممیزی قابلیت‌های موجود
 
-### قابلیت‌های موجود و قابل استفاده به‌عنوان پایه
-- بانک محموله‌ها، آنالیزهای تأییدشده و قیمت‌های زمان‌دار.
-- `formula_candidates` و `formula_lines` برای Candidate و خطوط یک فرمول.
-- `feed_mill_constraints` برای قیود کارخانه خوراک.
-- `flocks` و `flock_observations` برای اطلاعات گله.
-- `engine_runs` برای snapshot و provenance اجرای موتور.
-- جداسازی tenant و RLS برای داده‌های موجود.
-- outbox آفلاین برای ingredient_lot، ingredient_lot_price، ingredient_analysis و ration_draft.
+- موتور v1.6.3 دارای ماژول‌های مستقل `multi_blend.py`, `multi_scenario.py`, `robust_formulation.py`, `stock_projection.py` و `mixing_sheet.py` است.
+- آزمون‌های بسته شامل چندفرمولی با موجودی مشترک، robust با بدترین کران مواد مغذی، سنجش داده کهنه/lot ناهماهنگ، محدودیت ظرفیت خرید و reconciliation برگه اختلاط هستند.
+- این منطق‌ها هنوز از API فعال به جریان عملیاتی و پایگاه داده موجودی وصل نشده‌اند.
+- Robust operational به intervalهای HARD_BOUNDS دارای تأیید آزمایشگاهی، lot/variant دقیق، تاریخ نمونه، تعداد تکرار و تازگی داده نیاز دارد؛ چنین رجیستری در پایگاه فعال هنوز وجود ندارد.
+- stock projection نباید موجودی را از ورودی دستی یا از قیمت/lot بدون دفترکل معتبر استنتاج کند.
 
-### شکاف‌های قطعی در کد فعال
-1. در `backend/src/adineh/main.py` مسیرهای API برای multi-ration، multi-blend، robust formulation، stock projection یا mixing sheets وجود ندارد.
-2. در `backend/src/adineh/schemas.py` مدل‌های request/response مستقل برای این چهار قابلیت وجود ندارد.
-3. رابط فعلی فقط صفحه‌های dashboard، formulation، ingredients، profiles، reports و settings دارد؛ صفحه/جریان مستقل موجودی و برنامه چندجیره‌ای ندارد.
-4. `LocalIngredientLot` مقدار موجودی، واحد موجودی، انبار/سایت، تاریخ انقضا، مقدار رزروشده و ledger movement ندارد.
-5. در پایگاه داده متصل، جدول مستقل inventory ledger، stock reservation، stock transfer یا feed batch وجود ندارد.
-6. `ingredient_lots` هویت و وضعیت lot را نگه می‌دارد، اما موجودی قابل مصرف یا تاریخ انقضا ندارد.
-7. `feed_mill_constraints` موجود است، اما API و جریان UI برای اعمال و نسخه‌بندی آن در چند مخلوط هنوز ارائه نشده است.
-8. Outbox فعلی entity typeهای موجودی/رزرو/مصرف/انتقال را نمی‌شناسد؛ افزودن جدول به‌تنهایی برای آفلاین کافی نیست.
+## ۸.۱ دفترکل موجودی — اجرا و آزمون
 
-## ۸.۱ طراحی هدف — قبل از migration
+### Migration و پایگاه متصل
+- Migration canonical: `supabase/migrations/20261215230402_stage8_inventory_ledger.sql`.
+- Migration روی پروژه Supabase متصل اعمال شده و نسخه remote با نام فایل migration هم‌تراز است.
+- جداول `inventory_sites`, `inventory_movements`, `inventory_reservations` و view `inventory_lot_balances` ایجاد شده‌اند.
+- RLS روی هر سه جدول پایه فعال است.
+- RPCهای نوشتن فقط برای `service_role` قابل اجرا هستند؛ کنترل مستقیم privilege نشان داد `authenticated` حق اجرای آن‌ها را ندارد.
+- دفترکل گردش‌ها immutable است؛ اصلاح با حرکت جبرانی انجام می‌شود.
+- رزرو فقط برای lot تأییدشده، COA تأییدشده و منقضی‌نشده انجام می‌شود.
+- موجودی منفی و رزرو بیش از موجودی آزاد در RPCهای اتمیک مسدود می‌شوند.
+- پایگاه متصل بعد از migration خالی بود: صفر site، صفر movement و صفر reservation؛ هیچ fixture آزمایشی به داده کاربر وارد نشده است.
 
-### مدل موجودی
-- ledger تغییرناپذیر برای receipt، adjustment، reservation، release، consumption، return و transfer.
-- هر حرکت باید tenant، lot، site/warehouse، quantity، unit، operation_id idempotent، actor، timestamp و source reference داشته باشد.
-- موجودی جاری از ledger محاسبه یا با projection قابل بازسازی باشد؛ نوشتن مستقیم مقدار موجودی ممنوع.
-- جلوگیری از موجودی منفی، رزرو بیش از موجودی آزاد، lot حذف‌شده/ردشده/منقضی و واحد ناسازگار.
-- optimistic concurrency با record_version و کنترل conflict در sync.
-- RLS و جداسازی tenant/site برای همه ردیف‌ها و RPCها.
+### API پیاده‌سازی‌شده
+- `GET /v1/inventory/snapshot`
+- `POST /v1/inventory/sites`
+- `POST /v1/inventory/movements` برای receipt، adjustment_in، adjustment_out و return
+- `POST /v1/inventory/reservations`
+- `POST /v1/inventory/reservations/{id}/release`
+- `POST /v1/inventory/reservations/{id}/consume`
+- تمام write routeها نیازمند JWT واقعی، tenant فعال، user_id معتبر و نقش owner/nutritionist/farm_manager هستند.
+- consumption مستقیم از endpoint movement ممنوع است و فقط از رزرو فعال انجام می‌شود.
+- خطاهای SQLSTATE به HTTP 403/404/409/422 امن نگاشت می‌شوند.
 
-### چندجیره‌ای و چندمخلوطی
-- تعریف صریح scenario ID و رابطه آن با گله، جنس، سن، مرحله، وزن هدف و نسخه نیازمندی.
-- هر جیره و هر مخلوط باید snapshot مستقل مواد، lot، قیمت، آنالیز، قیود و منبع نیازمندی داشته باشد.
-- قیود مشترک موجودی و ظرفیت کارخانه باید بین همه جیره‌ها جمعی اعمال شوند؛ solver نباید یک lot را بیش از مقدار آزاد در چند سناریو تخصیص دهد.
-- تراز جرم هر جیره و هر batch مستقل و سپس تراز کل برنامه بررسی شود.
-- Candidateهای هر سناریو جدا ذخیره شوند و هیچ جیره‌ای بدون اعتبارسنج مستقل وارد mixing sheet نشود.
+### شواهد آزمون تأییدشده
+CI run شماره 2662، commit `859998b1b6b434acfdc8aa9a646aac91d7242b51`:
+- Backend: 1,045 passed.
+- Frontend: 71 passed.
+- Playwright: 2 passed.
+- تمام migrationها و seedهای deterministic بازپخش شدند.
+- pgTAP: 98 تست در 4 مجموعه PASS؛ فایل `stage8_inventory_ledger.test.sql` نیز PASS.
+- آزمون JWT/PostgREST/Storage قبلی PASS.
+- API container build و health smoke test PASS.
 
-### Robust Formulation
-- عدم‌قطعیت فقط از داده‌های دارای provenance و کیفیت مشخص وارد شود؛ عدم‌قطعیت آزمایشگاه، پراکندگی lot و تغییر قیمت باید از هم جدا باشند.
-- تعریف صریح سناریو/بازه و معیار robust (مثلاً worst-case یا محدودیت سناریویی) پیش از انتخاب الگوریتم.
-- میانگین‌گیری ساده یا ساخت انحراف معیار از داده ناکافی ممنوع.
-- خروجی باید nominal، robust، worst-case، هزینه، قیود فعال، منابع عدم‌قطعیت و محدودیت feasibility را تفکیک کند.
-- Robust result نباید به‌عنوان تضمین عملکرد زیستی یا رشد گله معرفی شود.
+CI run شماره 2664 آزمون جدید FastAPI/JWT را اجرا کرد اما harness تست در دریافت tenant از پاسخ آرایه‌ای PostgREST دچار خطای unwrap شد؛ این شکست، شکست API یا موتور نبود. helper آزمون اصلاح شده و migration filename نیز به نسخه canonical اعمال‌شده روی Supabase تغییر یافته است. نتیجه اجرای مجدد هنوز در انتظار است.
 
-## ۸.۲ توالی اجرا و معیارهای پذیرش
+### گیت‌های باقی‌مانده برای PASS نهایی 8.1
+1. آزمون واقعی FastAPI با JWT برای ایجاد سایت، receipt، reservation، release، consumption و snapshot.
+2. اثبات viewer read-only و tenant isolation در مسیر API.
+3. آزمون هم‌زمانی رزروهای رقیب روی یک سایت و race بین adjustment/reservation/consumption.
+4. کنترل دقت اعشاری quantity در مرز numeric(18,6) و عدم گردکردن خاموش.
+5. مرور مجدد RLS و privilege پس از migration canonical.
+
+## ۸.۲ شکاف‌های پیاده‌سازی بعدی
+
+- Offline outbox هنوز inventory operationها را پوشش نمی‌دهد؛ generic upsert/delete نباید برای ledger immutable استفاده شود. باید فرمان‌های append-only و replay-safe جداگانه طراحی شوند.
+- انتقال بین دو سایت و تطبیق دو مرحله‌ای transfer هنوز وجود ندارد.
+- UI انبار، موجودی قابل مصرف، رزروها و تاریخچه گردش‌ها هنوز پیاده نشده است.
+- APIهای multi-ration/multi-blend، robust، stock projection و mixing sheet هنوز ثبت نشده‌اند.
+- اتصال multi-blend به موجودی باید بر اساس lot و سایت دقیق باشد؛ یک lot نباید در چند جیره بیش از مقدار آزاد تخصیص یابد.
+- mixing sheet باید از Candidate معتبر و snapshot ثابت lot/assay/price تولید شود و به‌تنهایی مجوز تولید نیست.
+
+## ۸.۳ معیار پذیرش ادامه مرحله ۸
 
 | زیرمرحله | دامنه | معیار PASS |
 |---|---|---|
-| 8.1 | مدل داده موجودی و ledger | migration، RLS، idempotency، جلوگیری از منفی و آزمون concurrency |
-| 8.2 | sync آفلاین موجودی | outbox، conflict، replay، tombstone و آزمون دو دستگاه |
-| 8.3 | multi-ration / multi-blend schemas و API | جداسازی سناریو، قیود مشترک و تراز جرمی مستقل |
-| 8.4 | robust engine | سناریوهای uncertainty مستند، پایداری solver و validator مستقل |
+| 8.1 | مدل داده موجودی و API | migration، RLS، idempotency، JWT E2E، concurrency و دقت quantity |
+| 8.2 | sync آفلاین موجودی | outbox append-only، conflict، replay، tombstone و آزمون دو دستگاه |
+| 8.3 | multi-ration / multi-blend | سناریوهای مستقل، قیود مشترک موجودی، mass balance و ذخیره Candidate |
+| 8.4 | robust engine | interval registry معتبر، uncertainty provenance، worst-case و validator مستقل |
 | 8.5 | allocation و stock projection | رزرو، آزادسازی، مصرف، FEFO و عدم تخصیص بیش از موجودی |
-| 8.6 | mixing sheets و feed-mill constraints | batch size، گردکردن، ترتیب اختلاط و reconciliation با وزن واقعی |
-| 8.7 | UI فارسی، آفلاین و تجربه کاربری | مرورگر موبایل/دسکتاپ، RTL، تقویم شمسی و بازیابی پس از reconnect |
+| 8.6 | mixing sheets | batch size، گردکردن، ترتیب اختلاط و reconciliation با وزن واقعی |
+| 8.7 | UI فارسی و آفلاین | RTL، تقویم شمسی، موبایل/دسکتاپ و بازیابی reconnect |
 | 8.8 | E2E و آزمون فشار | tenant isolation، هم‌زمانی، idempotency، چند فارم و سناریوهای واقعی |
 
-## ۸.۳ گیت‌های ایمنی
+## وضعیت نهایی فعلی
 
-- هیچ داده موجودی یا قیمت از tenant دیگر قابل خواندن/مصرف نیست.
-- رزرو و مصرف باید atomic و idempotent باشد.
-- هر خروجی multi-blend باید از اعتبارسنج مستقل عبور کند.
-- هر سناریوی Robust باید uncertainty provenance و assumptions قابل بازبینی داشته باشد.
-- mixing sheet فقط از Candidate معتبر و نسخه‌های lot/assay/price ثابت تولید می‌شود.
-- Stage 8 تا اجرای آزمون‌های واقعی و مرور مستقل، مجوز تولید یا feed-mill operation ایجاد نمی‌کند.
-
-## نتیجه ممیزی اولیه
-
-Stage 8 در کد فعال هنوز پیاده‌سازی نشده است؛ فقط اجزای پایه lot، price، formula candidate، feed-mill constraints و tenant sync وجود دارند. نخستین کار اجرایی، طراحی و آزمون مدل ledger موجودی و گسترش sync/RLS است؛ سپس multi-ration و multi-blend روی همان مدل ساخته می‌شوند. **هیچ‌یک از زیرمرحله‌های Stage 8 هنوز PASS نیستند.**
+**8.1: پیاده‌سازی شده؛ PASS نهایی هنوز صادر نشده است.**  
+**8.2 تا 8.8: شروع/تکمیل نشده‌اند و PASS نیستند.**  
+Stage 8 و کل برنامه همچنان Research/Beta هستند؛ هیچ تأییدیه علمی، feed-mill یا مجوز تولید از این آزمون‌های نرم‌افزاری نتیجه نمی‌شود.
