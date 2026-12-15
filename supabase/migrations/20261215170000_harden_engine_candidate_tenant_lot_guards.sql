@@ -227,6 +227,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION private.adineh_assert_sync_actor_membership() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.adineh_assert_sync_actor_membership() TO service_role;
 DROP TRIGGER IF EXISTS sync_operations_actor_membership_guard ON public.sync_operations;
 CREATE TRIGGER sync_operations_actor_membership_guard
 BEFORE INSERT ON public.sync_operations
