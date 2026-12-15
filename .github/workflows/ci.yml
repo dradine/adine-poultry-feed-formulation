@@ -41,6 +41,12 @@ jobs:
 
       - name: Install archive and PDF utilities
         run: |
+          set -euo pipefail
+          # Microsoft-hosted apt feeds can intermittently return 403 on GitHub runners;
+          # these archive checks do not depend on Microsoft packages.
+          for source in $(grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d 2>/dev/null || true); do
+            sudo rm -f "$source"
+          done
           sudo apt-get update
           sudo apt-get install -y p7zip-full poppler-utils
 
