@@ -32,10 +32,27 @@ def test_github_actions_workflow_has_unique_jobs_and_required_gates():
     workflow_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
     workflow = yaml.load(workflow_path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
 
+    expected_jobs = {
+        "archive-integrity",
+        "backend",
+        "frontend",
+        "stage6-database-tests",
+        "publish-engine-v1-1",
+    }
     assert workflow["name"] == "Adineh CI"
-    assert set(workflow["jobs"]) == {"archive-integrity", "backend", "frontend", "publish-engine-v1-1"}
+    assert set(workflow["jobs"]) == expected_jobs
     assert workflow["jobs"]["backend"]["needs"] == "archive-integrity"
     assert workflow["jobs"]["frontend"]["needs"] == "archive-integrity"
+
+    database_tests = workflow["jobs"]["stage6-database-tests"]
+    assert database_tests["needs"] == ["archive-integrity", "backend", "frontend"]
+    database_commands = "\n".join(
+        step.get("run", "") for step in database_tests["steps"]
+    )
+    assert "supabase start" in database_commands
+    assert "supabase db reset --local" in database_commands
+    assert "supabase test db" in database_commands
+
     publisher = workflow["jobs"]["publish-engine-v1-1"]
     assert publisher["needs"] == ["archive-integrity", "backend", "frontend"]
     assert "github.event_name == 'push'" in publisher["if"]
@@ -47,5 +64,5 @@ def test_github_actions_workflow_has_unique_jobs_and_required_gates():
     assert "main" in push_branches
     assert "backend/vendor/**" in workflow["on"]["push"]["paths-ignore"]
 
-    for job_name in ("archive-integrity", "backend", "frontend", "publish-engine-v1-1"):
+    for job_name in expected_jobs:
         assert workflow["jobs"][job_name]["steps"], f"{job_name} must contain executable steps"
