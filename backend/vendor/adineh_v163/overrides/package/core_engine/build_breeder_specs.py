@@ -176,12 +176,15 @@ for pn,age,aas,cp,ca,avp,na,cl,me in hub_phases:
     markets=['1.8-2.2kg'] if pn!='FINISHER2' else ['2.2-3.0kg']
     if pn in ('STARTER','GROWER','FINISHER'): markets=['1.8-2.2kg','2.2-3.0kg']
     for market in markets:
-        add('HUBBARD_EFFICIENCY_PLUS','HUBBARD_EP_2022','2022',market,pn,age,'ME',f'{me[0]}-{me[1]}','kcal/kg','as-fed','ME','RANGE')
+        # The official guide has separate age domains by market class:
+        # 1.8-2.2 kg Finisher is 22-end; 2.2-3.0 kg Finisher is 22-38.
+        row_age = "22-38" if pn == "FINISHER" and market == "2.2-3.0kg" else age
+        add('HUBBARD_EFFICIENCY_PLUS','HUBBARD_EP_2022','2022',market,pn,row_age,'ME',f'{me[0]}-{me[1]}','kcal/kg','as-fed','ME','RANGE')
         for aa,(total,dig) in aas.items():
-            add('HUBBARD_EFFICIENCY_PLUS','HUBBARD_EP_2022','2022',market,pn,age,'TOTAL_'+aa,total,'g/1000 kcal ME','per 1000 kcal ME','ME','RECOMMENDATION')
-            add('HUBBARD_EFFICIENCY_PLUS','HUBBARD_EP_2022','2022',market,pn,age,'DIG_'+aa,dig,'g/1000 kcal ME','per 1000 kcal ME','ME','MINIMUM')
+            add('HUBBARD_EFFICIENCY_PLUS','HUBBARD_EP_2022','2022',market,pn,row_age,'TOTAL_'+aa,total,'g/1000 kcal ME','per 1000 kcal ME','ME','RECOMMENDATION')
+            add('HUBBARD_EFFICIENCY_PLUS','HUBBARD_EP_2022','2022',market,pn,row_age,'DIG_'+aa,dig,'g/1000 kcal ME','per 1000 kcal ME','ME','MINIMUM')
         for n,v in [('CRUDE_PROTEIN',cp),('TOTAL_CA',ca),('AVAILABLE_P',avp),('NA',na),('CL',cl)]:
-            add('HUBBARD_EFFICIENCY_PLUS','HUBBARD_EP_2022','2022',market,pn,age,n,f'{v[0]}-{v[1]}','g/1000 kcal ME','per 1000 kcal ME','ME','RANGE','Convert only with selected ME density')
+            add('HUBBARD_EFFICIENCY_PLUS','HUBBARD_EP_2022','2022',market,pn,row_age,n,f'{v[0]}-{v[1]}','g/1000 kcal ME','per 1000 kcal ME','ME','RANGE','Convert only with selected ME density')
 # Build versioned legacy breeder rows separately, then merge the Arian 1399 source extract.
 import re
 for row in rows:
