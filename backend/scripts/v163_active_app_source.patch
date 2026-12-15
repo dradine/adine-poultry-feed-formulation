@@ -9,11 +9,11 @@
                  or not (isinstance(ing.source_version, str) and ing.source_version.strip())
                  or not (isinstance(ing.source_locator, str) and ing.source_locator.strip())
              ):
-@@ -168,2 +168,2 @@
--        if not ing.cost_currency or not isinstance(ing.cost_currency, str):
+@@ -168,3 +168,3 @@
+         if not ing.cost_currency or not isinstance(ing.cost_currency, str):
 -            raise FormulationError(f"{ing.ingredient_id}: cost currency is required")
-+        if not isinstance(ing.cost_currency, str) or not ing.cost_currency.strip():
 +            raise FormulationError(f"{ing.ingredient_id}: non-empty cost currency is required")
+         currencies.add(ing.cost_currency)
 --- a/backend/src/adineh_v163/phase_formulation.py
 +++ b/backend/src/adineh_v163/phase_formulation.py
 @@ -3,3 +3,3 @@
@@ -21,13 +21,7 @@
 -from dataclasses import dataclass
 +from dataclasses import dataclass, replace
  from typing import Mapping, Sequence
-@@ -219,13 +219,71 @@
-     nutrient_meta={i.ingredient_id:dict(i.nutrient_metadata or {}) for i in ingredients}
-     c_map={c.nutrient_id:(c.minimum_per_kg,c.maximum_per_kg) for c in constraints}
-     c_meta={c.nutrient_id:NutrientMeta(c.unit,c.basis,c.system_id) for c in constraints}
-     ratio_tuples=tuple((r.numerator_nutrient_id,r.denominator_nutrient_id,r.minimum_ratio/r.ratio_scale,r.denominator_minimum,
-                         r.maximum_ratio/r.ratio_scale if r.maximum_ratio is not None else None) for r in ratios)
-     ratio_meta={f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}": {
+@@ -225,7 +225,65 @@
          "numerator": {"unit":r.numerator_unit,"basis":r.numerator_basis,"system_id":r.numerator_system_id},
          "denominator": {"unit":r.denominator_unit,"basis":r.denominator_basis,"system_id":r.denominator_system_id},
      } for r in ratios if r.numerator_unit is not None}
