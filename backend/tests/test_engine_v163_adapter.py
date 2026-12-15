@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 
 import pytest
 
@@ -477,3 +478,35 @@ def test_v163_ratio_unit_accepts_only_canonical_me_ratio_forms(valid_unit):
         "CANDIDATE_NOT_APPROVED",
         "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION",
     }
+
+
+
+def test_v163_adapter_rejects_solver_reported_cost_that_differs_from_recomputed_cost(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    runtime = list(adapter_module._runtime())
+    original_solver = runtime[5]
+
+    def tampered_solver(*args, **kwargs):
+        result = original_solver(*args, **kwargs)
+        return replace(
+            result,
+            objective_cost_per_kg=float(result.objective_cost_per_kg) + 0.01,
+        )
+
+    runtime[5] = tampered_solver
+    monkeypatch.setattr(adapter_module, "_runtime", lambda: tuple(runtime))
+
+    with pytest.raises(V163AdapterError) as error:
+        formulate_v163_preview(request())
+
+    assert error.value.code == "V163_OBJECTIVE_COST_MISMATCH"
+
+
+def test_v163_cost_cap_validation_uses_scale_aware_floating_point_tolerance():
+    report = adapter_module._attach_cost_cap_validation(
+        {"valid": True},
+        cost=100_000_000.0000001,
+        cap=100_000_000.0,
+    )
+    assert report["cost_cap_validation"]["passed"] is True
+    assert report["cost_cap_validation"]["tolerance_per_kg"] > 1e-8
