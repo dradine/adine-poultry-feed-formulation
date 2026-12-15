@@ -14,7 +14,7 @@ from .database import (
     fetch_requirement_profiles,
 )
 from .provenance import sha256_snapshot
-from .requirements import RequirementContext, resolve_requirements
+from .requirements import RequirementContext, phase_codes_match, resolve_requirements
 from .schemas import FormulationRequest
 
 
@@ -36,6 +36,8 @@ def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> 
         or (context.sex_basis in {"mixed", "as_hatched"} and bool(sex_values & {"mixed", "as_hatched"}))
     )
     if not sex_matches:
+        return False
+    if not phase_codes_match(context.phase_code, scope.get("phase_code")):
         return False
     age_min, age_max = scope.get("age_day_min"), scope.get("age_day_max")
     if (not isinstance(age_min, (int, float)) or isinstance(age_min, bool)
@@ -243,6 +245,7 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         allow_nasem_fallback=policy in {"auto", "NASEM_minimum"} and not is_arian_proxy,
         proxy_acknowledged=not is_arian_proxy or bool(request.proxy_declaration and request.proxy_declaration.user_acknowledgement),
         digestibility_preference=getattr(request, "digestibility_preference", None),
+        phase_code=getattr(request, "phase_code", None),
     )
 
 
@@ -294,12 +297,29 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
                 "message": "Strain profile version, source ID, source version and hash must match the approved registry record.",
             },
         )
-    breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
-    nasem_profiles = [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
+    matching_breeder_profiles = [
+        p for p in profile_matches
+        if p.get("evidence_class") in {"breeder_recommendation", "owner_proxy"}
+    ]
+    matching_nasem_profiles = [
+        p for p in profile_matches if p.get("evidence_class") == "NASEM_minimum"
+    ]
+    all_nasem_profiles = [
+        p for p in profiles if p.get("evidence_class") == "NASEM_minimum"
+    ]
     if policy == "NASEM_minimum":
         breeder_profiles = []
+        nasem_profiles = matching_nasem_profiles
     elif policy == "breeder_recommendation" or is_arian_proxy:
+        breeder_profiles = matching_breeder_profiles
         nasem_profiles = []
+    else:
+        breeder_profiles = matching_breeder_profiles
+        nasem_profiles = (
+            matching_nasem_profiles
+            if profile_provenance.evidence_class == "NASEM_minimum"
+            else all_nasem_profiles
+        )
 
     nutrient_compatibility = {}
     for requirement in request.requirements:
