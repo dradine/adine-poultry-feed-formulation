@@ -297,29 +297,15 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
                 "message": "Strain profile version, source ID, source version and hash must match the approved registry record.",
             },
         )
-    matching_breeder_profiles = [
-        p for p in profile_matches
-        if p.get("evidence_class") in {"breeder_recommendation", "owner_proxy"}
-    ]
-    matching_nasem_profiles = [
-        p for p in profile_matches if p.get("evidence_class") == "NASEM_minimum"
-    ]
-    all_nasem_profiles = [
-        p for p in profiles if p.get("evidence_class") == "NASEM_minimum"
-    ]
+    # Keep all in-scope breeder profiles in the resolver so a higher-priority
+    # pending profile still blocks NASEM fallback. The selected profile ID is
+    # checked against the requested version immediately after approval checks.
+    breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
+    nasem_profiles = [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
     if policy == "NASEM_minimum":
         breeder_profiles = []
-        nasem_profiles = matching_nasem_profiles
     elif policy == "breeder_recommendation" or is_arian_proxy:
-        breeder_profiles = matching_breeder_profiles
         nasem_profiles = []
-    else:
-        breeder_profiles = matching_breeder_profiles
-        nasem_profiles = (
-            matching_nasem_profiles
-            if profile_provenance.evidence_class == "NASEM_minimum"
-            else all_nasem_profiles
-        )
 
     nutrient_compatibility = {}
     for requirement in request.requirements:
@@ -385,6 +371,35 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
                 "nutrients": [item.nutrient_id for item in unapproved],
                 "source_ids": sorted({item.source_id for item in unapproved}),
                 "message": "A higher-priority source profile exists for this scope but has not passed approval; NASEM fallback is not used to bypass pending breeder-source review.",
+            },
+        )
+
+    allowed_profile_ids = {
+        profile.get("requirement_profile_id")
+        for profile in profile_matches
+        if isinstance(profile.get("requirement_profile_id"), str)
+    }
+    must_match_requested_profile = (
+        policy in {"breeder_recommendation", "NASEM_minimum"}
+        or is_arian_proxy
+        or profile_provenance.evidence_class == "NASEM_minimum"
+    )
+    wrong_profile_decisions = [
+        item for item in resolution.decisions
+        if (
+            item.evidence_class in {"breeder_recommendation", "owner_proxy"}
+            or (must_match_requested_profile and item.evidence_class == "NASEM_minimum")
+        )
+        and item.profile_id not in allowed_profile_ids
+    ]
+    if wrong_profile_decisions:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "PROFILE_VERSION_SELECTION_MISMATCH",
+                "nutrients": [item.nutrient_id for item in wrong_profile_decisions],
+                "profile_ids": sorted({item.profile_id for item in wrong_profile_decisions}),
+                "message": "The resolver selected a source profile outside the requested approved profile version.",
             },
         )
 
