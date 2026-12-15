@@ -57,3 +57,20 @@ def test_2008_and_2010_samples_have_separate_variants():
     }
     for source,variants in expected.items():
         assert {r["variant_id"] for r in rows if r["source_id"]==source}==variants
+
+
+def test_2015_adult_cockerel_bioassay_rows_preserve_intact_and_caecectomized_groups():
+    import csv
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    p=root/"data/iran_studies/nutrient_observations.csv"
+    with p.open(encoding="utf-8-sig",newline="") as f:
+        rows=list(csv.DictReader(f))
+    rows=[r for r in rows if r["source_id"]=="IRAN_OILSEED_BIOASSAY_2015" and r["source_locator"]=="Table 2 bioassay rows" and "COCKEREL" in r["digestibility_system"]]
+    assert len(rows)==12
+    assert all(r["sample_n"]=="16" and r["replicate_n"]=="4" for r in rows)
+    intact=[r for r in rows if "INTACT_COCKEREL" in r["digestibility_system"]]
+    caecectomized=[r for r in rows if "CAECECTOMIZED_COCKEREL" in r["digestibility_system"]]
+    assert len(intact)==6 and len(caecectomized)==6
+    assert all(r["age_sex"]=="Adult_intact_cockerel" for r in intact)
+    assert all(r["age_sex"]=="Adult_caecectomized_cockerel" for r in caecectomized)
