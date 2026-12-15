@@ -57,6 +57,8 @@ export interface LocalFormulaDraft {
   proxyAcknowledged: boolean;
   /** Exact user-entered fractions keyed by canonical ingredient ID; never auto-normalized. */
   manualInclusions?: Record<string, number>;
+  /** Exact tenant-scoped lot IDs used by the manual formula, keyed by ingredient ID. */
+  manualLotIds?: Record<string, string>;
   parentDraftId?: string | null;
   formulaRevision?: number;
   version: number;
@@ -316,6 +318,7 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
   const record: LocalFormulaDraft = {
     ...input,
     manualInclusions: input.manualInclusions ?? {},
+    manualLotIds: input.manualLotIds ?? {},
     parentDraftId: input.parentDraftId ?? null,
     formulaRevision: input.formulaRevision ?? 1,
     id: crypto.randomUUID(),
@@ -345,6 +348,7 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
         digestibility_preference: record.digestibilityPreference,
         proxy_acknowledged: record.proxyAcknowledged,
         manual_inclusions: record.manualInclusions ?? {},
+        manual_lot_ids: record.manualLotIds ?? {},
         parent_draft_id: record.parentDraftId ?? null,
         formula_revision: record.formulaRevision ?? 1
       }
@@ -581,6 +585,15 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
           }
         }
       }
+      const rawManualLotIds = payload.manual_lot_ids;
+      const manualLotIds: Record<string, string> = {};
+      if (rawManualLotIds && typeof rawManualLotIds === "object" && !Array.isArray(rawManualLotIds)) {
+        for (const [ingredientId, rawLotId] of Object.entries(rawManualLotIds as Record<string, unknown>)) {
+          if (ingredientId.trim() && typeof rawLotId === "string" && rawLotId.trim()) {
+            manualLotIds[ingredientId] = rawLotId;
+          }
+        }
+      }
       const formulaRevisionValue = Number(payload.formula_revision ?? 1);
       const formulaRevision = Number.isSafeInteger(formulaRevisionValue) && formulaRevisionValue > 0
         ? formulaRevisionValue : 1;
@@ -599,6 +612,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         digestibilityPreference,
         proxyAcknowledged: payload.proxy_acknowledged === true,
         manualInclusions,
+        manualLotIds,
         parentDraftId: payload.parent_draft_id == null ? null : String(payload.parent_draft_id),
         formulaRevision,
         version: remoteVersion,
