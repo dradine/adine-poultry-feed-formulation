@@ -71,7 +71,10 @@ def expect(result, expected: int, label: str):
     status, payload = result
     if status != expected:
         raise AssertionError(f"{label}: expected HTTP {expected}, got {status}: {payload[:1000]!r}")
-    return decode(payload)
+    decoded = decode(payload)
+    if isinstance(decoded, list) and len(decoded) == 1:
+        return decoded[0]
+    return decoded
 
 
 def supabase(method: str, path: str, body=None):
