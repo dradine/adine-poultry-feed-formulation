@@ -209,7 +209,7 @@ def test_v163_preview_api_executes_real_synthetic_resolver_and_adapter(monkeypat
 
     response = TestClient(app).post(
         "/v1/rations/formulate/v1.6.3-preview",
-        json=_payload().model_dump(mode="json"),
+        json=_payload().model_copy(update={"ingredients": [_payload().ingredients[0].model_copy(update={"lot_id": "lot-A"})]}).model_dump(mode="json"),
     )
 
     assert response.status_code == 200, response.text
