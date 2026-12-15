@@ -22,15 +22,18 @@
 
 ## اجرای CI بازتولیدپذیر
 
-اجرای موفق روی شاخه ممیزی و commit 64a98022725cd1c7ada85e3832d65622ecfef7a2:
+دو اجرای موفق روی شاخه ممیزی:
 
-- GitHub Actions run 49617810879: https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/49617810879
+- اجرای کامل تست‌ها: GitHub Actions run 49617810879 روی commit 64a98022725cd1c7ada85e3832d65622ecfef7a2.
+- تأیید مجدد روی آخرین commit مستندات: GitHub Actions run 49618889472 روی commit 02ec5f72b44f308ba8bb6416a059ae96fbbaa0a0.
+
+در اجرای 49618889472، همه jobهای اصلی completed/success شدند:
+
 - راه‌اندازی Supabase محلی تمیز: PASS.
 - اجرای تمام Migrationها و Seedها از ابتدا: PASS.
-- هر سه فایل pgTAP: PASS.
-- نتیجه کل: **۳ فایل، ۷۱ آزمون، ۷۱ موفق، صفر شکست**.
-- توقف و پاک‌سازی Supabase محلی: PASS.
+- هر سه فایل pgTAP: PASS؛ نتیجه اجرای کامل قبلی **۳ فایل، ۷۱ آزمون، ۷۱ موفق، صفر شکست** بود و job دیتابیس در اجرای تأییدی نیز با موفقیت کامل شد.
 - آزمون‌های backend، frontend/PWA، بررسی آرشیو و ساخت/اجرای smoke test کانتینر API: PASS.
+- توقف و پاک‌سازی Supabase محلی: PASS.
 
 ## محدودیت staging متصل به پروژه زنده
 
@@ -41,6 +44,7 @@
 ## گیت بسته‌شدن مرحله ششم
 
 موارد زیر اکنون PASS هستند:
+
 1. تمام Migrationها روی دیتابیس محلی تمیز اعمال شدند.
 2. هر سه فایل pgTAP بدون خطا اجرا شدند؛ ۷۱/۷۱ assertion موفق.
 3. آزمون جداسازی دو tenant، عضویت غیرفعال، نقش آزمایشگاه، سطح دسترسی RPC و replay با شناسه تکراری موفق شدند.
