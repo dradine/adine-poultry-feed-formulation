@@ -32,18 +32,20 @@ DECLARE
   v_fraction_sum numeric := 0;
   v_inclusion_fraction numeric;
   v_candidate_hash text;
+  v_actor_role text;
 BEGIN
   IF p_tenant_id IS NULL OR p_actor_user_id IS NULL THEN
     RAISE EXCEPTION 'Tenant and actor are required' USING errcode = '22023';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.tenant_memberships AS membership
-    WHERE membership.tenant_id = p_tenant_id
-      AND membership.user_id = p_actor_user_id
-      AND membership.is_active = TRUE
-  ) THEN
+  SELECT membership.role INTO v_actor_role
+  FROM public.tenant_memberships AS membership
+  WHERE membership.tenant_id = p_tenant_id
+    AND membership.user_id = p_actor_user_id
+    AND membership.is_active = TRUE
+  FOR SHARE;
+
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'Engine actor is not an active member of this tenant'
       USING errcode = '42501';
   END IF;
@@ -56,14 +58,8 @@ BEGIN
     RAISE EXCEPTION 'Invalid engine result class' USING errcode = '22023';
   END IF;
 
-  IF p_result_class = 'candidate_only' AND NOT EXISTS (
-    SELECT 1
-    FROM public.tenant_memberships AS membership
-    WHERE membership.tenant_id = p_tenant_id
-      AND membership.user_id = p_actor_user_id
-      AND membership.is_active = TRUE
-      AND membership.role IN ('owner','nutritionist')
-  ) THEN
+  IF p_result_class = 'candidate_only'
+     AND v_actor_role NOT IN ('owner','nutritionist') THEN
     RAISE EXCEPTION 'Only owners and nutritionists may persist formulation candidates'
       USING errcode = '42501';
   END IF;
@@ -255,13 +251,19 @@ SECURITY INVOKER
 SET search_path = pg_catalog
 AS $$
 BEGIN
-  IF p_tenant_id IS NULL OR p_actor_user_id IS NULL OR NOT EXISTS (
-    SELECT 1
-    FROM public.tenant_memberships AS membership
-    WHERE membership.tenant_id = p_tenant_id
-      AND membership.user_id = p_actor_user_id
-      AND membership.is_active = TRUE
-  ) THEN
+  IF p_tenant_id IS NULL OR p_actor_user_id IS NULL THEN
+    RAISE EXCEPTION 'Sync actor is not an active member of this tenant'
+      USING errcode = '42501';
+  END IF;
+
+  PERFORM 1
+  FROM public.tenant_memberships AS membership
+  WHERE membership.tenant_id = p_tenant_id
+    AND membership.user_id = p_actor_user_id
+    AND membership.is_active = TRUE
+  FOR SHARE;
+
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'Sync actor is not an active member of this tenant'
       USING errcode = '42501';
   END IF;
