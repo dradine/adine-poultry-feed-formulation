@@ -23,7 +23,8 @@ FROM unnest(ARRAY[
   'ingredient_quality_markers','model_registry','model_parameters',
   'engine_versions','flocks','flock_observations','feed_mill_constraints',
   'engine_runs','formula_candidates','formula_lines','audit_events',
-  'sync_operations','ration_drafts'
+  'sync_operations','ration_drafts','inventory_sites','inventory_movements',
+  'inventory_reservations'
 ]) AS t(table_name);
 
 -- The service-only persistence functions must remain SECURITY INVOKER.
