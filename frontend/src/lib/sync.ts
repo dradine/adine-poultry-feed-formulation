@@ -3,6 +3,7 @@ import {
   getLocalCoaFile,
   getPendingOutbox,
   mergeWorkspaceSyncSnapshot,
+  mergeLocalInventorySnapshot,
   type WorkspaceSyncSnapshot,
   localDb,
   markDraftSynced,
@@ -15,7 +16,7 @@ import {
   type OutboxOperation
 } from "./db";
 import { apiBaseUrl, supabase } from "./supabase";
-import { SyncConflictError, syncFailureStatus } from "./syncErrors";
+import { SyncConflictError, SyncRejectedError, syncFailureStatus } from "./syncErrors";
 
 export interface SyncSummary {
   applied: number;
@@ -132,6 +133,68 @@ async function syncPrice(operation: OutboxOperation, tenantId: string, accessTok
   }
 }
 
+async function sendInventoryCommand(operation: OutboxOperation, tenantId: string, accessToken: string) {
+  if (!apiBaseUrl) throw new Error("VITE_API_BASE_URL is not configured");
+  if (operation.action !== "command") throw new SyncRejectedError("Inventory outbox operation must be append-only.");
+  const command = String(operation.payload.command ?? "");
+  const siteId = String(operation.payload.site_id ?? "");
+  const lotId = String(operation.payload.lot_id ?? "");
+  if (!siteId || !lotId || operation.tenantId !== tenantId) {
+    throw new SyncRejectedError("Inventory command is missing its tenant, site or lot scope.");
+  }
+
+  let path: string;
+  let body: Record<string, unknown>;
+  if (["receipt", "adjustment_in", "adjustment_out", "return"].includes(command)) {
+    path = "/v1/inventory/movements";
+    body = {
+      operation_id: operation.opId, site_id: siteId, lot_id: lotId,
+      movement_type: command, quantity_kg: operation.payload.quantity_kg,
+      reference_type: operation.payload.reference_type,
+      reference_id: operation.payload.reference_id,
+      notes: operation.payload.notes,
+      occurred_at: operation.payload.occurred_at
+    };
+  } else if (command === "reserve") {
+    path = "/v1/inventory/reservations";
+    body = {
+      operation_id: operation.opId, site_id: siteId, lot_id: lotId,
+      quantity_kg: operation.payload.quantity_kg,
+      reference_type: operation.payload.reference_type ?? "offline_queue",
+      reference_id: operation.payload.reference_id,
+      expires_at: operation.payload.expires_at
+    };
+  } else if (command === "release" || command === "consume") {
+    const reservationId = String(operation.payload.reservation_id ?? "");
+    if (!reservationId) throw new SyncRejectedError("Reservation identifier is required for release or consumption.");
+    path = `/v1/inventory/reservations/${reservationId}/${command}`;
+    body = { operation_id: operation.opId, occurred_at: operation.payload.occurred_at };
+  } else {
+    throw new SyncRejectedError("Unsupported inventory command.");
+  }
+
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      "X-Tenant-ID": tenantId
+    },
+    body: JSON.stringify(body)
+  });
+  const result = await response.json().catch(() => ({} as Record<string, unknown>));
+  if (!response.ok) {
+    const rawDetail = (result as Record<string, unknown>).detail;
+    const detail = rawDetail && typeof rawDetail === "object"
+      ? String((rawDetail as Record<string, unknown>).message ?? "Inventory command rejected")
+      : typeof rawDetail === "string" ? rawDetail : `Inventory API returned ${response.status}`;
+    if (response.status === 409) throw new SyncConflictError(detail);
+    if ([400, 403, 404, 422].includes(response.status)) throw new SyncRejectedError(detail);
+    throw new Error(detail);
+  }
+  return result;
+}
+
 export async function syncPendingOperations(
   tenantId: string,
   accessToken: string
@@ -141,13 +204,28 @@ export async function syncPendingOperations(
   const ordered = pending.sort((a, b) => {
     const time = a.createdAt.localeCompare(b.createdAt);
     if (time !== 0) return time;
-    const rank = (type: string) => type === "ingredient_lot" ? 0 : type === "ingredient_lot_price" ? 1 : type === "ingredient_analysis" ? 2 : 3;
+    const rank = (type: string) => type === "ingredient_lot" ? 0 : type === "ingredient_lot_price" ? 1 : type === "ingredient_analysis" ? 2 : type === "ration_draft" ? 3 : 4;
     return rank(a.entityType) - rank(b.entityType);
   });
   const summary: SyncSummary = { applied: 0, conflicts: 0, failed: 0, pending: 0 };
+  const blockedInventoryTargets = new Set<string>();
+  let inventoryDirty = false;
 
   for (const operation of ordered) {
+    let inventoryTarget: string | null = null;
     try {
+      if (operation.entityType === "inventory_command") {
+        inventoryTarget = `${String(operation.payload.site_id ?? "")}:${String(operation.payload.lot_id ?? "")}`;
+        if (blockedInventoryTargets.has(inventoryTarget)) {
+          summary.pending += 1;
+          continue;
+        }
+        await sendInventoryCommand(operation, tenantId, accessToken);
+        await updateOutboxStatus(operation.opId, "sent");
+        inventoryDirty = true;
+        summary.applied += 1;
+        continue;
+      }
       if (operation.entityType === "ingredient_lot_price") {
         const lot = await localDb.ingredientLots.get(operation.entityId);
         if (!lot || lot.tenantId !== tenantId || lot.version < 1) {
@@ -195,10 +273,34 @@ export async function syncPendingOperations(
       summary.applied += 1;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown sync error";
-      if (syncFailureStatus(error) === "conflict") {
+      const failure = syncFailureStatus(error);
+      if (operation.entityType === "inventory_command") {
+        if (inventoryTarget) blockedInventoryTargets.add(inventoryTarget);
+        if (failure === "conflict") {
+          let serverSnapshot: Record<string, unknown> | undefined;
+          try {
+            serverSnapshot = await pullInventorySnapshot(tenantId, accessToken) as unknown as Record<string, unknown>;
+          } catch {
+            // Keep the conflict visible even if a fresh stock snapshot cannot be pulled.
+          }
+          await updateOutboxStatus(operation.opId, "conflict", message, serverSnapshot);
+          summary.conflicts += 1;
+        } else if (failure === "failed") {
+          await updateOutboxStatus(operation.opId, "failed", message);
+          summary.failed += 1;
+        } else {
+          await updateOutboxStatus(operation.opId, "pending", message);
+          summary.failed += 1;
+        }
+        continue;
+      }
+      if (failure === "conflict") {
         await updateOutboxStatus(operation.opId, "conflict", message);
         if (operation.entityType === "ingredient_lot_price") await markLotPricePending(operation.entityId, true);
         summary.conflicts += 1;
+      } else if (failure === "failed") {
+        await updateOutboxStatus(operation.opId, "failed", message);
+        summary.failed += 1;
       } else {
         await updateOutboxStatus(operation.opId, "pending", message);
         if (operation.entityType === "ingredient_lot_price") await markLotPricePending(operation.entityId);
@@ -207,10 +309,35 @@ export async function syncPendingOperations(
     }
   }
 
+  if (inventoryDirty) {
+    try {
+      await pullInventorySnapshot(tenantId, accessToken);
+    } catch {
+      summary.failed += 1;
+    }
+  }
   summary.pending = (await getPendingOutbox(tenantId)).length;
   return summary;
 }
 
+
+export async function pullInventorySnapshot(tenantId: string, accessToken: string, siteId?: string) {
+  if (!apiBaseUrl) throw new Error("VITE_API_BASE_URL is not configured");
+  if (!tenantId.trim() || !accessToken.trim()) throw new Error("A verified workspace session is required for inventory pull.");
+  const query = siteId ? `?site_id=${encodeURIComponent(siteId)}` : "";
+  const response = await fetch(`${apiBaseUrl}/v1/inventory/snapshot${query}`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${accessToken}`, "X-Tenant-ID": tenantId }
+  });
+  const body = await response.json().catch(() => ({} as Record<string, unknown>));
+  if (!response.ok) throw new Error(`Inventory snapshot API returned ${response.status}`);
+  const snapshot = body as {
+    tenant_id: string; site_id: string | null; sites: Array<Record<string, unknown>>;
+    balances: Array<Record<string, unknown>>; movements: Array<Record<string, unknown>>;
+    reservations: Array<Record<string, unknown>>; units: "kg";
+  };
+  return mergeLocalInventorySnapshot(snapshot, tenantId);
+}
 
 export async function pullWorkspaceSnapshot(tenantId: string, accessToken: string) {
   if (!apiBaseUrl) throw new Error("VITE_API_BASE_URL is not configured");
