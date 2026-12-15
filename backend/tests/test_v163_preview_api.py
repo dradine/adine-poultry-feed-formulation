@@ -221,6 +221,8 @@ def test_v163_preview_api_executes_real_synthetic_resolver_and_adapter(monkeypat
     assert result["rounded_validation"]["valid"] is True
     assert captured["engine_id"] == "ration_lp_v163_preview"
     assert captured["candidate"]["final_inclusions"] == {"A": 1.0}
+    assert captured["tenant_id"] == "tenant-1"
+    assert captured["actor_user_id"] == _principal().user_id
 
 
 def test_requirement_resolve_api_filters_profiles_by_phase_code(monkeypatch):
@@ -483,3 +485,16 @@ def test_v163_preview_api_runs_operational_resolver_adapter_and_engine_end_to_en
     assert captured["input_snapshot"]["ingredient_use_policy_manifest"][0]["policy_id"] == "policy-A"
     assert captured["candidate"]["lines"][0]["lot_id"] == "lot-A"
     assert captured["candidate"]["final_inclusions"] == {"A": 1.0}
+
+
+def test_v163_preview_rejects_client_supplied_tenant_id(monkeypatch):
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
+    payload = _payload().model_dump(mode="json")
+    payload["tenant_id"] = "99999999-9999-4999-8999-999999999999"
+
+    response = TestClient(app).post(
+        "/v1/rations/formulate/v1.6.3-preview",
+        json=payload,
+    )
+
+    assert response.status_code == 422
