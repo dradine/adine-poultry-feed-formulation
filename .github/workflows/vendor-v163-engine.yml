@@ -35,6 +35,8 @@ jobs:
         run: |
           supabase migration list
           supabase status
+      - name: Run pgTAP tenant and persistence integration tests
+        run: supabase test db --local
       - name: Discover and stop local Supabase stack
         if: always()
         run: |
