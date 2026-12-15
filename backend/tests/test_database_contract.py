@@ -320,6 +320,7 @@ def test_atomic_price_migration_closes_old_window_and_restricts_rpc_execution():
     assert "SECURITY INVOKER" in migration
     assert "membership.user_id = p_actor_user_id" in migration
     assert "membership.is_active = true" in migration
+    assert "for share" in migration
     assert "membership.role IN ('owner', 'nutritionist', 'farm_manager')" in migration
     assert "SET valid_until = v_valid_from" in migration
     assert "operation_id = p_operation_id" in migration
@@ -419,6 +420,7 @@ def test_engine_candidate_persistence_rechecks_active_membership_and_verified_lo
     assert "membership.tenant_id = p_tenant_id" in lowered
     assert "membership.user_id = p_actor_user_id" in lowered
     assert "membership.is_active = true" in lowered
+    assert "for share" in lowered
     assert "membership.role in ('owner','nutritionist')" in lowered
     assert "p_result_class = 'candidate_only'" in lowered
     assert "lot.tenant_id = p_tenant_id" in lowered
