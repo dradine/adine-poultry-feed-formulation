@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from adineh_v163.formulation import Ingredient, NutrientMeta, RatioConstraint
 from adineh_v163.infeasibility import diagnose_infeasibility, solve_least_cost_with_diagnostics
+from adineh_v163.validator import validate_formula
 
 
 def ingredient(iid: str, numerator: float, denominator: float) -> Ingredient:
@@ -76,3 +77,27 @@ def test_ratio_maximum_conflict_is_reported_by_ratio_only_solver_diagnostic():
         and item["review_required"] is True
         for item in result["diagnostics"]["candidate_relaxations"]
     )
+
+
+
+def test_v163_independent_validator_enforces_scaled_ratio_upper_bound():
+    ingredients = [ingredient("a", 9.5, 10.0)]
+    item = ingredients[0]
+    report = validate_formula(
+        {"a": 1.0},
+        {"a": dict(item.nutrients_per_kg)},
+        {},
+        inclusion_bounds={"a": (0.0, 1.0)},
+        ratio_constraints=(("N", "E", 0.8, 1.0, 0.9),),
+        nutrient_metadata={"a": dict(item.nutrient_metadata)},
+        require_metadata=True,
+        ratio_metadata={
+            "N/E": {
+                "numerator": {"unit": "g/kg", "basis": "as_fed", "system_id": "total"},
+                "denominator": {"unit": "kcal/kg", "basis": "as_fed", "system_id": "ME"},
+            }
+        },
+    )
+
+    assert report.passed is False
+    assert any("above 0.9" in error for error in report.errors)
