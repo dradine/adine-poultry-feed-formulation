@@ -164,7 +164,7 @@ def solve_least_cost(
             raise FormulationError(
                 f"{ing.ingredient_id}: invalid cost_per_kg; positive price is required except for the explicit entry-price probe"
             )
-        if not isinstance(ing.cost_currency, str) or not ing.cost_currency.strip():
+        if not ing.cost_currency or not isinstance(ing.cost_currency, str):
             raise FormulationError(f"{ing.ingredient_id}: non-empty cost currency is required")
         currencies.add(ing.cost_currency)
         if (

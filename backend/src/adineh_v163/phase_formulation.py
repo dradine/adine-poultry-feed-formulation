@@ -225,17 +225,12 @@ def _independent_validate(result, ingredients: Sequence[Ingredient], constraints
         "numerator": {"unit":r.numerator_unit,"basis":r.numerator_basis,"system_id":r.numerator_system_id},
         "denominator": {"unit":r.denominator_unit,"basis":r.denominator_basis,"system_id":r.denominator_system_id},
     } for r in ratios if r.numerator_unit is not None}
-    report = validate_formula(
-        result.inclusion_fraction,
-        nutrient_map,
-        c_map,
+    report = validate_formula(result.inclusion_fraction,nutrient_map,c_map,
         inclusion_bounds={i.ingredient_id:(i.min_inclusion,i.max_inclusion) for i in ingredients},
-        ratio_constraints=ratio_tuples,
-        nutrient_metadata=nutrient_meta,
-        constraint_metadata=c_meta,
-        require_metadata=True,
-        ratio_metadata=ratio_meta,
-    )
+        ratio_constraints=ratio_tuples,nutrient_metadata=nutrient_meta,
+        constraint_metadata=c_meta,require_metadata=True,ratio_metadata=ratio_meta)
+
+
     errors = list(report.errors)
     ingredient_ids = {i.ingredient_id for i in ingredients}
     if set(result.inclusion_fraction) == ingredient_ids:
@@ -253,12 +248,7 @@ def _independent_validate(result, ingredients: Sequence[Ingredient], constraints
         cost_inputs_valid = True
         for item in ingredients:
             cost = item.cost_per_kg
-            if (
-                isinstance(cost, bool)
-                or not isinstance(cost, (int, float))
-                or not math.isfinite(cost)
-                or cost < 0
-            ):
+            if isinstance(cost, bool) or not isinstance(cost, (int, float)) or not math.isfinite(cost) or cost < 0:
                 errors.append(f"independent cost validation: invalid price for {item.ingredient_id}")
                 cost_inputs_valid = False
                 continue
@@ -268,11 +258,9 @@ def _independent_validate(result, ingredients: Sequence[Ingredient], constraints
             cost_inputs_valid = False
         reported_cost = result.objective_cost_per_kg
         if (
-            reported_cost is None
-            or isinstance(reported_cost, bool)
+            reported_cost is None or isinstance(reported_cost, bool)
             or not isinstance(reported_cost, (int, float))
-            or not math.isfinite(reported_cost)
-            or reported_cost < 0
+            or not math.isfinite(reported_cost) or reported_cost < 0
         ):
             errors.append("independent cost validation: solver-reported feed cost is invalid")
         elif cost_inputs_valid and abs(float(reported_cost) - recomputed_cost) > 1e-8 * max(1.0, abs(recomputed_cost)):
@@ -286,18 +274,14 @@ def _independent_validate(result, ingredients: Sequence[Ingredient], constraints
         if result.objective_name == "MIN_COST":
             objective_value = result.objective_value
             if (
-                objective_value is None
-                or isinstance(objective_value, bool)
-                or not isinstance(objective_value, (int, float))
-                or not math.isfinite(objective_value)
+                objective_value is None or isinstance(objective_value, bool)
+                or not isinstance(objective_value, (int, float)) or not math.isfinite(objective_value)
                 or (cost_inputs_valid and abs(float(objective_value) - recomputed_cost) > 1e-8 * max(1.0, abs(recomputed_cost)))
             ):
                 errors.append("independent cost validation: MIN_COST objective does not equal recomputed feed cost")
     else:
         errors.append("independent cost validation: inclusion vector does not match ingredient snapshot")
     return replace(report, passed=not errors, errors=tuple(errors))
-
-
 def solve_phase_formula(*, profile_id: str, phase_code: str, source_id: str, source_version: str,
                         ingredients: Sequence[Ingredient], constraints: Sequence[NutrientConstraint],
                         ratio_constraints: Sequence[RatioConstraint]=(), run_mode: str="SCENARIO",
