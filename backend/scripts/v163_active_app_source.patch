@@ -21,12 +21,11 @@
 -from dataclasses import dataclass
 +from dataclasses import dataclass, replace
  from typing import Mapping, Sequence
-@@ -228,2 +228,2 @@
+@@ -226,2 +226,2 @@
 -    return validate_formula(result.inclusion_fraction,nutrient_map,c_map,
 +    report = validate_formula(result.inclusion_fraction,nutrient_map,c_map,
          inclusion_bounds={i.ingredient_id:(i.min_inclusion,i.max_inclusion) for i in ingredients},
-@@ -231,1 +231,52 @@
-         constraint_metadata=c_meta,require_metadata=True,ratio_metadata=ratio_meta)
+@@ -229,1 +229,52 @@
 +    errors = list(report.errors)
 +    ingredient_ids = {i.ingredient_id for i in ingredients}
 +    if set(result.inclusion_fraction) == ingredient_ids:
@@ -78,3 +77,4 @@
 +    else:
 +        errors.append("independent cost validation: inclusion vector does not match ingredient snapshot")
 +    return replace(report, passed=not errors, errors=tuple(errors))
+ def solve_phase_formula(*, profile_id: str, phase_code: str, source_id: str, source_version: str,
