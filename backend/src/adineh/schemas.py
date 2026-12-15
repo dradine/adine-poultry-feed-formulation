@@ -187,7 +187,7 @@ class FormulationRequest(StrictModel):
     max_cost_per_kg_as_fed: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     proxy_declaration: ProxyDeclaration | None = None
     ingredient_use_policy_manifest: list[dict[str, Any]] = Field(default_factory=list)
-    source_manual_draft_id: str | None = Field(default=None, min_length=1, max_length=80)
+    source_manual_draft_id: UUID | None = None
 
     @model_validator(mode="after")
     def validate_proxy_presence(self):
