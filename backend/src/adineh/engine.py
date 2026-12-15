@@ -36,7 +36,7 @@ def _metadata_tuple(rec):
 
 def _validate_ratio_unit(requirement: NutrientRequirement) -> None:
     raw_unit = str(requirement.unit).strip().lower()
-    normalized_unit = re.sub(r"[\\s_]+", "", raw_unit)
+    normalized_unit = re.sub(r"[\s_]+", "", raw_unit)
     numerator_unit = str(requirement.ratio_numerator_unit or "")
     numerator_symbol = numerator_unit.split("/", 1)[0].strip().lower()
     energy_system = str(requirement.energy_system or "").strip().lower()
