@@ -175,6 +175,11 @@ def main():
         }), 200, "create inventory site A")
         site_a_id = site_a["site_id"]
 
+        expect(api("POST", "/v1/inventory/movements", owner_a, tenant_a, {
+            "operation_id": str(uuid.uuid4()), "site_id": site_a_id,
+            "lot_id": lot_a, "movement_type": "receipt", "quantity_kg": 0.0000001,
+        }), 422, "reject quantity precision beyond six decimal places")
+
         receipt_operation = str(uuid.uuid4())
         receipt_payload = {
             "operation_id": receipt_operation, "site_id": site_a_id,
@@ -269,16 +274,19 @@ def main():
         }), 200, "create inventory site B")
         expect(api("POST", "/v1/inventory/movements", owner_b, tenant_b, {
             "operation_id": str(uuid.uuid4()), "site_id": site_b["site_id"],
-            "lot_id": lot_b, "movement_type": "receipt", "quantity_kg": 5,
+            "lot_id": lot_b, "movement_type": "receipt", "quantity_kg": 5.123456,
         }), 200, "record tenant B receipt")
         snapshot_b = expect(api("GET", "/v1/inventory/snapshot", owner_b, tenant_b),
                             200, "read tenant B inventory snapshot")
         if {row["lot_id"] for row in snapshot_b["balances"]} != {lot_b}:
             raise AssertionError("Tenant B inventory snapshot included another tenant's lot")
+        balance_b = next(row for row in snapshot_b["balances"] if row["lot_id"] == lot_b)
+        if round(float(balance_b["on_hand_kg"]), 6) != 5.123456:
+            raise AssertionError(f"Six-decimal inventory quantity was rounded or corrupted: {balance_b!r}")
 
         print("PASS: real JWT authentication and tenant membership on FastAPI inventory routes")
-        print("PASS: receipt/reservation idempotency and changed-payload conflict handling")
-        print("PASS: insufficient-stock, reserved-stock and consumption controls")
+        print("PASS: receipt/reservation idempotency, changed-payload conflicts and six-decimal precision")
+        print("PASS: concurrent reservation race, insufficient-stock, reserved-stock and consumption controls")
         print("PASS: tenant isolation, viewer write denial and live inventory balance projection")
     finally:
         server.terminate()
