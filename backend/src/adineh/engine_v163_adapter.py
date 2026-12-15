@@ -319,13 +319,24 @@ def _active_validation_payload(report: dict[str, Any], v163_report: Any) -> dict
 
 
 def _attach_cost_cap_validation(validation: dict[str, Any], cost: float, cap: float | None) -> dict[str, Any]:
-    passed = cap is None or float(cost) <= float(cap) + 1e-8
+    numeric_inputs_valid = (
+        isinstance(cost, (int, float)) and not isinstance(cost, bool) and math.isfinite(float(cost))
+        and (cap is None or (isinstance(cap, (int, float)) and not isinstance(cap, bool) and math.isfinite(float(cap))))
+    )
+    tolerance = (
+        1e-8 * max(1.0, abs(float(cost)), abs(float(cap)))
+        if cap is not None and numeric_inputs_valid else 0.0
+    )
+    passed = numeric_inputs_valid and (
+        cap is None or float(cost) <= float(cap) + tolerance
+    )
     cap_report = {
         "configured": cap is not None,
-        "limit_per_kg_as_fed": float(cap) if cap is not None else None,
-        "actual_per_kg_as_fed": float(cost),
+        "limit_per_kg_as_fed": float(cap) if cap is not None and numeric_inputs_valid else None,
+        "actual_per_kg_as_fed": float(cost) if numeric_inputs_valid else None,
+        "tolerance_per_kg": tolerance,
         "passed": bool(passed),
-        "excess_per_kg": max(0.0, float(cost) - float(cap)) if cap is not None else 0.0,
+        "excess_per_kg": max(0.0, float(cost) - float(cap)) if cap is not None and numeric_inputs_valid else None,
     }
     result = dict(validation)
     result["cost_cap_validation"] = cap_report
@@ -424,7 +435,38 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         return {**base, "status": "NO_CANDIDATE", "candidate": None, "inclusions": {}, "cost_per_kg_as_fed": None}
 
     fractions = {str(key): float(value) for key, value in result.inclusion_fraction.items()}
+    expected_ingredient_ids = {item.ingredient_id for item in request.ingredients}
+    if set(fractions) != expected_ingredient_ids:
+        raise V163AdapterError(
+            "V163_INCLUSION_VECTOR_MISMATCH",
+            "The isolated solver returned an inclusion vector that does not match the resolved ingredient snapshot.",
+        )
+    if result.objective_name != "MIN_COST":
+        raise V163AdapterError(
+            "V163_OBJECTIVE_NAME_MISMATCH",
+            "The isolated solver did not return the requested MIN_COST objective.",
+        )
+    if result.cost_currency != request.currency:
+        raise V163AdapterError(
+            "V163_COST_CURRENCY_MISMATCH",
+            "The isolated solver currency does not match the resolved request currency.",
+        )
+    if result.cost_cap_per_kg != request.max_cost_per_kg_as_fed:
+        raise V163AdapterError(
+            "V163_COST_CAP_MISMATCH",
+            "The isolated solver did not preserve the requested hard cost cap.",
+        )
     cost = float(sum(fractions[item.ingredient_id] * item.cost_per_kg for item in request.ingredients))
+    if not math.isclose(float(result.objective_cost_per_kg), cost, rel_tol=1e-8, abs_tol=1e-8):
+        raise V163AdapterError(
+            "V163_OBJECTIVE_COST_MISMATCH",
+            "The solver-reported feed cost does not match the independently recomputed ingredient cost.",
+        )
+    if result.objective_value is None or not math.isclose(float(result.objective_value), cost, rel_tol=1e-8, abs_tol=1e-8):
+        raise V163AdapterError(
+            "V163_OBJECTIVE_VALUE_MISMATCH",
+            "The MIN_COST objective value does not match the independently recomputed feed cost.",
+        )
     v163_raw = _v163_validate(fractions, ingredients, constraints, ratios, validate_formula)
     raw_active = independently_validate(
         {"currency": request.currency, "inclusions": fractions, "cost_per_kg_as_fed": cost},
@@ -530,6 +572,11 @@ def formulate_v163_preview(request: Any) -> dict[str, Any]:
         **base,
         "status": status,
         "cost_per_kg_as_fed": cost,
+        "solver_reported_cost_per_kg": float(result.objective_cost_per_kg),
+        "solver_objective_value": float(result.objective_value),
+        "solver_objective_name": result.objective_name,
+        "solver_cost_currency": result.cost_currency,
+        "solver_cost_cap_per_kg": result.cost_cap_per_kg,
         "inclusions": fractions,
         "unrounded_inclusions": fractions,
         "rounded_inclusions": rounded,
