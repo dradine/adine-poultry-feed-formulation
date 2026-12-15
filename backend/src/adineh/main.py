@@ -37,11 +37,13 @@ from .database import (
     record_ingredient_lot_price,
     fetch_ingredient_lot_price_history,
     fetch_engine_version,
+    fetch_manual_ration_draft,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
 from .engine_v1_1_adapter import V11AdapterError, build_v1_1_lot_matrix_preview
 from .engine_v163_adapter import V163AdapterError, formulate_v163_preview
+from .manual_workbench import validate_reoptimization_parent
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
@@ -826,6 +828,20 @@ async def formulate_ration(
         )
         if not can_formulate:
             raise HTTPException(status_code=403, detail="Only owners and nutritionists may formulate rations.")
+        if payload.source_manual_draft_id is not None:
+            parent = await fetch_manual_ration_draft(
+                tenant_id=principal.tenant_id,
+                draft_id=str(payload.source_manual_draft_id),
+            )
+            validate_reoptimization_parent(
+                parent,
+                tenant_id=principal.tenant_id,
+                draft_id=str(payload.source_manual_draft_id),
+                ingredient_lots={
+                    ingredient.ingredient_id: str(ingredient.lot_id or "")
+                    for ingredient in payload.ingredients
+                },
+            )
         engine_registry = await _ensure_engine_version_registered("ration_lp", __version__)
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = formulate(payload)
