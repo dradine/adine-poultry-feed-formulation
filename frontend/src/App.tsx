@@ -1206,19 +1206,30 @@ export default function App() {
       setCandidateMessage("ابتدا یک فرمول دستی کامل با تراز جرمی ۱۰۰٪ ذخیره کنید؛ بهینه‌سازی مجدد باید به همان نسخه والد ارجاع داشته باشد.");
       return;
     }
+    const savedDraft = await localDb.formulaDrafts.get(activeManualDraftId);
+    if (!savedDraft || savedDraft.tenantId !== localScopeId || savedDraft.syncState !== "synced") {
+      setCandidateMessage("نسخه دستی هنوز با سرور همگام نشده است؛ ابتدا همگام‌سازی موفق را انجام دهید تا شناسه والد در سرور قابل راستی‌آزمایی باشد.");
+      return;
+    }
+    const savedInclusions = savedDraft.manualInclusions ?? {};
+    const savedLotIds = savedDraft.manualLotIds ?? {};
+    if (savedDraft.formulaRevision !== manualRevision) {
+      setCandidateMessage("نسخه محلی فعال با نسخه ذخیره‌شده یکسان نیست؛ آخرین نسخه را دوباره ذخیره و همگام کنید.");
+      return;
+    }
     const current = validateManualInclusions(selectedCandidateLots.map((lot) => ({
       ingredientId: lot.ingredientId, lotId: lot.id,
       percent: manualPercentByLot[lot.id]?.trim() ? Number(manualPercentByLot[lot.id]) : Number.NaN
     })));
-    const savedIds = Object.keys(activeManualInclusions).sort();
+    const savedIds = Object.keys(savedInclusions).sort();
     const currentIds = Object.keys(current.fractions).sort();
     const currentLotIds = Object.fromEntries(selectedCandidateLots.map((lot) => [lot.ingredientId, lot.id]));
     const unchanged = current.valid && savedIds.length === currentIds.length
       && savedIds.every((id) => current.fractions[id] !== undefined
-        && Math.abs(current.fractions[id] - activeManualInclusions[id]) <= 1e-10
-        && currentLotIds[id] === activeManualLotIds[id]);
+        && Math.abs(current.fractions[id] - savedInclusions[id]) <= 1e-10
+        && currentLotIds[id] === savedLotIds[id]);
     if (!unchanged) {
-      setCandidateMessage("فرمول یا فهرست مواد از آخرین نسخه ذخیره‌شده تغییر کرده است؛ ابتدا نسخه جدید را ذخیره کنید و سپس بهینه‌سازی مجدد را اجرا کنید.");
+      setCandidateMessage("فرمول، محموله یا فهرست مواد از آخرین نسخه ذخیره‌شده تغییر کرده است؛ ابتدا نسخه جدید را ذخیره و همگام کنید.");
       return;
     }
     setManualAnalysisMessage(`بهینه‌سازی مجدد از نسخه دستی ${manualRevision} اجرا می‌شود؛ شناسه نسخه والد در snapshot اجرای Candidate ثبت می‌شود و فرمول دستی تغییر نمی‌کند.`);
