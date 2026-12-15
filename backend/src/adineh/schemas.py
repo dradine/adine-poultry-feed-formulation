@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import Any, Literal
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 import math
 import os
@@ -379,3 +379,37 @@ class IngredientUsePolicyCreateRequest(StrictModel):
         if market_class is not None and (not isinstance(market_class, str) or not market_class.strip()):
             raise ValueError("market_class must be a non-empty string when supplied")
         return self
+
+
+class InventorySiteCreateRequest(StrictModel):
+    operation_id: UUID = Field(strict=False)
+    site_code: str = Field(pattern=r"^[A-Z0-9_-]{1,32}$")
+    site_name: str = Field(min_length=2, max_length=120)
+    timezone: str = Field(default="Asia/Tehran", min_length=1, max_length=80)
+
+
+class InventoryMovementCreateRequest(StrictModel):
+    operation_id: UUID = Field(strict=False)
+    site_id: UUID = Field(strict=False)
+    lot_id: UUID = Field(strict=False)
+    movement_type: Literal["receipt", "adjustment_in", "adjustment_out", "return"]
+    quantity_kg: float = Field(gt=0, lt=1_000_000_000_000, allow_inf_nan=False)
+    reference_type: str | None = Field(default=None, max_length=80)
+    reference_id: UUID | None = Field(default=None, strict=False)
+    notes: str | None = Field(default=None, max_length=2000)
+    occurred_at: datetime | None = None
+
+
+class InventoryReservationCreateRequest(StrictModel):
+    operation_id: UUID = Field(strict=False)
+    site_id: UUID = Field(strict=False)
+    lot_id: UUID = Field(strict=False)
+    quantity_kg: float = Field(gt=0, lt=1_000_000_000_000, allow_inf_nan=False)
+    reference_type: str = Field(default="manual", min_length=1, max_length=80)
+    reference_id: UUID | None = Field(default=None, strict=False)
+    expires_at: datetime | None = None
+
+
+class InventoryReservationActionRequest(StrictModel):
+    operation_id: UUID = Field(strict=False)
+    occurred_at: datetime | None = None
