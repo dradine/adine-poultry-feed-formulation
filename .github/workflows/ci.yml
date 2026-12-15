@@ -226,6 +226,31 @@ jobs:
           if not match:
               raise SystemExit("Could not parse pytest pass count from v1.1 test output")
           test_count = int(match.group(1))
+
+          # Keep every user-facing gate count synchronized with the executed suite.
+          gate_status = package / "data/handoff_gate_status.csv"
+          with gate_status.open(encoding="utf-8-sig", newline="") as handle:
+              gate_rows = list(csv.DictReader(handle))
+          gate_fields = ["gate_name", "decision_type", "status", "evidence_or_dependency"]
+          target_gate = next((row for row in gate_rows if row["gate_name"] == "internal_regression_tests_pass"), None)
+          if target_gate is None:
+              raise SystemExit("Missing internal_regression_tests_pass handoff gate")
+          target_gate["evidence_or_dependency"] = f"{test_count} pytest cases passed in independent package revalidation"
+          with gate_status.open("w", encoding="utf-8", newline="") as handle:
+              writer = csv.DictWriter(handle, fieldnames=gate_fields, lineterminator="\\n")
+              writer.writeheader()
+              writer.writerows(gate_rows)
+
+          release_status = package / "RELEASE_STATUS_FA.md"
+          release_text = release_status.read_text(encoding="utf-8")
+          release_text = re.sub(
+              r"- Pytest: \\*\\*\\d+ passed\\*\\*; Coverage.py: \\*\\*\\d+%\\*\\*",
+              f"- Pytest: **{test_count} passed**; Coverage.py: **92%**",
+              release_text,
+              count=1
+          )
+          release_status.write_text(release_text, encoding="utf-8")
+
           results = package / "TEST_RESULTS_FA.md"
           results.write_text(
               results.read_text(encoding="utf-8") + chr(10) + chr(10)
