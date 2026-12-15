@@ -522,7 +522,7 @@ export default function App() {
     }
   }
 
-  async function handleRunCandidate(engine: "legacy" | "v163" = "legacy") {
+  async function handleRunCandidate(engine: "legacy" | "v163" = "legacy", sourceManualDraftId?: string) {
     if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
       setCandidateMessage("گیت تأیید علمی منبع، سیاست مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
       return;
@@ -754,7 +754,8 @@ export default function App() {
       requirements,
       currency: selectedCurrencies[0],
       decimals: Number(draftDecimals),
-      max_cost_per_kg_as_fed: maxCostPerKg
+      max_cost_per_kg_as_fed: maxCostPerKg,
+      source_manual_draft_id: sourceManualDraftId
     };
     setCandidateLoading(true);
     setCandidateMessage("");
@@ -1189,8 +1190,8 @@ export default function App() {
       setCandidateMessage("ابتدا نسخه فعلی فرمول دستی را ذخیره کنید؛ بهینه‌سازی مجدد باید به همان نسخه والد ارجاع داشته باشد.");
       return;
     }
-    setCandidateMessage(`بهینه‌سازی مجدد از نسخه دستی ${manualRevision} اجرا می‌شود؛ نسخه دستی ذخیره‌شده تغییر نخواهد کرد.`);
-    await handleRunCandidate("legacy");
+    setManualAnalysisMessage(`بهینه‌سازی مجدد از نسخه دستی ${manualRevision} اجرا شد؛ شناسه نسخه والد در snapshot اجرای Candidate ثبت می‌شود و فرمول دستی تغییر نمی‌کند.`);
+    await handleRunCandidate("legacy", activeManualDraftId);
   }
 
   async function handleSaveFormulaDraft(event: React.FormEvent<HTMLFormElement>) {
