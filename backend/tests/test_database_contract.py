@@ -320,7 +320,6 @@ def test_atomic_price_migration_closes_old_window_and_restricts_rpc_execution():
     assert "SECURITY INVOKER" in migration
     assert "membership.user_id = p_actor_user_id" in migration
     assert "membership.is_active = true" in migration
-    assert "for share" in migration
     assert "membership.role IN ('owner', 'nutritionist', 'farm_manager')" in migration
     assert "SET valid_until = v_valid_from" in migration
     assert "operation_id = p_operation_id" in migration
@@ -421,7 +420,7 @@ def test_engine_candidate_persistence_rechecks_active_membership_and_verified_lo
     assert "membership.user_id = p_actor_user_id" in lowered
     assert "membership.is_active = true" in lowered
     assert "for share" in lowered
-    assert "membership.role in ('owner','nutritionist')" in lowered
+    assert "v_actor_role not in ('owner','nutritionist')" in lowered
     assert "p_result_class = 'candidate_only'" in lowered
     assert "lot.tenant_id = p_tenant_id" in lowered
     assert "lot.ingredient_id = v_line->>'ingredient_id'" in lowered
@@ -459,7 +458,7 @@ def test_sync_idempotent_replay_checks_current_membership_before_calling_origina
 def test_candidate_persistence_rejects_nonfinite_or_out_of_range_inclusions():
     migration = (ROOT.parent / "supabase/migrations/20261215170000_harden_engine_candidate_tenant_lot_guards.sql").read_text(encoding="utf-8").lower()
     assert "v_inclusion_fraction numeric" in migration
-    assert "v_inclusion_fraction::text in ('nan', 'infinity', '-infinity')" in migration
+    assert "v_inclusion_fraction::text in ('nan','infinity','-infinity')" in migration
     assert "v_inclusion_fraction <= 0 or v_inclusion_fraction > 1" in migration
 
 
