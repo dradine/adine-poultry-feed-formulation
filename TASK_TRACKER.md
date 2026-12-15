@@ -847,3 +847,33 @@ Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA
 سند جزئیات و معیار پذیرش: docs/validation/STAGE7_MANUAL_WORKBENCH_AUDIT_2026-12-16_FA.md
 
 **وضعیت:** Stage 7 = IN PROGRESS / NOT PASS. Stage 8 و 9 هنوز شروع نشده‌اند. Production همچنان NO-GO / Candidate-only.
+
+
+---
+
+## 2026-12-16 — Stage 7 closeout and Stage 8 start (official 12-stage roadmap)
+
+### Stage 7 — PASS (software implementation and automated verification)
+- Manual formula editor supports exact percent entry, strict 100% mass balance and no silent normalization.
+- Manual formula revisions persist inclusion fractions, exact lot IDs, parent revision and sync state.
+- Analyze Exact Formula uses the independent `/v1/rations/analyze` path and does not invoke LP.
+- Server re-resolves approved lot assays, prices and inclusion policies; client cannot widen approved ingredient bounds.
+- Re-optimize is a separate LP Candidate action. Server verifies the synced parent draft by tenant, draft ID, revision, formula mass balance, ingredient set, exact lot IDs and flock context.
+- Backend route tests prove analysis/optimization separation and parent-linked Candidate behavior.
+- Supabase migration `20261215223727_stage7_manual_workbench_engine_test_passed.sql` applied to the connected project. `ration_analysis 0.10.3` and `ration_lp 0.10.3` are `test_passed`; `ration_lp_v163_preview 1.6.3+adapter.1` remains `blocked`.
+- Final CI run #2642 / ID `49665164184`: SUCCESS. Backend 1032 passed; Frontend 71 passed; Playwright 2 passed; migrations, pgTAP, JWT/PostgREST/Storage HTTP E2E, archive integrity and API image smoke test passed.
+- Evidence: `docs/validation/STAGE7_AUTOMATED_TEST_EVIDENCE_2026-12-16_FA.md` and `docs/validation/STAGE7_MANUAL_WORKBENCH_AUDIT_2026-12-16_FA.md`.
+- Release remains Research/Beta / NO-GO; test_passed is not scientific or production approval.
+
+### Stage 8 — IN PROGRESS (initial audit complete; implementation not yet passed)
+- Official scope: multi-ration, multi-blend, Robust Formulation and inventory management.
+- Initial audit found no active API routes or request schemas for multi-ration, multi-blend, robust formulation, stock projection or mixing sheets.
+- Current UI has no inventory or multi-ration page.
+- Existing `ingredient_lots` has no on-hand quantity, reserved quantity, warehouse/site or expiry fields.
+- Connected database has no inventory ledger, reservation, transfer or feed-batch table.
+- `feed_mill_constraints`, `formula_candidates`, `formula_lines`, lot/price/assay tables and tenant RLS are available as foundations, not completed Stage 8 features.
+- Current offline outbox supports only ingredient_lot, ingredient_lot_price, ingredient_analysis and ration_draft; inventory movements and reservations need idempotent sync and conflict semantics.
+- Audit/design document: `docs/validation/STAGE8_MULTI_BLEND_ROBUST_INVENTORY_AUDIT_2026-12-16_FA.md`.
+- First implementation sequence: inventory ledger + tenant/site RLS + idempotency + concurrency tests; then offline sync; then multi-ration/multi-blend; then robust scenarios; then stock allocation/projection and mixing sheets.
+- Stage 8 has no PASS substage yet. Do not release or claim feed-mill validation before all gates and field tests pass.
+
