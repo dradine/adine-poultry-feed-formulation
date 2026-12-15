@@ -7,12 +7,9 @@ from test_manual_ration_scenarios import _scenario
 
 def test_exact_manual_analysis_never_calls_optimizer_and_preserves_inclusions(monkeypatch):
     formulation = _scenario("starter")
-    fractions = {
-        ingredient.ingredient_id: 1.0 / len(formulation.ingredients)
-        for ingredient in formulation.ingredients
-    }
-    # Keep a precisely balanced vector while avoiding any solver dependency.
-    fractions["MAIZE"] += 1.0 - sum(fractions.values())
+    # Build a valid, in-bounds manual vector first; the optimizer is then
+    # disabled so the analysis call itself is proven solver-free.
+    fractions = dict(engine.formulate(formulation)["inclusions"])
     original = dict(fractions)
     request = RationAnalysisRequest(
         strain_profile_id=formulation.strain_profile_id,
