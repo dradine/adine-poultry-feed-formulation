@@ -697,6 +697,7 @@ async def _persist_response(
         and result.get("status") == "CANDIDATE_NOT_APPROVED"
         and result.get("independent_validation", {}).get("valid") is True
         and result.get("rounded_validation", {}).get("valid") is True
+        and all(ingredient.lot_id for ingredient in request.ingredients)
     ):
         final_inclusions = result.get("final_inclusions") or result.get("rounded_inclusions") or result["inclusions"]
         lines = []
@@ -736,6 +737,21 @@ async def _persist_response(
             ],
             "lines": lines,
         }
+
+
+    if (
+        result_class == "candidate_only"
+        and result.get("status") == "CANDIDATE_NOT_APPROVED"
+        and result.get("independent_validation", {}).get("valid") is True
+        and result.get("rounded_validation", {}).get("valid") is True
+        and not all(ingredient.lot_id for ingredient in request.ingredients)
+    ):
+        result["candidate_persistence_blocked_reason"] = (
+            "Tenant-scoped verified ingredient lots are required to persist a formulation candidate."
+        )
+        result.setdefault("warnings", []).append(
+            "فرمول از نظر محاسباتی معتبر است، اما تا اتصال محموله‌های تأییدشده مواد اولیه، به‌عنوان کاندیدای عملیاتی ذخیره نمی‌شود."
+        )
 
     validation_snapshot = {
         "independent": result.get("independent_validation"),
