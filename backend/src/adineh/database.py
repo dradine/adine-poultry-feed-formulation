@@ -1058,3 +1058,122 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
         "drafts": drafts,
         "catalog": catalog,
     }
+
+
+async def _inventory_actor(tenant_id: str, actor_user_id: str) -> tuple[str, str]:
+    try:
+        return str(UUID(tenant_id)), str(UUID(actor_user_id))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=403, detail="A verified tenant user is required for inventory operations.") from exc
+
+
+async def create_inventory_site(
+    *, tenant_id: str, actor_user_id: str, site_code: str, site_name: str,
+    operation_id: str, timezone_name: str = "Asia/Tehran",
+) -> dict[str, Any]:
+    tenant, actor = await _inventory_actor(tenant_id, actor_user_id)
+    result = await _rpc("adineh_create_inventory_site", {
+        "p_tenant_id": tenant, "p_actor_user_id": actor, "p_site_code": site_code,
+        "p_site_name": site_name, "p_operation_id": str(UUID(operation_id)),
+        "p_timezone": timezone_name,
+    })
+    if not isinstance(result, dict) or not result.get("site_id"):
+        raise HTTPException(status_code=503, detail="Inventory site was not durably created.")
+    return result
+
+
+async def record_inventory_movement(
+    *, tenant_id: str, actor_user_id: str, site_id: str, lot_id: str,
+    movement_type: str, quantity_kg: float, operation_id: str,
+    reference_type: str | None = None, reference_id: str | None = None,
+    notes: str | None = None, occurred_at: str | None = None,
+) -> dict[str, Any]:
+    tenant, actor = await _inventory_actor(tenant_id, actor_user_id)
+    result = await _rpc("adineh_record_inventory_movement", {
+        "p_tenant_id": tenant, "p_actor_user_id": actor,
+        "p_site_id": str(UUID(site_id)), "p_lot_id": str(UUID(lot_id)),
+        "p_movement_type": movement_type, "p_quantity_kg": quantity_kg,
+        "p_operation_id": str(UUID(operation_id)), "p_reference_type": reference_type,
+        "p_reference_id": str(UUID(reference_id)) if reference_id else None,
+        "p_notes": notes, "p_occurred_at": occurred_at,
+    })
+    if not isinstance(result, dict) or not result.get("movement_id"):
+        raise HTTPException(status_code=503, detail="Inventory movement was not durably recorded.")
+    return result
+
+
+async def reserve_inventory_stock(
+    *, tenant_id: str, actor_user_id: str, site_id: str, lot_id: str,
+    quantity_kg: float, operation_id: str, reference_type: str = "manual",
+    reference_id: str | None = None, expires_at: str | None = None,
+) -> dict[str, Any]:
+    tenant, actor = await _inventory_actor(tenant_id, actor_user_id)
+    result = await _rpc("adineh_reserve_inventory_stock", {
+        "p_tenant_id": tenant, "p_actor_user_id": actor,
+        "p_site_id": str(UUID(site_id)), "p_lot_id": str(UUID(lot_id)),
+        "p_quantity_kg": quantity_kg, "p_operation_id": str(UUID(operation_id)),
+        "p_reference_type": reference_type,
+        "p_reference_id": str(UUID(reference_id)) if reference_id else None,
+        "p_expires_at": expires_at,
+    })
+    if not isinstance(result, dict) or not result.get("reservation_id"):
+        raise HTTPException(status_code=503, detail="Inventory reservation was not durably recorded.")
+    return result
+
+
+async def release_inventory_reservation(
+    *, tenant_id: str, actor_user_id: str, reservation_id: str, operation_id: str,
+) -> dict[str, Any]:
+    tenant, actor = await _inventory_actor(tenant_id, actor_user_id)
+    result = await _rpc("adineh_release_inventory_reservation", {
+        "p_tenant_id": tenant, "p_actor_user_id": actor,
+        "p_reservation_id": str(UUID(reservation_id)),
+        "p_operation_id": str(UUID(operation_id)),
+    })
+    if not isinstance(result, dict) or result.get("status") != "released":
+        raise HTTPException(status_code=503, detail="Inventory reservation release was not confirmed.")
+    return result
+
+
+async def consume_inventory_reservation(
+    *, tenant_id: str, actor_user_id: str, reservation_id: str,
+    operation_id: str, occurred_at: str | None = None,
+) -> dict[str, Any]:
+    tenant, actor = await _inventory_actor(tenant_id, actor_user_id)
+    result = await _rpc("adineh_consume_inventory_reservation", {
+        "p_tenant_id": tenant, "p_actor_user_id": actor,
+        "p_reservation_id": str(UUID(reservation_id)),
+        "p_operation_id": str(UUID(operation_id)), "p_occurred_at": occurred_at,
+    })
+    if not isinstance(result, dict) or not isinstance(result.get("movement"), dict):
+        raise HTTPException(status_code=503, detail="Inventory consumption was not confirmed.")
+    return result
+
+
+async def fetch_inventory_snapshot(*, tenant_id: str, site_id: str | None = None) -> dict[str, Any]:
+    tenant = str(UUID(tenant_id))
+    url, key = _admin_config()
+    headers = _admin_headers(key)
+
+    async def read(table: str, select: str, *, order: str, limit: int = 2000) -> list[dict[str, Any]]:
+        params = {"select": select, "tenant_id": f"eq.{tenant}", "order": order, "limit": str(limit)}
+        if site_id:
+            params["site_id"] = f"eq.{str(UUID(site_id))}"
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.get(f"{url}/rest/v1/{table}", params=params, headers=headers)
+        if response.status_code >= 400:
+            raise HTTPException(status_code=503, detail=f"Inventory snapshot could not read {table}.")
+        rows = response.json()
+        if not isinstance(rows, list) or len(rows) >= limit:
+            raise HTTPException(status_code=503, detail=f"Inventory snapshot for {table} is invalid or exceeds its safe limit.")
+        return rows
+
+    sites, balances, movements, reservations = await asyncio.gather(
+        read("inventory_sites", "site_id,tenant_id,site_code,site_name,timezone,status,record_version,created_at,updated_at", order="site_code.asc"),
+        read("inventory_lot_balances", "tenant_id,site_id,site_code,site_name,lot_id,ingredient_id,lot_code,expiry_date,reservable,on_hand_kg,reserved_kg,available_kg", order="site_code.asc,lot_code.asc"),
+        read("inventory_movements", "movement_id,tenant_id,site_id,lot_id,movement_type,quantity_kg,operation_id,reference_type,reference_id,occurred_at,created_at,created_by", order="occurred_at.desc"),
+        read("inventory_reservations", "reservation_id,tenant_id,site_id,lot_id,quantity_kg,operation_id,release_operation_id,status,reference_type,reference_id,reserved_by,expires_at,consumed_movement_id,record_version,created_at,updated_at", order="created_at.desc"),
+    )
+    return {"tenant_id": tenant, "site_id": str(UUID(site_id)) if site_id else None,
+            "sites": sites, "balances": balances, "movements": movements,
+            "reservations": reservations, "units": "kg"}
