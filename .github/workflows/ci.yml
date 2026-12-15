@@ -409,6 +409,8 @@ jobs:
         run: supabase db reset --local
       - name: Run all database regression tests
         run: supabase test db
+      - name: Run real JWT, PostgREST and Storage HTTP E2E
+        run: python supabase/tests/stage6_http_e2e.py
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop --no-backup
