@@ -841,6 +841,17 @@ async def formulate_ration(
                     ingredient.ingredient_id: str(ingredient.lot_id or "")
                     for ingredient in payload.ingredients
                 },
+                request_context={
+                    "strain_profile_id": payload.strain_profile_id,
+                    "age_day": payload.age_day,
+                    "sex_basis": payload.sex_basis,
+                    "phase_code": payload.phase_code,
+                    "target_market_weight_g": payload.target_market_weight_g,
+                    "market_class": payload.market_class,
+                    "live_weight_g": payload.live_weight_g,
+                    "early_developing": payload.early_developing,
+                    "proxy_acknowledged": bool(payload.proxy_declaration and payload.proxy_declaration.user_acknowledgement),
+                },
             )
         engine_registry = await _ensure_engine_version_registered("ration_lp", __version__)
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
