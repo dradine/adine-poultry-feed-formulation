@@ -192,6 +192,17 @@ SELECT lives_ok(
   'reservation can be released'
 );
 
+SELECT lives_ok(
+  $SELECT public.adineh_record_inventory_movement(
+    'a8a80000-0000-4000-8000-000000000001',
+    'a8a80000-0000-4000-8000-000000000011',
+    (SELECT site_a FROM pg_temp.stage8_inventory_ids),
+    'a8a80000-0000-4000-8000-000000000031',
+    'adjustment_out', 50, 'a8a80000-0000-4000-8000-000000000502'
+  )$,
+  'released stock can be adjusted out without reducing reserved stock'
+);
+
 SELECT is(
   (public.adineh_release_inventory_reservation(
     'a8a80000-0000-4000-8000-000000000001',
@@ -240,8 +251,8 @@ SELECT is(
    WHERE tenant_id='a8a80000-0000-4000-8000-000000000001'
      AND site_id=(SELECT site_a FROM pg_temp.stage8_inventory_ids)
      AND lot_id='a8a80000-0000-4000-8000-000000000031'),
-  80::numeric,
-  'balance view reflects receipt less consumed reservation'
+  30::numeric,
+  'balance view reflects receipt less adjustment and consumed reservation'
 );
 
 SELECT is(
@@ -249,7 +260,7 @@ SELECT is(
    WHERE tenant_id='a8a80000-0000-4000-8000-000000000001'
      AND site_id=(SELECT site_a FROM pg_temp.stage8_inventory_ids)
      AND lot_id='a8a80000-0000-4000-8000-000000000031'),
-  80::numeric,
+  30::numeric,
   'available stock equals on-hand less active reservations'
 );
 
