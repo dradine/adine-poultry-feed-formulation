@@ -710,3 +710,34 @@ Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA
 - [ ] آزمون race بین assay cohort، قیمت و اجرای formulation و رد snapshot منقضی.
 - [ ] آزمون offline/outbox روی دستگاه واقعی و reconnect.
 - [ ] feed-mill validation و تأیید مستقل علمی/عملیاتی.
+
+
+### نتیجه نهایی آزمون‌های خودکار مرحله ششم — revision `cbda037653f67eecf0e67b3cda8628af7491ba2f`
+- Root CI run `49599015772`: **SUCCESS**.
+  - Backend: **1020 passed**.
+  - Frontend/Vitest: **63 passed**.
+  - Playwright: **2 passed**.
+  - OpenAPI export/validation، Compose validation، production API Docker build و hardened-container smoke test: موفق.
+  - PWA build، service-worker/manifest validation، HiGHS WASM smoke test: موفق.
+  - Archive/scientific asset integrity و compilation: موفق.
+- Vendor run `49599015766`: **SUCCESS**.
+  - Active backend suite: **1020 passed**.
+  - Isolated v1.6.3 core engine: **486 passed**.
+  - Iran ingredient bank: **7 passed**.
+  - Source manifests، vendor SQL validation، runtime packaging و production Docker image: موفق.
+- Supabase local migration run `49599015766`: **SUCCESS**.
+  - اجرای همه Migrationها و Seedها روی دیتابیس تازه: موفق.
+  - Migration history/schema verification: موفق.
+  - pgTAP: **8 tests passed** در دو فایل `stage6_rls_isolation.test.sql` و `stage6_tenant_guards.test.sql`.
+  - آزمون‌های دو Tenant در RLS خواندن، عضویت فعال، نقش candidate persistence، رد عضو غیرفعال و guard همگام‌سازی: موفق.
+- زیرمرحله‌های 6-A، 6-B و 6-C برای آزمون خودکار و دیتابیس محلی: **PASS**.
+
+### مرز تأیید و تصمیم انتشار
+- [ ] دو کاربر Supabase واقعی با JWT واقعی در دو tenant مستقل؛ آزمون end-to-end روی پروژه متصل و واقعی.
+- [ ] Storage RLS واقعی برای upload/read با tenantهای جدا و نقش‌های مجاز/غیرمجاز؛ آزمون محلی فعلی سیاست‌های Storage را از نظر ساختار بررسی کرده ولی upload/read واقعی Storage را اجرا نکرده است.
+- [ ] replay و conflict/tombstone با دو دستگاه واقعی و revoked membership روی پروژه عملیاتی.
+- [ ] race واقعی بین assay cohort، قیمت و اجرای formulation؛ رد snapshot کهنه با داده زنده.
+- [ ] offline/outbox و reconnect روی دستگاه واقعی.
+- [ ] تأیید feed-mill، کنترل تطبیق جیره‌های استاندارد breeder در سناریوهای همه سویه‌ها/جنس‌ها و امضای مستقل علمی/عملیاتی.
+
+**تصمیم:** کد و آزمون‌های خودکار Root/Vendor/Supabase در revision بالا PASS هستند؛ اما انتشار production همچنان **NO-GO** باقی می‌ماند تا آزمون‌های متصل/واقعی، feed-mill و تأیید مستقل تکمیل شوند.
