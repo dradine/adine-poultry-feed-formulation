@@ -42,7 +42,7 @@ def validate():
     assert len(premix)==19, f"premix count {len(premix)}"
     assert len(qc_evidence)==12, f"QC evidence count {len(qc_evidence)}"
     assert len(samples)==15, f"study sample registry count {len(samples)}"
-    assert len(issues)==11, f"source issue count {len(issues)}"
+    assert len(issues)==12, f"source issue count {len(issues)}"
     assert len(quarantine)==84, f"quarantine count {len(quarantine)}"
     assert len(iids)==len(set(iids)), "duplicate ingredient_id"
     assert len(vids)==len(set(vids)), "duplicate variant_id"
@@ -72,6 +72,36 @@ def validate():
         ))
         assert semantic_key not in semantic_keys, f"duplicate semantic observation {r['observation_id']}"
         semantic_keys.add(semantic_key)
+    adult_2015_bioassay = {
+        "APPARENT_INTACT_COCKEREL": (
+            "Adult intact Rhode Island Red cockerel",
+            "Adult_intact_cockerel",
+            "Adult intact cockerel excreta collection; 12-AA average",
+        ),
+        "TRUE_INTACT_COCKEREL": (
+            "Adult intact Rhode Island Red cockerel",
+            "Adult_intact_cockerel",
+            "Adult intact cockerel excreta collection; 12-AA average",
+        ),
+        "APPARENT_CAECECTOMIZED_COCKEREL": (
+            "Adult caecectomized Rhode Island Red cockerel",
+            "Adult_caecectomized_cockerel",
+            "Adult caecectomized cockerel excreta collection; 12-AA average",
+        ),
+        "TRUE_CAECECTOMIZED_COCKEREL": (
+            "Adult caecectomized Rhode Island Red cockerel",
+            "Adult_caecectomized_cockerel",
+            "Adult caecectomized cockerel excreta collection; 12-AA average",
+        ),
+    }
+    for r in obs:
+        if r["source_id"] == "IRAN_OILSEED_BIOASSAY_2015" and r["source_locator"] == "Table 2 bioassay rows" and r["digestibility_system"] in adult_2015_bioassay:
+            population, age_sex, method = adult_2015_bioassay[r["digestibility_system"]]
+            assert r["sample_n"] == "16", f"{r['observation_id']}: adult cockerel sample_n"
+            assert r["replicate_n"] == "4", f"{r['observation_id']}: adult cockerel replicate_n"
+            assert r["population"] == population, f"{r['observation_id']}: adult cockerel population"
+            assert r["age_sex"] == age_sex, f"{r['observation_id']}: adult cockerel age/sex"
+            assert r["method"] == method, f"{r['observation_id']}: adult cockerel assay method"
     assert all(r["solver_eligible"].lower()=="false" for r in sources)
     known_i=set(iids); known_v=set(vids); known_s=set(sids)
 
