@@ -26,6 +26,12 @@ def test_ratio_only_diagnostic_accepts_scaled_feasible_ratio_band():
         minimum_ratio=800.0,
         maximum_ratio=900.0,
         ratio_scale=1000.0,
+        numerator_unit="g/kg",
+        denominator_unit="kcal/kg",
+        numerator_basis="as_fed",
+        denominator_basis="as_fed",
+        numerator_system_id="total",
+        denominator_system_id="ME",
         denominator_minimum=1.0,
     )
 
@@ -45,6 +51,12 @@ def test_ratio_maximum_conflict_is_reported_by_ratio_only_solver_diagnostic():
         minimum_ratio=0.0,
         maximum_ratio=400.0,
         ratio_scale=1000.0,
+        numerator_unit="g/kg",
+        denominator_unit="kcal/kg",
+        numerator_basis="as_fed",
+        denominator_basis="as_fed",
+        numerator_system_id="total",
+        denominator_system_id="ME",
         denominator_minimum=1.0,
     )
 
