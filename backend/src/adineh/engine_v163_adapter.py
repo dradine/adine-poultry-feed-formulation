@@ -77,20 +77,31 @@ def _system_id(digestibility_system: str, energy_system: str | None, context: st
 
 
 def _ratio_scale(requirement: Any) -> float:
-    unit = re.sub(r"\s+", "", str(requirement.unit)).lower()
+    raw_unit = str(requirement.unit).strip().lower()
+    unit = re.sub(r"\\s+", "", raw_unit)
     numerator_unit = str(requirement.ratio_numerator_unit or "")
     denominator_unit = str(requirement.ratio_denominator_unit or "")
     numerator_symbol = numerator_unit.split("/", 1)[0].lower()
+    # If the printed unit names an energy system (for example, "g/1000 kcal ME"),
+    # it must agree with the independently declared denominator metadata. A unit
+    # without a suffix remains valid only because energy_system is explicit.
+    compact_unit = unit.replace(" ", "")
+    printed_system = next(
+        (system for system in ("amen", "ame", "me", "ne") if compact_unit.endswith(system)),
+        None,
+    )
+    declared_system = str(requirement.energy_system or "").strip().lower()
     if (
         "/1000kcal" not in unit
         or not numerator_symbol
         or not unit.startswith(numerator_symbol + "/1000kcal")
         or denominator_unit.lower() != "kcal/kg"
-        or requirement.energy_system is None
+        or not declared_system
+        or (printed_system is not None and printed_system != declared_system)
     ):
         raise V163AdapterError(
             "V163_UNSUPPORTED_RATIO_UNIT",
-            f"{requirement.nutrient_id}: only explicitly declared mass-per-1000-kcal ratios with kcal/kg denominator are supported; got {requirement.unit!r}.",
+            f"{requirement.nutrient_id}: ratio unit must explicitly identify mass per 1000 kcal and must not contradict energy_system={requirement.energy_system!r}; got {requirement.unit!r}.",
         )
     return 1000.0
 
