@@ -114,3 +114,40 @@
 
 ### مرز اصلاح
 این اصلاح فقط دستور زبان واحد نسبت انرژی را سخت‌گیرانه می‌کند. هنوز باید ماتریس LP و اعتبارسنج مستقل را با آزمون‌های خصمانه، نسبت‌های حداقل/حداکثر، داده‌های با واحدهای متفاوت و اثر گردکردن بررسی کرد. CI موفق به‌تنهایی مجوز production یا تأیید علمی همه پروفایل‌ها نیست.
+
+
+## اصلاح مورد ۳ — یکپارچگی بانک مواد اولیه و provenance داده‌های پژوهشی (2026-12-15)
+
+### یافته‌های ممیزی و اصلاحات داده
+1. **سیستم انرژی برای Gross Energy:** در 13 مشاهده GE، تعریف analyte الزام به ثبت سیستم داشت اما energy_system خالی بود. مقدار سیستم به‌صورت صریح GE ثبت شد؛ هیچ‌یک از این رکوردها به داده قابل استفاده برای Solver تبدیل نشد.
+2. **شناسه نمونه پودر ضایعات طیور:** شناسه PBM_HIGH_OIL_2024 تاریخ mirror متن کامل را با سال مطالعه اشتباه می‌گرفت. شناسه و نام فارسی/انگلیسی به PBM_HIGH_OIL_IRAN_2011 اصلاح شد. سال 2024 فقط به‌عنوان تاریخ mirror در provenance منبع باقی ماند.
+3. **مطالعه قابلیت هضم 2015 — خروس بالغ:** 12 ردیف bioassay مربوط به خروس بالغ با n=12 و 6 تکرار ثبت شده بودند؛ این metadata از گروه جوجه گوشتی منتقل شده بود. هر 12 ردیف به n=16 و 4 تکرار اصلاح شدند. جمعیت، سن/جنس و روش آزمون نیز تفکیک شد:
+   - 6 ردیف خروس بالغ intact با برچسب APPARENT/TRUE_INTACT_COCKEREL.
+   - 6 ردیف خروس بالغ caecectomized با برچسب مستقل APPARENT/TRUE_CAECECTOMIZED_COCKEREL.
+   - جمعیت و روش هر گروه صریحاً از هم جدا شد؛ داده caecectomized دیگر به‌عنوان excreta گروه عمومی یا broiler ثبت نمی‌شود.
+4. **تعارض چکیده و Table 2 مقاله 2015:** برای apparent digestibility کنجاله آفتابگردان، چکیده 74.48% و ردیف تفصیلی Table 2 B4 مقدار 74.28% گزارش می‌کند. مقدار تفصیلی Table 2 حفظ شد و اختلاف 0.20 واحد درصد در source_issues.csv ثبت شد؛ دو مقدار با هم میانگین‌گیری یا بی‌صدا جایگزین نشدند.
+5. **قفل‌کردن source priors:** در هفت فایل prior شامل Evonik، Feedipedia و NASEM، مجموعاً 447 ردیف، ستون machine-readable solver_eligible=false کنترل می‌شود. برای سه جدول NASEM که این ستون را نداشتند (Appendix C-3 energy، Table 3-1 digestibility و Table 6-1 mineral sources)، evidence_class و solver_eligible=false اضافه شد. نسخه‌های override و package هم‌زمان نگهداری شدند.
+6. **سخت‌سازی validator بانک:** کنترل وجود تعریف analyte، system_required، تفکیک گروه ENERGY از AMINO_ACID/DIGESTIBILITY، جلوگیری از duplicate semantic observation، صحت metadata خروس بالغ مطالعه 2015 و غیرعملیاتی‌بودن هر هفت فایل source_priors اضافه شد.
+
+### وضعیت داده پس از اصلاح
+- 41 ماده مرجع و 41 variant؛ همه همچنان غیرمجاز برای ورود مستقیم به Solver.
+- 35 منبع ثبت‌شده.
+- 445 مشاهده پژوهشی؛ هیچ مشاهده‌ای صرفاً به‌خاطر اصلاح metadata واجد شرایط Solver نشد.
+- 84 ردیف انرژی حل‌نشده مطالعه 2015 همچنان در قرنطینه باقی ماندند.
+- 13 ردیف تعارض/ابهام در source_issues.csv ثبت شده‌اند.
+- تمام داده‌های تحقیقاتی، global prior، NIRS و source-prior همچنان solver-ineligible هستند؛ آنالیز lot-level و COA واقعی شرط جداگانه باقی می‌ماند.
+
+### اعتبارسنجی
+- Root CI run 49519619421: **SUCCESS**؛ Backend tests، OpenAPI، production API image، smoke test، Frontend/PWA، offline browser و archive/scientific asset integrity موفق شدند.
+- Vendor workflow run 49519612837: **SUCCESS**.
+  - Active isolated runtime: **968 passed**.
+  - Core engine: **484 passed**.
+  - Iran ingredient bank: **7 passed**.
+  - Manifest: **277 files PASS**؛ bundle/transfer validation PASS.
+  - Bank validator: **PASS**؛ 41 ingredient، 445 observation و priorهای NASEM/Evonik/Feedipedia بررسی شدند.
+  - Production API image: **PASS**.
+  - تمام migrationها و seedها روی Supabase محلی تازه: **PASS**.
+  - Vendor-generated package/runtime در commit 41c0c105dc05258c77b7a4592848080e65bab159 ثبت شد.
+
+### مرز اصلاح
+این مرحله provenance، طبقه‌بندی و وضعیت غیرعملیاتی داده‌های بانک را سخت‌گیرانه‌تر کرد؛ اما کیفیت واقعی هر lot را اثبات نمی‌کند. داده‌های پژوهشی و priorها هنوز جای COA/assay معتبر همان محموله را نمی‌گیرند و هیچ رکوردی production_eligible نشده است.
