@@ -408,7 +408,7 @@ def test_resolver_rejects_approved_profile_from_unrequested_version_even_if_valu
             "strain_profile_id": "ROSS_308",
             "scope": {
                 "strain_profile_ids": ["ROSS_308"],
-                "sex_basis": ["as_hatched"],
+                "sex_basis": "as_hatched",
                 "age_day_min": 1,
                 "age_day_max": 35,
                 "phase_code": "starter",
