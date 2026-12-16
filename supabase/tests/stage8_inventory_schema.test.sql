@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(26);
 
 select has_table('public','feed_mill_sites','feed mill sites table exists');
 select has_table('public','inventory_movements','inventory movement ledger exists');
@@ -52,6 +52,65 @@ select ok(
     'EXECUTE'
   ),
   'service_role can consume reservations'
+);
+
+
+select has_column('public','inventory_movements','ingredient_id','inventory movements preserve canonical ingredient identity');
+select has_column('public','inventory_reservations','ingredient_id','inventory reservations preserve canonical ingredient identity');
+
+select ok(
+  exists (select 1 from pg_constraint where conrelid='public.inventory_movements'::regclass
+    and conname='inventory_movements_tenant_site_fk' and contype='f'),
+  'inventory movement site reference is tenant-composite'
+);
+select ok(
+  exists (select 1 from pg_constraint where conrelid='public.inventory_reservations'::regclass
+    and conname='inventory_reservations_tenant_lot_fk' and contype='f'),
+  'inventory reservation lot reference is tenant-composite'
+);
+select ok(to_regclass('public.ingredient_lots_fefo_idx') is not null,
+  'FEFO lot index exists');
+select ok(to_regclass('public.inventory_movements_tenant_operation_idx') is not null,
+  'inventory movement idempotency lookup index exists');
+
+select ok(
+  exists (select 1 from pg_policies where schemaname='public' and tablename='feed_mill_sites'
+    and policyname='feed_mill_sites_read' and coalesce(qual,'') like '%adineh_is_tenant_member%'),
+  'feed mill site read policy is tenant-membership scoped'
+);
+select ok(
+  exists (select 1 from pg_policies where schemaname='public' and tablename='inventory_movements'
+    and policyname='inventory_movements_read' and coalesce(qual,'') like '%adineh_is_tenant_member%'),
+  'inventory movement read policy is tenant-membership scoped'
+);
+select ok(
+  exists (select 1 from pg_policies where schemaname='public' and tablename='inventory_reservations'
+    and policyname='inventory_reservations_read' and coalesce(qual,'') like '%adineh_is_tenant_member%'),
+  'inventory reservation read policy is tenant-membership scoped'
+);
+
+select ok(
+  not has_table_privilege('authenticated','public.inventory_movements','INSERT'),
+  'authenticated cannot insert inventory movements directly'
+);
+select ok(
+  not has_table_privilege('authenticated','public.inventory_reservations','UPDATE'),
+  'authenticated cannot update reservations directly'
+);
+select ok(
+  exists (select 1 from pg_trigger where tgrelid='public.inventory_movements'::regclass
+    and tgname='inventory_movements_append_only' and not tgisinternal),
+  'inventory movement ledger has append-only mutation guard'
+);
+select ok(
+  exists (select 1 from pg_proc where oid='public.adineh_reserve_inventory_fefo(uuid,uuid,uuid,text,numeric,uuid,date)'::regprocedure
+    and prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=pg_catalog%'),
+  'FEFO reservation RPC is security-definer with fixed search path'
+);
+select ok(
+  exists (select 1 from pg_proc where oid='public.adineh_consume_inventory_reservation(uuid,uuid,uuid,uuid,uuid)'::regprocedure
+    and prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=pg_catalog%'),
+  'reservation consumption RPC is security-definer with fixed search path'
 );
 
 select * from finish();
