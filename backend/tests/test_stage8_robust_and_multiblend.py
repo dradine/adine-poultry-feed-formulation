@@ -164,3 +164,70 @@ def test_robust_solver_rejects_partial_or_invalid_ratio_metadata():
             run_mode="OPERATIONAL", as_of_date=date(2026, 12, 16),
             max_sample_age_days=10,
         )
+
+
+from adineh_v163.stock_projection import project_raw_material_stock
+
+
+def _operational_stock_record(*, snapshot_verified=True, lot_total=300.0):
+    return {
+        "tenant_id": "TENANT_1",
+        "site_id": "SITE_1",
+        "variant_id": "VAR_A",
+        "snapshot_verified": snapshot_verified,
+        "snapshot_hash": "a" * 64,
+        "snapshot_version": 1,
+        "availability_status": "IN_STOCK",
+        "checked_date": "2026-12-16",
+        "stock_kg": 300.0,
+        "lead_time_days": 0,
+        "safety_stock_days": 0,
+        "minimum_order_kg": 0,
+        "pack_size_kg": 0,
+        "supplier_max_purchase_kg": 1000,
+        "inbound_deliveries": [],
+        "lot_balances": [
+            {"lot_id": "LOT_B", "variant_id": "VAR_A", "status": "verified",
+             "quantity_kg": 100.0, "expires_on": "2027-01-15", "received_on": "2026-11-01"},
+            {"lot_id": "LOT_A", "variant_id": "VAR_A", "status": "verified",
+             "quantity_kg": lot_total - 100.0, "expires_on": "2026-12-30", "received_on": "2026-12-01"},
+        ],
+    }
+
+
+def test_operational_stock_projection_blocks_unverified_snapshot():
+    result = project_raw_material_stock(
+        {"starter": {"A": 1.0}}, {"starter": 100.0},
+        {"A": _operational_stock_record(snapshot_verified=False)},
+        horizon_days=3, expected_tenant_id="TENANT_1", expected_site_id="SITE_1",
+        expected_variant_ids={"A": "VAR_A"}, as_of_date=date(2026, 12, 16),
+        run_mode="OPERATIONAL",
+    )
+    assert result["status"] == "STOCK_PROJECTION_BLOCKED"
+    assert result["ingredients"]["A"]["status"] == "UNVERIFIED_STOCK_SNAPSHOT"
+    assert result["ingredients"]["A"]["purchase_recommendation_kg"] is None
+
+
+def test_operational_stock_projection_requires_lot_balances_to_reconcile_and_orders_fefo():
+    result = project_raw_material_stock(
+        {"starter": {"A": 1.0}}, {"starter": 100.0},
+        {"A": _operational_stock_record()},
+        horizon_days=3, expected_tenant_id="TENANT_1", expected_site_id="SITE_1",
+        expected_variant_ids={"A": "VAR_A"}, as_of_date=date(2026, 12, 16),
+        run_mode="OPERATIONAL",
+    )
+    assert result["status"] == "STOCK_PROJECTION_COMPLETE"
+    assert [row["lot_id"] for row in result["ingredients"]["A"]["fefo_lot_order"]] == ["LOT_A", "LOT_B"]
+    assert result["production_eligible"] is False
+
+
+def test_operational_stock_projection_blocks_lot_total_mismatch():
+    result = project_raw_material_stock(
+        {"starter": {"A": 1.0}}, {"starter": 100.0},
+        {"A": _operational_stock_record(lot_total=250.0)},
+        horizon_days=3, expected_tenant_id="TENANT_1", expected_site_id="SITE_1",
+        expected_variant_ids={"A": "VAR_A"}, as_of_date=date(2026, 12, 16),
+        run_mode="OPERATIONAL",
+    )
+    assert result["status"] == "STOCK_PROJECTION_BLOCKED"
+    assert result["ingredients"]["A"]["status"] == "FEFO_LOT_SNAPSHOT_INVALID"
