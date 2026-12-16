@@ -303,7 +303,9 @@ def test_nasem_14_3_normalized_extract_hash_is_refreshed_after_scope_correction(
     assert "60315725f8c5903f0fa2e7540b4871a8f769d5eb6caa92aa950fbe15292d67b4" in migration
     assert "24ab91d2ddb0526df0930f997f815c8de19291dfe8cb164ebcb185d2bada7bb4" in migration
     assert "hash_scope='normalized_extract'" in migration
-    assert "v_updated <> 1" in migration
+    assert "v_total = 0" in migration
+    assert "v_total = 1 and v_already = 1" in migration
+    assert "migration-before-seed" in migration
 
 
 def test_breeder_seed_is_idempotent_and_source_data_is_reproducible():
