@@ -70,7 +70,7 @@ def write_manifest(root: Path, manifest: Path, path_column: str, include_sizes: 
     manifest.parent.mkdir(parents=True, exist_ok=True)
     fields = [path_column, "sha256"] + (["size_bytes"] if include_sizes else [])
     with manifest.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\\n")
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return len(rows)
