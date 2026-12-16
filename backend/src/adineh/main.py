@@ -208,12 +208,22 @@ async def reserve_inventory(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     tenant_id, actor_user_id = _require_inventory_operator(principal)
-    reservation_date = payload.as_of_date or date.today()
+    if payload.variant_id is None:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "VARIANT_ID_REQUIRED",
+                "message": "رزرو FEFO به شناسه واریانت تأییدشده نیاز دارد؛ انتخاب صرفاً بر اساس شناسه ماده اولیه مجاز نیست.",
+                "production_eligible": False,
+            },
+        )
     return await reserve_inventory_fefo(
         tenant_id=tenant_id, actor_user_id=actor_user_id,
         site_id=str(payload.site_id), ingredient_id=payload.ingredient_id,
-        quantity_kg=payload.quantity_kg, operation_id=str(payload.operation_id),
-        as_of_date=reservation_date.isoformat(),
+        variant_id=str(payload.variant_id), quantity_kg=payload.quantity_kg,
+        operation_id=str(payload.operation_id), reference_type=payload.reference_type,
+        reference_id=None if payload.reference_id is None else str(payload.reference_id),
+        expires_at=None if payload.expires_at is None else payload.expires_at.isoformat(),
     )
 
 
