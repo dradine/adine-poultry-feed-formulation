@@ -288,7 +288,7 @@ async def multi_blend_scenario(
 ):
     tenant_id = _require_ration_operator(principal)
     if os.getenv("APP_ENV", "").lower() != "development":
-        raise HTTPException(status_code=403, detail="Client-supplied multi-blend scenarios are disabled in production.")
+        raise HTTPException(status_code=403, detail="Client-supplied multi-blend scenarios are enabled only when APP_ENV=development.")
     try:
         from adineh_v163.multi_blend import BlendFormula, solve_multi_blend
 
@@ -353,7 +353,7 @@ async def robust_formulation_scenario(
 ):
     tenant_id = _require_ration_operator(principal)
     if os.getenv("APP_ENV", "").lower() != "development":
-        raise HTTPException(status_code=403, detail="Client-supplied robust scenarios are disabled in production.")
+        raise HTTPException(status_code=403, detail="Client-supplied robust scenarios are enabled only when APP_ENV=development.")
     try:
         from adineh_v163.robust_formulation import NutrientInterval, solve_interval_robust
 
