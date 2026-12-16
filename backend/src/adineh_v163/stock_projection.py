@@ -176,7 +176,7 @@ def project_raw_material_stock(
             }
             continue
         availability_status = record.get("availability_status", "UNKNOWN")
-        if availability_status not in {"IN_STOCK", "AVAILABLE_FOR_PURCHASE", "LIMITED", "UNKNOWN", "UNAVAILABLE"}:
+        if availability_status not in {"IN_STOCK", "OUT_OF_STOCK", "AVAILABLE_FOR_PURCHASE", "LIMITED", "UNKNOWN", "UNAVAILABLE"}:
             raise ValueError(f"{ingredient_id}: unsupported availability_status")
         stock = _num(record.get("stock_kg", 0), f"{ingredient_id}/stock_kg")
         fefo_lot_order = []
@@ -245,6 +245,8 @@ def project_raw_material_stock(
             ]
         if availability_status in {"UNKNOWN", "UNAVAILABLE", "AVAILABLE_FOR_PURCHASE"} and stock > 0:
             raise ValueError(f"{ingredient_id}: positive physical stock conflicts with availability_status={availability_status}")
+        if availability_status == "OUT_OF_STOCK" and stock > 1e-9:
+            raise ValueError(f"{ingredient_id}: OUT_OF_STOCK requires zero verified available stock")
         if availability_status in {"UNKNOWN", "UNAVAILABLE"}:
             output[ingredient_id] = {
                 "status": "STOCK_STATUS_UNKNOWN" if availability_status == "UNKNOWN" else "UNAVAILABLE",
