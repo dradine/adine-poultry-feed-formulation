@@ -49,6 +49,8 @@ from .database import (
     create_ingredient_variant,
     review_ingredient_variant,
     bind_ingredient_lot_variant,
+    update_ingredient_variant_draft,
+    assign_ingredient_variant_reviewer,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -95,6 +97,8 @@ from .schemas import (
     IngredientVariantCreateRequest,
     IngredientVariantReviewRequest,
     IngredientLotVariantBindRequest,
+    IngredientVariantDraftUpdateRequest,
+    IngredientVariantReviewerAssignRequest,
     MultiBlendScenarioRequest,
     RobustScenarioRequest,
 )
@@ -204,6 +208,37 @@ async def create_inventory_variant(
         variant_code=payload.variant_code, variant_name=payload.variant_name,
         specification=payload.specification,
         source_provenance=payload.source_provenance.model_dump(mode="json"),
+    )
+
+
+
+
+@app.post("/v1/inventory/variants/update-draft", tags=["inventory"])
+async def update_inventory_variant_draft(
+    payload: IngredientVariantDraftUpdateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if principal.role not in {"owner", "nutritionist"} or not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="Variant draft editing requires a verified tenant owner or nutritionist.")
+    return await update_ingredient_variant_draft(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        variant_id=str(payload.variant_id), operation_id=str(payload.operation_id),
+        variant_name=payload.variant_name, specification=payload.specification,
+        source_provenance=payload.source_provenance.model_dump(mode="json"),
+    )
+
+
+@app.post("/v1/inventory/variants/assign-reviewer", tags=["inventory"])
+async def assign_inventory_variant_reviewer(
+    payload: IngredientVariantReviewerAssignRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if principal.role != "owner" or not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="Only a verified tenant owner may assign a variant reviewer.")
+    return await assign_ingredient_variant_reviewer(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        variant_id=str(payload.variant_id), reviewer_user_id=str(payload.reviewer_user_id),
+        operation_id=str(payload.operation_id), assignment_note=payload.assignment_note,
     )
 
 
