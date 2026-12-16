@@ -1,0 +1,43 @@
+name: Stage 8 inventory database verification
+
+on:
+  push:
+    branches:
+      - integration/v1.6.3-engine
+    paths:
+      - "supabase/**"
+      - ".github/workflows/stage8-inventory-db.yml"
+  pull_request:
+    branches:
+      - feature/v0.10-foundation
+    paths:
+      - "supabase/**"
+      - ".github/workflows/stage8-inventory-db.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage8-inventory-db-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase services
+        run: supabase start -x studio,edge-runtime,logflare,vector
+      - name: Apply all migrations and seeds on a clean database
+        run: supabase db reset --local
+      - name: Run pgTAP database tests
+        run: supabase test db
+      - name: Stop local Supabase services
+        if: always()
+        run: supabase stop --no-backup
