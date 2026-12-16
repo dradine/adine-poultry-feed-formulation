@@ -468,3 +468,25 @@ HEAD: `1820cc0b6cd215fd35ab52dfea13bd226c9c2e58`
 
 ### گیت نهایی
 **Stage 8 همچنان IN PROGRESS — NOT PASS است.** کد و CI برای inventory lot listing و نمایش محدودیت migration تکمیل و سبز شده‌اند؛ با این حال migrationهای registry/batch روی دیتابیس متصل deploy نشده‌اند، داده و tenant membership واقعی وجود ندارد، stock projection/procurement عملیاتی هنوز fail-closed است و workflow کامل Multi-Blend/Robust/Mixing در UI/API عملیاتی تأیید نشده است. هیچ migration یا داده‌ای روی دیتابیس متصل تغییر نکرده است. `production_eligible=false` حفظ شود.
+
+
+## بازتأیید نهایی دور بعدی — ۲۰۲۶-۱۲-۱۷
+
+### وضعیت GitHub روی HEAD مستندات `a2a1dbb4fbd9e58938e2e6ee3f915052d5d00e6c`
+- Root CI push run `49902045936`: **SUCCESS**؛ jobهای archive/scientific integrity، backend/API image و frontend/PWA همگی موفق.
+- Root CI pull-request run `49902057571`: **SUCCESS**؛ backend دقیقاً **938 passed**؛ build و تست‌های OpenAPI/Compose/API image/hardened-container موفق.
+- Frontend job در run فوق: نصب وابستگی‌ها، Chromium، audit و PWA build موفق. شمارش دقیق Vitest/Playwright از log این run استخراج نشده و در این سند ادعا نمی‌شود.
+- Vendor v1.6.3 run `49902045961`: **SUCCESS**؛ runtime tests برابر **938 passed**، بانک مواد اولیه ایران **5 passed**، manifest شامل 275 فایل root و 199 فایل core، ساخت API image موفق.
+- آخرین اجرای local Supabase روی کد و تمام migrationهای فعلی: run `49901395082`، **SUCCESS**؛ migration replay کامل از صفر، شامل migrationهای variant registry و batch lifecycle؛ pgTAP **108/108**. هیچ SQL/migration بعد از آن تا HEAD مستندات تغییر نکرده است.
+
+### بازتأیید read-only پروژه متصل
+در ۲۰۲۶-۱۲-۱۷، پروژه `rizjpwmyvxvtbyzcnnvr` مجدداً از طریق Supabase API و SQL فقط‌خواندنی بررسی شد:
+- پروژه ACTIVE_HEALTHY، PostgreSQL 17.12.
+- آخرین migration زنده همچنان `20261215233049_stage8_inventory_fk_indexes` است؛ migrationهای بعدی شاخه روی live اعمال نشده‌اند.
+- شمارش زنده: tenant_memberships=0، ingredient_lots=0، inventory_sites=0، inventory_movements=0، inventory_reservations=0.
+- `ingredient_variants`، `inventory_reservation_batches`، `inventory_reservation_batch_events`، `ingredient_lots.variant_id` و RPCهای FEFO batch در live وجود ندارند.
+- Supabase issues check تکمیل شد؛ 43 مورد INFO از نوع unused-index و هیچ finding با شدت بالاتر در خروجی دریافت‌شده گزارش نشد. شاخص استفاده‌نشده حذف نشد؛ بدون workload واقعی حذف index مجاز نیست.
+- هیچ DDL، migration، write، seed یا deploy روی پروژه متصل انجام نشد.
+
+### تصمیم بدون تغییر
+CI سبز، قابلیت‌های فعلی شاخه و migration replay محلی را تأیید می‌کند؛ اما به‌هیچ‌وجه سازگاری live یا workflow عملیاتی را ثابت نمی‌کند. به علت نبود schema-only snapshot قابل‌بازیابی، نبود tenant و داده عملیاتی، و نبود UI/API عملیاتی end-to-end، **Stage 8 = IN PROGRESS — NOT PASS** باقی می‌ماند. `production_eligible=false` حفظ شود و Stage 9 آغاز نشود.
