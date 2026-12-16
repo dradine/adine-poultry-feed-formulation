@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(19);
 
 -- Transaction-local fixtures: no persistent tenant, user, lot or stock data.
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
