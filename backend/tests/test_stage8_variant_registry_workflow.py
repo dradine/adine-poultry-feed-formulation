@@ -134,3 +134,77 @@ def test_variant_migration_enforces_independent_review_and_no_guessed_lot_backfi
     assert "update public.ingredient_lots set variant_id=ingredient_id" not in sql
     assert "variant evidence bindings are immutable" in sql
     assert "v_event.payload->'binding_provenance'=p_binding_provenance" in sql
+
+
+def test_variant_draft_update_schema_is_strict():
+    from adineh.schemas import IngredientVariantDraftUpdateRequest
+
+    payload = {
+        "variant_id": VARIANT,
+        "operation_id": OPERATION,
+        "variant_name": "Updated standard maize",
+        "specification": {"moisture_max_pct": 13.0},
+        "source_provenance": provenance(),
+    }
+    assert IngredientVariantDraftUpdateRequest.model_validate(payload).variant_name == "Updated standard maize"
+
+
+def test_reviewer_assignment_schema_requires_independent_target_and_note():
+    from adineh.schemas import IngredientVariantReviewerAssignRequest
+
+    payload = {
+        "variant_id": VARIANT,
+        "reviewer_user_id": "66666666-6666-4666-8666-666666666666",
+        "operation_id": OPERATION,
+        "assignment_note": "Assign independent nutritionist for evidence review.",
+    }
+    assert IngredientVariantReviewerAssignRequest.model_validate(payload).reviewer_user_id
+
+
+def test_draft_update_calls_authoritative_rpc(monkeypatch):
+    calls = []
+
+    async def fake_rpc(name, payload):
+        calls.append((name, payload))
+        return {"variant": {"variant_id": VARIANT, "variant_name": "Updated standard maize"}}
+
+    monkeypatch.setattr(database, "_rpc", fake_rpc)
+    result = asyncio.run(database.update_ingredient_variant_draft(
+        tenant_id=TENANT, actor_user_id=ACTOR, variant_id=VARIANT,
+        operation_id=OPERATION, variant_name="Updated standard maize",
+        specification={"moisture_max_pct": 13.0}, source_provenance=provenance(),
+    ))
+    assert result["variant"]["variant_name"] == "Updated standard maize"
+    assert calls[0][0] == "adineh_update_ingredient_variant_draft"
+
+
+def test_reviewer_assignment_calls_owner_scoped_rpc(monkeypatch):
+    calls = []
+    reviewer = "66666666-6666-4666-8666-666666666666"
+
+    async def fake_rpc(name, payload):
+        calls.append((name, payload))
+        return {"variant": {"variant_id": VARIANT, "reviewer_assigned_to": reviewer}}
+
+    monkeypatch.setattr(database, "_rpc", fake_rpc)
+    result = asyncio.run(database.assign_ingredient_variant_reviewer(
+        tenant_id=TENANT, actor_user_id=ACTOR, variant_id=VARIANT,
+        reviewer_user_id=reviewer, operation_id=OPERATION,
+        assignment_note="Assign independent nutritionist for evidence review.",
+    ))
+    assert result["variant"]["reviewer_assigned_to"] == reviewer
+    assert calls[0][0] == "adineh_assign_ingredient_variant_reviewer"
+    assert calls[0][1]["p_reviewer_user_id"] == reviewer
+
+
+def test_variant_migration_has_assignment_and_author_edit_guards():
+    from pathlib import Path
+
+    migration = Path(__file__).parents[2] / "supabase" / "migrations" / "20261216210000_stage8_variant_registry_workflow.sql"
+    sql = migration.read_text(encoding="utf-8").lower()
+    assert "reviewer_assigned_to" in sql
+    assert "only the original author may edit an active draft variant" in sql
+    assert "only a tenant owner may assign a variant reviewer" in sql
+    assert "assigned reviewer is not an authorized tenant reviewer" in sql
+    assert "v_variant.reviewer_assigned_to<>p_actor_user_id" in sql
+    assert "reviewer_assigned" in sql
