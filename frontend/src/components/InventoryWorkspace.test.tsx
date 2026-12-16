@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { InventoryWorkspace } from "./InventoryWorkspace";
+
+describe("InventoryWorkspace", () => {
+  it("starts as an explicit read-only tenant-scoped view and does not invent stock", () => {
+    const html = renderToStaticMarkup(createElement(InventoryWorkspace, {
+      apiBaseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
+      accessToken: "test-token"
+    }));
+    expect(html).toContain("محل‌های نگهداری");
+    expect(html).toContain("فقط برای فضای کاری انتخاب‌شده");
+    expect(html).toContain("هنوز اطلاعاتی بارگذاری نشده است");
+    expect(html).not.toContain("موجودی قابل استفاده: 0");
+    expect(html).not.toContain("پیشنهاد خرید");
+  });
+
+  it("fails closed when the workspace credentials are absent", () => {
+    const html = renderToStaticMarkup(createElement(InventoryWorkspace, {
+      apiBaseUrl: "",
+      tenantId: "",
+      accessToken: ""
+    }));
+    expect(html).toContain("دریافت اطلاعات از سرور");
+    expect(html).toContain("disabled");
+  });
+});
