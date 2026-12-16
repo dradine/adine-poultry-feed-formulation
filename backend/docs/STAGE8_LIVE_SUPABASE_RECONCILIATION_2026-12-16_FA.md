@@ -166,3 +166,20 @@ For HEAD `a2a1dbb4fbd9e58938e2e6ee3f915052d5d00e6c`:
 ### Gate decision
 
 These results confirm branch build/test integrity and local migration behavior only. They do not establish live schema parity, tenant isolation with real accounts, race safety under independent concurrent PostgreSQL sessions, or real lot/COA/inventory/mixing operation. A restorable schema-only snapshot and clone-based migration replay are still unavailable through the connected tools. **Stage 8 remains IN PROGRESS — NOT PASS; keep production_eligible=false and do not start Stage 9.**
+
+
+## Revalidation after UI lifecycle changes — 2026-12-17
+
+Branch HEAD: `cdb67f2ae602b806f10a5ea28a09a1cbdd6e534a`.
+
+The inventory UI now exposes controlled variant lifecycle actions: owner assignment of an independent reviewer, reviewer-only approval/block/supersede decisions, and evidence-backed lot binding. Binding choices are restricted in the UI to active approved variants and verified lots with approved COA; evidence classes are restricted to COA/laboratory to match the database RPC. Lifecycle requests retain idempotency keys, validate response identity, and discard stale async responses after tenant changes.
+
+Final CI evidence:
+- Root push run `49906543484`: SUCCESS.
+- Root pull-request run `49906554584`: SUCCESS — backend 938 passed; frontend/Vitest 63 passed across 8 files; Playwright 2 passed; PWA precache 8 files verified; HiGHS WASM smoke test passed; production API image and hardened-container smoke test passed.
+- Vendor run `49906543530`: SUCCESS — 938 runtime tests, 5 Iran Ingredient Bank tests, 275 root / 199 core manifest files, production API image.
+- Local Supabase run `49906543679`: SUCCESS — clean replay of all branch migrations and pgTAP 108/108.
+
+No DDL, migration, seed, write, or deployment was performed against the connected Supabase project. Its latest migration remains `20261215233049_stage8_inventory_fk_indexes`; variant registry, reservation batch tables, `ingredient_lots.variant_id`, and FEFO batch RPCs remain absent. The live tenant-membership, lot, site, movement and reservation tables remain empty. Advisor output still contains 43 INFO unused-index notices only; no index was dropped.
+
+**Stage 8 remains IN PROGRESS — NOT PASS.** The remaining gates are operational Multi-Blend/Robust integration, verified stock projection and procurement, real mixing/reconciliation workflow, independent-session race tests, and live schema compatibility/recovery proof. Keep `production_eligible=false`; do not start Stage 9.
