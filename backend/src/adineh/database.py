@@ -1143,7 +1143,7 @@ async def fetch_inventory_stock_snapshot(
                 params={
                     "select":"reservation_id,tenant_id,site_id,lot_id,ingredient_id,operation_id,quantity_kg,status,reserved_at",
                     "tenant_id":f"eq.{tenant}", "site_id":f"eq.{site}", "lot_id":lot_filter,
-                    "status":"eq.ACTIVE", "order":"reserved_at.asc,reservation_id.asc", "limit":"10000",
+                    "order":"reserved_at.asc,reservation_id.asc", "limit":"10000",
                 },
                 headers=headers,
             )
@@ -1161,9 +1161,13 @@ async def fetch_inventory_stock_snapshot(
             raise HTTPException(status_code=503, detail="Inventory movement crossed tenant/site snapshot scope.")
         movement_by_lot.setdefault(row["lot_id"], []).append(row)
     for row in reservations:
-        if row.get("tenant_id") != tenant or row.get("site_id") != site or row.get("status") != "ACTIVE":
+        if (
+            row.get("tenant_id") != tenant or row.get("site_id") != site
+            or row.get("status") not in {"ACTIVE", "RELEASED", "CONSUMED"}
+        ):
             raise HTTPException(status_code=503, detail="Inventory reservation crossed tenant/site snapshot scope.")
-        reserved_by_lot[row["lot_id"]] = reserved_by_lot.get(row["lot_id"], 0.0) + float(row["quantity_kg"])
+        if row["status"] == "ACTIVE":
+            reserved_by_lot[row["lot_id"]] = reserved_by_lot.get(row["lot_id"], 0.0) + float(row["quantity_kg"])
 
     checked_date = datetime.now(timezone.utc).date().isoformat()
     records: dict[str, dict[str, Any]] = {}
@@ -1213,7 +1217,7 @@ async def fetch_inventory_stock_snapshot(
             "snapshot_verified": True,
             "snapshot_hash": sha256_snapshot(snapshot_core),
             "snapshot_version": max(1, len(snapshot_core["movements"]) + len(snapshot_core["reservations"])),
-            "availability_status": "IN_STOCK" if total_available > 0 else "UNKNOWN",
+            "availability_status": "IN_STOCK" if total_available > 0 else "OUT_OF_STOCK",
             "checked_date": checked_date,
             "stock_kg": total_available,
             "lot_balances": lot_balances,
