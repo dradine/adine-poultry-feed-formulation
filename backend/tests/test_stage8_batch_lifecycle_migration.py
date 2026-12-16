@@ -35,3 +35,10 @@ def test_batch_transition_does_not_expose_privileged_rpc_to_clients():
     assert "revoke all on function public.adineh_transition_inventory_reservation_batch" in sql
     assert "from public, anon, authenticated" in sql
     assert "to service_role" in sql
+
+
+def test_variant_gate_uses_one_valid_locking_clause_for_lot_and_variant():
+    migration = ROOT / "supabase" / "migrations" / "20261216220000_stage8_batch_consume_variant_gate.sql"
+    sql = migration.read_text(encoding="utf-8").lower()
+    assert "for update of l, iv;" in sql
+    assert "for share of iv" not in sql
