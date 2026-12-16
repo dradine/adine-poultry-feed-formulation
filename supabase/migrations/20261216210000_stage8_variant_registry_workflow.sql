@@ -49,7 +49,7 @@ begin
   end if;
   if p_operation_id is null or p_ingredient_id is null or p_variant_code !~ '^[A-Z0-9][A-Z0-9._-]{0,63}$'
      or p_variant_name is null or length(btrim(p_variant_name)) not between 2 and 160
-     or jsonb_typeof(p_specification) <> 'object' or jsonb_typeof(p_source_provenance) <> 'object'
+     or jsonb_typeof(p_specification) is distinct from 'object' or jsonb_typeof(p_source_provenance) is distinct from 'object'
      or coalesce(p_source_provenance->>'source_id','') = ''
      or coalesce(p_source_provenance->>'source_version','') = ''
      or coalesce(p_source_provenance->>'source_hash','') !~ '^[0-9a-fA-F]{64}$'
@@ -69,7 +69,11 @@ begin
        and v_event.payload->>'variant_code'=p_variant_code then
       select * into v_variant from public.ingredient_variants
         where tenant_id=p_tenant_id and variant_id=v_event.variant_id;
-      return jsonb_build_object('variant',to_jsonb(v_variant),'idempotent_replay',true);
+      if v_variant.variant_name=btrim(p_variant_name) and v_variant.specification=p_specification
+         and v_variant.source_provenance=p_source_provenance then
+        return jsonb_build_object('variant',to_jsonb(v_variant),'idempotent_replay',true);
+      end if;
+      raise exception 'Variant create idempotency key was reused with different input' using errcode='23505';
     end if;
     raise exception 'Variant operation idempotency key collision' using errcode='23505';
   end if;
@@ -110,7 +114,8 @@ begin
     where tenant_id=p_tenant_id and operation_id=p_operation_id for update;
   if found then
     if v_event.variant_id=p_variant_id and v_event.actor_user_id=p_actor_user_id
-       and v_event.payload->>'decision'=p_decision then
+       and v_event.payload->>'decision'=p_decision
+       and v_event.payload->>'review_note'=btrim(p_review_note) then
       select * into v_variant from public.ingredient_variants
         where tenant_id=p_tenant_id and variant_id=p_variant_id;
       return jsonb_build_object('variant',to_jsonb(v_variant),'idempotent_replay',true);
@@ -162,7 +167,7 @@ begin
     raise exception 'Lot binding actor is not authorized for this tenant' using errcode='42501';
   end if;
   if p_operation_id is null or p_lot_id is null or p_variant_id is null
-     or jsonb_typeof(p_binding_provenance)<>'object'
+     or jsonb_typeof(p_binding_provenance) is distinct from 'object'
      or coalesce(p_binding_provenance->>'source_id','')=''
      or coalesce(p_binding_provenance->>'source_hash','') !~ '^[0-9a-fA-F]{64}$'
      or coalesce(p_binding_provenance->>'locator','')='' then
@@ -173,7 +178,8 @@ begin
     where tenant_id=p_tenant_id and operation_id=p_operation_id for update;
   if found then
     if v_event.event_type='lot_bound' and v_event.payload->>'lot_id'=p_lot_id::text
-       and v_event.payload->>'variant_id'=p_variant_id::text then
+       and v_event.payload->>'variant_id'=p_variant_id::text
+       and v_event.payload->'binding_provenance'=p_binding_provenance then
       select * into v_lot from public.ingredient_lots where tenant_id=p_tenant_id and lot_id=p_lot_id;
       return jsonb_build_object('lot_id',p_lot_id,'variant_id',p_variant_id,'idempotent_replay',true);
     end if;
@@ -190,8 +196,8 @@ begin
      or v_lot.coa_review_status<>'approved' then
     raise exception 'Lot ingredient, verification or COA status does not match approved variant' using errcode='23514';
   end if;
-  if v_lot.variant_id is not null and v_lot.variant_id<>p_variant_id then
-    raise exception 'Lot is already bound to a different variant' using errcode='23514';
+  if v_lot.variant_id is not null then
+    raise exception 'Lot is already bound; variant evidence bindings are immutable' using errcode='23514';
   end if;
   update public.ingredient_lots set variant_id=p_variant_id,variant_binding_provenance=p_binding_provenance
     where tenant_id=p_tenant_id and lot_id=p_lot_id returning * into v_lot;
