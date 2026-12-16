@@ -231,3 +231,36 @@ def test_operational_stock_projection_blocks_lot_total_mismatch():
     )
     assert result["status"] == "STOCK_PROJECTION_BLOCKED"
     assert result["ingredients"]["A"]["status"] == "FEFO_LOT_SNAPSHOT_INVALID"
+
+
+def test_operational_stock_projection_treats_verified_zero_stock_as_reorderable():
+    record = {
+        "tenant_id": "TENANT_1",
+        "site_id": "SITE_1",
+        "variant_id": "VAR_A",
+        "snapshot_verified": True,
+        "snapshot_hash": "b" * 64,
+        "snapshot_version": 1,
+        "availability_status": "OUT_OF_STOCK",
+        "checked_date": "2026-12-16",
+        "stock_kg": 0.0,
+        "lead_time_days": 2,
+        "safety_stock_days": 1,
+        "minimum_order_kg": 0.0,
+        "pack_size_kg": 0.0,
+        "supplier_max_purchase_kg": 1000.0,
+        "inbound_deliveries": [],
+        "lot_balances": [],
+    }
+    result = project_raw_material_stock(
+        {"starter": {"A": 1.0}}, {"starter": 100.0}, {"A": record},
+        horizon_days=3, target_cover_days=7,
+        expected_tenant_id="TENANT_1", expected_site_id="SITE_1",
+        expected_variant_ids={"A": "VAR_A"}, as_of_date=date(2026, 12, 16),
+        run_mode="OPERATIONAL",
+    )
+    row = result["ingredients"]["A"]
+    assert result["status"] == "STOCK_PROJECTION_COMPLETE"
+    assert row["availability_status"] == "OUT_OF_STOCK"
+    assert row["projected_stockout_day"] == 1
+    assert row["purchase_recommendation_kg"] == pytest.approx(1000.0)
