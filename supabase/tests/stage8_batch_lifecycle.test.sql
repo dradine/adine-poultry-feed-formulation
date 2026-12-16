@@ -24,20 +24,12 @@ select ok(position('perform 1' || chr(10) || '  from public.inventory_sites' in 
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))),
  'batch transition locks the inventory site before locking the batch header');
 select ok(
-  position('order by l.expiry_date' in lower(pg_get_functiondef(
-    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0
-  and position('l.received_date' in lower(pg_get_functiondef(
-    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
-    > position('order by l.expiry_date' in lower(pg_get_functiondef(
+  substring(
+    lower(pg_get_functiondef(
+      'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))
+    from position('order by l.expiry_date' in lower(pg_get_functiondef(
       'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
-  and position('l.lot_id' in lower(pg_get_functiondef(
-    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
-    > position('l.received_date' in lower(pg_get_functiondef(
-      'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
-  and position('r.reservation_id' in lower(pg_get_functiondef(
-    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
-    > position('l.lot_id' in lower(pg_get_functiondef(
-      'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))),
+  ) ~ 'order by l\\.expiry_date asc nulls last,[[:space:]]*l\\.received_date asc,[[:space:]]*l\\.lot_id asc,[[:space:]]*r\\.reservation_id',
   'batch consumption orders reservations by FEFO expiry, receipt date, lot and reservation tie-breakers');
 select ok(position('status <> ''reserved''' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,'mixed or partially transitioned batches are rejected');
