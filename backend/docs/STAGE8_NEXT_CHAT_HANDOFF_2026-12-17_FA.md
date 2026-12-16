@@ -223,3 +223,35 @@ Query مجدد شمارش‌ها و وجود schema:
 - Live schema parity: **NOT MET**.
 - Stage 8: **IN PROGRESS — NOT PASS**.
 - `production_eligible=false`; Stage 9 ممنوع.
+
+---
+
+## اصلاحات پوشش CI و اجرای نهایی روی HEAD مورخ ۲۰۲۶-۱۲-۱۷
+
+### اصلاحات workflow
+- workflow دیتابیس مرحله ۸ اکنون هم روی push به شاخه integration و هم روی pull request به `feature/v0.10-foundation` اجرا می‌شود.
+- مسیرهای موتور فعال `backend/src/adineh_v163/stock_projection.py`، `procurement.py` و `mixing_sheet.py` و تست یکپارچه مربوط به آن‌ها به فیلترهای push و PR اضافه شدند؛ مسیرهای vendor نیز همچنان پوشش داده می‌شوند.
+- تغییرات `backend/tests/test_ci_workflow_contract.py` نیز DB workflow را فعال می‌کند تا اصلاح خود قرارداد CI بدون replay دیتابیس نماند.
+- concurrency group ثابت حذف شد: هر GitHub-hosted runner محیط Docker و پورت‌های محلی مستقل دارد؛ گروه سراسری قبلی باعث می‌شد اجرای pending مربوط به push یا PR با رسیدن event دیگر لغو شود. تست قرارداد اکنون نبود این serialization اشتباه را enforce می‌کند.
+- فایل‌های تغییرکرده: `.github/workflows/stage8-inventory-db.yml` و `backend/tests/test_ci_workflow_contract.py`.
+
+### شواهد قطعی CI روی commit `48f08d376fc187257a29403a8c87852e9639fc64`
+- Stage 8 DB push: run `49933345990` — SUCCESS؛ clean `supabase db reset --local` و اجرای pgTAP.
+- Stage 8 DB pull request: run `49933355302` — SUCCESS؛ همان clean replay و pgTAP.
+- pgTAP: چهار فایل آزمون، **108/108 PASS**؛ شامل batch lifecycle، inventory behavior/schema و variant FEFO.
+- Root push: run `49933346254` — SUCCESS.
+- Root pull request: run `49933355557` — SUCCESS.
+- Backend: **940 passed** در هر دو اجرای Root.
+- Frontend/Vitest: **63 passed** در ۸ فایل؛ Playwright: **2 passed**؛ HiGHS WASM smoke و PWA build موفق.
+- Vendor v1.6.3: run `49933346266` — SUCCESS؛ **940 passed**، بانک مواد اولیه ایران **5 passed**، manifest **275 فایل root / 199 فایل core**، compile و production API image موفق.
+- هر دو Root jobهای archive/scientific assets، backend/API image و frontend/PWA را با موفقیت گذراندند. مرحله انتشار bundle به علت عدم نیاز skipped بود.
+- PR #4 همچنان open و Draft است؛ head روی همین commit، mergeable=true؛ هیچ merge یا deploy انجام نشد.
+
+### وضعیت زنده و تصمیم release
+- Supabase زنده فقط‌خواندنی بررسی شد: پروژه ACTIVE_HEALTHY، PostgreSQL 17.12، آخرین migration زنده `20261215233049_stage8_inventory_fk_indexes`.
+- query زنده: variant registry، reservation batches، batch events و `ingredient_lots.variant_id` هنوز وجود ندارند؛ tenant memberships، lots، sites، movements و reservations همگی صفر هستند.
+- Security و Health Advisors بدون finding؛ 43 مورد INFO از نوع unused_index همچنان صرفاً هشدارند و index حذف نشد.
+- هیچ migration، DDL، seed، write یا deploy روی DB زنده اجرا نشده است.
+- backup/restore script هنوز فقط static-reviewed است؛ restore drill واقعی انجام نشده.
+- آزمون race با دو اتصال مستقل PostgreSQL، داده tenant واقعی، stock count معتبر، supplier/procurement settings واقعی و lifecycle توزین واقعی هنوز اثبات نشده‌اند.
+- بنابراین **Stage 8 = IN PROGRESS — NOT PASS**، `production_eligible=false` و Stage 9 ممنوع باقی می‌ماند. موفقیت CI محلی، به‌تنهایی مجوز release یا live migration نیست.
