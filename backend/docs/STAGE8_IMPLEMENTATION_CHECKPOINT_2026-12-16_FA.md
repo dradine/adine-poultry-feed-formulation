@@ -207,3 +207,19 @@ Commit اصلاح: `b4f0119f0945cf817fd8b5bd48b70c80e6b4d563`.
 6. آزمون concurrency واقعی، race/idempotency روی PostgreSQL و آزمون RLS با دو tenant مستقل هنوز گیت عبورند.
 
 **وضعیت مرحله ۸ پس از این بازبینی: IN PROGRESS — NOT PASS.** CIهای کد و دیتابیس محلی سبز هستند، اما migration drift زنده و قابلیت‌های عملیاتی فوق هنوز مانع عبورند. مرحله ۹ آغاز نشود و `production_eligible=false` حفظ شود.
+
+
+### ممیزی عمیق‌تر قرارداد RPC و RLS دیتابیس زنده
+
+در بازبینی read-only کاتالوگ توابع و policyها، اختلاف قرارداد RPC نیز تأیید شد:
+
+- RPC زنده `adineh_record_inventory_movement` ورودی `p_notes` دارد و `p_metadata` ندارد؛ نسخه فعلی کد شاخه `p_metadata` می‌فرستد.
+- دیتابیس زنده تابع `adineh_reserve_inventory_stock` را دارد؛ migration شاخه تابع متفاوت `adineh_reserve_inventory_fefo` با ورودی‌های متفاوت تعریف می‌کند.
+- امضای زنده `adineh_release_inventory_reservation` بر مبنای `p_reservation_id` و `p_operation_id` است؛ نسخه شاخه بر مبنای `p_site_id` و `p_operation_id` نوشته شده است.
+- امضای زنده `adineh_consume_inventory_reservation` بر مبنای `p_reservation_id`، `p_operation_id` و `p_occurred_at` است؛ نسخه شاخه از `p_site_id` و `p_consume_operation_id` استفاده می‌کند.
+- RPCهای فعلی زنده `SECURITY DEFINER` هستند و `search_path=pg_catalog` دارند؛ migration جدید شاخه RPCهای جایگزین را `SECURITY INVOKER` تعریف می‌کند. این تفاوت امنیتی باید در migration reconciliation آگاهانه حفظ/تصمیم‌گیری شود؛ صرفاً تغییر نام یا جایگزینی تابع کافی نیست.
+- policyهای خواندن چهار جدول inventory و lot فقط برای `authenticated` و با شرط `private.adineh_is_tenant_member(tenant_id)` تعریف شده‌اند. نوشتن مستقیم از طریق این policyها مجاز نشده است؛ RPCهای backend مسیر نوشتن هستند.
+
+بنابراین ناسازگاری صرفاً تفاوت نام جدول و تاریخ نیست؛ قرارداد RPC و مدل privilege نیز متفاوت است. تا وقتی نسخه canonical این توابع با امضاها و ACLهای واقعی مقایسه، تست و در migration مستقل سازگار نشده باشد، API فعلی نباید به‌عنوان متصل به دیتابیس زنده اعلام شود.
+
+**گیت اضافه‌شده به فهرست عبور:** تست contract/integration باید برای هر RPC نام، آرگومان‌ها، return shape، privilege/SECURITY mode، actor authorization، idempotency و رفتار cross-tenant را با schema زنده و schema تمیز پوشش دهد.
