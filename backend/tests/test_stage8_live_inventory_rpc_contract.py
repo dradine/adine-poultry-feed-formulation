@@ -109,11 +109,11 @@ def test_release_and_consume_use_reservation_id_contract(client, monkeypatch):
 
     monkeypatch.setattr(database, "_rpc", fake_rpc)
     released = client.post("/v1/inventory/reservations/release", json={
-        "site_id": SITE, "reservation_id": RESERVATION, "operation_id": OPERATION,
+        "reservation_id": RESERVATION, "operation_id": OPERATION,
     })
     consumed = client.post("/v1/inventory/reservations/consume", json={
-        "site_id": SITE, "reservation_id": RESERVATION,
-        "operation_id": OPERATION, "consume_operation_id": "00000000-0000-0000-0000-000000000051",
+        "reservation_id": RESERVATION,
+        "consume_operation_id": "00000000-0000-0000-0000-000000000051",
     })
     assert released.status_code == 200, released.text
     assert consumed.status_code == 200, consumed.text
