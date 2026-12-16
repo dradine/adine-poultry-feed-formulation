@@ -427,3 +427,44 @@ HEAD: `1820cc0b6cd215fd35ab52dfea13bd226c9c2e58`
 
 ### تصمیم گیت
 **Stage 8 همچنان IN PROGRESS — NOT PASS است.** بخش نرم‌افزار، تست‌های backend/frontend، vendor packaging و build اکنون روی HEAD فوق سبز هستند؛ اما این به معنی تکمیل قابلیت محصولی یا تأیید دیتابیس زنده نیست. تا رفع موارد ۱ تا ۶ و عبور آزمون‌های عملیاتی، `production_eligible=false` حفظ شود و Stage 9 شروع نشود.
+
+
+## دور تکمیلی: فهرست محموله‌ها، رفتار UI در migration drift و CI نهایی — ۲۰۲۶-۱۲-۱۶
+
+### تغییرات اجرایی جدید روی HEAD `7341f6242926ab72ad07f118f960ba80495912d4`
+- تابع `fetch_inventory_lots` با فیلتر اجباری tenant، حذف lotهای حذف‌شده، ترتیب پایدار expiry/received/lot_id و سقف صفحه 500 اضافه شد.
+- API جدید `GET /v1/inventory/lots` فقط با tenant استخراج‌شده از هویت احراز‌شده کار می‌کند؛ tenant از query/body قابل override نیست.
+- اگر ستون `variant_id` هنوز در schema زنده وجود نداشته باشد، پاسخ صریح `409 LIVE_DATABASE_VARIANT_MIGRATION_REQUIRED` برمی‌گردد؛ هیچ هویت واریانت یا موجودی حدس زده نمی‌شود.
+- مسیر خواندن variant registry نیز نبود جدول را با همین کد خطای migration گزارش می‌کند.
+- رابط `InventoryWorkspace` فهرست lotها را نمایش می‌دهد و در صورت نبود migration، اطلاعات محل‌های انبار را به‌دلیل خطای مستقل variant/lot از دسترس خارج نمی‌کند؛ محدودیت‌ها جداگانه نمایش داده می‌شوند.
+- آزمون‌های جدید API/adapter شامل tenant scoping، پاسخ cross-tenant، اندازه صفحه نامعتبر، migration missing و مسیر API با principal احراز‌شده هستند.
+
+### شواهد CI روی HEAD `7341f6242926ab72ad07f118f960ba80495912d4`
+- Root CI run `49901395077`: **SUCCESS**
+  - Backend: **938 passed**.
+  - Frontend/Vitest: **63 passed** در ۸ فایل.
+  - Playwright: **2 passed**.
+  - Archive/scientific assets، dependency audit، compile، OpenAPI، Compose، production API image و hardened-container smoke test: **SUCCESS**.
+  - PWA build و HiGHS WASM smoke test: **SUCCESS**.
+- Vendor v1.6.3 run `49901395145`: **SUCCESS**
+  - Backend/vendor tests: **938 passed**.
+  - Iran Ingredient Bank: **5 passed**.
+  - Manifest: 275 فایل root و 199 فایل core؛ runtime شامل 54 ماژول و 21 فایل آزمون.
+  - Compile، manifest، ingredient bank، vendor SQL و production API image: **SUCCESS**.
+- Local Supabase run `49900765113`: **SUCCESS**؛ تمام migrationهای موجود در شاخه از دیتابیس پاک replay شدند و pgTAP برابر **108/108** موفق شد. لاگ اجرای replay صراحتاً migrationهای `20261216170000`، `20261216190000`، `20261216210000` و `20261216220000` را اعمال کرده است.
+- اجرای مجدد local Supabase روی HEAD جدید `7341f624` با run `49901395082` در زمان ثبت این گزارش هنوز در حال اجرا است؛ هیچ فایل `supabase/**` بین run موفق `49900765113` و HEAD فعلی تغییر نکرده است.
+
+### بازبینی مجدد دیتابیس متصل (read-only)
+در بررسی مستقیم و فقط‌خواندنی در همین دور:
+- `ingredient_lots`: صفر
+- `inventory_sites`: صفر
+- `inventory_movements`: صفر
+- `inventory_reservations`: صفر
+- `tenant_memberships`: صفر
+- `ingredient_variants`، `inventory_reservation_batches` و `inventory_reservation_batch_events`: وجود ندارند.
+- `ingredient_lots.variant_id`: وجود ندارد.
+- RPCهای `adineh_reserve_inventory_fefo_batch` و `adineh_transition_inventory_reservation_batch`: وجود ندارند.
+- Security Advisor: `issues=[]` در سطح info؛ این نتیجه جایگزین آزمون cross-tenant واقعی نیست.
+
+### گیت نهایی
+**Stage 8 همچنان IN PROGRESS — NOT PASS است.** کد و CI برای inventory lot listing و نمایش محدودیت migration تکمیل و سبز شده‌اند؛ با این حال migrationهای registry/batch روی دیتابیس متصل deploy نشده‌اند، داده و tenant membership واقعی وجود ندارد، stock projection/procurement عملیاتی هنوز fail-closed است و workflow کامل Multi-Blend/Robust/Mixing در UI/API عملیاتی تأیید نشده است. هیچ migration یا داده‌ای روی دیتابیس متصل تغییر نکرده است. `production_eligible=false` حفظ شود.
