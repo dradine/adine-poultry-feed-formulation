@@ -125,7 +125,7 @@ begin
         and (l.expiry_date is null or l.expiry_date >= (now() at time zone s.timezone)::date)
       for update of l, iv;
       if not found then
-        raise exception 'Only currently verified, COA-approved, unexpired lots bound to the batch's active approved variant can be consumed' using errcode = '23514';
+        raise exception 'Only currently verified, COA-approved, unexpired lots bound to the batch''s active approved variant can be consumed' using errcode = '23514';
       end if;
 
       insert into public.inventory_movements (
