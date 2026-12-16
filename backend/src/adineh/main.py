@@ -85,7 +85,6 @@ from .security import (
     require_tenant_context,
     verify_supabase_access_token,
 )
-from adineh_v163.stock_projection import project_raw_material_stock
 
 def _safe_coa_file_name(name: str) -> str:
     normalized = unicodedata.normalize("NFKD", name)
