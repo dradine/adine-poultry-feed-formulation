@@ -75,8 +75,25 @@ select is((select reviewer_assigned_to::text from public.ingredient_variants whe
 
 insert into public.ingredient_lots(lot_id,tenant_id,ingredient_id,lot_code,status,coa_review_status,received_date,expiry_date)
 values
- ('40000000-0000-4000-8000-000000000001',current_setting('test.stage8_tenant')::uuid,'STAGE8_TEST_ING','STAGE8-LOT-A','verified','approved',current_date,current_date+10),
- ('40000000-0000-4000-8000-000000000002',current_setting('test.stage8_tenant')::uuid,'STAGE8_TEST_ING','STAGE8-LOT-B','verified','approved',current_date,current_date+20);
+ ('40000000-0000-4000-8000-000000000001',current_setting('test.stage8_tenant')::uuid,'STAGE8_TEST_ING','STAGE8-LOT-A','unverified','not_submitted',current_date,current_date+10),
+ ('40000000-0000-4000-8000-000000000002',current_setting('test.stage8_tenant')::uuid,'STAGE8_TEST_ING','STAGE8-LOT-B','unverified','not_submitted',current_date,current_date+20);
+
+select public.adineh_attach_coa_metadata(
+ current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
+ '40000000-0000-4000-8000-000000000001',
+ current_setting('test.stage8_tenant')||'/40000000-0000-4000-8000-000000000001/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_fixture-a.pdf',
+ 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','fixture-a.pdf','application/pdf'
+);
+select public.adineh_attach_coa_metadata(
+ current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
+ '40000000-0000-4000-8000-000000000002',
+ current_setting('test.stage8_tenant')||'/40000000-0000-4000-8000-000000000002/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb_fixture-b.pdf',
+ 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','fixture-b.pdf','application/pdf'
+);
+select public.adineh_review_lot_coa(current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,'40000000-0000-4000-8000-000000000001','approved','Fixture COA reviewed.');
+select public.adineh_review_lot_coa(current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,'40000000-0000-4000-8000-000000000002','approved','Fixture COA reviewed.');
+select public.adineh_review_ingredient_lot(current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,'40000000-0000-4000-8000-000000000001','verified','Fixture lot verified after COA approval.');
+select public.adineh_review_ingredient_lot(current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,'40000000-0000-4000-8000-000000000002','verified','Fixture lot verified after COA approval.');
 
 select public.adineh_bind_ingredient_lot_variant(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
