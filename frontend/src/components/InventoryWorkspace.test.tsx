@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { InventoryWorkspace } from "./InventoryWorkspace";
 
 describe("InventoryWorkspace", () => {
-  it("starts as an explicit read-only tenant-scoped view and does not invent stock", () => {
+  it("exposes explicit tenant-scoped authoring and lifecycle actions without inventing stock", () => {
     const html = renderToStaticMarkup(createElement(InventoryWorkspace, {
       apiBaseUrl: "https://api.example.test",
       tenantId: "tenant-123",
@@ -16,6 +16,11 @@ describe("InventoryWorkspace", () => {
     expect(html).toContain("هش SHA-256 منبع");
     expect(html).toContain("بازبینی مستقل");
     expect(html).toContain("این فرم هیچ محموله‌ای را به واریانت متصل نمی‌کند.");
+    expect(html).toContain("تخصیص بازبین مستقل واریانت");
+    expect(html).toContain("بازبینی و تصمیم درباره واریانت");
+    expect(html).toContain("اتصال محموله به واریانت تأییدشده");
+    expect(html).toContain("اتصال lot با مدرک");
+    expect(html).toContain("رزرو، مصرف و پیشنهاد خرید تا تأیید مهاجرت دیتابیس زنده");
     expect(html).toContain("ثبت محل انبار");
     expect(html).toContain("فقط برای فضای کاری انتخاب‌شده");
     expect(html).toContain("هنوز اطلاعاتی بارگذاری نشده است");
