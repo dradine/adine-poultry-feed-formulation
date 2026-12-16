@@ -27,11 +27,17 @@ select ok(
   position('order by l.expiry_date' in lower(pg_get_functiondef(
     'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0
   and position('l.received_date' in lower(pg_get_functiondef(
-    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0
+    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
+    > position('order by l.expiry_date' in lower(pg_get_functiondef(
+      'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
   and position('l.lot_id' in lower(pg_get_functiondef(
-    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0
+    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
+    > position('l.received_date' in lower(pg_get_functiondef(
+      'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
   and position('r.reservation_id' in lower(pg_get_functiondef(
-    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,
+    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
+    > position('l.lot_id' in lower(pg_get_functiondef(
+      'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))),
   'batch consumption orders reservations by FEFO expiry, receipt date, lot and reservation tie-breakers');
 select ok(position('status <> ''reserved''' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,'mixed or partially transitioned batches are rejected');
