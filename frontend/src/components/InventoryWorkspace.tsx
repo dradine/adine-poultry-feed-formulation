@@ -327,6 +327,20 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     setVariantSourceHash("");
     setVariantSourceLocator("");
     setVariantOperationId("");
+    setReviewerVariantId("");
+    setReviewerUserId("");
+    setReviewerNote("");
+    setReviewVariantId("");
+    setReviewDecision("approve");
+    setReviewNote("");
+    setBindingLotId("");
+    setBindingVariantId("");
+    setBindingSourceId("");
+    setBindingSourceVersion("");
+    setBindingSourceHash("");
+    setBindingLocator("");
+    setBindingEvidenceClass("COA");
+    setBindingLicenseStatus("unknown");
   }, [tenantId]);
 
   return (
