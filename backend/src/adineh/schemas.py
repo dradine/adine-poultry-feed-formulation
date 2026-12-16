@@ -557,3 +557,26 @@ class IngredientUsePolicyCreateRequest(StrictModel):
         if market_class is not None and (not isinstance(market_class, str) or not market_class.strip()):
             raise ValueError("market_class must be a non-empty string when supplied")
         return self
+
+
+class IngredientVariantCreateRequest(StrictModel):
+    operation_id: UUID = Field(strict=False)
+    ingredient_id: str = Field(min_length=1, max_length=100)
+    variant_code: str = Field(pattern=r"^[A-Z0-9][A-Z0-9._-]{0,63}$")
+    variant_name: str = Field(min_length=2, max_length=160)
+    specification: dict[str, Any] = Field(default_factory=dict)
+    source_provenance: SourceProvenance
+
+
+class IngredientVariantReviewRequest(StrictModel):
+    variant_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+    decision: Literal["approve", "block", "supersede"]
+    review_note: str = Field(min_length=8, max_length=2000)
+
+
+class IngredientLotVariantBindRequest(StrictModel):
+    lot_id: UUID = Field(strict=False)
+    variant_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+    binding_provenance: SourceProvenance
