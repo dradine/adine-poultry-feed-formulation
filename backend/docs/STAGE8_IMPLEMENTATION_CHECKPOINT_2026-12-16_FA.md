@@ -354,3 +354,40 @@ HEAD: `1820cc0b6cd215fd35ab52dfea13bd226c9c2e58`
 **مرحله ۸ هنوز PASS نهایی نیست**؛ فقط گیت پیاده‌سازی محلی و CI آن تأیید شده است. گیت عملیاتی به علت نبود registry/batch در Supabase متصل، migration drift، نبود داده lot/COA و نبود UI/workflowهای محصولی باز می‌ماند.
 
 مرحله ۹ از نظر نرم‌افزار قابل آزمون است، اما کالیبراسیون زیستی و فعال‌سازی داده‌های draft مجاز نیست. مراحل ۱۰ تا ۱۲ نیز با وجود بخش‌های آزموده‌شده، هنوز کامل نیستند. `production_eligible=false` حفظ شود؛ هیچ migration روی پروژه متصل اجرا نشود تا مسیر staging و تطبیق migration history تأیید شود.
+
+
+## تأیید آخرین دور رابط انبار و API واریانت — ۲۰۲۶-۱۲-۱۶
+
+### تغییرات جدید در شاخه
+- فرم فارسی ثبت محل انبار با اعتبارسنجی ورودی و operation_id پایدار در retry حفظ شد.
+- فرم ثبت پیش‌نویس ingredient variant افزوده شد؛ شناسه ماده، کد/نام واریانت، source_id، نسخه منبع، SHA-256، locator، evidence_class و license_status را می‌گیرد.
+- ایجاد واریانت فقط draft است؛ UI هیچ ادعای approval نمی‌کند و هیچ lot را خودکار bind نمی‌کند.
+- هنگام تغییر tenant، داده‌های draft و شناسه عملیات محلی پاک می‌شوند تا state یک tenant به tenant دیگر نشت نکند.
+- تست‌های UI برای نمایش الزامات provenance، پیش‌نویس بودن و عدم ایجاد اتصال خودکار lot افزوده شدند.
+- تست‌های API برای tenant/actor scope، نقش‌های مجاز ایجاد واریانت، owner-only reviewer assignment، actor واقعی در review و tenant-scoped listing افزوده شدند.
+
+### شواهد خودکار آخرین commit
+آخرین commit شاخه: `288e0b2284462637cd862372747d2f8b4c2a25d4`
+
+- Root CI run `49891230118`: **SUCCESS**
+  - Backend: **926 passed**
+  - Frontend/Vitest: **63 passed در ۸ فایل**
+  - Playwright: **2 passed**
+  - HiGHS WASM smoke، archive/scientific asset integrity، API image/container smoke: **SUCCESS**
+- Vendor run `49891230172`: **SUCCESS**
+- Local Supabase DB run `49891056006`: **SUCCESS**
+  - تمام migrationها از صفر روی stack موقت اعمال شدند.
+  - pgTAP: **108/108 passed** در ۴ فایل.
+  - stack پس از تست متوقف شد.
+- این workflow دیتابیس روی commit رابط کاربری `4cb064283f028b2efb7a32238f8e12204e9d71da` اجرا شد؛ از آن commit تا آخرین commit فقط تست‌های backend/API اضافه شده‌اند و هیچ SQL یا migration تغییر نکرده است.
+
+### وضعیت دقیق گیت‌ها
+- **کد و تست محلی:** PASS برای migration replay، pgTAP 108/108، API 926، Frontend 63 و E2E 2.
+- **دیتابیس متصل:** NOT PASS؛ migration history زنده همچنان تا `20261215233049` است و migrationهای registry/batch شاخه هنوز deploy نشده‌اند.
+- **امنیت tenant واقعی:** NOT VERIFIED؛ عضویت‌های tenant واقعی برای آزمون دو tenant وجود ندارد/قابل اثبات نیست.
+- **رقابت واقعی چند session:** NOT VERIFIED؛ تست‌های فعلی lock-order و idempotency را با assertionهای schema/transaction پوشش می‌دهند اما جای race test مستقل دو connection را نمی‌گیرند.
+- **workflow عملیاتی Multi-Blend/Robust/stock projection/procurement/mixing sheets:** NOT COMPLETE؛ endpointهای scenario فقط development-only و preview-only هستند؛ stock projection تا تکمیل binding و تطبیق schema عمداً blocked است؛ رابط کامل این گردش‌کارها هنوز وجود ندارد.
+- **production_eligible=false** حفظ می‌شود.
+
+### تصمیم
+این دور، کیفیت و پوشش تست را بهتر کرده اما **مرحله ۸ هنوز IN PROGRESS — NOT PASS است**. هیچ migration یا write روی Supabase متصل انجام نشده است. ادامه کار روی دیتابیس زنده تا تهیه backup قابل‌بازیابی، snapshot schema-only و تطبیق migration drift متوقف می‌ماند؛ توسعه و تست روی محیط محلی رایگان ادامه‌پذیر است.
