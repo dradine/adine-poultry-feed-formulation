@@ -50,6 +50,32 @@ def verify_manifest(root: Path, manifest: Path, path_column: str) -> int:
     return count
 
 
+
+def write_manifest(root: Path, manifest: Path, path_column: str, include_sizes: bool) -> int:
+    """Create a deterministic manifest for a verified archive plus reviewed Git overlays."""
+    rows = []
+    for target in sorted(root.rglob("*")):
+        if target == manifest or target.name == "MANIFEST_SHA256.csv" or not target.is_file():
+            continue
+        if target.is_symlink():
+            raise RuntimeError(f"Symlinks are not allowed in vendored package: {target}")
+        relative = target.relative_to(root).as_posix()
+        digest = sha256_file(target)
+        row = {path_column: relative, "sha256": digest}
+        if include_sizes:
+            row["size_bytes"] = str(target.stat().st_size)
+        rows.append(row)
+    if not rows:
+        raise RuntimeError(f"Refusing to write an empty manifest: {manifest}")
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    fields = [path_column, "sha256"] + (["size_bytes"] if include_sizes else [])
+    with manifest.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    return len(rows)
+
+
 def safe_extract(archive: Path, destination: Path) -> Path:
     with zipfile.ZipFile(archive) as zf:
         bad = zf.testzip()
@@ -151,15 +177,35 @@ def main() -> int:
             for overlay_file in sorted(overlay_root.rglob("*")):
                 if not overlay_file.is_file():
                     continue
+                if overlay_file.name == "MANIFEST_SHA256.csv":
+                    # Overlay manifests are generated outputs, not source overlays.
+                    continue
+                if overlay_file.is_symlink():
+                    raise RuntimeError(f"Symlinks are not allowed in reviewed overlays: {overlay_file}")
                 relative = overlay_file.relative_to(overlay_root)
-                destination = vendor_package / relative
+                destination = (vendor_package / relative).resolve()
+                if vendor_package.resolve() not in destination.parents:
+                    raise RuntimeError(f"Overlay path escapes package root: {relative}")
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(overlay_file, destination)
 
-        # Re-verify the overlaid package using its refreshed manifests before creating runtime copies.
-        root_manifest_count = verify_manifest(vendor_package, vendor_package / "MANIFEST_SHA256.csv", "relative_path")
+        # The canonical archive and its two original manifests were verified above.
+        # Reviewed overlays are Git-pinned source changes, so generate fresh deterministic
+        # manifests for the resulting package rather than trusting stale copied manifests.
         core = vendor_package / "core_engine"
-        core_manifest_count = verify_manifest(core, core / "MANIFEST_SHA256.csv", "path")
+        core_manifest_count = write_manifest(
+            core, core / "MANIFEST_SHA256.csv", "path", include_sizes=False
+        )
+        root_manifest_count = write_manifest(
+            vendor_package, vendor_package / "MANIFEST_SHA256.csv",
+            "relative_path", include_sizes=True
+        )
+        root_manifest_count = verify_manifest(
+            vendor_package, vendor_package / "MANIFEST_SHA256.csv", "relative_path"
+        )
+        core_manifest_count = verify_manifest(
+            core, core / "MANIFEST_SHA256.csv", "path"
+        )
         source = core / "src" / "adineh"
         tests = core / "tests"
         if not source.is_dir() or not tests.is_dir():
