@@ -143,3 +143,44 @@ Project ref: `rizjpwmyvxvtbyzcnnvr`
 - It records the Root push/PR/Vendor CI results on prior HEAD `b780cdd`, the 938/938/5 test counts, and the newly confirmed hard-coded stock projection gap.
 - No workflow run was returned for the docs-only audit commit. Do not copy previous CI conclusions onto this SHA.
 - Confirmed stock projection has two independent hard stops: the database adapter always raises `STOCK_PROJECTION_BLOCKED`, and the API route hard-codes a blocked response without calling the adapter. A future implementation needs a new, server-sourced snapshot path; simply applying the missing migrations is insufficient.
+
+
+---
+
+## ادامه ممیزی و backup gate — ۲۰۲۶-۱۲-۱۷، نشست بعدی
+
+### وضعیت HEAD و CI تأییدشده
+- HEAD فعلی شاخه: `3ccbbcab54b1c72668c06275bfd6733f95806cb1`.
+- Root push CI: `49920731328` — SUCCESS.
+- Root PR CI: `49920744975` — SUCCESS.
+- Vendor CI: `49920731345` — SUCCESS.
+- هر سه run دقیقاً روی SHA بالا اجرا و موفق شده‌اند. runهای لغوشده روی SHA قبلی را با این نتایج مخلوط نکن.
+- PR #4 همچنان Draft و باز است؛ این CIها به‌تنهایی مجوز merge یا تولید نیستند.
+
+### Backup/restore runbook اضافه شد
+- اسکریپت backup محلی: [scripts/stage8/backup-live-supabase.sh](../../scripts/stage8/backup-live-supabase.sh)
+- راهنمای اجرا و restore drill: [STAGE8_BACKUP_RESTORE_RUNBOOK_2026-12-17_FA.md](STAGE8_BACKUP_RESTORE_RUNBOOK_2026-12-17_FA.md)
+- Commit اسکریپت: `3b2a99a561822bf968e9da7703e2f572119c0909`.
+- Commit runbook: `3ccbbcab54b1c72668c06275bfd6733f95806cb1`.
+- اسکریپت فقط از کامپیوتر مالک، با Supabase CLI و password prompt محلی اجرا می‌شود؛ password هرگز نباید در چت یا GitHub قرار گیرد.
+- اسکریپت در این نشست فقط از نظر Bash syntax با `bash -n` بررسی شد. هنوز روی پروژه زنده اجرا نشده و restore drill نیز انجام/اثبات نشده است.
+- dump شامل roles و schema/data عمومی اپلیکیشن است؛ backup کامل Auth/Storage/secrets/project settings/Edge Functions محسوب نمی‌شود. این محدودیت در runbook ثبت شده است.
+- بنابراین backup/restore gate همچنان **BLOCKED** است. تا ارائه manifest و اثبات restore در محیط دورریختنی، هیچ live migration یا DDL اجرا نشود.
+
+### بازبینی کد Stage 8
+- مسیر واقعی کد backend در این branch برابر `backend/src/adineh/` است (نه `backend/src/adine/`).
+- `database.fetch_inventory_stock_snapshot` همچنان به‌طور قطعی 409 با کد `STOCK_PROJECTION_BLOCKED` می‌دهد؛ مسیر موفق ندارد.
+- `POST /v1/inventory/stock-projection` نیز عمداً پاسخ blocked می‌دهد و snapshot را فراخوانی نمی‌کند. این رفتار فعلاً ایمن است و نباید با داده‌های حدسی جایگزین شود.
+- تست‌های موجود قرارداد fail-closed را بررسی می‌کنند. Multi-Blend و Robust همچنان صرفاً development/synthetic scenario هستند.
+- migrationهای variant/FEFO و batch lifecycle در branch وجود دارند، اما live schema عقب است و هیچ lot یا movement عملیاتی برای reconcile وجود ندارد.
+
+### اقدام بعدی
+1. کاربر اسکریپت را روی دستگاه خودش اجرا کند و restore drill را در محیط جداگانه انجام دهد؛ فقط manifest/migration history و نتیجه restore (بدون dump داده) قابل اشتراک است.
+2. در این فاصله توسعه و تست آفلاین adapter موجودی و قراردادهای API ادامه یابد، ولی هیچ write به Supabase زنده انجام نشود.
+3. Stage 8 فقط پس از تکمیل variant registry، stock/procurement، operational Multi-Blend/Robust، mixing-sheet actual weighing/reconciliation، UI و concurrency/tenant-isolation tests قابل PASS است.
+
+### تصمیم نهایی این نشست
+- Stage 8: **IN PROGRESS — NOT PASS**.
+- `production_eligible=false`.
+- Stage 9 ممنوع.
+- هیچ migration، DDL، seed یا write روی Supabase زنده اجرا نشد.
