@@ -56,7 +56,6 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
     workflow_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "stage8-inventory-db.yml"
     workflow = yaml.load(workflow_path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
 
-    paths = workflow["on"]["push"]["paths"]
     required = {
         "backend/src/adineh/database.py",
         "backend/src/adineh/main.py",
@@ -65,6 +64,8 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
         "backend/vendor/adineh_v163/package/core_engine/src/adineh/stock_projection.py",
         "backend/vendor/adineh_v163/package/core_engine/src/adineh/procurement.py",
     }
-    assert required.issubset(set(paths))
+    assert required.issubset(set(workflow["on"]["push"]["paths"]))
+    assert required.issubset(set(workflow["on"]["pull_request"]["paths"]))
+    assert workflow["on"]["pull_request"]["branches"] == ["feature/v0.10-foundation"]
     assert "supabase db reset --local" in str(workflow["jobs"]["local-supabase"]["steps"])
     assert "supabase test db" in str(workflow["jobs"]["local-supabase"]["steps"])
