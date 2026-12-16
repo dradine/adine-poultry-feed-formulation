@@ -112,3 +112,34 @@ The connected project still has not applied the later Stage 8 migrations that in
 The current API deliberately blocks stock projection until verified lot-to-variant binding and migration parity exist. The FEFO batch path also depends on the new RPC and tables, which are absent from the live project at the last read-only inspection.
 
 No SQL or DDL was run on the connected project. Before applying the remaining additive migrations, obtain and validate a schema-only backup with a restorable recovery path, replay the full chain on a clone of the live schema, and review the exact migration plan. Local pgTAP success does not replace that process.
+
+
+## Direct read-only recheck after inventory lot-list API — 2026-12-16
+
+A fresh SQL read-only query on the connected project returned the following exact row counts:
+- `ingredient_lots = 0`
+- `inventory_sites = 0`
+- `inventory_movements = 0`
+- `inventory_reservations = 0`
+- `tenant_memberships = 0`
+
+A second read-only catalog query returned NULL for:
+- `public.ingredient_variants`
+- `public.inventory_reservation_batches`
+- `public.inventory_reservation_batch_events`
+- `public.adineh_reserve_inventory_fefo_batch(...)`
+- `public.adineh_transition_inventory_reservation_batch(...)`
+
+It also confirmed that `ingredient_lots.variant_id` is absent.
+
+The application branch now exposes `GET /v1/inventory/lots` with mandatory tenant filtering and stable expiry/received/lot ordering. It intentionally reports `409 LIVE_DATABASE_VARIANT_MIGRATION_REQUIRED` when the connected schema lacks the variant column; the variant-list adapter returns the same explicit migration gate when the registry table is absent. The UI can display sites while separately warning that lot/variant reads are blocked.
+
+This is a code-side compatibility improvement only. It does not change the connected schema, create test data, or enable stock projection. No migration, DDL, or data write was executed.
+
+### Current acceptance status
+- Root CI on `7341f624`: SUCCESS; 938 backend, 63 frontend, 2 Playwright.
+- Vendor CI on `7341f624`: SUCCESS; 938 backend/vendor tests and 5 Iran Ingredient Bank checks.
+- Local Supabase clean replay on the same SQL migration set: SUCCESS; pgTAP 108/108 (run `49900765113`). The subsequent replay on current HEAD was queued/running at report time.
+- Connected project remains schema-incompatible for variant/batch workflows and has no tenant membership or inventory rows.
+
+**Decision remains NOT PASS.** Do not apply the pending migrations to the connected database without a verified schema-only backup/recovery path and a replay against a clone of the actual live schema. Keep stock projection, FEFO multi-lot, procurement recommendations and mixing consumption blocked until the schema, evidence-backed lot bindings, real tenant membership, and operational data are present and tested.
