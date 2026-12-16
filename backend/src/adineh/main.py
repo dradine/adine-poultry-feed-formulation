@@ -45,6 +45,10 @@ from .database import (
     release_inventory_reservation,
     consume_inventory_reservation,
     transition_inventory_reservation_batch,
+    fetch_ingredient_variants,
+    create_ingredient_variant,
+    review_ingredient_variant,
+    bind_ingredient_lot_variant,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -88,6 +92,9 @@ from .schemas import (
     InventoryConsumeRequest,
     InventoryBatchTransitionRequest,
     InventoryStockProjectionRequest,
+    IngredientVariantCreateRequest,
+    IngredientVariantReviewRequest,
+    IngredientLotVariantBindRequest,
     MultiBlendScenarioRequest,
     RobustScenarioRequest,
 )
@@ -168,6 +175,64 @@ async def list_inventory_sites(principal: TenantPrincipal = Depends(require_tena
     if not principal.tenant_id:
         raise HTTPException(status_code=403, detail="A tenant context is required.")
     return {"sites": await fetch_feed_mill_sites(tenant_id=principal.tenant_id)}
+
+
+
+
+@app.get("/v1/inventory/variants", tags=["inventory"])
+async def list_inventory_variants(
+    ingredient_id: str | None = None,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="A verified tenant member identity is required.")
+    return {"variants": await fetch_ingredient_variants(
+        tenant_id=principal.tenant_id, ingredient_id=ingredient_id
+    )}
+
+
+@app.post("/v1/inventory/variants", tags=["inventory"])
+async def create_inventory_variant(
+    payload: IngredientVariantCreateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if principal.role not in {"owner", "nutritionist"} or not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="Variant authoring requires a verified tenant owner or nutritionist.")
+    return await create_ingredient_variant(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        operation_id=str(payload.operation_id), ingredient_id=payload.ingredient_id,
+        variant_code=payload.variant_code, variant_name=payload.variant_name,
+        specification=payload.specification,
+        source_provenance=payload.source_provenance.model_dump(mode="json"),
+    )
+
+
+@app.post("/v1/inventory/variants/review", tags=["inventory"])
+async def review_inventory_variant(
+    payload: IngredientVariantReviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if principal.role not in {"owner", "nutritionist"} or not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="Variant review requires a verified tenant owner or nutritionist.")
+    return await review_ingredient_variant(
+        tenant_id=principal.tenant_id, actor_user_id=principal.user_id,
+        variant_id=str(payload.variant_id), operation_id=str(payload.operation_id),
+        decision=payload.decision, review_note=payload.review_note,
+    )
+
+
+@app.post("/v1/inventory/lots/bind-variant", tags=["inventory"])
+async def bind_inventory_lot_variant(
+    payload: IngredientLotVariantBindRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
+    return await bind_ingredient_lot_variant(
+        tenant_id=tenant_id, actor_user_id=actor_user_id,
+        lot_id=str(payload.lot_id), variant_id=str(payload.variant_id),
+        operation_id=str(payload.operation_id),
+        binding_provenance=payload.binding_provenance.model_dump(mode="json"),
+    )
 
 
 @app.post("/v1/inventory/movements", tags=["inventory"])
