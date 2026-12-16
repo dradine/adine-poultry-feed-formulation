@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertTriangle, Boxes, Database, RefreshCw, ShieldCheck } from "lucide-react";
 import { tenantAuthHeaders } from "../lib/api";
 
@@ -50,6 +50,12 @@ function errorMessage(body: unknown, fallback: string): string {
 }
 
 export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props) {
+  const tenantIdentityRef = useRef(tenantId);
+  const tenantEpochRef = useRef(0);
+  if (tenantIdentityRef.current !== tenantId) {
+    tenantIdentityRef.current = tenantId;
+    tenantEpochRef.current += 1;
+  }
   const [sites, setSites] = useState<InventorySite[]>([]);
   const [variants, setVariants] = useState<IngredientVariant[]>([]);
   const [lots, setLots] = useState<InventoryLot[]>([]);
@@ -97,6 +103,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
       setError("برای مشاهده اطلاعات انبار، ورود به فضای کاری و پیکربندی API لازم است.");
       return;
     }
+    const requestEpoch = tenantEpochRef.current;
     setLoading(true);
     setError("");
     let base = apiBaseUrl;
@@ -113,6 +120,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
         variantResponse.json().catch(() => ({})),
         lotResponse.json().catch(() => ({}))
       ]);
+      if (requestEpoch !== tenantEpochRef.current) return;
       if (!siteResponse.ok) throw new Error(errorMessage(siteBody, "بارگذاری محل‌های انبار ناموفق بود."));
       const nextSites = (siteBody as { sites?: unknown }).sites;
       if (!Array.isArray(nextSites)) throw new Error("ساختار پاسخ محل‌های انبار معتبر نیست.");
@@ -127,9 +135,11 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
       setInventoryWarnings(warnings);
       setLoaded(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "خطای نامشخص در دریافت اطلاعات انبار.");
+      if (requestEpoch === tenantEpochRef.current) {
+        setError(cause instanceof Error ? cause.message : "خطای نامشخص در دریافت اطلاعات انبار.");
+      }
     } finally {
-      setLoading(false);
+      if (requestEpoch === tenantEpochRef.current) setLoading(false);
     }
   }, [accessToken, apiBaseUrl, tenantId]);
 
@@ -322,6 +332,11 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   }, [bindingEvidenceClass, bindingLicenseStatus, bindingLocator, bindingLotId, bindingOperationId, bindingSourceHash, bindingSourceId, bindingSourceVersion, bindingVariantId, load, postInventoryAction]);
 
   useEffect(() => {
+    tenantEpochRef.current += 1;
+    setLoading(false);
+    setSavingSite(false);
+    setSavingVariant(false);
+    setSavingLifecycle(false);
     setLoaded(false);
     setSites([]);
     setVariants([]);
