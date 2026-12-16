@@ -52,6 +52,7 @@ from .database import (
     bind_ingredient_lot_variant,
     update_ingredient_variant_draft,
     assign_ingredient_variant_reviewer,
+    fetch_inventory_stock_snapshot,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -389,29 +390,19 @@ async def inventory_stock_projection(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     tenant_id, _actor_user_id = _require_inventory_operator(principal)
-    # Variant registry and lot FK now exist in the branch migration chain, but
-    # lots remain nullable/unbound until evidence-backed review. Never infer a
-    # variant from ingredient_id or report a fabricated stock/procurement result.
-    return {
-        "status": "STOCK_PROJECTION_BLOCKED",
-        "production_eligible": False,
-        "purchase_recommendations_eligible": False,
-        "tenant_id": tenant_id,
-        "site_id": str(payload.site_id),
-        "blocked_reasons": [
-            "LOT_VARIANT_BINDING_NOT_VERIFIED",
-            "LIVE_DATABASE_VARIANT_MIGRATIONS_NOT_APPLIED",
-        ],
-        "required_before_operational_use": [
-            "Apply the reviewed variant-registry migration chain to the target database.",
-            "Bind each operational lot to an approved tenant-scoped variant using source and COA evidence.",
-            "Reconcile every lot balance and reservation before stock aggregation.",
-            "Bind procurement caps and multi-blend consumption to the same immutable variant/lot snapshot.",
-        ],
-        "warnings": [
-            "Stockout dates and purchase quantities are intentionally withheld while lot-to-variant evidence and live migration parity are incomplete."
-        ],
-    }
+    # Delegate to the single server-side snapshot contract. It currently fails
+    # closed with HTTP 409 until verified variant bindings and procurement
+    # settings exist; do not turn a blocked projection into HTTP 200 success.
+    ingredient_ids = sorted({
+        ingredient_id
+        for formula in payload.formula_inclusions.values()
+        for ingredient_id in formula
+    })
+    return await fetch_inventory_stock_snapshot(
+        tenant_id=tenant_id,
+        site_id=str(payload.site_id),
+        ingredient_ids=ingredient_ids,
+    )
 
 
 def _require_ration_operator(principal: TenantPrincipal) -> str:
