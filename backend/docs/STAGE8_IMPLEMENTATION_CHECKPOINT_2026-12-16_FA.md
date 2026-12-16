@@ -490,3 +490,29 @@ HEAD: `1820cc0b6cd215fd35ab52dfea13bd226c9c2e58`
 
 ### تصمیم بدون تغییر
 CI سبز، قابلیت‌های فعلی شاخه و migration replay محلی را تأیید می‌کند؛ اما به‌هیچ‌وجه سازگاری live یا workflow عملیاتی را ثابت نمی‌کند. به علت نبود schema-only snapshot قابل‌بازیابی، نبود tenant و داده عملیاتی، و نبود UI/API عملیاتی end-to-end، **Stage 8 = IN PROGRESS — NOT PASS** باقی می‌ماند. `production_eligible=false` حفظ شود و Stage 9 آغاز نشود.
+
+
+## دور تکمیلی UI و بازاجرای کامل CI — ۲۰۲۶-۱۲-۱۷
+
+### تغییرات ثبت‌شده در شاخه
+روی HEAD کد `cdb67f2ae602b806f10a5ea28a09a1cbdd6e534a`:
+- گردش‌کار واریانت در `InventoryWorkspace` از ثبت پیش‌نویس فراتر رفت: تخصیص بازبین مستقل (فقط owner)، ثبت تصمیم approve/block/supersede و اتصال lot به واریانت تأییدشده با provenance.
+- فرم اتصال lot فقط محموله‌های `verified` با `coa_review_status=approved` و واریانت‌های `approved + active` را نمایش می‌دهد.
+- کلاس مدرک اتصال lot به گزینه‌های سازگار با RPC دیتابیس محدود شد: فقط `COA` و `laboratory`. گزینه‌های نامعتبر قبلی حذف شدند.
+- برای عملیات lifecycle، شناسه idempotency تا دریافت پاسخ معتبر حفظ می‌شود و شکل پاسخ سرور بررسی می‌شود.
+- پاسخ‌های دیررس درخواست‌های tenant قبلی هنگام تغییر فضای کاری نادیده گرفته می‌شوند؛ state فرم‌های واریانت/بازبینی/اتصال نیز هنگام تغییر tenant پاک می‌شود.
+- تست‌های UI به‌روزرسانی شدند. یک assertion اولیه که پیام مخصوص حالت loaded را در SSR اولیه انتظار داشت حذف شد؛ اجرای نهایی CI آن را تأیید کرد.
+
+### شواهد نهایی CI روی HEAD فوق
+- Root push run `49906543484`: **SUCCESS**.
+- Root pull-request run `49906554584`: **SUCCESS**.
+  - Backend: **938 passed**؛ compile، dependency audit، OpenAPI، Compose، production API image و hardened-container smoke test موفق.
+  - Frontend/Vitest: **63 passed** در ۸ فایل.
+  - Playwright: **2 passed**؛ PWA offline reload و HiGHS worker/WASM.
+  - PWA precache manifest: **8 فایل** تأیید شد؛ HiGHS WASM smoke test موفق.
+- Vendor run `49906543530`: **SUCCESS**؛ runtime **938 passed**، بانک مواد اولیه ایران **5 passed**، manifestها **275 فایل root / 199 فایل core**، build تصویر production موفق.
+- Local Supabase run `49906543679`: **SUCCESS**؛ clean migration replay از صفر و pgTAP **108/108**. هیچ SQL/migration در این دور تغییر نکرده است.
+- PR #4 هنوز Draft و باز است؛ merge انجام نشده است.
+
+### تصمیم گیت
+این دور، گردش‌کار UI واریانت را کامل‌تر کرد و build/testهای کد و replay محلی را سبز نگه داشت؛ اما پذیرش عملیاتی Stage 8 هنوز ممکن نیست. Multi-Blend و Robust همچنان preview/scenario هستند؛ stock projection/procurement fail-closed است؛ mixing/reconciliation به بچ واقعی متصل و تأیید نشده؛ آزمون race با دو session مستقل و دو tenant واقعی انجام نشده؛ و schema زنده هنوز migrationهای variant/batch را ندارد. **Stage 8 = IN PROGRESS — NOT PASS**؛ `production_eligible=false` حفظ و Stage 9 متوقف بماند.
