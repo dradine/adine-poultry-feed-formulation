@@ -433,7 +433,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
           <label>نسخه مدرک<input value={bindingSourceVersion} onChange={(event) => setBindingSourceVersion(event.target.value)} required maxLength={80} /></label>
           <label>هش SHA-256 مدرک<input value={bindingSourceHash} onChange={(event) => setBindingSourceHash(event.target.value)} required minLength={64} maxLength={64} pattern="[A-Fa-f0-9]{64}" dir="ltr" /></label>
           <label>نشانی مدرک<input value={bindingLocator} onChange={(event) => setBindingLocator(event.target.value)} required maxLength={240} /></label>
-          <label>نوع مدرک<select value={bindingEvidenceClass} onChange={(event) => setBindingEvidenceClass(event.target.value)}><option value="COA">گواهی آنالیز (COA)</option><option value="laboratory">آزمایشگاه</option><option value="farm_observation">مشاهده فارم</option><option value="user_entered">ورودی کاربر</option></select></label>
+          <label>نوع مدرک<select value={bindingEvidenceClass} onChange={(event) => setBindingEvidenceClass(event.target.value)}><option value="COA">گواهی آنالیز (COA)</option><option value="laboratory">آزمایشگاه</option></select></label>
           <label>مجوز مدرک<select value={bindingLicenseStatus} onChange={(event) => setBindingLicenseStatus(event.target.value)}><option value="unknown">نامشخص</option><option value="research_only">صرفاً پژوهشی</option><option value="non_commercial">غیرتجاری</option><option value="commercial_permitted">استفاده تجاری مجاز</option><option value="public_domain">مالکیت عمومی</option></select></label>
           <button className="primary-button" type="submit" disabled={savingLifecycle || !bindingLotId || !bindingVariantId}>اتصال lot با مدرک</button>
         </div>
