@@ -23,6 +23,8 @@ def project_raw_material_stock(
     expected_variant_ids: Mapping[str, str] | None = None,
     as_of_date: date | None = None,
     max_stock_age_days: int = 7,
+    run_mode: str = "SCENARIO",
+    expected_tenant_id: str | None = None,
 ) -> dict:
     if not isinstance(formula_inclusions, Mapping) or not formula_inclusions:
         raise ValueError("formula_inclusions must be a non-empty mapping")
@@ -36,6 +38,8 @@ def project_raw_material_stock(
         raise ValueError("target_cover_days must be a positive integer")
     if not isinstance(stock_records, Mapping):
         raise ValueError("stock_records must be a mapping")
+    if run_mode not in {"SCENARIO", "OPERATIONAL"}:
+        raise ValueError("run_mode must be SCENARIO or OPERATIONAL")
     expected_variant_ids = expected_variant_ids or {}
     if not isinstance(expected_variant_ids, Mapping):
         raise ValueError("expected_variant_ids must be a mapping")
@@ -44,6 +48,13 @@ def project_raw_material_stock(
     as_of_date = as_of_date or date.today()
     if type(as_of_date) is not date:
         raise ValueError("as_of_date must be a date")
+    if run_mode == "OPERATIONAL":
+        if not isinstance(expected_tenant_id, str) or not expected_tenant_id.strip():
+            raise ValueError("OPERATIONAL stock projection requires expected_tenant_id")
+        if not isinstance(expected_site_id, str) or not expected_site_id.strip():
+            raise ValueError("OPERATIONAL stock projection requires expected_site_id")
+        if not isinstance(expected_variant_ids, Mapping):
+            raise ValueError("OPERATIONAL stock projection requires exact expected_variant_ids")
 
     daily_consumption = {}
     for formula_id, ingredients in formula_inclusions.items():
@@ -62,6 +73,8 @@ def project_raw_material_stock(
 
     if set(expected_variant_ids) - set(daily_consumption):
         raise ValueError("expected_variant_ids contains ingredients not used in the production plan")
+    if run_mode == "OPERATIONAL" and set(expected_variant_ids) != set(daily_consumption):
+        raise ValueError("OPERATIONAL stock projection requires a variant identity for every used ingredient")
 
     output = {}
     for ingredient_id, daily_use in sorted(daily_consumption.items()):
@@ -77,6 +90,36 @@ def project_raw_material_stock(
             continue
         if not isinstance(record, Mapping):
             raise ValueError(f"{ingredient_id}: stock record must be a mapping")
+        if run_mode == "OPERATIONAL" and record.get("tenant_id") != expected_tenant_id:
+            output[ingredient_id] = {
+                "status": "TENANT_MISMATCH",
+                "daily_consumption_kg": daily_use,
+                "expected_tenant_id": expected_tenant_id,
+                "days_of_cover": None,
+                "projected_stockout_day": None,
+                "purchase_recommendation_kg": None,
+            }
+            continue
+        if run_mode == "OPERATIONAL":
+            snapshot_hash = record.get("snapshot_hash")
+            snapshot_version = record.get("snapshot_version")
+            if (
+                record.get("snapshot_verified") is not True
+                or not isinstance(snapshot_hash, str)
+                or len(snapshot_hash) != 64
+                or any(ch not in "0123456789abcdefABCDEF" for ch in snapshot_hash)
+                or isinstance(snapshot_version, bool)
+                or not isinstance(snapshot_version, int)
+                or snapshot_version < 1
+            ):
+                output[ingredient_id] = {
+                    "status": "UNVERIFIED_STOCK_SNAPSHOT",
+                    "daily_consumption_kg": daily_use,
+                    "days_of_cover": None,
+                    "projected_stockout_day": None,
+                    "purchase_recommendation_kg": None,
+                }
+                continue
         record_site = record.get("site_id")
         if expected_site_id is not None and record_site != expected_site_id:
             output[ingredient_id] = {
@@ -136,6 +179,70 @@ def project_raw_material_stock(
         if availability_status not in {"IN_STOCK", "AVAILABLE_FOR_PURCHASE", "LIMITED", "UNKNOWN", "UNAVAILABLE"}:
             raise ValueError(f"{ingredient_id}: unsupported availability_status")
         stock = _num(record.get("stock_kg", 0), f"{ingredient_id}/stock_kg")
+        fefo_lot_order = []
+        if run_mode == "OPERATIONAL":
+            lot_balances = record.get("lot_balances")
+            if isinstance(lot_balances, (str, bytes)) or not isinstance(lot_balances, Sequence):
+                output[ingredient_id] = {
+                    "status": "FEFO_LOT_SNAPSHOT_MISSING",
+                    "daily_consumption_kg": daily_use,
+                    "days_of_cover": None,
+                    "projected_stockout_day": None,
+                    "purchase_recommendation_kg": None,
+                }
+                continue
+            lot_rows = []
+            lot_ids = set()
+            invalid_lots = False
+            for lot in lot_balances:
+                if not isinstance(lot, Mapping):
+                    invalid_lots = True
+                    break
+                lot_id = lot.get("lot_id")
+                lot_variant = lot.get("variant_id")
+                if (
+                    not isinstance(lot_id, str) or not lot_id.strip() or lot_id in lot_ids
+                    or lot_variant != expected_variant_ids[ingredient_id]
+                    or lot.get("status") != "verified"
+                ):
+                    invalid_lots = True
+                    break
+                lot_ids.add(lot_id)
+                qty = _num(lot.get("quantity_kg"), f"{ingredient_id}/{lot_id}/quantity_kg")
+                try:
+                    expires_on = date.fromisoformat(lot.get("expires_on", ""))
+                    received_on = date.fromisoformat(lot.get("received_on", ""))
+                except (TypeError, ValueError):
+                    invalid_lots = True
+                    break
+                if expires_on < as_of_date:
+                    invalid_lots = True
+                    break
+                if received_on > as_of_date or expires_on < received_on:
+                    invalid_lots = True
+                    break
+                lot_rows.append({
+                    "lot_id": lot_id, "quantity_kg": qty,
+                    "expires_on": expires_on, "received_on": received_on,
+                })
+            lot_total = sum(item["quantity_kg"] for item in lot_rows)
+            if invalid_lots or not math.isclose(lot_total, stock, rel_tol=0.0, abs_tol=1e-6):
+                output[ingredient_id] = {
+                    "status": "FEFO_LOT_SNAPSHOT_INVALID",
+                    "daily_consumption_kg": daily_use,
+                    "reported_stock_kg": stock,
+                    "lot_balance_total_kg": lot_total,
+                    "days_of_cover": None,
+                    "projected_stockout_day": None,
+                    "purchase_recommendation_kg": None,
+                }
+                continue
+            lot_rows.sort(key=lambda item: (item["expires_on"], item["received_on"], item["lot_id"]))
+            fefo_lot_order = [
+                {"lot_id": item["lot_id"], "quantity_kg": item["quantity_kg"],
+                 "expires_on": item["expires_on"].isoformat()}
+                for item in lot_rows
+            ]
         if availability_status in {"UNKNOWN", "UNAVAILABLE", "AVAILABLE_FOR_PURCHASE"} and stock > 0:
             raise ValueError(f"{ingredient_id}: positive physical stock conflicts with availability_status={availability_status}")
         if availability_status in {"UNKNOWN", "UNAVAILABLE"}:
@@ -230,9 +337,21 @@ def project_raw_material_stock(
             "supplier_confirmation_required": recommended > 0,
             "minimum_order_kg": minimum_order,
             "pack_size_kg": pack_size,
+            "fefo_lot_order": fefo_lot_order,
         }
+    blocker_statuses = {
+        "MISSING_STOCK_RECORD", "SITE_MISMATCH", "VARIANT_MISMATCH",
+        "TENANT_MISMATCH", "UNVERIFIED_STOCK_SNAPSHOT", "STOCK_CHECK_DATE_MISSING",
+        "STOCK_CHECK_STALE", "STOCK_STATUS_UNKNOWN", "UNAVAILABLE",
+        "FEFO_LOT_SNAPSHOT_MISSING", "FEFO_LOT_SNAPSHOT_INVALID",
+    }
+    blocked = any(row.get("status") in blocker_statuses for row in output.values())
     return {
-        "status": "STOCK_PROJECTION_COMPLETE",
+        "status": "STOCK_PROJECTION_BLOCKED" if blocked and run_mode == "OPERATIONAL" else (
+            "STOCK_PROJECTION_INCOMPLETE" if blocked else "STOCK_PROJECTION_COMPLETE"
+        ),
+        "run_mode": run_mode,
+        "expected_tenant_id": expected_tenant_id,
         "horizon_days": horizon_days,
         "target_cover_days": target_cover_days,
         "expected_site_id": expected_site_id,
