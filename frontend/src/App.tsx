@@ -12,8 +12,9 @@ import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type 
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
+import { InventoryWorkspace } from "./components/InventoryWorkspace";
 
-type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "settings";
+type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "inventory" | "settings";
 
 const navigation: { id: Page; label: string; icon: typeof Home }[] = [
   { id: "dashboard", label: "نمای کلی", icon: Home },
@@ -21,6 +22,7 @@ const navigation: { id: Page; label: string; icon: typeof Home }[] = [
   { id: "ingredients", label: "بانک مواد اولیه", icon: Boxes },
   { id: "profiles", label: "استانداردهای تغذیه‌ای", icon: BookOpen },
   { id: "reports", label: "گزارش‌ها", icon: FileChartColumn },
+  { id: "inventory", label: "انبار و واریانت‌ها", icon: Database },
   { id: "settings", label: "تنظیمات", icon: Settings }
 ];
 
@@ -30,6 +32,7 @@ const pageTitles: Record<Page, string> = {
   ingredients: "بانک مواد اولیه",
   profiles: "پروفایل‌های تغذیه‌ای",
   reports: "گزارش‌ها و سوابق",
+  inventory: "انبار و واریانت‌های مواد اولیه",
   settings: "تنظیمات سامانه"
 };
 
@@ -1533,6 +1536,13 @@ export default function App() {
               })}</div>}
               <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>گزارش، خروجی را به‌عنوان جیره تأییدشده معرفی نمی‌کند.</strong><p>هر Candidate پیش از استفاده باید توسط متخصص تغذیه و بر اساس آنالیز lot و محدودیت‌های واقعی کارخانه بررسی شود.</p></div></div>
             </section>
+          )}
+          {page === "inventory" && (
+            <InventoryWorkspace
+              apiBaseUrl={apiBaseUrl}
+              tenantId={workspace?.tenantId ?? ""}
+              accessToken={session?.access_token ?? ""}
+            />
           )}
           {page === "settings" && (
             <section className="panel workspace-panel">
