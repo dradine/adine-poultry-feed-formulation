@@ -143,3 +143,26 @@ This is a code-side compatibility improvement only. It does not change the conne
 - Connected project remains schema-incompatible for variant/batch workflows and has no tenant membership or inventory rows.
 
 **Decision remains NOT PASS.** Do not apply the pending migrations to the connected database without a verified schema-only backup/recovery path and a replay against a clone of the actual live schema. Keep stock projection, FEFO multi-lot, procurement recommendations and mixing consumption blocked until the schema, evidence-backed lot bindings, real tenant membership, and operational data are present and tested.
+
+
+## Read-only revalidation — 2026-12-17
+
+The connected project was rechecked through Supabase project metadata, migration history, table metadata, read-only SQL, and issue checks. No DDL, migration, seed, write, or deployment was performed.
+
+- Project remains ACTIVE_HEALTHY on PostgreSQL 17.12.
+- Latest live migration remains `20261215233049_stage8_inventory_fk_indexes`; the later branch migrations for variant registry and reservation batches remain unapplied.
+- Current row counts: `tenant_memberships=0`, `ingredient_lots=0`, `inventory_sites=0`, `inventory_movements=0`, `inventory_reservations=0`.
+- Still absent: `ingredient_variants`, `inventory_reservation_batches`, `inventory_reservation_batch_events`, `ingredient_lots.variant_id`, and the FEFO batch reservation/transition RPCs.
+- Supabase issue checks completed. The returned findings were 43 INFO-level unused-index notices; no indexes were removed because there is no representative operational workload.
+
+### Branch verification as of 2026-12-17
+
+For HEAD `a2a1dbb4fbd9e58938e2e6ee3f915052d5d00e6c`:
+- Root CI push run `49902045936`: SUCCESS.
+- Root CI pull-request run `49902057571`: SUCCESS; backend log reports 938 passed. Frontend install, Chromium, audit and PWA build steps succeeded; no unverified test count is claimed here.
+- Vendor v1.6.3 run `49902045961`: SUCCESS; 938 runtime tests passed, 5 Iran Ingredient Bank tests passed, manifests validated (275 root / 199 core files), production API image built.
+- Local Supabase clean replay on code/migration-equivalent commit `7341f6242926ab72ad07f118f960ba80495912d4`, run `49901395082`: SUCCESS; all branch migrations replayed from an empty local database, including the variant-registry and reservation-batch migrations; pgTAP 108/108 passed. No SQL or migration changed between that replay and the documentation-only HEAD above.
+
+### Gate decision
+
+These results confirm branch build/test integrity and local migration behavior only. They do not establish live schema parity, tenant isolation with real accounts, race safety under independent concurrent PostgreSQL sessions, or real lot/COA/inventory/mixing operation. A restorable schema-only snapshot and clone-based migration replay are still unavailable through the connected tools. **Stage 8 remains IN PROGRESS — NOT PASS; keep production_eligible=false and do not start Stage 9.**
