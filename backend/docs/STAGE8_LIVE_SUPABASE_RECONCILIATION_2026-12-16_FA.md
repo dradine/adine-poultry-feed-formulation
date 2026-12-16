@@ -60,3 +60,30 @@ Security, performance and health checks completed. The returned findings at INFO
 
 ## Stage 8 gate decision
 Stage 8 remains **IN PROGRESS — NOT PASS**. The local CI evidence recorded in the Stage 8 checkpoint does not override the live-schema gaps above. Variant-to-lot binding, production Multi-Blend/Robust integration, FEFO multi-lot reservation, stock projection/procurement, mixing sheets, complete Persian UI, real PostgreSQL concurrency and tenant-isolation acceptance remain open. Keep `production_eligible=false`; do not start Stage 9.
+
+
+## Second live security/contract inspection — 2026-12-16
+
+A second read-only inspection was performed against the connected PostgreSQL 17.12 project after the initial schema reconciliation.
+
+### SECURITY DEFINER RPC review
+The five existing inventory RPCs are owned by `postgres`, use `SECURITY DEFINER`, pin `search_path=pg_catalog`, and their observed ACL grants EXECUTE only to `postgres` and `service_role` (no PUBLIC, anon, or authenticated grant). Their bodies call `private.adineh_actor_has_tenant_role` with the tenant ID, supplied actor ID, and an explicit role allowlist. That helper checks an active row in `public.tenant_memberships`. This is a privileged backend-only pattern; the API must authenticate the caller, derive actor identity from the verified JWT subject, and must never trust a caller-supplied actor ID independently. Do not expose these RPCs directly to browser clients.
+
+### RLS and integrity observations
+- SELECT-only RLS policies were observed on `inventory_sites`, `inventory_movements`, `inventory_reservations`, and `ingredient_lots`; each policy scopes rows through `private.adineh_is_tenant_member(tenant_id)`.
+- Composite tenant foreign keys bind movements/reservations to a lot and site in the same tenant.
+- Tenant-scoped unique operation IDs exist for site creation, movement creation, and reservation creation.
+- Lot status, COA review status, positive quantities, metadata object type, and SHA-256 shape have database constraints.
+- Tenant membership row counts were not validated in this query; the prior snapshot found no operational lot/site/movement/reservation rows. Cross-tenant behavior remains unverified with two real authenticated users.
+
+### Remaining security acceptance
+1. Inspect the API route handlers and prove the actor ID is always sourced from verified authentication, never request JSON/header overrides.
+2. Add integration tests with two authenticated tenants, including attempts to read/modify another tenant's site, lot, movement, reservation and batch.
+3. Add two independent PostgreSQL sessions racing reserve/adjust/consume against the same lot; assert no negative free stock, no duplicate consumption, and stable idempotent replay.
+4. Verify function EXECUTE ACL and RLS after every canonical migration replay and after any controlled deployment.
+5. Keep SECURITY DEFINER only for the backend-only RPCs with fixed search_path, least-privilege EXECUTE ACL, and explicit membership/role checks. Do not convert to public browser-callable RPCs.
+
+### Deployment decision
+No writes or DDL were performed. The live schema is still not aligned with the branch's variant/batch migrations. No deploy is approved from this inspection. The safe next action is a reproducible migration reconciliation and a clean local/staging replay, followed by backup/restore validation; only then can a separately reviewed additive production migration be considered.
+
+Stage 8 remains **IN PROGRESS — NOT PASS**. `production_eligible=false` remains mandatory.
