@@ -24,6 +24,9 @@ def test_batch_lifecycle_is_atomic_idempotent_and_tenant_scoped():
     assert "idempotent_replay" in sql
     assert "p_action is null" in sql
     assert "requested_occurred_at" in sql
+    assert "allocations do not reconcile to requested quantity" in sql
+    assert "expired reservation cannot be consumed" in sql
+    assert "currently verified, coa-approved and unexpired lots can be consumed" in sql
     assert "is not distinct from p_occurred_at" in sql
 
 
