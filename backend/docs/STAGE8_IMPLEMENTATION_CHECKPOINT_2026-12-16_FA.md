@@ -124,3 +124,28 @@ Both scenario endpoints now require `APP_ENV=development` explicitly. Missing, s
 **محدوده این PASS:** این نتایج تأیید نرم‌افزار و دیتابیس محلی تمیز روی commit فوق هستند؛ تأیید عملیاتی دیتابیس متصل یا قابلیت تولید خوراک محسوب نمی‌شوند.
 
 **گیت‌های باز مرحله ۸:** migration drift پروژه Supabase متصل؛ canonical ingredient-variant registry و FK lot-to-variant؛ endpointهای عملیاتی و snapshot/procurement تأییدشده؛ mixing-sheet workflow؛ UI فارسی RTL؛ آزمون concurrency واقعی، stale snapshot و cross-tenant RLS. تا بسته‌شدن این موارد، مرحله ۸ **IN PROGRESS — NOT PASS** و مرحله ۹ متوقف بماند.
+
+
+## تأیید مجدد آخرین head شاخه — ۲۰۲۶-۱۲-۱۶
+
+آخرین head شاخه `integration/v1.6.3-engine` برابر `3990d82d281fe9acef2994893cab12e6994cf27e` است. این commit فقط همین سند checkpoint را نسبت به commit کد `bd0609bf4f1703d26b1eccab44a4b11c9b937c25` به‌روزرسانی کرده و تغییر اجرایی کد ندارد.
+
+روی head فعلی، سه workflow مجزا مجدداً **SUCCESS** گزارش کرده‌اند:
+- Root CI: run `49811722145` — همه jobهای Archive/scientific integrity، Frontend/PWA/Playwright و Backend/API image موفق.
+- Stage 8 local Supabase: run `49811722090` — job دیتابیس محلی موفق.
+- Vendor v1.6.3: run `49811706751` — job بازسازی و اعتبارسنجی بسته موفق.
+
+تعداد آزمون‌های گزارش‌شده در اجرای کد بلافاصله پیش از این commit مستند است: Backend 880، Frontend 60، Playwright 2، pgTAP برابر 26/26 و isolated/vendor برابر 5. چون commit فعلی فقط مستندات را تغییر داده، این شواهد با کد آن head یکسان‌اند؛ با این حال نباید تعداد آزمون‌ها را به‌عنوان شمارش استخراج‌شده از log اجرای جدید معرفی کرد.
+
+### تفسیر صحیح وضعیت
+
+سبز بودن CI به معنی تکمیل Stage 8 نیست. این workflowها صحت build، قراردادهای فعلی، migrationهای محلی و آزمون‌های موجود را تأیید می‌کنند؛ اما موارد زیر همچنان مانع PASS نهایی‌اند:
+1. migration drift بین Supabase متصل و migrationهای canonical شاخه؛ تا زمان تطبیق، هیچ migration جدیدی روی پروژه متصل اجرا نشود.
+2. نبود canonical ingredient-variant registry و FK معتبر lot-to-variant؛ stock projection عملیاتی باید fail-closed بماند.
+3. نبود API عملیاتی و امن برای Multi-Blend و Robust متصل به snapshot معتبر؛ endpointهای موجود صرفاً development scenario هستند.
+4. نبود UI محصولی فارسی برای inventory، multi-blend، robust و mixing sheets.
+5. نبود workflow کامل mixing-sheet و reconciliation با وزن واقعی.
+6. نبود آزمون واقعی PostgreSQL concurrency/race، stale snapshot و cross-tenant isolation برای تمام مسیرهای مرتبط.
+7. نبود اتصال عملیاتی procurement به lead time، safety stock، pack size، inbound delivery و supplier caps تأییدشده.
+
+**نتیجه:** آخرین کد/ساخت قابل‌آزمون سبز است، اما مرحله ۸ از نظر قابلیت محصولی و اتصال عملیاتی هنوز **IN PROGRESS — NOT PASS** است. مرحله ۹ نباید آغاز شود و `production_eligible=false` باید حفظ شود.
