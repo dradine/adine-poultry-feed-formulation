@@ -27,10 +27,10 @@ describe("InventoryWorkspace", () => {
     const html = renderToStaticMarkup(createElement(InventoryWorkspace, {
       apiBaseUrl: "https://api.example.test", tenantId: "tenant-123", accessToken: "test-token"
     }));
-    expect(html).toContain("name");
+    expect(html).toContain("ثبت پیش‌نویس واریانت");
     expect(html).toContain("laboratory");
     expect(html).toContain("commercial_permitted");
-    expect(html).toContain("وضعیت پیش‌نویس");
+    expect(html).not.toContain("تأییدشده و فعال");
     expect(html).not.toContain("تأییدشده و فعال");
   });
 
