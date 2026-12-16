@@ -134,3 +134,31 @@ Migrationهای بعدی شاخه در live اعمال نشده‌اند. Securi
 از همین شاخه و PR #4 ادامه بده. ابتدا این سند را بخوان، سپس فقط گیت‌های بخش ۶ را اجرا کن. موتورهای core موجود را بازنویسی نکن مگر تست رگرسیون مشخصی نقص آن‌ها را ثابت کند. هیچ داده synthetic را به production تبدیل نکن. هیچ migration زنده را بدون backup/restore proof اعمال نکن. پس از هر تغییر، commit SHA، CI run IDs و نتایج دقیق را به این سند و checkpoint اضافه کن.
 
 **تصمیم نهایی این ممیزی: Stage 8 هنوز قابل تأیید نیست؛ Stage 9 شروع نشود.**
+
+
+## بازبینی مستقل کاتالوگ زنده و وضعیت هشدارها — ۲۰۲۶-۱۲-۱۷
+
+این پیوست بر اساس بازخوانی مستقیم metadata، migration history و SQL فقط‌خواندنی پروژه متصل تهیه شد؛ هیچ write، DDL یا migration اجرا نشده است.
+
+### نتیجه schema و migration history
+- PostgreSQL زنده: 17.12، وضعیت پروژه: ACTIVE_HEALTHY.
+- آخرین migration ثبت‌شده: `20261215233049_stage8_inventory_fk_indexes`.
+- از هفت ساختار مورد انتظار مرحله ۸، فقط این پنج جدول در schema زنده موجودند: `ingredient_lots`، `inventory_sites`، `inventory_movements`، `inventory_reservations` و `tenant_memberships`.
+- این سه ساختار در schema زنده غایب‌اند: `ingredient_variants`، `inventory_reservation_batches` و `inventory_reservation_batch_events`. ستون `ingredient_lots.variant_id` نیز وجود ندارد.
+- نام‌گذاری واقعی schema در این بازبینی با قرارداد canonical فعلی هم‌خوان است: `inventory_sites`، `received_date` و `expiry_date`. اختلاف تاریخی `feed_mill_sites` / `received_on` نباید به‌عنوان مانع جاری تکرار شود.
+- شمار رکوردهای عملیاتی: `tenant_memberships=0`، `ingredient_lots=0`، `inventory_sites=0`، `inventory_movements=0` و `inventory_reservations=0`.
+
+### RPC و RLS
+- پنج RPC موجودی legacy در live موجودند: create site، record movement، reserve single lot، release reservation و consume reservation.
+- هر پنج تابع با `SECURITY DEFINER` و `search_path=pg_catalog` مشاهده شدند؛ ACL هرکدام فقط `postgres` و `service_role` را مجاز می‌کند.
+- policyهای مشاهده‌شده برای چهار جدول موجودی فقط SELECT و tenant-membership scoped هستند؛ نوشتن مستقیم از طریق policy به کاربران authenticated داده نشده است.
+- RPCهای FEFO batch و batch transition در live وجود ندارند؛ این با غیبت schema batch هم‌راستاست.
+- این بررسی کاتالوگ، آزمون end-to-end با دو tenant واقعی یا اثبات race دو session مستقل محسوب نمی‌شود.
+
+### وضعیت Advisor
+- Security Advisor: بدون lint finding.
+- Issues در severityهای warning و critical: خالی.
+- در سطح info تعداد ۴۳ مورد unused-index گزارش شده است؛ این‌ها به‌تنهایی مجوز حذف index نیستند و بدون workload واقعی حذف نمی‌شوند.
+
+### تصمیم اجرایی
+این بازبینی، نام‌گذاری canonical فعلی را تأیید می‌کند اما گیت live را نمی‌بندد: registry و batch در live غایب‌اند، داده عملیاتی وجود ندارد، و backup/restore قابل‌بازیابی اثبات نشده است. بنابراین migration زنده همچنان متوقف می‌ماند؛ Stage 8 برابر **IN PROGRESS — NOT PASS** و `production_eligible=false` باقی می‌ماند.
