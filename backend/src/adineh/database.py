@@ -1196,7 +1196,7 @@ async def fetch_inventory_stock_snapshot(
             if available > 1e-9:
                 lot_balances.append({
                     "lot_id": lot["lot_id"],
-                    "variant_id": ingredient_id,
+                    "variant_id": None,
                     "status": "verified",
                     "quantity_kg": available,
                     "expires_on": lot.get("expires_on"),
@@ -1213,7 +1213,7 @@ async def fetch_inventory_stock_snapshot(
         records[ingredient_id] = {
             "tenant_id": tenant,
             "site_id": site,
-            "variant_id": ingredient_id,
+            "variant_id": None,
             "snapshot_verified": True,
             "snapshot_hash": sha256_snapshot(snapshot_core),
             "snapshot_version": max(1, len(snapshot_core["movements"]) + len(snapshot_core["reservations"])),
