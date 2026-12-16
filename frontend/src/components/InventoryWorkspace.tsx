@@ -73,6 +73,21 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   const [variantLicenseStatus, setVariantLicenseStatus] = useState("unknown");
   const [variantOperationId, setVariantOperationId] = useState("");
   const [savingVariant, setSavingVariant] = useState(false);
+  const [reviewerVariantId, setReviewerVariantId] = useState("");
+  const [reviewerUserId, setReviewerUserId] = useState("");
+  const [reviewerNote, setReviewerNote] = useState("");
+  const [reviewVariantId, setReviewVariantId] = useState("");
+  const [reviewDecision, setReviewDecision] = useState<"approve" | "block" | "supersede">("approve");
+  const [reviewNote, setReviewNote] = useState("");
+  const [bindingLotId, setBindingLotId] = useState("");
+  const [bindingVariantId, setBindingVariantId] = useState("");
+  const [bindingSourceId, setBindingSourceId] = useState("");
+  const [bindingSourceVersion, setBindingSourceVersion] = useState("");
+  const [bindingSourceHash, setBindingSourceHash] = useState("");
+  const [bindingLocator, setBindingLocator] = useState("");
+  const [bindingEvidenceClass, setBindingEvidenceClass] = useState("COA");
+  const [bindingLicenseStatus, setBindingLicenseStatus] = useState("unknown");
+  const [savingLifecycle, setSavingLifecycle] = useState(false);
 
   const load = useCallback(async () => {
     if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) {
@@ -228,6 +243,72 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     }
   }, [accessToken, apiBaseUrl, load, tenantId, variantCode, variantEvidenceClass, variantIngredientId, variantLicenseStatus, variantName, variantOperationId, variantSourceHash, variantSourceId, variantSourceLocator, variantSourceVersion]);
 
+  const postInventoryAction = useCallback(async (path: string, payload: Record<string, unknown>, fallback: string) => {
+    if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) throw new Error("ورود و اتصال API لازم است.");
+    let base = apiBaseUrl;
+    while (base.endsWith("/")) base = base.slice(0, -1);
+    const response = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: tenantAuthHeaders(accessToken, tenantId, { json: true }),
+      body: JSON.stringify(payload)
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(errorMessage(body, fallback));
+    return body as Record<string, unknown>;
+  }, [accessToken, apiBaseUrl, tenantId]);
+
+  const assignVariantReviewer = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (reviewerNote.trim().length < 8) { setError("توضیح تخصیص بازبین باید حداقل ۸ نویسه باشد."); return; }
+    setSavingLifecycle(true); setError("");
+    try {
+      await postInventoryAction("/v1/inventory/variants/assign-reviewer", {
+        variant_id: reviewerVariantId, reviewer_user_id: reviewerUserId.trim(),
+        operation_id: crypto.randomUUID(), assignment_note: reviewerNote.trim()
+      }, "تخصیص بازبین انجام نشد.");
+      setReviewerNote(""); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "تخصیص بازبین انجام نشد."); }
+    finally { setSavingLifecycle(false); }
+  }, [load, postInventoryAction, reviewerNote, reviewerUserId, reviewerVariantId]);
+
+  const reviewVariant = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (reviewNote.trim().length < 8) { setError("یادداشت بازبینی باید حداقل ۸ نویسه باشد."); return; }
+    setSavingLifecycle(true); setError("");
+    try {
+      await postInventoryAction("/v1/inventory/variants/review", {
+        variant_id: reviewVariantId, operation_id: crypto.randomUUID(),
+        decision: reviewDecision, review_note: reviewNote.trim()
+      }, "بازبینی واریانت انجام نشد.");
+      setReviewNote(""); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "بازبینی واریانت انجام نشد."); }
+    finally { setSavingLifecycle(false); }
+  }, [load, postInventoryAction, reviewDecision, reviewNote, reviewVariantId]);
+
+  const bindLotVariant = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const sourceHash = bindingSourceHash.trim().toLowerCase();
+    if (!bindingLotId || !bindingVariantId || !bindingSourceId.trim() || !bindingSourceVersion.trim()
+      || !/^[0-9a-f]{64}$/.test(sourceHash) || !bindingLocator.trim()) {
+      setError("برای اتصال محموله، انتخاب lot و واریانت و provenance کامل با SHA-256 معتبر الزامی است."); return;
+    }
+    setSavingLifecycle(true); setError("");
+    try {
+      await postInventoryAction("/v1/inventory/lots/bind-variant", {
+        lot_id: bindingLotId, variant_id: bindingVariantId, operation_id: crypto.randomUUID(),
+        binding_provenance: {
+          source_id: bindingSourceId.trim(), source_version: bindingSourceVersion.trim(),
+          source_hash: sourceHash, locator: bindingLocator.trim(),
+          evidence_class: bindingEvidenceClass, license_status: bindingLicenseStatus
+        }
+      }, "اتصال محموله به واریانت انجام نشد.");
+      setBindingLotId(""); setBindingVariantId(""); setBindingSourceId("");
+      setBindingSourceVersion(""); setBindingSourceHash(""); setBindingLocator("");
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "اتصال محموله انجام نشد."); }
+    finally { setSavingLifecycle(false); }
+  }, [bindingEvidenceClass, bindingLicenseStatus, bindingLocator, bindingLotId, bindingSourceHash, bindingSourceId, bindingSourceVersion, bindingVariantId, load, postInventoryAction]);
+
   useEffect(() => {
     setLoaded(false);
     setSites([]);
@@ -251,7 +332,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   return (
     <section className="panel workspace-panel">
       <div className="panel-heading">
-        <div><h3>انبار، محل‌های نگهداری و واریانت مواد اولیه</h3><p>نمایش اطلاعات tenant جاری از API؛ بدون تغییر در موجودی یا سوابق انبار.</p></div>
+        <div><h3>انبار، محل‌های نگهداری و واریانت مواد اولیه</h3><p>نمایش اطلاعات tenant جاری؛ عملیات ثبت، بازبینی و اتصال فقط با اقدام صریح و مدرک قابل‌ردیابی انجام می‌شود.</p></div>
         <span className="panel-icon"><Boxes size={18} /></span>
       </div>
       <form className="inventory-site-form" onSubmit={(event) => void createVariant(event)}>
@@ -269,6 +350,39 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
           <button className="primary-button" type="submit" disabled={savingVariant || !apiBaseUrl || !tenantId || !accessToken}>{savingVariant ? "در حال ثبت..." : "ثبت پیش‌نویس واریانت"}</button>
         </div>
         <p className="muted-note">واریانت جدید با وضعیت پیش‌نویس ایجاد می‌شود. تأیید فقط پس از تخصیص بازبین مستقل و بررسی مستندات مجاز است؛ این فرم هیچ محموله‌ای را به واریانت متصل نمی‌کند.</p>
+      </form>
+      <form className="inventory-site-form" onSubmit={(event) => void assignVariantReviewer(event)}>
+        <div className="draft-section-heading"><strong>تخصیص بازبین مستقل واریانت</strong><span>فقط مالک فضای کاری</span></div>
+        <div className="form-grid">
+          <label>واریانت<select value={reviewerVariantId} onChange={(event) => setReviewerVariantId(event.target.value)} required><option value="">انتخاب واریانت</option>{variants.filter((item) => item.approval_status === "draft").map((item) => <option key={item.variant_id} value={item.variant_id}>{item.ingredient_id} · {item.variant_code}</option>)}</select></label>
+          <label>شناسه کاربر بازبین<input value={reviewerUserId} onChange={(event) => setReviewerUserId(event.target.value)} required minLength={36} maxLength={36} dir="ltr" placeholder="UUID کاربر بازبین" /></label>
+          <label>دلیل تخصیص<input value={reviewerNote} onChange={(event) => setReviewerNote(event.target.value)} required minLength={8} maxLength={2000} /></label>
+          <button className="primary-button" type="submit" disabled={savingLifecycle || !reviewerVariantId || !reviewerUserId.trim()}>تخصیص بازبین</button>
+        </div>
+      </form>
+      <form className="inventory-site-form" onSubmit={(event) => void reviewVariant(event)}>
+        <div className="draft-section-heading"><strong>بازبینی و تصمیم درباره واریانت</strong><span>فقط بازبین تخصیص‌یافته</span></div>
+        <div className="form-grid">
+          <label>واریانت<select value={reviewVariantId} onChange={(event) => setReviewVariantId(event.target.value)} required><option value="">انتخاب واریانت</option>{variants.filter((item) => item.approval_status === "draft" || item.approval_status === "reviewed").map((item) => <option key={item.variant_id} value={item.variant_id}>{item.ingredient_id} · {item.variant_code}</option>)}</select></label>
+          <label>تصمیم<select value={reviewDecision} onChange={(event) => setReviewDecision(event.target.value as "approve" | "block" | "supersede")}><option value="approve">تأیید</option><option value="block">مسدودسازی</option><option value="supersede">جایگزینی</option></select></label>
+          <label>یادداشت بازبینی<input value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} required minLength={8} maxLength={2000} /></label>
+          <button className="primary-button" type="submit" disabled={savingLifecycle || !reviewVariantId}>ثبت تصمیم بازبینی</button>
+        </div>
+      </form>
+      <form className="inventory-site-form" onSubmit={(event) => void bindLotVariant(event)}>
+        <div className="draft-section-heading"><strong>اتصال محموله به واریانت تأییدشده</strong><span>بدون حدس هویت؛ نیازمند provenance</span></div>
+        <div className="form-grid">
+          <label>محموله<select value={bindingLotId} onChange={(event) => setBindingLotId(event.target.value)} required><option value="">انتخاب محموله</option>{lots.filter((item) => !item.variant_id).map((item) => <option key={item.lot_id} value={item.lot_id}>{item.lot_code} · {item.ingredient_id}</option>)}</select></label>
+          <label>واریانت تأییدشده<select value={bindingVariantId} onChange={(event) => setBindingVariantId(event.target.value)} required><option value="">انتخاب واریانت</option>{variants.filter((item) => item.approval_status === "approved" && item.is_active).map((item) => <option key={item.variant_id} value={item.variant_id}>{item.ingredient_id} · {item.variant_code}</option>)}</select></label>
+          <label>شناسه مدرک<input value={bindingSourceId} onChange={(event) => setBindingSourceId(event.target.value)} required maxLength={160} /></label>
+          <label>نسخه مدرک<input value={bindingSourceVersion} onChange={(event) => setBindingSourceVersion(event.target.value)} required maxLength={80} /></label>
+          <label>هش SHA-256 مدرک<input value={bindingSourceHash} onChange={(event) => setBindingSourceHash(event.target.value)} required minLength={64} maxLength={64} pattern="[A-Fa-f0-9]{64}" dir="ltr" /></label>
+          <label>نشانی مدرک<input value={bindingLocator} onChange={(event) => setBindingLocator(event.target.value)} required maxLength={240} /></label>
+          <label>نوع مدرک<select value={bindingEvidenceClass} onChange={(event) => setBindingEvidenceClass(event.target.value)}><option value="COA">گواهی آنالیز (COA)</option><option value="laboratory">آزمایشگاه</option><option value="farm_observation">مشاهده فارم</option><option value="user_entered">ورودی کاربر</option></select></label>
+          <label>مجوز مدرک<select value={bindingLicenseStatus} onChange={(event) => setBindingLicenseStatus(event.target.value)}><option value="unknown">نامشخص</option><option value="research_only">صرفاً پژوهشی</option><option value="non_commercial">غیرتجاری</option><option value="commercial_permitted">استفاده تجاری مجاز</option><option value="public_domain">مالکیت عمومی</option></select></label>
+          <button className="primary-button" type="submit" disabled={savingLifecycle || !bindingLotId || !bindingVariantId}>اتصال lot با مدرک</button>
+        </div>
+        <p className="muted-note">اتصال فقط وقتی پذیرفته می‌شود که API، وضعیت تأیید واریانت، تطابق ماده اولیه و مجوز actor را مستقلاً تأیید کند.</p>
       </form>
       <form className="inventory-site-form" onSubmit={(event) => void createSite(event)}>
         <div className="draft-section-heading"><strong>ثبت محل انبار جدید</strong><span>فقط با اقدام صریح کاربر</span></div>
@@ -304,7 +418,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
             </section>
           </div>
           {inventoryWarnings.length > 0 && <div className="blocked-state" role="status"><span className="blocked-icon"><AlertTriangle size={18} /></span><div><strong>بخشی از اطلاعات انبار در دسترس نیست</strong>{inventoryWarnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
-          <div className="inline-message"><ShieldCheck size={17} />این صفحه فعلاً فقط‌خواندنی است. تا تأیید مهاجرت دیتابیس زنده، اتصال lot به واریانت و تطبیق مانده‌های دفترکل، ثبت رزرو، مصرف و پیشنهاد خرید از رابط کاربری فعال نشده است.</div>
+          <div className="inline-message"><ShieldCheck size={17} />رزرو، مصرف و پیشنهاد خرید تا تأیید مهاجرت دیتابیس زنده، تطبیق دفترکل و آزمون عملیاتی همچنان غیرفعال‌اند. ثبت واریانت، بازبینی و اتصال lot فقط از مسیرهای کنترل‌شده API انجام می‌شود.</div>
         </>
       )}
     </section>
