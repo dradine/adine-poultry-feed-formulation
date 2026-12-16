@@ -29,7 +29,7 @@ select ok(
       'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))
     from position('order by l.expiry_date' in lower(pg_get_functiondef(
       'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
-  ) ~ 'order by l\\.expiry_date asc nulls last,[[:space:]]*l\\.received_date asc,[[:space:]]*l\\.lot_id asc,[[:space:]]*r\\.reservation_id',
+  ) ~ 'order by l[.]expiry_date asc nulls last,[[:space:]]*l[.]received_date asc,[[:space:]]*l[.]lot_id asc,[[:space:]]*r[.]reservation_id',
   'batch consumption orders reservations by FEFO expiry, receipt date, lot and reservation tie-breakers');
 select ok(position('status <> ''reserved''' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,'mixed or partially transitioned batches are rejected');
