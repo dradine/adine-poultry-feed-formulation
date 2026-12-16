@@ -1157,7 +1157,7 @@ async def transition_inventory_reservation_batch(
         "p_batch_id": str(UUID(batch_id)),
         "p_operation_id": str(UUID(operation_id)),
         "p_action": action,
-        "p_occurred_at": occurred_at or datetime.now(timezone.utc).isoformat(),
+        "p_occurred_at": occurred_at,
     })
     if (
         not isinstance(result, dict)
