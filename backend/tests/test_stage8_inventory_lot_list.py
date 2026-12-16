@@ -139,3 +139,23 @@ def test_inventory_lot_list_route_uses_authenticated_tenant(monkeypatch):
     assert response.status_code == 200
     assert response.json()["lots"][0]["tenant_id"] == TENANT
     assert seen == {"tenant_id": TENANT, "ingredient_id": "MAIZE_GRAIN", "limit": 25}
+
+
+def test_variant_registry_list_returns_explicit_migration_gate(monkeypatch):
+    calls = []
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(
+        database.httpx,
+        "AsyncClient",
+        lambda **_kwargs: FakeClient(
+            FakeResponse(status_code=404, text="Could not find the table public.ingredient_variants in the schema cache"),
+            calls,
+        ),
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(database.fetch_ingredient_variants(tenant_id=TENANT))
+
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "LIVE_DATABASE_VARIANT_MIGRATION_REQUIRED"
+    assert exc.value.detail["production_eligible"] is False
