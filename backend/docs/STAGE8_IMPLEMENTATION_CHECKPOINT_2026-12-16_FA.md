@@ -96,3 +96,31 @@
 ### Fail-closed hardening of scenario APIs — 2026-12-16
 
 Both scenario endpoints now require `APP_ENV=development` explicitly. Missing, staging, test, or production environment values fail closed with HTTP 403. A regression test covers the unset-environment case. This is intentionally a development-only API surface, not an operational production endpoint.
+
+## آخرین تأیید خودکار کد — 2026-12-16
+
+کد روی commit `bd0609bf4f1703d26b1eccab44a4b11c9b937c25` آزمایش شد:
+
+- Root CI / PR run `49811175042`: **SUCCESS**
+  - Backend: **880 passed**
+  - Frontend/Vitest: **60 passed**
+  - Playwright: **2 passed**
+  - Archive/scientific asset integrity، compile، dependency audit، OpenAPI export، Compose validation، production API image و hardened-container smoke test: **SUCCESS**
+  - PWA build و HiGHS WASM smoke test: **SUCCESS**
+- Stage 8 local Supabase / PR run `49811175008`: **SUCCESS**
+  - Supabase CLI ثابت `2.108.0`
+  - تمام migrationها و seedها روی دیتابیس تمیز اعمال شدند.
+  - pgTAP: **26/26 passed**
+- Vendor run `49811159617`: **SUCCESS**
+  - active-app: **880 passed**
+  - isolated/vendor: **5 passed**
+  - runtime compile، archive integrity و production API image: **SUCCESS**
+
+### اصلاحات آخرین دور
+- دو endpoint سناریویی Multi-Blend و Robust فقط در `APP_ENV=development` قابل استفاده‌اند؛ نبودن متغیر محیطی یا هر محیط دیگر با 403 مسدود می‌شود.
+- helper قدیمی `fetch_inventory_stock_snapshot` که قبلاً می‌توانست `snapshot_verified=true` همراه با `variant_id=null` و پارامترهای خرید صفر برگرداند، اکنون صریحاً با `STOCK_PROJECTION_BLOCKED` پاسخ 409 می‌دهد. import بلااستفاده آن از main حذف و تست رگرسیون افزوده شد.
+- pgTAP از 12 به 26 assertion گسترش یافت. دو assertion اولیه درباره RPCها اشتباهاً SECURITY DEFINER انتظار داشتند؛ قرارداد واقعی این توابع SECURITY INVOKER با search_path ثابت است. تست‌ها با مدل امنیتی واقعی اصلاح شدند و 26/26 موفق شدند.
+
+**محدوده این PASS:** این نتایج تأیید نرم‌افزار و دیتابیس محلی تمیز روی commit فوق هستند؛ تأیید عملیاتی دیتابیس متصل یا قابلیت تولید خوراک محسوب نمی‌شوند.
+
+**گیت‌های باز مرحله ۸:** migration drift پروژه Supabase متصل؛ canonical ingredient-variant registry و FK lot-to-variant؛ endpointهای عملیاتی و snapshot/procurement تأییدشده؛ mixing-sheet workflow؛ UI فارسی RTL؛ آزمون concurrency واقعی، stale snapshot و cross-tenant RLS. تا بسته‌شدن این موارد، مرحله ۸ **IN PROGRESS — NOT PASS** و مرحله ۹ متوقف بماند.
