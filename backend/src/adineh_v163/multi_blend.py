@@ -173,7 +173,7 @@ def solve_multi_blend(
                 "production_eligible": False}
 
     outputs = {}
-    shared_usage = {i: 0.0 for i in set(stock_kg) | set(max_purchase_kg)}
+    shared_usage = {i: 0.0 for i in used_ids}
     total_cost = 0.0
     for f in formulas:
         candidate = formula_candidates[f.formula_id]
