@@ -1,6 +1,6 @@
 begin;
 
-select plan(40);
+select plan(45);
 
 select has_table('public','inventory_sites','canonical inventory sites table exists');
 select has_table('public','inventory_movements','inventory movement ledger exists');
