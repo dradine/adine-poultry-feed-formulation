@@ -229,22 +229,28 @@ async def inventory_stock_projection(
         for formula in payload.formula_inclusions.values()
         for ingredient_id in formula
     })
-    snapshot = await fetch_inventory_stock_snapshot(
-        tenant_id=tenant_id, site_id=str(payload.site_id), ingredient_ids=ingredient_ids,
-    )
-    result = project_raw_material_stock(
-        payload.formula_inclusions,
-        payload.daily_feed_production_kg,
-        snapshot["stock_records"],
-        horizon_days=payload.horizon_days,
-        target_cover_days=payload.target_cover_days,
-        expected_site_id=str(payload.site_id),
-        expected_variant_ids={ingredient_id: ingredient_id for ingredient_id in ingredient_ids},
-        as_of_date=payload.as_of_date or date.today(),
-        max_stock_age_days=payload.max_stock_age_days,
-        run_mode="OPERATIONAL",
-        expected_tenant_id=tenant_id,
-    )
+    # Do not synthesize variant identity from ingredient_id. The current lot schema
+    # stores ingredient_id but does not bind each lot to a canonical variant_id;
+    # an operational projection would otherwise falsely claim exact variant scope.
+    return {
+        "status": "STOCK_PROJECTION_BLOCKED",
+        "production_eligible": False,
+        "purchase_recommendations_eligible": False,
+        "tenant_id": tenant_id,
+        "site_id": str(payload.site_id),
+        "blocked_reasons": [
+            "EXACT_INGREDIENT_VARIANT_BINDING_NOT_IMPLEMENTED",
+            "LOT_SCHEMA_HAS_NO_VERIFIED_VARIANT_ID",
+        ],
+        "required_before_operational_use": [
+            "Add a canonical ingredient-variant registry and tenant/site-scoped lot-to-variant foreign key.",
+            "Require verified variant_id on every lot and reconcile ingredient_id/variant_id before stock aggregation.",
+            "Bind multi-blend consumption and procurement caps to the same variant and lot snapshot.",
+        ],
+        "warnings": [
+            "No stockout date or purchase quantity is calculated while exact ingredient-variant identity is unavailable."
+        ],
+    }
     result["inventory_snapshot"] = {
         "tenant_id": snapshot["tenant_id"],
         "site_id": snapshot["site_id"],
