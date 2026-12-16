@@ -1,6 +1,8 @@
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from adineh import main as main_module
 from adineh.main import app
 from adineh.security import TenantPrincipal, require_tenant_context
 
@@ -185,3 +187,38 @@ def test_inventory_snapshot_helper_never_returns_synthetic_variant_or_zero_procu
     assert error.value.detail["code"] == "STOCK_PROJECTION_BLOCKED"
     assert error.value.detail["production_eligible"] is False
     assert error.value.detail["purchase_recommendations_eligible"] is False
+
+
+
+def test_stock_projection_route_propagates_fail_closed_conflict(monkeypatch):
+    calls = []
+
+    async def blocked_snapshot(*, tenant_id, site_id, ingredient_ids):
+        calls.append((tenant_id, site_id, ingredient_ids))
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "STOCK_PROJECTION_BLOCKED",
+                "production_eligible": False,
+                "purchase_recommendations_eligible": False,
+            },
+        )
+
+    monkeypatch.setattr(main_module, "fetch_inventory_stock_snapshot", blocked_snapshot)
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
+    response = TestClient(app).post("/v1/inventory/stock-projection", json={
+        "site_id": "00000000-0000-0000-0000-000000000020",
+        "formula_inclusions": {
+            "starter": {"MAIZE_GRAIN": 0.6, "SOYBEAN_MEAL": 0.4},
+        },
+        "daily_feed_production_kg": {"starter": 1000.0},
+        "horizon_days": 14,
+    })
+
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "STOCK_PROJECTION_BLOCKED"
+    assert calls == [(
+        "tenant-stage8",
+        "00000000-0000-0000-0000-000000000020",
+        ["MAIZE_GRAIN", "SOYBEAN_MEAL"],
+    )]
