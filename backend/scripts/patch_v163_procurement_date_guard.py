@@ -41,28 +41,40 @@ NEW = """        checked = get("checked_date")
 """
 
 
+def replace_once(source: Path, old: str, new: str, label: str) -> None:
+    if not source.is_file():
+        raise SystemExit(f"Runtime {label} module not found: {source}")
+    text = source.read_text(encoding="utf-8")
+    if new in text:
+        print(f"{label} overlay already present.")
+        return
+    count = text.count(old)
+    if count != 1:
+        raise SystemExit(
+            f"Expected exactly one canonical {label} source block; "
+            f"found {count}. Refusing an ambiguous runtime patch."
+        )
+    source.write_text(text.replace(old, new, 1), encoding="utf-8")
+    print(f"Applied reviewed {label} overlay.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--source",
+        "--source-root",
         type=Path,
-        default=Path("backend/src/adineh_v163/procurement.py"),
+        default=Path("backend/src/adineh_v163"),
     )
-    source = parser.parse_args().source
-    if not source.is_file():
-        raise SystemExit(f"Runtime procurement module not found: {source}")
-    text = source.read_text(encoding="utf-8")
-    if NEW in text:
-        print("Procurement snapshot date guard already present.")
-        return 0
-    count = text.count(OLD)
-    if count != 1:
-        raise SystemExit(
-            "Expected exactly one canonical procurement snapshot-date block; "
-            f"found {count}. Refusing an ambiguous runtime patch."
-        )
-    source.write_text(text.replace(OLD, NEW, 1), encoding="utf-8")
-    print("Applied ISO-date parsing and future-snapshot rejection to vendor runtime.")
+    root = parser.parse_args().source_root
+    formulation = root / "formulation.py"
+    procurement = root / "procurement.py"
+    replace_once(
+        formulation,
+        '                or ing.source_id != "LAB_COA"\n',
+        '                or ing.source_id not in {"LAB_COA", "APPROVED_LOT_ANALYSIS_SET"}\n',
+        "formulation provenance",
+    )
+    replace_once(procurement, OLD, NEW, "procurement snapshot date")
     return 0
 
 
