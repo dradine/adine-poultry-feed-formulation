@@ -580,3 +580,18 @@ class IngredientLotVariantBindRequest(StrictModel):
     variant_id: UUID = Field(strict=False)
     operation_id: UUID = Field(strict=False)
     binding_provenance: SourceProvenance
+
+
+class IngredientVariantDraftUpdateRequest(StrictModel):
+    variant_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+    variant_name: str = Field(min_length=2, max_length=160)
+    specification: dict[str, Any] = Field(default_factory=dict)
+    source_provenance: SourceProvenance
+
+
+class IngredientVariantReviewerAssignRequest(StrictModel):
+    variant_id: UUID = Field(strict=False)
+    reviewer_user_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+    assignment_note: str = Field(min_length=8, max_length=2000)
