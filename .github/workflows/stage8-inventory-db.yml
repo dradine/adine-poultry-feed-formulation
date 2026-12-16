@@ -7,12 +7,7 @@ on:
     paths:
       - "supabase/**"
       - ".github/workflows/stage8-inventory-db.yml"
-  pull_request:
-    branches:
-      - feature/v0.10-foundation
-    paths:
-      - "supabase/**"
-      - ".github/workflows/stage8-inventory-db.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
