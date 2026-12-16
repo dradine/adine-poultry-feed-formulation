@@ -44,6 +44,7 @@ set search_path = pg_catalog
 as $function$
 declare
   v_batch public.inventory_reservation_batches%rowtype;
+  v_site_id uuid;
   v_event public.inventory_reservation_batch_events%rowtype;
   v_res public.inventory_reservations%rowtype;
   v_movement public.inventory_movements%rowtype;
@@ -83,6 +84,23 @@ begin
       using errcode = '23505';
   end if;
 
+  -- Discover the immutable site binding, then lock site before batch, reservations and lots.
+  -- This matches the inventory mutation lock order and prevents cross-RPC deadlocks.
+  select site_id into v_site_id
+  from public.inventory_reservation_batches
+  where tenant_id = p_tenant_id and batch_id = p_batch_id;
+  if not found then
+    raise exception 'Inventory reservation batch was not found for this tenant' using errcode = 'P0002';
+  end if;
+
+  perform 1
+  from public.inventory_sites
+  where tenant_id = p_tenant_id and site_id = v_site_id
+  for update;
+  if not found then
+    raise exception 'Inventory site for reservation batch was not found for this tenant' using errcode = '23503';
+  end if;
+
   select * into v_batch
   from public.inventory_reservation_batches
   where tenant_id = p_tenant_id and batch_id = p_batch_id
@@ -97,6 +115,12 @@ begin
   where tenant_id = p_tenant_id and batch_id = p_batch_id;
   if v_count = 0 then
     raise exception 'Inventory reservation batch has no allocations' using errcode = '23514';
+  end if;
+  if exists (
+    select 1 from public.inventory_reservations
+    where tenant_id = p_tenant_id and batch_id = p_batch_id and site_id <> v_batch.site_id
+  ) then
+    raise exception 'Inventory reservation batch contains an allocation from another site' using errcode = '23514';
   end if;
   if abs(v_total - v_batch.requested_quantity_kg) > 0.000001 then
     raise exception 'Inventory reservation batch allocations do not reconcile to requested quantity' using errcode = '23514';
@@ -121,10 +145,13 @@ begin
     get diagnostics v_done = row_count;
   else
     for v_res in
-      select * from public.inventory_reservations
-      where tenant_id = p_tenant_id and batch_id = p_batch_id
-      order by reservation_id
-      for update
+      select r.*
+      from public.inventory_reservations r
+      join public.ingredient_lots l
+        on l.tenant_id = r.tenant_id and l.lot_id = r.lot_id
+      where r.tenant_id = p_tenant_id and r.batch_id = p_batch_id
+      order by l.expiry_date asc nulls last, l.received_date asc, l.lot_id asc, r.reservation_id
+      for update of r
     loop
       if v_res.expires_at is not null and v_res.expires_at <= now() then
         raise exception 'Expired reservation cannot be consumed' using errcode = '23514';
