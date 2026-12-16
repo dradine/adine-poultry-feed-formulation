@@ -96,3 +96,43 @@ Project ref: `rizjpwmyvxvtbyzcnnvr`
 
 ## یادداشت این نشست
 در این نشست PR/HEAD و workflowهای push/PR/vendor مجدداً بررسی شدند و کدهای API، database adapter، موتورهای v1.6.3 و InventoryWorkspace مرور شدند. تغییر اجرایی یا migration انجام نشد؛ زیرا اتصال عملیاتی بدون داده تأییدشده و schema parity امن نیست. این سند برای جلوگیری از تکرار ممیزی و شروع مستقیم گفت‌وگوی بعدی از گیت‌های مشخص بالا اضافه شده است.
+
+
+---
+
+## بازبینی تکمیلی و ثبت CI روی HEAD جدید — ۲۰۲۶-۱۲-۱۷
+
+### HEAD و شواهد CI
+- آخرین HEAD شاخه: `b780cddcd1acfa66ba183ad9ef69d548b745e4a5`.
+- آخرین سند ممیزی: [STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md](STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md)، blob SHA: `7353844aa6f960b230ac3956ab5f6bd733813aa9`.
+- Root push run `49918550386`: SUCCESS.
+- Root PR run `49918563152`: SUCCESS.
+- Vendor run `49918550530`: SUCCESS.
+- Root backend: `938 passed`; Vendor runtime: `938 passed`; Iran Ingredient Bank: `5 passed`.
+- در هر دو Root push و PR، jobهای archive/scientific assets، backend/API image و frontend/PWA موفق بودند؛ job انتشار bundle به علت عدم نیاز skipped بود.
+- اجرای vendor: manifest `275 root / 199 core`، compile و production API image موفق.
+- این سه run فقط Root/Vendor CI را پوشش می‌دهند. workflow مستقل local Supabase روی این SHA اجرا نشده است؛ آخرین مدرک DB همچنان clean replay و pgTAP `108/108` در run `49906543679` است و چون SQL/migration بعد از آن تغییر نکرده، به‌عنوان آخرین DB evidence قبلی باقی می‌ماند.
+
+### یافته تکمیلی مهم از کد اجرایی
+- `backend/src/adineh/database.py::fetch_inventory_stock_snapshot` صرفاً fail-closed نیست؛ در وضعیت فعلی به‌صورت صریح و بدون مسیر موفقیت، `STOCK_PROJECTION_BLOCKED` پرتاب می‌کند.
+- `backend/src/adineh/main.py::POST /v1/inventory/stock-projection` نیز همیشه پاسخ blocked می‌دهد و snapshot را فراخوانی نمی‌کند.
+- بنابراین پس از رفع migration drift نیز باید خود adapter و route عملیاتی پیاده‌سازی شوند؛ صرفاً اعمال migration کافی نیست.
+- دو route فعلی `/v1/multi-blend/scenario` و `/v1/robust-formulation/scenario` عمداً فقط در `APP_ENV=development` و با داده synthetic کار می‌کنند. نباید آن‌ها را operational نام‌گذاری کرد یا در production باز کرد.
+- endpointهای batch transition به RPC واقعی `adineh_transition_inventory_reservation_batch` وابسته‌اند؛ این RPC در live فعلی وجود ندارد.
+- این موارد را به‌عنوان gap کدنویسی مستقل از migration/data ثبت کن؛ در برنامه اجرایی نباید تصور شود که فقط با deploy schema، Stage 8 تمام می‌شود.
+
+### ترتیب اجرایی الزام‌آور و کم‌هزینه
+1. از همین branch، migrationهای Stage 8 را استخراج و با schema live تطبیق بده؛ هیچ live DDL تا وجود backup/restore proof.
+2. تست concurrency دو connection مستقل را به local Supabase workflow اضافه و اجرا کن؛ تست mock یا transaction تک‌session جایگزین آن نیست.
+3. طراحی و پیاده‌سازی read-only inventory snapshot از ledger/lot/reservation با کنترل tenant/site/variant، reconciliation مانده و stale snapshot؛ سپس procurement settings/inbound/supplier caps باید schema و provenance مستقل داشته باشند.
+4. operational Multi-Blend/Robust باید فقط از snapshotهای server-sourced و requirement/ingredient policies/assay/price approved استفاده کند؛ client-supplied matrix/cost/stock تنها برای preview باقی بماند.
+5. mixing batch lifecycle را با immutable formula + stock snapshot، weigh capture، tolerance/variance و transition اتمیک ledger تکمیل کن.
+6. UI RTL را به endpointهای operational متصل کن و Playwright را با tenant و lot fixtureهای محلی معتبر توسعه بده.
+7. پس از هر کد/SQL change، Root + Vendor + local Supabase clean replay/pgTAP را روی همان SHA اجرا کن.
+8. live rollout فقط پس از backup/restore proof، schema replay، مجوز صریح rollout و تأیید مالک داده؛ تا آن زمان production remains NO-GO.
+
+### وضعیت تصمیم
+- Stage 8: **IN PROGRESS — NOT PASS**.
+- `production_eligible=false`.
+- Stage 9 شروع نشود.
+- در این بازبینی، live DB فقط خوانده شد؛ هیچ write، DDL، migration، seed، deploy یا تغییر عملیاتی روی پروژه زنده انجام نشد.
