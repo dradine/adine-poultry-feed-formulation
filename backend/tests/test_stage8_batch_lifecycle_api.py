@@ -81,3 +81,30 @@ def test_batch_transition_rejects_invalid_database_response(monkeypatch):
     with pytest.raises(HTTPException) as error:
         asyncio.run(invoke())
     assert error.value.status_code == 503
+
+
+def test_omitted_consumption_timestamp_remains_null_for_stable_idempotency(monkeypatch):
+    import asyncio
+
+    seen = {}
+
+    async def fake_rpc(name, args):
+        seen.update(name=name, args=args)
+        return {
+            "batch_id": BATCH,
+            "action": "consume",
+            "transitioned_count": 1,
+            "idempotent_replay": False,
+        }
+
+    monkeypatch.setattr(database, "_rpc", fake_rpc)
+
+    async def invoke():
+        return await database.transition_inventory_reservation_batch(
+            tenant_id=TENANT, actor_user_id=ACTOR, batch_id=BATCH,
+            operation_id=OPERATION, action="consume",
+        )
+
+    result = asyncio.run(invoke())
+    assert result["status"] == "CONSUMED"
+    assert seen["args"]["p_occurred_at"] is None
