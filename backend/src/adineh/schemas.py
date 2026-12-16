@@ -258,14 +258,22 @@ class InventoryLotReserveRequest(StrictModel):
 class InventoryReserveRequest(StrictModel):
     site_id: UUID = Field(strict=False)
     ingredient_id: str = Field(min_length=1, max_length=100)
+    variant_id: UUID | None = Field(default=None, strict=False)
     operation_id: UUID = Field(strict=False)
     quantity_kg: float = Field(gt=0, allow_inf_nan=False)
+    reference_type: str = Field(default="manual", min_length=1, max_length=80)
+    reference_id: UUID | None = Field(default=None, strict=False)
+    expires_at: datetime | None = None
     as_of_date: date | None = None
 
     @model_validator(mode="after")
-    def check_as_of_date(self):
-        if self.as_of_date is not None and self.as_of_date > datetime.now(timezone.utc).date():
-            raise ValueError("FEFO reservation date cannot be in the future")
+    def check_fefo_inputs(self):
+        if self.as_of_date is not None:
+            raise ValueError("Atomic FEFO uses the database transaction date; historical as_of_date is not supported.")
+        if self.expires_at is not None and self.expires_at.tzinfo is None:
+            raise ValueError("Reservation expiry timestamp must include a timezone")
+        if self.expires_at is not None and self.expires_at <= datetime.now(timezone.utc):
+            raise ValueError("Reservation expiry must be in the future")
         return self
 
 
