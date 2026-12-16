@@ -92,3 +92,7 @@
 8. اجرای کامل Root CI، Vendor CI و pgTAP روی آخرین SHA پس از اصلاحات.
 
 **تصمیم:** مرحله ۸ باز است؛ مرحله ۹ شروع نشود؛ `production_eligible=false` باقی بماند. Endpointهای تازه صرفاً ابزار توسعه/آزمایش‌اند و برای تولید خوراک مجاز نیستند.
+
+### Fail-closed hardening of scenario APIs — 2026-12-16
+
+Both scenario endpoints now require `APP_ENV=development` explicitly. Missing, staging, test, or production environment values fail closed with HTTP 403. A regression test covers the unset-environment case. This is intentionally a development-only API surface, not an operational production endpoint.
