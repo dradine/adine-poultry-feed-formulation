@@ -43,3 +43,12 @@ def test_stage8_inventory_writes_are_backend_rpc_only():
         assert f"to service_role" in sql
     assert "grant insert, update, delete" not in sql
     assert "security definer" not in sql
+
+
+def test_stage8_operational_stock_projection_fails_closed_without_variant_registry():
+    main_source = (ROOT / "backend" / "src" / "adineh" / "main.py").read_text(encoding="utf-8")
+    database_source = (ROOT / "backend" / "src" / "adineh" / "database.py").read_text(encoding="utf-8")
+    assert '"status": "STOCK_PROJECTION_BLOCKED"' in main_source
+    assert "EXACT_INGREDIENT_VARIANT_BINDING_NOT_IMPLEMENTED" in main_source
+    assert 'expected_variant_ids={ingredient_id: ingredient_id for ingredient_id in ingredient_ids}' not in main_source
+    assert '"variant_id": ingredient_id' not in database_source
