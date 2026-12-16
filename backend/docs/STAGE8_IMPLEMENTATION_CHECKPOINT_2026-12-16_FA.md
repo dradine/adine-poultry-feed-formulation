@@ -56,3 +56,39 @@
 ## تصمیم
 
 **مرحله ۸ تکمیل نشده است.** بخش موتور و بخش‌هایی از ledger/FEFO و تست‌های پایه پیشرفت کرده‌اند، اما APIهای Multi-Blend/Robust، اتصال UI، variant registry، procurement/mixing sheet و آزمون‌های concurrency و E2E عملیاتی باز هستند. هیچ خروجی این مرحله مجوز تولید خوراک نیست؛ production_eligible=false حفظ شود. تا بسته‌شدن تمام گیت‌ها و سبز شدن CI روی آخرین commit، مرحله ۹ آغاز نشود.
+
+## تکمیل ممیزی اتصال و API — 2026-12-16 (وضعیت همچنان IN PROGRESS)
+
+### تغییرات ثبت‌شده
+- دو endpoint نسخه‌دار و tenant-scoped برای پیش‌نمایش سناریویی اضافه شد:
+  - `POST /v1/multi-blend/scenario`
+  - `POST /v1/robust-formulation/scenario`
+- ورودی‌ها typed و محدود به fixtureهای synthetic در محیط توسعه‌اند؛ نقش‌های مجاز owner/nutritionist هستند. در APP_ENV=production هر دو endpoint با 403 مسدودند و خروجی همواره `preview_only=true` و `production_eligible=false` دارد.
+- شناسه‌های تکراری فرمول، تعارض داده یک ingredient_id بین فرمول‌ها، بازه معکوس، کلیدهای تکراری interval و تاریخ آینده رد می‌شوند.
+- تست‌های API برای tenant scope، role guard، OpenAPI registration و پاسخ سناریویی افزوده شدند.
+- CI/vendor run روی commit `deebae517a8ec4b3e200444bbde7482fa15e3df5`: runtime compile موفق؛ active-app **878 passed**؛ isolated/vendor **5 passed**؛ ساخت API image موفق.
+- اولین اجرای جدید تست یک assertion نادرست در انتظار status داشت؛ خروجی واقعی موتور `ROBUST_SCENARIO_VALIDATED` بود. assertion اصلاح شد و اجرای vendor بعدی سبز شد.
+
+### اصلاح زیرساخت CI دیتابیس
+- به‌دلیل GitHub API rate limit، نصب `supabase/setup-cli@v1 version: latest` قابل اتکا نبود؛ workflow به `supabase/setup-cli@v3` با CLI ثابت `2.108.0` تغییر کرد.
+- اجرای بعدی migrationها و seedها روی دیتابیس تمیز تا مرحله شروع containerها پیش رفت و migration `20261216120000_stage8_inventory_ledger_fefo.sql` بدون خطای SQL اعمال شد؛ اجرای اول فقط به اشغال پورت اختیاری Inbucket برخورد کرد.
+- Inbucket که در تست‌های دیتابیس استفاده نمی‌شود از stack محلی مستثنا شد. اجرای مجدد پس از این اصلاح در حال بررسی است؛ تا دریافت نتیجه pgTAP، PASS دیتابیس اعلام نمی‌شود.
+
+### یافته بحرانی در پروژه Supabase متصل
+- پروژه `dradinehvand feed` با ref `rizjpwmyvxvtbyzcnnvr` فعال است.
+- تاریخچه migration زنده شامل دو migration مرحله ۸ با نام‌های `20261215230402_stage8_inventory_ledger` و `20261215233049_stage8_inventory_fk_indexes` است که در پوشه migration شاخه فعلی و شاخه مبنای PR وجود ندارند.
+- schema زنده از `inventory_sites` و ستون‌های `received_date/expiry_date` استفاده می‌کند؛ migration جدید شاخه از `feed_mill_sites` و `received_on/expires_on` استفاده می‌کند. قرارداد ستون‌ها و RPCهای موجود نیز با نسخه جدید یکسان نیست.
+- در دیتابیس زنده `ingredient_variants` و `feed_mill_sites` وجود ندارند. جدول‌های inventory و lots در شمارش فعلی خالی‌اند، اما این موضوع مجوز نادیده‌گرفتن migration drift نیست.
+- هیچ migration روی پروژه متصل اجرا نشد. قبل از deploy باید migrationهای خارج از Git با migration فعلی تطبیق داده شوند؛ اجرای کورکورانه migration جدید می‌تواند به خطای «table already exists» یا دوگانگی schema منجر شود.
+
+### گیت‌های باز — مرحله ۸ هنوز PASS نیست
+1. ساخت canonical ingredient-variant registry و FK معتبر lot-to-variant؛ تا آن زمان stock projection عملیاتی مسدود بماند.
+2. تطبیق migration drift زنده و یکسان‌سازی نام جدول‌ها/ستون‌ها/RPCها بین کد، migration و Supabase.
+3. تبدیل endpointهای سناریویی فعلی به workflow عملیاتی متصل به داده تأییدشده، همراه با tenant/site/lot snapshots و traceability.
+4. تکمیل stock projection و procurement با inbound delivery، lead time، safety stock، pack size و supplier caps واقعی.
+5. تکمیل mixing sheets و reconciliation بچ/تلورانس.
+6. اتصال رابط فارسی RTL به APIهای واقعی چندمخلوطی، Robust و inventory؛ صفحه فعلی هنوز این workflowها را ندارد.
+7. آزمون‌های واقعی race/concurrency، idempotency تحت رقابت، cross-tenant RLS و stale snapshots.
+8. اجرای کامل Root CI، Vendor CI و pgTAP روی آخرین SHA پس از اصلاحات.
+
+**تصمیم:** مرحله ۸ باز است؛ مرحله ۹ شروع نشود؛ `production_eligible=false` باقی بماند. Endpointهای تازه صرفاً ابزار توسعه/آزمایش‌اند و برای تولید خوراک مجاز نیستند.
