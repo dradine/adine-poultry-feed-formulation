@@ -123,7 +123,8 @@ begin
         and l.coa_review_status = 'approved'
         and l.deleted_at is null
         and (l.expiry_date is null or l.expiry_date >= (now() at time zone s.timezone)::date)
-      for update of l, iv;
+      for update of l
+      for share of iv;
       if not found then
         raise exception 'Only currently verified, COA-approved, unexpired lots bound to the batch''s active approved variant can be consumed' using errcode = '23514';
       end if;
