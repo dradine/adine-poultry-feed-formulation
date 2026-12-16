@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import unicodedata
+from datetime import date
 from dataclasses import asdict, replace
 from typing import Any
 from pathlib import PurePosixPath
@@ -36,6 +37,13 @@ from .database import (
     fetch_workspace_sync_snapshot,
     record_ingredient_lot_price,
     fetch_ingredient_lot_price_history,
+    create_feed_mill_site,
+    fetch_feed_mill_sites,
+    record_inventory_movement,
+    reserve_inventory_fefo,
+    release_inventory_reservation,
+    consume_inventory_reservation,
+    fetch_inventory_stock_snapshot,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -65,12 +73,19 @@ from .schemas import (
     IngredientUsePolicyReviewRequest,
     IngredientUsePolicyCreateRequest,
     IngredientLotPriceCreateRequest,
+    FeedMillSiteCreateRequest,
+    InventoryMovementRequest,
+    InventoryReserveRequest,
+    InventoryOperationRequest,
+    InventoryConsumeRequest,
+    InventoryStockProjectionRequest,
 )
 from .security import (
     TenantPrincipal,
     require_tenant_context,
     verify_supabase_access_token,
 )
+from adineh_v163.stock_projection import project_raw_material_stock
 
 def _safe_coa_file_name(name: str) -> str:
     normalized = unicodedata.normalize("NFKD", name)
@@ -115,6 +130,133 @@ def session_context(principal: TenantPrincipal = Depends(require_tenant_context)
         "role": principal.role,
         "auth_mode": principal.auth_mode,
     }
+
+
+def _require_inventory_operator(principal: TenantPrincipal) -> tuple[str, str]:
+    if principal.role not in {"owner", "nutritionist", "farm_manager"}:
+        raise HTTPException(status_code=403, detail="Inventory operations require owner, nutritionist or farm-manager role.")
+    if not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="A verified tenant member identity is required for inventory operations.")
+    return principal.tenant_id, principal.user_id
+
+
+@app.post("/v1/inventory/sites", tags=["inventory"])
+async def create_inventory_site(
+    payload: FeedMillSiteCreateRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
+    return await create_feed_mill_site(
+        tenant_id=tenant_id, actor_user_id=actor_user_id,
+        site_code=payload.site_code, site_name=payload.site_name,
+    )
+
+
+@app.get("/v1/inventory/sites", tags=["inventory"])
+async def list_inventory_sites(principal: TenantPrincipal = Depends(require_tenant_context)):
+    if not principal.tenant_id:
+        raise HTTPException(status_code=403, detail="A tenant context is required.")
+    return {"sites": await fetch_feed_mill_sites(tenant_id=principal.tenant_id)}
+
+
+@app.post("/v1/inventory/movements", tags=["inventory"])
+async def create_inventory_movement(
+    payload: InventoryMovementRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
+    if payload.occurred_at is not None and payload.occurred_at.tzinfo is None:
+        raise HTTPException(status_code=422, detail="Inventory movement timestamp must include a timezone.")
+    return await record_inventory_movement(
+        tenant_id=tenant_id, actor_user_id=actor_user_id,
+        site_id=str(payload.site_id), lot_id=str(payload.lot_id),
+        movement_type=payload.movement_type, quantity_kg=payload.quantity_kg,
+        operation_id=str(payload.operation_id), reference_type=payload.reference_type,
+        reference_id=None if payload.reference_id is None else str(payload.reference_id),
+        occurred_at=None if payload.occurred_at is None else payload.occurred_at.isoformat(),
+        metadata=payload.metadata,
+    )
+
+
+@app.post("/v1/inventory/reservations/fefo", tags=["inventory"])
+async def reserve_inventory(
+    payload: InventoryReserveRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
+    reservation_date = payload.as_of_date or date.today()
+    return await reserve_inventory_fefo(
+        tenant_id=tenant_id, actor_user_id=actor_user_id,
+        site_id=str(payload.site_id), ingredient_id=payload.ingredient_id,
+        quantity_kg=payload.quantity_kg, operation_id=str(payload.operation_id),
+        as_of_date=reservation_date.isoformat(),
+    )
+
+
+@app.post("/v1/inventory/reservations/release", tags=["inventory"])
+async def release_inventory(
+    payload: InventoryOperationRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
+    return await release_inventory_reservation(
+        tenant_id=tenant_id, actor_user_id=actor_user_id,
+        site_id=str(payload.site_id), operation_id=str(payload.operation_id),
+    )
+
+
+@app.post("/v1/inventory/reservations/consume", tags=["inventory"])
+async def consume_inventory(
+    payload: InventoryConsumeRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
+    return await consume_inventory_reservation(
+        tenant_id=tenant_id, actor_user_id=actor_user_id,
+        site_id=str(payload.site_id), operation_id=str(payload.operation_id),
+        consume_operation_id=str(payload.consume_operation_id),
+    )
+
+
+@app.post("/v1/inventory/stock-projection", tags=["inventory"])
+async def inventory_stock_projection(
+    payload: InventoryStockProjectionRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, _actor_user_id = _require_inventory_operator(principal)
+    ingredient_ids = sorted({
+        ingredient_id
+        for formula in payload.formula_inclusions.values()
+        for ingredient_id in formula
+    })
+    snapshot = await fetch_inventory_stock_snapshot(
+        tenant_id=tenant_id, site_id=str(payload.site_id), ingredient_ids=ingredient_ids,
+    )
+    result = project_raw_material_stock(
+        payload.formula_inclusions,
+        payload.daily_feed_production_kg,
+        snapshot["stock_records"],
+        horizon_days=payload.horizon_days,
+        target_cover_days=payload.target_cover_days,
+        expected_site_id=str(payload.site_id),
+        expected_variant_ids={ingredient_id: ingredient_id for ingredient_id in ingredient_ids},
+        as_of_date=payload.as_of_date or date.today(),
+        max_stock_age_days=payload.max_stock_age_days,
+        run_mode="OPERATIONAL",
+        expected_tenant_id=tenant_id,
+    )
+    result["inventory_snapshot"] = {
+        "tenant_id": snapshot["tenant_id"],
+        "site_id": snapshot["site_id"],
+        "checked_date": snapshot["checked_date"],
+        "snapshot_hash": snapshot["snapshot_hash"],
+        "snapshot_version": snapshot["snapshot_version"],
+    }
+    result.setdefault("warnings", []).append(
+        "Supplier lead times, purchase caps and confirmed inbound deliveries are not yet integrated; procurement quantities are planning estimates only."
+    )
+    result["production_eligible"] = False
+    return result
 
 
 @app.post("/v1/workspaces", tags=["workspace"])
