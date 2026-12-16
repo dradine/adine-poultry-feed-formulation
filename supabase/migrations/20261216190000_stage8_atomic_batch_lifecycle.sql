@@ -8,6 +8,7 @@ create table if not exists public.inventory_reservation_batch_events (
   operation_id uuid not null,
   action text not null check (action in ('release','consume')),
   actor_user_id uuid not null,
+  requested_occurred_at timestamptz not null,
   result jsonb not null default '{}'::jsonb check (jsonb_typeof(result) = 'object'),
   created_at timestamptz not null default now(),
   constraint inventory_reservation_batch_events_tenant_operation_unique unique (tenant_id, operation_id),
@@ -56,7 +57,7 @@ begin
     raise exception 'Inventory batch transition actor is not authorized for this tenant' using errcode = '42501';
   end if;
   if p_tenant_id is null or p_actor_user_id is null or p_batch_id is null
-     or p_operation_id is null or p_action not in ('release','consume') then
+     or p_operation_id is null or p_action is null or p_action not in ('release','consume') then
     raise exception 'Inventory batch transition input is invalid' using errcode = '22023';
   end if;
   if p_action = 'consume' and p_occurred_at > now() + interval '5 minutes' then
@@ -73,7 +74,8 @@ begin
   for update;
   if found then
     if v_event.batch_id = p_batch_id and v_event.action = p_action
-       and v_event.actor_user_id = p_actor_user_id then
+       and v_event.actor_user_id = p_actor_user_id
+       and (p_action = 'release' or v_event.requested_occurred_at = coalesce(p_occurred_at, now())) then
       return v_event.result || jsonb_build_object('idempotent_replay', true);
     end if;
     raise exception 'Inventory batch transition idempotency key was reused with different input'
@@ -153,9 +155,9 @@ begin
     'idempotent_replay', false
   );
   insert into public.inventory_reservation_batch_events (
-    tenant_id, batch_id, operation_id, action, actor_user_id, result
+    tenant_id, batch_id, operation_id, action, actor_user_id, requested_occurred_at, result
   ) values (
-    p_tenant_id, p_batch_id, p_operation_id, p_action, p_actor_user_id, v_result
+    p_tenant_id, p_batch_id, p_operation_id, p_action, p_actor_user_id, coalesce(p_occurred_at, now()), v_result
   );
   return v_result;
 end;
