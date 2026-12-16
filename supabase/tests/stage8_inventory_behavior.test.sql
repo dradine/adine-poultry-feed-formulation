@@ -1,5 +1,15 @@
 begin;
-select plan(24);
+select plan(27);
+
+select ok(position('order by lot_id, reservation_id' in lower(pg_get_functiondef(
+ 'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
+))) > 0,'batch consumption locks lots in a deterministic order');
+select ok(position('iv.is_active = true' in lower(pg_get_functiondef(
+ 'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
+))) > 0,'batch consumption revalidates the active ingredient variant');
+select ok(position('for share of iv' in lower(pg_get_functiondef(
+ 'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
+))) > 0,'batch consumption holds a shared lock on the approved variant during transition');
 
 -- Transaction-local fixtures: no persistent tenant, user, lot or stock data.
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
