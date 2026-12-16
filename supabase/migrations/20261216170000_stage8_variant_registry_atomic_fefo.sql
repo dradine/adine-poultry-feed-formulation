@@ -187,16 +187,19 @@ begin
     raise exception 'Only verified, COA-approved and non-expired lots can be reserved' using errcode = '23514';
   end if;
 
-  if v_lot.variant_id is null or not exists (
-    select 1
-    from public.ingredient_variants iv
-    where iv.tenant_id = p_tenant_id
-      and iv.variant_id = v_lot.variant_id
-      and iv.ingredient_id = v_lot.ingredient_id
-      and iv.approval_status = 'approved'
-      and iv.is_active = true
-    for share
-  ) then
+  if v_lot.variant_id is null then
+    raise exception 'Only lots bound to an active, approved ingredient variant can be reserved'
+      using errcode = '23514';
+  end if;
+  perform 1
+  from public.ingredient_variants iv
+  where iv.tenant_id = p_tenant_id
+    and iv.variant_id = v_lot.variant_id
+    and iv.ingredient_id = v_lot.ingredient_id
+    and iv.approval_status = 'approved'
+    and iv.is_active = true
+  for share;
+  if not found then
     raise exception 'Only lots bound to an active, approved ingredient variant can be reserved'
       using errcode = '23514';
   end if;
