@@ -76,9 +76,11 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   const [reviewerVariantId, setReviewerVariantId] = useState("");
   const [reviewerUserId, setReviewerUserId] = useState("");
   const [reviewerNote, setReviewerNote] = useState("");
+  const [reviewerOperationId, setReviewerOperationId] = useState("");
   const [reviewVariantId, setReviewVariantId] = useState("");
   const [reviewDecision, setReviewDecision] = useState<"approve" | "block" | "supersede">("approve");
   const [reviewNote, setReviewNote] = useState("");
+  const [reviewOperationId, setReviewOperationId] = useState("");
   const [bindingLotId, setBindingLotId] = useState("");
   const [bindingVariantId, setBindingVariantId] = useState("");
   const [bindingSourceId, setBindingSourceId] = useState("");
@@ -87,6 +89,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   const [bindingLocator, setBindingLocator] = useState("");
   const [bindingEvidenceClass, setBindingEvidenceClass] = useState("COA");
   const [bindingLicenseStatus, setBindingLicenseStatus] = useState("unknown");
+  const [bindingOperationId, setBindingOperationId] = useState("");
   const [savingLifecycle, setSavingLifecycle] = useState(false);
 
   const load = useCallback(async () => {
@@ -262,28 +265,34 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     if (reviewerNote.trim().length < 8) { setError("توضیح تخصیص بازبین باید حداقل ۸ نویسه باشد."); return; }
     setSavingLifecycle(true); setError("");
     try {
-      await postInventoryAction("/v1/inventory/variants/assign-reviewer", {
+      const operationId = reviewerOperationId || crypto.randomUUID();
+      if (!reviewerOperationId) setReviewerOperationId(operationId);
+      const result = await postInventoryAction("/v1/inventory/variants/assign-reviewer", {
         variant_id: reviewerVariantId, reviewer_user_id: reviewerUserId.trim(),
-        operation_id: crypto.randomUUID(), assignment_note: reviewerNote.trim()
+        operation_id: operationId, assignment_note: reviewerNote.trim()
       }, "تخصیص بازبین انجام نشد.");
-      setReviewerNote(""); await load();
+      if (!result.variant || typeof result.variant !== "object") throw new Error("پاسخ تخصیص بازبین معتبر نیست؛ همان شناسه عملیات را برای بررسی وضعیت حفظ کنید.");
+      setReviewerNote(""); setReviewerOperationId(""); await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تخصیص بازبین انجام نشد."); }
     finally { setSavingLifecycle(false); }
-  }, [load, postInventoryAction, reviewerNote, reviewerUserId, reviewerVariantId]);
+  }, [load, postInventoryAction, reviewerNote, reviewerOperationId, reviewerUserId, reviewerVariantId]);
 
   const reviewVariant = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (reviewNote.trim().length < 8) { setError("یادداشت بازبینی باید حداقل ۸ نویسه باشد."); return; }
     setSavingLifecycle(true); setError("");
     try {
-      await postInventoryAction("/v1/inventory/variants/review", {
-        variant_id: reviewVariantId, operation_id: crypto.randomUUID(),
+      const operationId = reviewOperationId || crypto.randomUUID();
+      if (!reviewOperationId) setReviewOperationId(operationId);
+      const result = await postInventoryAction("/v1/inventory/variants/review", {
+        variant_id: reviewVariantId, operation_id: operationId,
         decision: reviewDecision, review_note: reviewNote.trim()
       }, "بازبینی واریانت انجام نشد.");
-      setReviewNote(""); await load();
+      if (!result.variant || typeof result.variant !== "object") throw new Error("پاسخ بازبینی معتبر نیست؛ همان شناسه عملیات را برای بررسی وضعیت حفظ کنید.");
+      setReviewNote(""); setReviewOperationId(""); await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "بازبینی واریانت انجام نشد."); }
     finally { setSavingLifecycle(false); }
-  }, [load, postInventoryAction, reviewDecision, reviewNote, reviewVariantId]);
+  }, [load, postInventoryAction, reviewDecision, reviewNote, reviewOperationId, reviewVariantId]);
 
   const bindLotVariant = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -294,20 +303,23 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     }
     setSavingLifecycle(true); setError("");
     try {
-      await postInventoryAction("/v1/inventory/lots/bind-variant", {
-        lot_id: bindingLotId, variant_id: bindingVariantId, operation_id: crypto.randomUUID(),
+      const operationId = bindingOperationId || crypto.randomUUID();
+      if (!bindingOperationId) setBindingOperationId(operationId);
+      const result = await postInventoryAction("/v1/inventory/lots/bind-variant", {
+        lot_id: bindingLotId, variant_id: bindingVariantId, operation_id: operationId,
         binding_provenance: {
           source_id: bindingSourceId.trim(), source_version: bindingSourceVersion.trim(),
           source_hash: sourceHash, locator: bindingLocator.trim(),
           evidence_class: bindingEvidenceClass, license_status: bindingLicenseStatus
         }
       }, "اتصال محموله به واریانت انجام نشد.");
+      if (result.lot_id !== bindingLotId || result.variant_id !== bindingVariantId) throw new Error("پاسخ اتصال lot با درخواست منطبق نیست؛ شناسه عملیات حفظ شد.");
       setBindingLotId(""); setBindingVariantId(""); setBindingSourceId("");
-      setBindingSourceVersion(""); setBindingSourceHash(""); setBindingLocator("");
+      setBindingSourceVersion(""); setBindingSourceHash(""); setBindingLocator(""); setBindingOperationId("");
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "اتصال محموله انجام نشد."); }
     finally { setSavingLifecycle(false); }
-  }, [bindingEvidenceClass, bindingLicenseStatus, bindingLocator, bindingLotId, bindingSourceHash, bindingSourceId, bindingSourceVersion, bindingVariantId, load, postInventoryAction]);
+  }, [bindingEvidenceClass, bindingLicenseStatus, bindingLocator, bindingLotId, bindingOperationId, bindingSourceHash, bindingSourceId, bindingSourceVersion, bindingVariantId, load, postInventoryAction]);
 
   useEffect(() => {
     setLoaded(false);
@@ -330,9 +342,11 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     setReviewerVariantId("");
     setReviewerUserId("");
     setReviewerNote("");
+    setReviewerOperationId("");
     setReviewVariantId("");
     setReviewDecision("approve");
     setReviewNote("");
+    setReviewOperationId("");
     setBindingLotId("");
     setBindingVariantId("");
     setBindingSourceId("");
@@ -341,6 +355,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     setBindingLocator("");
     setBindingEvidenceClass("COA");
     setBindingLicenseStatus("unknown");
+    setBindingOperationId("");
   }, [tenantId]);
 
   return (
