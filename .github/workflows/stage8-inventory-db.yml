@@ -29,9 +29,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
       - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v1
+        id: supabase_setup
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 2.108.0
+      - name: Verify pinned Supabase CLI
+        run: supabase --version
       - name: Start local Supabase services
         run: supabase start -x studio,edge-runtime,logflare,vector
       - name: Apply all migrations and seeds on a clean database
@@ -39,5 +42,5 @@ jobs:
       - name: Run pgTAP database tests
         run: supabase test db
       - name: Stop local Supabase services
-        if: always()
+        if: always() && steps.supabase_setup.outcome == 'success'
         run: supabase stop --no-backup
