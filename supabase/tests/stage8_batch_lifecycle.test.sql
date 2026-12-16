@@ -18,9 +18,9 @@ select ok(position('pg_advisory_xact_lock' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,'same tenant-operation key is serialized');
 select ok(position('for update' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,'batch and child reservations are row-locked');
-select ok(position('from public.inventory_sites' in lower(pg_get_functiondef(
+select ok(position('perform 1' || chr(10) || '  from public.inventory_sites' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure)))
- < position('from public.inventory_reservation_batches' in lower(pg_get_functiondef(
+ < position('select * into v_batch' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))),
  'batch transition locks the inventory site before locking the batch header');
 select ok(position('order by l.expiry_date asc nulls last, l.received_date asc, l.lot_id asc, r.reservation_id' in lower(pg_get_functiondef(
