@@ -367,7 +367,7 @@ HEAD: `1820cc0b6cd215fd35ab52dfea13bd226c9c2e58`
 - تست‌های API برای tenant/actor scope، نقش‌های مجاز ایجاد واریانت، owner-only reviewer assignment، actor واقعی در review و tenant-scoped listing افزوده شدند.
 
 ### شواهد خودکار آخرین commit
-آخرین commit شاخه: `288e0b2284462637cd862372747d2f8b4c2a25d4`
+آخرین commit کدِ اعتبارسنجی‌شده پیش از ثبت این checkpoint: `288e0b2284462637cd862372747d2f8b4c2a25d4`
 
 - Root CI run `49891230118`: **SUCCESS**
   - Backend: **926 passed**
