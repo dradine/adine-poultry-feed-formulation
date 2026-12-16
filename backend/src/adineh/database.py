@@ -1058,22 +1058,63 @@ async def reserve_inventory_lot(
 
 async def reserve_inventory_fefo(
     *, tenant_id: str, actor_user_id: str, site_id: str, ingredient_id: str,
-    quantity_kg: float, operation_id: str, as_of_date: str,
+    variant_id: str | None, quantity_kg: float, operation_id: str,
+    reference_type: str = "manual", reference_id: str | None = None,
+    expires_at: str | None = None,
 ) -> dict[str, Any]:
+    if not variant_id:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "VARIANT_ID_REQUIRED",
+                "message": "FEFO reservation requires an explicitly verified ingredient variant.",
+                "production_eligible": False,
+            },
+        )
     if isinstance(quantity_kg, bool) or not isinstance(quantity_kg, (int, float)) or not math.isfinite(quantity_kg) or quantity_kg <= 0:
         raise HTTPException(status_code=422, detail="Reservation quantity must be finite and positive.")
-    # The live database has only single-lot reservation RPCs. Calling the branch-only
-    # multi-lot FEFO RPC here would fail at runtime; splitting into several independent
-    # RPC calls would not be atomic. Keep this operation blocked until an atomic
-    # FEFO allocator is deployed and verified against the canonical inventory schema.
-    raise HTTPException(
-        status_code=409,
-        detail={
-            "code": "FEFO_ALLOCATION_NOT_DEPLOYED",
-            "message": "Atomic multi-lot FEFO allocation is not yet available on the connected database.",
-            "production_eligible": False,
-        },
-    )
+    try:
+        variant_uuid = str(UUID(variant_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="A valid ingredient variant UUID is required.") from exc
+    if expires_at is not None:
+        try:
+            expiry = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="Reservation expiry timestamp is invalid.") from exc
+        if expiry.tzinfo is None or expiry <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=422, detail="Reservation expiry must be timezone-aware and in the future.")
+    result = await _rpc("adineh_reserve_inventory_fefo_batch", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_site_id": str(UUID(site_id)),
+        "p_ingredient_id": ingredient_id,
+        "p_variant_id": variant_uuid,
+        "p_quantity_kg": float(quantity_kg),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_reference_type": reference_type,
+        "p_reference_id": None if reference_id is None else str(UUID(reference_id)),
+        "p_expires_at": expires_at,
+    })
+    if (
+        not isinstance(result, dict)
+        or not isinstance(result.get("batch"), dict)
+        or not result.get("batch", {}).get("batch_id")
+        or not isinstance(result.get("allocations"), list)
+        or not result["allocations"]
+    ):
+        raise HTTPException(status_code=503, detail="Atomic FEFO batch reservation returned an invalid response.")
+    allocated = sum(float(row.get("quantity_kg", 0)) for row in result["allocations"])
+    if not math.isfinite(allocated) or abs(allocated - float(quantity_kg)) > 0.000001:
+        raise HTTPException(status_code=503, detail="Atomic FEFO batch allocation does not reconcile to the requested quantity.")
+    return {
+        "status": "RESERVED",
+        "batch": result["batch"],
+        "allocations": result["allocations"],
+        "allocation_count": len(result["allocations"]),
+        "idempotent_replay": bool(result.get("idempotent_replay", False)),
+        "production_eligible": False,
+    }
 
 async def release_inventory_reservation(
     *, tenant_id: str, actor_user_id: str, reservation_id: str, operation_id: str,
