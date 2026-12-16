@@ -155,6 +155,7 @@ async def create_inventory_site(
     return await create_feed_mill_site(
         tenant_id=tenant_id, actor_user_id=actor_user_id,
         site_code=payload.site_code, site_name=payload.site_name,
+        operation_id=str(payload.operation_id), timezone_name=payload.timezone,
     )
 
 
@@ -207,7 +208,7 @@ async def release_inventory(
     tenant_id, actor_user_id = _require_inventory_operator(principal)
     return await release_inventory_reservation(
         tenant_id=tenant_id, actor_user_id=actor_user_id,
-        site_id=str(payload.site_id), operation_id=str(payload.operation_id),
+        reservation_id=str(payload.reservation_id), operation_id=str(payload.operation_id),
     )
 
 
@@ -219,7 +220,7 @@ async def consume_inventory(
     tenant_id, actor_user_id = _require_inventory_operator(principal)
     return await consume_inventory_reservation(
         tenant_id=tenant_id, actor_user_id=actor_user_id,
-        site_id=str(payload.site_id), operation_id=str(payload.operation_id),
+        reservation_id=str(payload.reservation_id),
         consume_operation_id=str(payload.consume_operation_id),
     )
 
