@@ -62,3 +62,16 @@ Workflow موجود:
 - CI local: ابزار staging موقت برای آزمون migration و رفتار.
 - stage 8: باز تا عبور همه گیت‌های فنی، schema compatibility، UI و concurrency.
 - `production_eligible=false` حفظ می‌شود.
+
+
+## نتیجهٔ تأیید runner پس از اصلاح — ۲۰۲۶-۱۲-۱۶
+
+روی commit `b2745e035ec330aada04112a73fd4ef0fb702322`، اجرای کامل CI با شناسهٔ `49883035273` نتیجهٔ SUCCESS گرفت:
+- Archive and scientific asset integrity: SUCCESS
+- Backend tests and API image: SUCCESS
+- Frontend, PWA and offline browser tests: SUCCESS
+- Publish research bundle: skipped طبق شرط workflow
+
+این اجرا تأیید می‌کند که pin کردن job فرانت‌اند روی Ubuntu 24.04 مشکل نصب Chromium را برطرف کرده است. اجرای CI دیگری با همان SHA در صف/درحال اجرا بوده؛ نتیجهٔ مرجع این گزارش اجرای کامل موفق `49883035273` است.
+
+توجه: این اجرای Root CI، جایگزین workflow دیتابیس مرحله ۸ نیست. آخرین اجرای مستقل دیتابیس محلی که در این ممیزی به‌طور قطعی تأیید شد `49879805007` با pgTAP برابر 108/108 است. تا اجرای مجدد workflow دیتابیس پس از آخرین تغییرات migration، نتیجهٔ جدیدی ادعا نمی‌شود.
