@@ -220,8 +220,10 @@ class FormulationRequest(StrictModel):
 
 
 class FeedMillSiteCreateRequest(StrictModel):
-    site_code: str = Field(min_length=1, max_length=80)
-    site_name: str = Field(min_length=1, max_length=160)
+    site_code: str = Field(min_length=1, max_length=32, pattern=r"^[A-Z0-9_-]{1,32}$")
+    site_name: str = Field(min_length=2, max_length=120)
+    operation_id: UUID = Field(strict=False)
+    timezone: str = Field(default="Asia/Tehran", min_length=1, max_length=80)
 
 
 class InventoryMovementRequest(StrictModel):
@@ -252,11 +254,13 @@ class InventoryReserveRequest(StrictModel):
 
 class InventoryOperationRequest(StrictModel):
     site_id: UUID = Field(strict=False)
+    reservation_id: UUID = Field(strict=False)
     operation_id: UUID = Field(strict=False)
 
 
 class InventoryConsumeRequest(StrictModel):
     site_id: UUID = Field(strict=False)
+    reservation_id: UUID = Field(strict=False)
     operation_id: UUID = Field(strict=False)
     consume_operation_id: UUID = Field(strict=False)
 
