@@ -1145,6 +1145,35 @@ async def consume_inventory_reservation(
         raise HTTPException(status_code=503, detail="Inventory consumption returned an invalid response.")
     return {"status": "CONSUMED", **result}
 
+async def transition_inventory_reservation_batch(
+    *, tenant_id: str, actor_user_id: str, batch_id: str, operation_id: str,
+    action: str, occurred_at: str | None = None,
+) -> dict[str, Any]:
+    if action not in {"release", "consume"}:
+        raise HTTPException(status_code=422, detail="Batch action must be release or consume.")
+    result = await _rpc("adineh_transition_inventory_reservation_batch", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_batch_id": str(UUID(batch_id)),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_action": action,
+        "p_occurred_at": occurred_at or datetime.now(timezone.utc).isoformat(),
+    })
+    if (
+        not isinstance(result, dict)
+        or result.get("batch_id") != str(UUID(batch_id))
+        or result.get("action") != action
+        or not isinstance(result.get("transitioned_count"), int)
+        or result["transitioned_count"] < 1
+    ):
+        raise HTTPException(status_code=503, detail="Atomic inventory batch transition returned an invalid response.")
+    return {
+        "status": "RELEASED" if action == "release" else "CONSUMED",
+        **result,
+        "production_eligible": False,
+    }
+
+
 async def fetch_inventory_stock_snapshot(
     *, tenant_id: str, site_id: str, ingredient_ids: list[str],
 ) -> dict[str, Any]:
