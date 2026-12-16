@@ -568,3 +568,34 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - v1.6.3 integration/vendor workflow run 70: **SUCCESS** — active-app tests 820 passed; isolated/vendor tests 5 passed; runtime compile, manifests, ingredient bank/vendor SQL validation and Docker build passed.
 - The four synthetic ration tests now verify that raw LP solutions pass, while 5-decimal rounded solutions that cross constraints are safely withheld. This is a validated fail-closed behavior, not a released feeding formula.
 - CI green confirms automated software checks for this tested head only. Production remains NO-GO pending approved source/requirement/policy data, real lot/COA/assays/prices, operational tenant records, UI/API end-to-end, multi-tenant/offline/device tests, feed-mill validation and scientific/farm review.
+
+
+
+## Stage 8 continuation audit — 2026-12-16 (verified against PR #4 head 1820cc0b6cd215fd35ab52dfea13bd226c9c2e58)
+
+### Automated verification on this exact head
+- [x] PR CI run 2918: SUCCESS. Archive/scientific asset integrity, backend tests + OpenAPI + Compose + production API image + hardened-container smoke, and frontend/PWA build all completed successfully.
+- [x] Stage 8 database workflow run 115: SUCCESS. A clean local Supabase instance applied the repository migrations and seeds, then ran pgTAP.
+- [x] v1.6.3 vendor workflow run 780: SUCCESS. Canonical package verification, isolated runtime/tests, manifest and ingredient-bank/vendor SQL validation, and production API image build completed.
+- [ ] Push CI run 2917 was still IN_PROGRESS at audit time; do not mark push CI complete until its final conclusion is available.
+- [ ] The database workflow is a clean local migration-chain test, not a deployment to the linked live Supabase project.
+
+### Stage 8 code present on branch
+- [x] Tenant-scoped ingredient variant registry schema with mandatory provenance and approval-state fields; existing lots are deliberately not guessed/backfilled to variants.
+- [x] Lot-to-variant composite tenant/ingredient FK and FEFO allocator that requires an active approved variant.
+- [x] Multi-lot FEFO allocation uses row locks and a tenant-operation advisory lock.
+- [x] Atomic batch release/consume RPC, tenant-scoped idempotency event ledger, service-role-only execution, backend adapter and tenant-role-protected API route.
+- [x] Structural pgTAP assertions and Python SQL/API contract tests for the above.
+
+### Stage 8 NOT PASS — remaining blockers
+- [ ] Variant registry has no complete backend/API workflow for create, edit, reviewer assignment, review/approve/block/supersede, and evidence-backed lot binding. Table presence is not an operational workflow.
+- [ ] Batch lifecycle pgTAP tests are currently primarily structural/function-definition assertions. Add behavioral PostgreSQL tests with fixture tenants, roles, approved variants, verified COA lots and multiple allocations; prove all-or-nothing rollback, replay, key collision, expired lot, insufficient stock and cross-tenant denial.
+- [ ] The branch migration chain is ahead of the linked live project. Live migration history currently ends at 20261215233049 (stage8_inventory_fk_indexes); it does not include 20261216120000, 20261216170000 or 20261216190000. No live DDL was run. Reconcile and review the complete chain before any deployment.
+- [ ] Confirm batch consumption ledger movement type, immutable-ledger trigger compatibility, stock reconciliation and reservation state transitions against executable PostgreSQL fixtures, not only SQL text assertions.
+- [ ] Multi-Blend and Robust production API paths still need verified immutable stock/price/requirement snapshots, tenant authorization, stale-snapshot rejection and integration tests. Scenario/dev endpoints do not satisfy this.
+- [ ] Procurement remains incomplete: approved supplier constraints, pack sizes, lead times, safety stock, inbound quantities and purchase-order reconciliation.
+- [ ] Inventory UI and complete mixing-sheet workflow (actual weighed quantities, variance, operator sign-off, batch/lot traceability) remain incomplete.
+- [ ] Real PostgreSQL race/concurrency tests and two-tenant isolation tests remain required.
+
+### Gate
+Stage 8 remains IN PROGRESS / NOT PASS. Stage 9 must not start. Keep production_eligible=false and PR #4 Draft / Production NO-GO. Do not apply pending migrations to the live Supabase project until schema/history drift and migration safety are independently reconciled.
