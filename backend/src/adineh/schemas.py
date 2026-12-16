@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import Any, Literal
-from datetime import date
+from datetime import date, datetime, timezone
 from uuid import UUID
 import math
 import os
@@ -216,6 +216,84 @@ class FormulationRequest(StrictModel):
             raise ValueError("Requirement evidence class is incompatible with selected policy; auto permits only source-resolved breeder/NASEM rows")
         if self.requirement_policy == "synthetic" and os.getenv("APP_ENV", "development") == "production":
             raise ValueError("Synthetic requirements are forbidden in production")
+        return self
+
+
+class FeedMillSiteCreateRequest(StrictModel):
+    site_code: str = Field(min_length=1, max_length=80)
+    site_name: str = Field(min_length=1, max_length=160)
+
+
+class InventoryMovementRequest(StrictModel):
+    site_id: UUID = Field(strict=False)
+    lot_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+    movement_type: Literal["RECEIPT", "ADJUSTMENT_IN", "ADJUSTMENT_OUT"]
+    quantity_kg: float = Field(gt=0, allow_inf_nan=False)
+    reference_type: str | None = Field(default=None, max_length=80)
+    reference_id: UUID | None = Field(default=None, strict=False)
+    occurred_at: datetime | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class InventoryReserveRequest(StrictModel):
+    site_id: UUID = Field(strict=False)
+    ingredient_id: str = Field(min_length=1, max_length=100)
+    operation_id: UUID = Field(strict=False)
+    quantity_kg: float = Field(gt=0, allow_inf_nan=False)
+    as_of_date: date | None = None
+
+    @model_validator(mode="after")
+    def check_as_of_date(self):
+        if self.as_of_date is not None and self.as_of_date > datetime.now(timezone.utc).date():
+            raise ValueError("FEFO reservation date cannot be in the future")
+        return self
+
+
+class InventoryOperationRequest(StrictModel):
+    site_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+
+
+class InventoryConsumeRequest(StrictModel):
+    site_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+    consume_operation_id: UUID = Field(strict=False)
+
+
+class InventoryStockProjectionRequest(StrictModel):
+    site_id: UUID = Field(strict=False)
+    formula_inclusions: dict[str, dict[str, float]] = Field(min_length=1)
+    daily_feed_production_kg: dict[str, float] = Field(min_length=1)
+    horizon_days: int = Field(default=14, ge=1, le=365)
+    target_cover_days: int | None = Field(default=None, ge=1, le=365)
+    as_of_date: date | None = None
+    max_stock_age_days: int = Field(default=1, ge=0, le=30)
+
+    @model_validator(mode="after")
+    def validate_projection_inputs(self):
+        if set(self.formula_inclusions) != set(self.daily_feed_production_kg):
+            raise ValueError("Formula inclusion and daily production keys must match exactly")
+        for formula_id, inclusion in self.formula_inclusions.items():
+            if not formula_id or not inclusion:
+                raise ValueError("Every production formula must include at least one ingredient")
+            values = list(inclusion.values())
+            if any(
+                not isinstance(value, (int, float)) or isinstance(value, bool)
+                or not math.isfinite(float(value)) or value < 0 or value > 1
+                for value in values
+            ):
+                raise ValueError("Ingredient inclusion fractions must be finite values between 0 and 1")
+            if abs(sum(values) - 1.0) > 1e-6:
+                raise ValueError("Each production formula must have an inclusion mass balance of 1.0")
+        for value in self.daily_feed_production_kg.values():
+            if (
+                not isinstance(value, (int, float)) or isinstance(value, bool)
+                or not math.isfinite(float(value)) or value <= 0
+            ):
+                raise ValueError("Daily feed production must be finite and positive for every formula")
+        if self.as_of_date is not None and self.as_of_date > datetime.now(timezone.utc).date():
+            raise ValueError("Stock projection date cannot be in the future")
         return self
 
 
