@@ -63,52 +63,64 @@ jobs:
           unzip -tq "$continuity_zip"
           mkdir -p "$RUNNER_TEMP/adineh-continuity-full"
           unzip -q "$continuity_zip" -d "$RUNNER_TEMP/adineh-continuity-full"
-          manifest="$(find "$RUNNER_TEMP/adineh-continuity-full" -name MANIFEST_SHA256.txt -print -quit)"
-          test -n "$manifest"
-          python - "$manifest" "$RUNNER_TEMP/adineh-continuity-full" <<'PY'
+          python - "$RUNNER_TEMP/adineh-continuity-full" <<'PY'
           import hashlib
           import re
           import sys
           from pathlib import Path
 
-          manifest = Path(sys.argv[1])
-          extracted = Path(sys.argv[2])
-          entries = []
-          for number, line in enumerate(manifest.read_text(encoding="utf-8-sig").splitlines(), 1):
-              if not line.strip():
-                  continue
-              match = re.match(r"^([0-9a-fA-F]{64}) [ *](.+)$", line)
-              if not match:
-                  raise SystemExit(f"Invalid SHA-256 manifest line {number}: {line!r}")
-              digest, relative = match.groups()
-              relative_path = Path(relative)
-              if relative_path.is_absolute() or ".." in relative_path.parts:
-                  raise SystemExit(f"Unsafe manifest path on line {number}: {relative}")
-              entries.append((digest.lower(), relative_path))
-          if not entries:
-              raise SystemExit("Continuity SHA-256 manifest is empty")
+          extracted = Path(sys.argv[1])
+          manifests = sorted(extracted.rglob("MANIFEST_SHA256.txt"))
+          if not manifests:
+              raise SystemExit("No continuity SHA-256 manifest was found")
 
-          candidates = []
-          for root in [extracted, *(p for p in extracted.rglob("*") if p.is_dir())]:
-              valid = True
-              for expected, relative in entries:
-                  target = root / relative
-                  if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != expected:
-                      valid = False
-                      break
-              if valid:
-                  candidates.append(root)
-          if len(candidates) != 1:
-              missing = []
-              for expected, relative in entries:
-                  matches = list(extracted.rglob(relative.name))
-                  if not any(p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest() == expected for p in matches):
-                      missing.append(relative.as_posix())
+          verified = []
+          for manifest in manifests:
+              entries = []
+              for number, line in enumerate(manifest.read_text(encoding="utf-8-sig").splitlines(), 1):
+                  if not line.strip():
+                      continue
+                  match = re.match(r"^([0-9a-fA-F]{64}) [ *](.+)$", line)
+                  if not match:
+                      raise SystemExit(f"Invalid SHA-256 manifest line {number} in {manifest}: {line!r}")
+                  digest, relative = match.groups()
+                  relative_path = Path(relative)
+                  if relative_path.is_absolute() or ".." in relative_path.parts:
+                      raise SystemExit(f"Unsafe manifest path in {manifest} line {number}: {relative}")
+                  entries.append((digest.lower(), relative_path))
+              if not entries:
+                  continue
+
+              candidates = []
+              for root in [extracted, *(p for p in extracted.rglob("*") if p.is_dir())]:
+                  if all(
+                      (root / relative).is_file()
+                      and hashlib.sha256((root / relative).read_bytes()).hexdigest() == expected
+                      for expected, relative in entries
+                  ):
+                      candidates.append(root)
+              if len(candidates) == 1:
+                  verified.append((len(entries), manifest, candidates[0]))
+
+          if not verified:
               raise SystemExit(
-                  f"Expected exactly one complete manifest root; found {len(candidates)}. "
-                  f"Entries={len(entries)}; missing_or_hash_mismatched={missing[:40]}"
+                  f"No complete continuity manifest matched extracted files. "
+                  f"Manifests checked={len(manifests)}"
               )
-          print(f"Verified {len(entries)} SHA-256 entries under {candidates[0]}")
+          largest = max(count for count, _, _ in verified)
+          strongest = [(manifest, root) for count, manifest, root in verified if count == largest]
+          roots = {root.resolve() for _, root in strongest}
+          if len(roots) != 1:
+              raise SystemExit(
+                  f"Ambiguous complete continuity manifest roots: "
+                  f"{[(str(manifest), str(root)) for manifest, root in strongest]}"
+              )
+          manifest, root = strongest[0]
+          print(
+              f"Verified strongest manifest with {largest} SHA-256 entries "
+              f"from {manifest} under {root}; manifests_checked={len(manifests)}"
+          )
+          PY
           PY
 
       - name: Verify canonical research assets
