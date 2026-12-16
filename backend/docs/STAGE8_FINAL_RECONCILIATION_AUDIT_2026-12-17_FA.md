@@ -162,3 +162,35 @@ Migrationهای بعدی شاخه در live اعمال نشده‌اند. Securi
 
 ### تصمیم اجرایی
 این بازبینی، نام‌گذاری canonical فعلی را تأیید می‌کند اما گیت live را نمی‌بندد: registry و batch در live غایب‌اند، داده عملیاتی وجود ندارد، و backup/restore قابل‌بازیابی اثبات نشده است. بنابراین migration زنده همچنان متوقف می‌ماند؛ Stage 8 برابر **IN PROGRESS — NOT PASS** و `production_eligible=false` باقی می‌ماند.
+
+
+## اجرای مجدد CI و تطبیق شکاف کدنویسی — HEAD مورخ ۲۰۲۶-۱۲-۱۷
+
+### CI روی commit `b780cddcd1acfa66ba183ad9ef69d548b745e4a5`
+- Root push: run `49918550386` — SUCCESS.
+- Root pull request: run `49918563152` — SUCCESS.
+- Vendor: run `49918550530` — SUCCESS.
+- Root backend: 938 passed؛ Vendor runtime: 938 passed؛ Iran Ingredient Bank: 5 passed.
+- Root archive/scientific asset integrity، backend/API image، frontend/PWA و vendor compile/manifest/image موفق.
+- Vendor manifest: 275 فایل root و 199 فایل core.
+- اجرای DB محلی روی این SHA انجام نشده است. آخرین اجرای DB همچنان run `49906543679` با clean migration replay و pgTAP برابر 108/108 است؛ از آن اجرا تا این بازبینی SQL/migration تغییر نکرده است.
+
+### شکاف کدنویسی که از schema drift مستقل است
+بازخوانی مستقیم `backend/src/adineh/database.py` و `backend/src/adineh/main.py` نشان داد:
+- تابع `fetch_inventory_stock_snapshot` در تمام مسیرها پس از اعتبارسنجی اولیه، به‌صورت قطعی HTTP 409 با کد `STOCK_PROJECTION_BLOCKED` پرتاب می‌کند؛ هنوز مسیر موفقی برای ساخت snapshot ندارد.
+- route مربوط به `POST /v1/inventory/stock-projection` نیز پاسخ blocked را hard-code می‌کند و حتی تابع snapshot را فراخوانی نمی‌کند.
+- بنابراین پس از اعمال migrationهای variant/batch هم stock projection خودبه‌خود عملیاتی نخواهد شد؛ باید adapter سمت سرور و route جداگانه پیاده‌سازی و آزموده شوند.
+- routeهای Multi-Blend و Robust فعلی فقط previewهای synthetic در محیط development هستند. باز کردن آن‌ها در production یا پذیرش ماتریس/قیمت/موجودی آزاد از client ممنوع است.
+- RPCهای batch در migrationهای شاخه وجود دارند و API transition به آن‌ها متصل است، اما در live وجود ندارند.
+- تست‌های pgTAP فعلی چندین invariant از جمله RLS، ACL، idempotency، FEFO order، variant approval، عدم self-approval و batch lifecycle را بررسی می‌کنند؛ اما تست چند-session همزمان مستقل در suite فعلی اثبات نشده است.
+
+### ترتیب اجرایی تثبیت‌شده
+1. تست concurrency دو اتصال مستقل PostgreSQL روی local Supabase؛ بدون اتکا به mock یا تست تک‌transaction.
+2. تکمیل snapshot سروری از ledger/lot/reservation با کنترل tenant/site/variant، reconciliation مانده و stale snapshot؛ سپس افزودن schema و provenance برای inbound/supplier/procurement settings.
+3. پیاده‌سازی operational Multi-Blend/Robust از snapshotها و requirement/policy/assay/price تأییدشده؛ مسیر synthetic صرفاً preview بماند.
+4. تکمیل mixing batch lifecycle شامل immutable formula/snapshot، توزین واقعی، variance، و مصرف/تطبیق اتمیک ledger.
+5. تکمیل UI RTL و E2E با fixtureهای محلی دو tenant.
+6. اجرای Root، Vendor و local DB CI روی یک SHA نهایی.
+7. live rollout فقط پس از backup/restore proof و بررسی migration drift؛ در نبود این مدرک هیچ DDL زنده انجام نشود.
+
+**تصمیم:** Stage 8 همچنان **IN PROGRESS — NOT PASS** و `production_eligible=false` است. Stage 9 شروع نشود.
