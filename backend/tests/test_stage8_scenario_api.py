@@ -112,7 +112,7 @@ def test_robust_scenario_api_uses_adverse_interval_bound_and_is_preview_only(mon
     assert result["tenant_id"] == "tenant-stage8"
     assert result["preview_only"] is True
     assert result["production_eligible"] is False
-    assert result["status"] in {"ROBUST_OPTIMAL", "ROBUST_SCENARIO_OPTIMAL", "OPTIMAL"}
+    assert result["status"] == "ROBUST_SCENARIO_VALIDATED"
 
 
 def test_stage8_scenario_endpoints_reject_non_operators(monkeypatch):
