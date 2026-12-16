@@ -49,3 +49,22 @@ def test_github_actions_workflow_has_unique_jobs_and_required_gates():
 
     for job_name in ("archive-integrity", "backend", "frontend", "publish-engine-v1-1"):
         assert workflow["jobs"][job_name]["steps"], f"{job_name} must contain executable steps"
+
+
+
+def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
+    workflow_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "stage8-inventory-db.yml"
+    workflow = yaml.load(workflow_path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
+
+    paths = workflow["on"]["push"]["paths"]
+    required = {
+        "backend/src/adineh/database.py",
+        "backend/src/adineh/main.py",
+        "backend/src/adineh/schemas.py",
+        "backend/tests/test_stage8_**.py",
+        "backend/vendor/adineh_v163/package/core_engine/src/adineh/stock_projection.py",
+        "backend/vendor/adineh_v163/package/core_engine/src/adineh/procurement.py",
+    }
+    assert required.issubset(set(paths))
+    assert "supabase db reset --local" in str(workflow["jobs"]["local-supabase"]["steps"])
+    assert "supabase test db" in str(workflow["jobs"]["local-supabase"]["steps"])
