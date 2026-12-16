@@ -1034,6 +1034,28 @@ async def record_inventory_movement(
         raise HTTPException(status_code=503, detail="Inventory movement was not durably recorded.")
     return {"status": "RECORDED", **result}
 
+async def reserve_inventory_lot(
+    *, tenant_id: str, actor_user_id: str, site_id: str, lot_id: str,
+    quantity_kg: float, operation_id: str, reference_type: str = "manual",
+    reference_id: str | None = None, expires_at: str | None = None,
+) -> dict[str, Any]:
+    if isinstance(quantity_kg, bool) or not isinstance(quantity_kg, (int, float)) or not math.isfinite(quantity_kg) or quantity_kg <= 0:
+        raise HTTPException(status_code=422, detail="Reservation quantity must be finite and positive.")
+    result = await _rpc("adineh_reserve_inventory_stock", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_site_id": str(UUID(site_id)),
+        "p_lot_id": str(UUID(lot_id)),
+        "p_quantity_kg": float(quantity_kg),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_reference_type": reference_type,
+        "p_reference_id": None if reference_id is None else str(UUID(reference_id)),
+        "p_expires_at": expires_at,
+    })
+    if not isinstance(result, dict) or not result.get("reservation_id"):
+        raise HTTPException(status_code=503, detail="Single-lot inventory reservation returned an invalid response.")
+    return {"status": "RESERVED", **result}
+
 async def reserve_inventory_fefo(
     *, tenant_id: str, actor_user_id: str, site_id: str, ingredient_id: str,
     quantity_kg: float, operation_id: str, as_of_date: str,
