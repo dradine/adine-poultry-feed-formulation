@@ -1,6 +1,6 @@
 begin;
 
-select plan(40);
+select plan(42);
 
 select has_table('public','inventory_sites','canonical inventory sites table exists');
 select has_table('public','inventory_movements','inventory movement ledger exists');
@@ -43,6 +43,8 @@ select ok(to_regprocedure('public.adineh_reserve_inventory_fefo(uuid,uuid,uuid,t
 select has_table('public','ingredient_variants','tenant-scoped ingredient variant registry exists');
 select has_table('public','ingredient_variant_events','variant audit event ledger exists');
 select has_column('public','ingredient_lots','variant_binding_provenance','lot binding evidence is persisted');
+select ok(exists(select 1 from pg_constraint where conrelid='public.ingredient_lots'::regclass and conname='ingredient_lots_variant_binding_evidence_pair'),'lot variant id and provenance must be present together');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.ingredient_variant_events'::regclass and tgname='ingredient_variant_events_immutable' and not tgisinternal),'variant audit events have an immutable update/delete trigger');
 select ok((select relrowsecurity from pg_class where oid='public.ingredient_variant_events'::regclass),'variant event ledger has RLS enabled');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='ingredient_variant_events' and policyname='ingredient_variant_events_tenant_read' and coalesce(qual,'') like '%adineh_is_tenant_member%'),'variant event read policy is tenant scoped');
 select ok(not has_table_privilege('authenticated','public.ingredient_variants','INSERT'),'authenticated cannot create variants directly');
