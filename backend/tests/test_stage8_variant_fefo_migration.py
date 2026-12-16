@@ -44,3 +44,10 @@ def test_legacy_single_lot_reservation_also_requires_approved_variant():
     sql = MIGRATION.read_text(encoding="utf-8").lower()
     assert "only lots bound to an active, approved ingredient variant can be reserved" in sql
     assert "for share" in sql
+
+
+
+def test_fefo_batch_serializes_same_tenant_operation_key_across_sites():
+    sql = MIGRATION.read_text(encoding="utf-8").lower()
+    assert "pg_advisory_xact_lock(" in sql
+    assert "hashtextextended(p_tenant_id::text || ':' || p_operation_id::text, 0)" in sql
