@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           git -C active-app apply backend/scripts/v163_compat.patch
-          python active-app/backend/scripts/patch_v163_procurement_date_guard.py --source active-app/backend/src/adineh_v163/procurement.py
+          python active-app/backend/scripts/patch_v163_procurement_date_guard.py --source-root active-app/backend/src/adineh_v163
           cat > active-app/backend/vendor/adineh_v163/PATCHES.md <<'EOF'
           # v1.6.3 integration compatibility patches
 
