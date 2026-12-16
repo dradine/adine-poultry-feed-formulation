@@ -1,0 +1,136 @@
+# ممیزی تطبیقی نهایی مرحله ۸ — ۲۰۲۶-۱۲-۱۷
+
+## نتیجه اجرایی
+**وضعیت مرحله ۸: IN PROGRESS — NOT PASS. مرحله ۹ آغاز نشود.**
+**production_eligible=false** باقی بماند.
+
+این ممیزی برای جلوگیری از دوباره‌کاری، شاخه `integration/v1.6.3-engine`، PR #4، کد موتور، API، adapter دیتابیس، migrationها، تست‌های backend/frontend، workflowهای GitHub و پروژه Supabase متصل را با یکدیگر تطبیق داد. این سند وضعیت فعلی را بر گزارش‌های قدیمی‌تر اولویت می‌دهد. موارد قدیمی‌تر در checkpoint فقط تاریخچه تغییرات‌اند؛ اگر با این سند تعارض دارند، یافته‌های همین ممیزی ملاک‌اند.
+
+## ۱. هویت و وضعیت مخزن
+- Repository: `dradine/adine-poultry-feed-formulation`
+- Branch: `integration/v1.6.3-engine`
+- PR: [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4)
+- PR state: open, Draft, mergeable=true, merged=false.
+- HEAD زمان ممیزی: `14a9e04959241bb0b77c128112e86230fdfec408` (این ممیزی و یادداشت تحویل).
+- آخرین commit اجرایی که آزمون‌های کامل کد و DB روی آن اجرا شده‌اند: `cdb67f2ae602b806f10a5ea28a09a1cbdd6e534a`.
+- از commit اجرایی فوق تا HEAD مستندات، تغییر اجرایی یا SQL/migration گزارش نشده؛ commitهای بعدی فقط مستندات‌اند.
+
+## ۲. ماتریس تطبیق مرحله ۸
+
+| حوزه | پیاده‌سازی موجود | آزمون/شاهد | نتیجه |
+|---|---|---|---|
+| موتور Multi-Blend | LP چندفرمولی با قیود اشتراکی موجود در v1.6.3 | تست موتور و regressionها در backend suite | موتور موجود؛ مسیر عملیاتی API/UI وجود ندارد |
+| موتور Robust | interval-robust با adverse bounds و provenance fields موجود | تست adverse-bound، ratio و interval validation | موتور موجود؛ اتصال به COA/lot تأییدشده عملیاتی نیست |
+| Procurement | محاسبه نیاز/کسری/حد خرید/pack/cost در core موجود؛ guard تاریخ snapshot نیز اضافه شده | تست‌های procurement و تاریخ snapshot | کتابخانه محاسباتی موجود؛ ورودی‌های خرید/تأمین واقعی و adapter عملیاتی متصل نیست |
+| Stock projection | موتور scenario و کنترل تازگی/هویت در core موجود | تست‌های unit برای stale/unverified/mismatch/zero stock | API فعال عمداً fail-closed است؛ stock snapshot معتبر از DB زنده قابل تولید نیست |
+| Inventory ledger | migration و RPCهای site/movement/reserve/release/consume | local DB replay و pgTAP | روی DB محلی تست شده؛ schema زنده فقط بخشی از این زنجیره را دارد |
+| Variant registry | migrationها و workflow draft/reviewer/approve/block/supersede و lot binding در شاخه موجود | API/UI tests و pgTAP | در branch موجود؛ در Supabase زنده deploy نشده |
+| FEFO batch | migration/RPC رزرو اتمیک چند lot و batch lifecycle در branch موجود | تست‌های local DB و API contract | در local replay موفق؛ در live وجود ندارد |
+| Mixing sheet | موتور برگه توزین، گردکردن و metadata محموله در core موجود | تست‌های core/workbench | تولید برگه پیش‌بینی‌شده موجود؛ workflow محصولی ثبت وزن واقعی و reconciliation با ledger تکمیل/تأیید نشده |
+| UI موجودی | InventoryWorkspace شامل site/lot/variant review و bind | Vitest | بخشی از workflow واریانت/lot موجود؛ جایگزین UI کامل procurement/multi-blend/robust/mixing نیست |
+| امنیت tenant | tenant-scoped routes، actor از principal احراز‌شده، RLS و RPC contract | تست‌های API و static/pgTAP | تست‌های قراردادی موفق؛ دو tenant واقعی و آزمون cross-tenant واقعی اثبات نشده |
+| Concurrency | transaction/locking/idempotency logic و assertionهای migration | pgTAP و unit/API | آزمون race با دو اتصال مستقل PostgreSQL هنوز اجرا/اثبات نشده |
+
+## ۳. بررسی کد و تصمیم اصلاحی
+
+### ۳.۱ Multi-Blend و Robust
+فایل‌های مرجع:
+- `backend/vendor/adineh_v163/package/core_engine/src/adineh/multi_blend.py`
+- `backend/vendor/adineh_v163/package/core_engine/src/adineh/robust_formulation.py`
+- `backend/src/adineh/main.py` مسیرهای `/v1/multi-blend/scenario` و `/v1/robust-formulation/scenario`
+
+هر دو endpoint فقط با `APP_ENV=development` و ورودی صریحاً synthetic قابل استفاده‌اند؛ نقش کاربر نیز owner/nutritionist است. خروجی preview-only و `production_eligible=false` است. این محدودسازی صحیح است و نباید برای بستن ظاهری Stage 8 حذف شود. گام واقعی بعدی ساخت operational API مبتنی بر داده‌های server-side و نسخه‌دار است، نه پذیرش ماتریس/قیمت/موجودی آزاد از client.
+
+### ۳.۲ Stock projection
+- `backend/src/adineh/main.py` مسیر `POST /v1/inventory/stock-projection` پاسخ `STOCK_PROJECTION_BLOCKED` می‌دهد.
+- `backend/src/adineh/database.py` تابع `fetch_inventory_stock_snapshot` نیز 409 می‌دهد و دیگر `variant_id` ساختگی یا procurement settings صفر تولید نمی‌کند.
+- این رفتار با schema زنده و فقدان binding معتبر هماهنگ است؛ در این ممیزی تغییر کد لازم/ایمن تشخیص داده نشد.
+
+### ۳.۳ Procurement و mixing
+هسته‌های محاسباتی موجود را نباید دوباره از صفر نوشت. شکاف واقعی در orchestration/API/UI است: snapshot یکپارچه و immutable، منبع/نسخه قیمت، supplier caps، min order، pack size، inbound delivery، lead time، safety stock، ثبت batch واقعی، وزن واقعی و variance reconciliation باید به ledger متصل شوند. تا آن زمان برگه اختلاط فقط دستور توزین مورد انتظار است و نباید به‌عنوان batch تولیدشده یا مصرف ثبت‌شده گزارش شود.
+
+### ۳.۴ Inventory/variant lifecycle
+`InventoryWorkspace` در شاخه قابلیت ثبت draft، تخصیص بازبین مستقل، تصمیم review و lot binding با provenance را دارد. فرم اتصال lot به واریانت approved/active و lot verified با COA approved محدود شده است. این قسمت از UI تکرار/بازنویسی نمی‌شود؛ توسعه بعدی باید به workflowهای عملیاتی چندجیره‌ای، robust، خرید، رزرو چندمحموله‌ای و reconciliation محدود شود.
+
+### ۳.۵ Migration drift
+یافته قدیمی درباره نام‌های `feed_mill_sites` و `received_on/expires_on` تاریخی است و در شاخه فعلی اصلاح شده: قرارداد canonical فعلی `inventory_sites` و `received_date/expiry_date` است. migration `20261216120000_stage8_inventory_ledger_fefo.sql` compatibility gate است. مانع زنده فعلی، نبود migrationهای بعدی variant registry و batch lifecycle است، نه همان اختلاف نام‌های قدیمی.
+
+## ۴. شواهد آزمون روی آخرین commit اجرایی
+
+### Root CI
+- Push run `49906543484`: SUCCESS.
+- Pull-request run `49906554584`: SUCCESS.
+- Backend: **938 passed**.
+- Frontend/Vitest: **63 passed** در ۸ فایل.
+- Playwright: **2 passed** (PWA offline reload و HiGHS worker/WASM).
+- PWA precache: 8 فایل؛ HiGHS WASM smoke، archive/scientific asset integrity، OpenAPI/Compose، production API image و hardened-container smoke: SUCCESS.
+
+### Vendor v1.6.3
+- Run `49906543530`: SUCCESS.
+- Runtime/backend: **938 passed**.
+- Iran Ingredient Bank: **5 passed**.
+- Archive manifest: **275 فایل root / 199 فایل core**؛ compile و production API image: SUCCESS.
+- اجرای vendor موفق روی HEAD اجرایی فوق، بنابراین گزارش قدیمی archive manifest mismatch با این اجرای جدید جایگزین شده است؛ مانع فعلی vendor نیست.
+
+### Local Supabase database
+- Run `49906543679`: SUCCESS.
+- Log اثبات می‌کند تمام migrationها از دیتابیس پاک replay شدند، از جمله:
+  - `20261216120000_stage8_inventory_ledger_fefo`
+  - `20261216170000_stage8_variant_registry_atomic_fefo`
+  - `20261216190000_stage8_atomic_batch_lifecycle`
+  - `20261216210000_stage8_variant_registry_workflow`
+  - `20261216220000_stage8_batch_consume_variant_gate`
+- `supabase test db`: All tests successful؛ pgTAP در checkpoint همین HEAD برابر **108/108** ثبت شده است.
+- این شواهد فقط clean local replay را ثابت می‌کنند، نه deploy یا رفتار DB متصل.
+
+### آخرین HEAD مستندات
+روی HEAD `14a9e04959241bb0b77c128112e86230fdfec408`:
+- Root push run `49914036433`: SUCCESS.
+- Root PR run `49914047155`: SUCCESS.
+- Vendor run `49914035854`: SUCCESS؛ log: 938 passed، ایران ingredient bank 5 passed، manifest 275 files.
+- Root CI log: Backend 938 passed، Vitest 63 passed، Playwright 2 passed، PWA/WASM و build checks موفق.
+- این commit فقط سند تحویل را افزوده است؛ آخرین اجرای DB محلی معتبر همچنان run `49906543679` است چون SQL/migration تغییر نکرده است.
+
+## ۵. Supabase متصل — بازبینی فقط‌خواندنی ۲۰۲۶-۱۲-۱۷
+Project: `rizjpwmyvxvtbyzcnnvr`, PostgreSQL 17.12, ACTIVE_HEALTHY.
+آخرین migration زنده: `20261215233049_stage8_inventory_fk_indexes`.
+
+SQL read-only تازه:
+- `tenant_memberships = 0`
+- `ingredient_lots = 0`
+- `inventory_sites = 0`
+- `inventory_movements = 0`
+- `inventory_reservations = 0`
+- `ingredient_variants`: absent
+- `inventory_reservation_batches`: absent
+- `inventory_reservation_batch_events`: absent
+- `ingredient_lots.variant_id`: absent
+
+Migrationهای بعدی شاخه در live اعمال نشده‌اند. Security/performance/health checks همگی اجرا شدند؛ severity warning query خروجی `issues=[]` داشت. این ارزیابی، نبود تست واقعی tenant/race را جبران نمی‌کند.
+
+**هیچ DDL، migration، seed، write یا deploy روی DB زنده انجام نشد.** چون backup/schema snapshot با مسیر restore قابل‌اثبات در دسترس نیست، اجرای migrationهای جدید روی DB زنده در این مرحله ایمن و قابل‌تأیید نیست.
+
+## ۶. گیت‌های باقی‌مانده برای PASS
+1. تهیه backup قابل‌بازیابی و schema-only snapshot از DB زنده؛ سپس migration drift reconciliation و replay روی clone همان schema.
+2. اعمال کنترل‌شده migrationهای variant/batch پس از review، backup و replay سازگار؛ سپس re-read schema/history/RPC ACL.
+3. ایجاد tenant membership و داده آزمایشی معتبر (با رضایت/مجوز مناسب) برای حداقل دو tenant و lot/COA/assay واقعی؛ آزمون cross-tenant.
+4. آزمون race با دو PostgreSQL session مستقل برای reserve/adjust/consume/release و batch transition؛ اثبات no negative stock، no double consume، idempotent retry و rollback.
+5. ساخت operational Multi-Blend/Robust APIs که داده را از DB سرور و requirement/source/policy/price/lot snapshots تأییدشده بخوانند؛ client-supplied synthetic scenario مسیر عملیاتی نشود.
+6. اتصال stock projection/procurement به lot balances، active reservations، inbound/supplier caps، lead time، safety stock، pack/min-order، قیمت و currency provenance.
+7. تکمیل mixing batch lifecycle: formula revision + immutable snapshot + weigh sheet + operator actual weights + variance checks + atomic consumption/reconciliation.
+8. تکمیل UI فارسی RTL برای موارد 5–7 و اجرای E2E با داده tenant واقعی.
+9. اجرای Root/Vendor/DB CI روی آخرین SHA پس از تغییرات، سپس بازبینی علمی/عملیاتی مستقل.
+
+## ۷. اقدام انجام‌شده در این ممیزی
+- تطبیق شاخه/PR/HEAD، مسیرهای کد و migrationها انجام شد.
+- CI جدید HEAD و logهای job بررسی شدند؛ archive/vendor مانع قبلی دیگر جاری نیست.
+- clean local DB replay و pgTAP شواهد دوباره بررسی شدند.
+- Supabase متصل با metadata، migration history و SQL فقط‌خواندنی مجدداً بررسی شد.
+- تناقض تاریخی نام schema در گزارش‌های قدیمی با اصلاح موجود در شاخه روشن شد.
+- تغییر اجرایی جدید اعمال نشد، چون APIهای عملیاتی و دیتابیس زنده فاقد داده/ساختار تأییدشده‌اند؛ حذف fail-closed یا اجرای migration بدون مسیر بازیابی، ریسک ساخت داده/نتیجه کاذب دارد.
+- PR description و اسناد تحویل باید با همین وضعیت جاری همسو نگه داشته شوند.
+
+## ۸. دستور ادامه کار بدون دوباره‌کاری
+از همین شاخه و PR #4 ادامه بده. ابتدا این سند را بخوان، سپس فقط گیت‌های بخش ۶ را اجرا کن. موتورهای core موجود را بازنویسی نکن مگر تست رگرسیون مشخصی نقص آن‌ها را ثابت کند. هیچ داده synthetic را به production تبدیل نکن. هیچ migration زنده را بدون backup/restore proof اعمال نکن. پس از هر تغییر، commit SHA، CI run IDs و نتایج دقیق را به این سند و checkpoint اضافه کن.
+
+**تصمیم نهایی این ممیزی: Stage 8 هنوز قابل تأیید نیست؛ Stage 9 شروع نشود.**
