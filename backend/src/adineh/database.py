@@ -1196,3 +1196,84 @@ async def fetch_inventory_stock_snapshot(
             "purchase_recommendations_eligible": False,
         },
     )
+
+
+async def fetch_ingredient_variants(*, tenant_id: str, ingredient_id: str | None = None) -> list[dict[str, Any]]:
+    tenant = str(UUID(tenant_id))
+    url, key = _admin_config()
+    params: dict[str, str] = {
+        "select": "variant_id,tenant_id,ingredient_id,variant_code,variant_name,specification,source_provenance,approval_status,is_active,created_by,reviewed_by,reviewed_at,created_at,updated_at",
+        "tenant_id": f"eq.{tenant}",
+        "order": "ingredient_id.asc,variant_code.asc",
+        "limit": "1000",
+    }
+    if ingredient_id is not None:
+        if not ingredient_id.strip():
+            raise HTTPException(status_code=422, detail="Ingredient ID cannot be blank.")
+        params["ingredient_id"] = f"eq.{ingredient_id.strip()}"
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/ingredient_variants",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Ingredient variants could not be loaded.")
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(status_code=503, detail="Ingredient variant response is invalid.")
+    return rows
+
+
+async def create_ingredient_variant(
+    *, tenant_id: str, actor_user_id: str, operation_id: str, ingredient_id: str,
+    variant_code: str, variant_name: str, specification: dict[str, Any],
+    source_provenance: dict[str, Any],
+) -> dict[str, Any]:
+    result = await _rpc("adineh_create_ingredient_variant", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_ingredient_id": ingredient_id,
+        "p_variant_code": variant_code,
+        "p_variant_name": variant_name,
+        "p_specification": specification,
+        "p_source_provenance": source_provenance,
+    })
+    if not isinstance(result, dict) or not isinstance(result.get("variant"), dict):
+        raise HTTPException(status_code=503, detail="Ingredient variant creation returned an invalid response.")
+    return result
+
+
+async def review_ingredient_variant(
+    *, tenant_id: str, actor_user_id: str, variant_id: str, operation_id: str,
+    decision: str, review_note: str,
+) -> dict[str, Any]:
+    result = await _rpc("adineh_review_ingredient_variant", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_variant_id": str(UUID(variant_id)),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_decision": decision,
+        "p_review_note": review_note,
+    })
+    if not isinstance(result, dict) or not isinstance(result.get("variant"), dict):
+        raise HTTPException(status_code=503, detail="Ingredient variant review returned an invalid response.")
+    return result
+
+
+async def bind_ingredient_lot_variant(
+    *, tenant_id: str, actor_user_id: str, lot_id: str, variant_id: str,
+    operation_id: str, binding_provenance: dict[str, Any],
+) -> dict[str, Any]:
+    result = await _rpc("adineh_bind_ingredient_lot_variant", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_lot_id": str(UUID(lot_id)),
+        "p_variant_id": str(UUID(variant_id)),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_binding_provenance": binding_provenance,
+    })
+    if not isinstance(result, dict) or result.get("lot_id") != str(UUID(lot_id)) or result.get("variant_id") != str(UUID(variant_id)):
+        raise HTTPException(status_code=503, detail="Ingredient lot variant binding returned an invalid response.")
+    return result
