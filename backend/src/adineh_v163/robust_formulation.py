@@ -159,17 +159,46 @@ def solve_interval_robust(
             iv = selected[(ing.ingredient_id, c.nutrient_id)]
             if (iv.unit, iv.basis, iv.system_id) != (c.unit, c.basis, c.system_id):
                 raise ValueError(f"{ing.ingredient_id}/{c.nutrient_id}: interval unit/basis/system mismatch")
+    ratio_ids = set()
     for r in ratio_constraints:
         if not isinstance(r, RatioConstraint) or not r.numerator_nutrient_id or not r.denominator_nutrient_id:
             raise ValueError("ratio_constraints must contain valid RatioConstraint records")
-        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0
-               for v in (r.minimum_ratio, r.denominator_minimum)):
-            raise ValueError("ratio minimum and denominator minimum must be finite and >=0")
+        ratio_id = (r.numerator_nutrient_id, r.denominator_nutrient_id)
+        if ratio_id in ratio_ids:
+            raise ValueError(f"duplicate ratio constraint: {ratio_id}")
+        ratio_ids.add(ratio_id)
+        if (
+            isinstance(r.minimum_ratio, bool) or not isinstance(r.minimum_ratio, (int, float))
+            or not math.isfinite(r.minimum_ratio) or r.minimum_ratio < 0
+            or isinstance(r.denominator_minimum, bool) or not isinstance(r.denominator_minimum, (int, float))
+            or not math.isfinite(r.denominator_minimum) or r.denominator_minimum <= 0
+            or isinstance(r.ratio_scale, bool) or not isinstance(r.ratio_scale, (int, float))
+            or not math.isfinite(r.ratio_scale) or r.ratio_scale <= 0
+            or (r.maximum_ratio is not None and (
+                isinstance(r.maximum_ratio, bool) or not isinstance(r.maximum_ratio, (int, float))
+                or not math.isfinite(r.maximum_ratio) or r.maximum_ratio < r.minimum_ratio
+            ))
+        ):
+            raise ValueError("ratio bounds, positive scale and denominator minimum must be finite and valid")
+        explicit = (
+            r.numerator_unit, r.denominator_unit, r.numerator_basis,
+            r.denominator_basis, r.numerator_system_id, r.denominator_system_id,
+        )
+        has_explicit = any(value is not None for value in explicit)
+        if has_explicit and not all(isinstance(value, str) and value.strip() for value in explicit):
+            raise ValueError("ratio metadata must provide both units, both bases and both nutrient systems")
         for ing in ingredients:
             n = selected[(ing.ingredient_id, r.numerator_nutrient_id)]
             d = selected[(ing.ingredient_id, r.denominator_nutrient_id)]
-            if (n.unit, n.basis, n.system_id) != (d.unit, d.basis, d.system_id):
-                raise ValueError(f"{ing.ingredient_id}: ratio interval unit/basis/system mismatch")
+            if has_explicit:
+                expected_n = (r.numerator_unit, r.numerator_basis, r.numerator_system_id)
+                expected_d = (r.denominator_unit, r.denominator_basis, r.denominator_system_id)
+                if (n.unit, n.basis, n.system_id) != expected_n:
+                    raise ValueError(f"{ing.ingredient_id}: ratio numerator interval unit/basis/system mismatch")
+                if (d.unit, d.basis, d.system_id) != expected_d:
+                    raise ValueError(f"{ing.ingredient_id}: ratio denominator interval unit/basis/system mismatch")
+            elif (n.unit, n.basis, n.system_id) != (d.unit, d.basis, d.system_id):
+                raise ValueError(f"{ing.ingredient_id}: ratio interval units differ without explicit ratio metadata")
 
     try:
         from scipy.optimize import linprog
@@ -191,10 +220,16 @@ def solve_interval_robust(
         labels.append("COST_CAP")
     for r in ratio_constraints:
         num_low = [selected[(i.ingredient_id, r.numerator_nutrient_id)].lower_per_kg for i in ingredients]
+        num_high = [selected[(i.ingredient_id, r.numerator_nutrient_id)].upper_per_kg for i in ingredients]
         den_high = [selected[(i.ingredient_id, r.denominator_nutrient_id)].upper_per_kg for i in ingredients]
         den_low = [selected[(i.ingredient_id, r.denominator_nutrient_id)].lower_per_kg for i in ingredients]
-        A_ub.append([-n + r.minimum_ratio * d for n, d in zip(num_low, den_high)])
+        minimum_linear = r.minimum_ratio / r.ratio_scale
+        A_ub.append([-n + minimum_linear * d for n, d in zip(num_low, den_high)])
         b_ub.append(0.0); labels.append(f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}:ROBUST_RATIO_MINIMUM")
+        if r.maximum_ratio is not None:
+            maximum_linear = r.maximum_ratio / r.ratio_scale
+            A_ub.append([n - maximum_linear * d for n, d in zip(num_high, den_low)])
+            b_ub.append(0.0); labels.append(f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}:ROBUST_RATIO_MAXIMUM")
         A_ub.append([-d for d in den_low]); b_ub.append(-r.denominator_minimum)
         labels.append(f"{r.denominator_nutrient_id}:ROBUST_DENOMINATOR_MINIMUM")
 
@@ -225,14 +260,24 @@ def solve_interval_robust(
     robust_ratios = {}
     for r in ratio_constraints:
         num_low = sum(fractions[i.ingredient_id] * selected[(i.ingredient_id, r.numerator_nutrient_id)].lower_per_kg for i in ingredients)
+        num_high = sum(fractions[i.ingredient_id] * selected[(i.ingredient_id, r.numerator_nutrient_id)].upper_per_kg for i in ingredients)
         den_high = sum(fractions[i.ingredient_id] * selected[(i.ingredient_id, r.denominator_nutrient_id)].upper_per_kg for i in ingredients)
         den_low = sum(fractions[i.ingredient_id] * selected[(i.ingredient_id, r.denominator_nutrient_id)].lower_per_kg for i in ingredients)
-        ratio = num_low / den_high if den_high > 0 else math.nan
+        worst_lower = (num_low / den_high) * r.ratio_scale if den_high > 0 else math.nan
+        worst_upper = (num_high / den_low) * r.ratio_scale if den_low > 0 else math.inf
         robust_ratios[f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}"] = {
-            "worst_case_ratio": ratio, "minimum_ratio": r.minimum_ratio,
+            "worst_case_lower_ratio": worst_lower,
+            "worst_case_upper_ratio": worst_upper,
+            "minimum_ratio": r.minimum_ratio,
+            "maximum_ratio": r.maximum_ratio,
+            "ratio_scale": r.ratio_scale,
             "worst_case_denominator_lower": den_low,
         }
-        if not math.isfinite(ratio) or ratio < r.minimum_ratio - 1e-8 or den_low < r.denominator_minimum - 1e-8:
+        if (
+            not math.isfinite(worst_lower) or worst_lower < r.minimum_ratio - 1e-8
+            or (r.maximum_ratio is not None and (not math.isfinite(worst_upper) or worst_upper > r.maximum_ratio + 1e-8))
+            or den_low < r.denominator_minimum - 1e-8
+        ):
             errors.append(f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}: robust ratio failed")
     robust_cost = sum(fractions[i.ingredient_id] * float(i.cost_per_kg) for i in ingredients)
     if max_cost_per_kg is not None and robust_cost > max_cost_per_kg + 1e-8:
