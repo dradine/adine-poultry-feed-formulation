@@ -169,52 +169,7 @@ begin
   if p_operation_id is null or p_lot_id is null or p_variant_id is null
      or jsonb_typeof(p_binding_provenance) is distinct from 'object'
      or coalesce(p_binding_provenance->>'source_id','')=''
-     or coalesce(p_binding_provenance->>'source_hash','') !~ '^[0-9a-fA-F]{64}
-     or coalesce(p_binding_provenance->>'locator','')='' then
-    raise exception 'Lot binding evidence is invalid' using errcode='22023';
-  end if;
-  perform pg_advisory_xact_lock(hashtextextended(p_tenant_id::text||':'||p_operation_id::text,0));
-  select * into v_event from public.ingredient_variant_events
-    where tenant_id=p_tenant_id and operation_id=p_operation_id for update;
-  if found then
-    if v_event.event_type='lot_bound' and v_event.payload->>'lot_id'=p_lot_id::text
-       and v_event.payload->>'variant_id'=p_variant_id::text
-       and v_event.payload->'binding_provenance'=p_binding_provenance then
-      select * into v_lot from public.ingredient_lots where tenant_id=p_tenant_id and lot_id=p_lot_id;
-      return jsonb_build_object('lot_id',p_lot_id,'variant_id',p_variant_id,'idempotent_replay',true);
-    end if;
-    raise exception 'Lot binding idempotency key collision' using errcode='23505';
-  end if;
-  select * into v_variant from public.ingredient_variants
-    where tenant_id=p_tenant_id and variant_id=p_variant_id
-      and approval_status='approved' and is_active for share;
-  if not found then raise exception 'Only an active approved variant can be bound to a lot' using errcode='23514'; end if;
-  select * into v_lot from public.ingredient_lots
-    where tenant_id=p_tenant_id and lot_id=p_lot_id and deleted_at is null for update;
-  if not found then raise exception 'Lot not found for tenant' using errcode='P0002'; end if;
-  if v_lot.ingredient_id<>v_variant.ingredient_id or v_lot.status<>'verified'
-     or v_lot.coa_review_status<>'approved' then
-    raise exception 'Lot ingredient, verification or COA status does not match approved variant' using errcode='23514';
-  end if;
-  if v_lot.variant_id is not null then
-    raise exception 'Lot is already bound; variant evidence bindings are immutable' using errcode='23514';
-  end if;
-  update public.ingredient_lots set variant_id=p_variant_id,variant_binding_provenance=p_binding_provenance
-    where tenant_id=p_tenant_id and lot_id=p_lot_id returning * into v_lot;
-  insert into public.ingredient_variant_events(tenant_id,variant_id,operation_id,actor_user_id,event_type,payload)
-  values(p_tenant_id,p_variant_id,p_operation_id,p_actor_user_id,'lot_bound',
-    jsonb_build_object('lot_id',p_lot_id,'binding_provenance',p_binding_provenance));
-  return jsonb_build_object('lot_id',p_lot_id,'variant_id',p_variant_id,'idempotent_replay',false);
-end;
-$function$;
-
-revoke all on function public.adineh_create_ingredient_variant(uuid,uuid,uuid,text,text,text,jsonb,jsonb) from public,anon,authenticated;
-revoke all on function public.adineh_review_ingredient_variant(uuid,uuid,uuid,uuid,text,text) from public,anon,authenticated;
-revoke all on function public.adineh_bind_ingredient_lot_variant(uuid,uuid,uuid,uuid,uuid,jsonb) from public,anon,authenticated;
-grant execute on function public.adineh_create_ingredient_variant(uuid,uuid,uuid,text,text,text,jsonb,jsonb) to service_role;
-grant execute on function public.adineh_review_ingredient_variant(uuid,uuid,uuid,uuid,text,text) to service_role;
-grant execute on function public.adineh_bind_ingredient_lot_variant(uuid,uuid,uuid,uuid,uuid,jsonb) to service_role;
-
+     or coalesce(p_binding_provenance->>'source_hash','') !~ '^[0-9a-fA-F]{64}$'
      or coalesce(p_binding_provenance->>'evidence_class','') not in ('COA','laboratory','user_entered')
      or coalesce(p_binding_provenance->>'locator','')='' then
     raise exception 'Lot binding evidence is invalid' using errcode='22023';
@@ -260,3 +215,4 @@ revoke all on function public.adineh_bind_ingredient_lot_variant(uuid,uuid,uuid,
 grant execute on function public.adineh_create_ingredient_variant(uuid,uuid,uuid,text,text,text,jsonb,jsonb) to service_role;
 grant execute on function public.adineh_review_ingredient_variant(uuid,uuid,uuid,uuid,text,text) to service_role;
 grant execute on function public.adineh_bind_ingredient_lot_variant(uuid,uuid,uuid,uuid,uuid,jsonb) to service_role;
+
