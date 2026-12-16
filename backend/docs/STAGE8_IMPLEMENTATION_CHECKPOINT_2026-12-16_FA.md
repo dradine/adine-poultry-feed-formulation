@@ -391,3 +391,39 @@ HEAD: `1820cc0b6cd215fd35ab52dfea13bd226c9c2e58`
 
 ### تصمیم
 این دور، کیفیت و پوشش تست را بهتر کرده اما **مرحله ۸ هنوز IN PROGRESS — NOT PASS است**. هیچ migration یا write روی Supabase متصل انجام نشده است. ادامه کار روی دیتابیس زنده تا تهیه backup قابل‌بازیابی، snapshot schema-only و تطبیق migration drift متوقف می‌ماند؛ توسعه و تست روی محیط محلی رایگان ادامه‌پذیر است.
+
+
+## دور تکمیلی ممیزی و رفع ایرادهای واقعی — ۲۰۲۶-۱۲-۱۶
+
+### اصلاحات اجرایی
+- در `backend/src/adineh_v163/procurement.py` تاریخ snapshot موجودی اکنون ISO date string یا `date` معتبر را می‌پذیرد، رشته تاریخ را صریح parse می‌کند، تاریخ malformed را رد می‌کند و snapshot با تاریخ آینده را fail-closed رد می‌کند.
+- چهار آزمون رگرسیون برای تاریخ ISO معتبر، تاریخ آینده، حالت OPERATIONAL و قالب تاریخ نامعتبر افزوده شد.
+- overlay متناظر به‌صورت deterministic و fail-closed در `backend/scripts/patch_v163_procurement_date_guard.py` برای runtime ایزوله v1.6.3 اعمال می‌شود؛ source archive اصلی بدون دستکاری حفظ شده است.
+- Docker base image به mirror عمومی ECR تغییر کرد تا محدودیت Docker Hub 429 مانع build نشود؛ assertion آزمون static نیز با image واقعی همسو شد.
+
+### شواهد CI روی HEAD `9aa7eed74259637cc872ea7e90f8dead8579caed`
+- Root CI run `49897328574`: **SUCCESS**
+  - Backend: **930 passed**.
+  - Frontend/Vitest: **63 passed** در ۸ فایل.
+  - Playwright: **2 passed**.
+  - Archive/scientific asset integrity، compile، dependency audit، OpenAPI export، Compose validation، production API image و hardened-container smoke test: **SUCCESS**.
+  - PWA build و HiGHS WASM smoke test: **SUCCESS**.
+- Vendor v1.6.3 run `49897328520`: **SUCCESS**
+  - Active-app/vendor runtime tests: **930 passed**.
+  - Ingredient Bank: **5 passed**.
+  - Archive integrity و manifest: **275 فایل root / 199 فایل core**؛ compile، source manifest، ingredient bank، vendor SQL و production API image: **SUCCESS**.
+  - Runtime: **54 ماژول** و **21 فایل آزمون**.
+- Stage 8 local Supabase run مرجع `49891056006`: **SUCCESS**؛ migration replay و pgTAP برابر **108/108**. از commit آن اجرا تا HEAD فوق هیچ فایل SQL یا migration تغییر نکرده است؛ این مدرک، آزمون دیتابیس زنده نیست.
+- اجرای Security Advisor در ممیزی read-only قبلی: `issues=[]` در severity info؛ این نتیجه جایگزین آزمون cross-tenant و race واقعی نیست.
+
+### وضعیت دقیق و موانع باقیمانده
+1. schema متصل هنوز با migration chain شاخه همسان نیست: `inventory_sites` در برابر `feed_mill_sites`، تاریخ‌های `received_date/expiry_date` در برابر قراردادهای جدید و نبود `ingredient_variants`، `inventory_reservation_batches` و FK `ingredient_lots.variant_id`. هیچ DDL یا migration روی دیتابیس متصل اجرا نشده است.
+2. مسیر `POST /v1/inventory/stock-projection` عمداً `STOCK_PROJECTION_BLOCKED` برمی‌گرداند تا binding lot-to-variant و parity دیتابیس تأیید شود.
+3. endpointهای Multi-Blend و Robust فعلاً فقط synthetic/development scenario و preview-only هستند؛ API عملیاتی متصل به snapshot تأییدشده lot/COA و policy موجود نیست.
+4. در رابط محصول، فقط workspace محدود inventory/variant وجود دارد؛ workflowهای محصولی Multi-Blend، Robust، stock projection، procurement، FEFO چندمحموله‌ای و mixing-sheet/reconciliation به UI کامل متصل نشده‌اند.
+5. API یا UI کامل برای ثبت وزن واقعی و تطبیق برگه اختلاط با batch واقعی تأیید نشده است.
+6. آزمون race با دو PostgreSQL session مستقل و آزمون end-to-end با دو tenant واقعی هنوز انجام نشده‌اند؛ تست‌های schema و lock contract جایگزین آن‌ها نیستند.
+7. داده عملیاتی lot/site/movement/reservation در snapshot قبلی صفر بود؛ بنابراین هیچ ادعای FEFO واقعی، stockout، خرید یا اختلاط واقعی قابل پذیرش نیست.
+
+### تصمیم گیت
+**Stage 8 همچنان IN PROGRESS — NOT PASS است.** بخش نرم‌افزار، تست‌های backend/frontend، vendor packaging و build اکنون روی HEAD فوق سبز هستند؛ اما این به معنی تکمیل قابلیت محصولی یا تأیید دیتابیس زنده نیست. تا رفع موارد ۱ تا ۶ و عبور آزمون‌های عملیاتی، `production_eligible=false` حفظ شود و Stage 9 شروع نشود.
