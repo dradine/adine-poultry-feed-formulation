@@ -118,13 +118,13 @@ select ok(
 );
 select ok(
   exists (select 1 from pg_proc where oid='public.adineh_reserve_inventory_fefo(uuid,uuid,uuid,text,numeric,uuid,date)'::regprocedure
-    and prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=pg_catalog%'),
-  'FEFO reservation RPC is security-definer with fixed search path'
+    and not prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=pg_catalog%'),
+  'FEFO reservation RPC is security-invoker with fixed search path'
 );
 select ok(
   exists (select 1 from pg_proc where oid='public.adineh_consume_inventory_reservation(uuid,uuid,uuid,uuid,uuid)'::regprocedure
-    and prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=pg_catalog%'),
-  'reservation consumption RPC is security-definer with fixed search path'
+    and not prosecdef and coalesce(array_to_string(proconfig,','),'') like '%search_path=pg_catalog%'),
+  'reservation consumption RPC is security-invoker with fixed search path'
 );
 
 select * from finish();
