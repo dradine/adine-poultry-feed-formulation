@@ -257,3 +257,47 @@ Commit اصلاح: `b4f0119f0945cf817fd8b5bd48b70c80e6b4d563`.
 این اصلاحات قرارداد backend موجودی را به schema زنده نزدیک کرده‌اند، اما مرحله هشتم را کامل نمی‌کنند: migration drift هنوز باید به‌صورت canonical و قابل‌بازتولید حل شود؛ variant registry و FK lot-to-variant، FEFO چندمحموله‌ای اتمیک، procurement، API عملیاتی Multi-Blend/Robust، UI فارسی، mixing-sheet reconciliation و آزمون‌های concurrency/RLS هنوز گیت‌های باز هستند. هیچ migration یا DDL روی پروژه زنده اجرا نشده است.
 
 **وضعیت مرحله ۸: IN PROGRESS — NOT PASS.**
+
+
+## تکمیل گردش چرخه عمر Batch و راستی‌آزمایی مجدد — 2026-12-16
+
+### پیاده‌سازی جدید روی HEAD
+- Migration جدید: `supabase/migrations/20261216190000_stage8_atomic_batch_lifecycle.sql`.
+- جدول رویدادهای چرخه عمر Batch با کلید idempotency یکتا در محدوده tenant اضافه شد.
+- RPC `adineh_transition_inventory_reservation_batch` عملیات release/consume را برای تمام تخصیص‌های یک Batch در یک تراکنش اجرا می‌کند؛ تخصیص ناقص یا وضعیت مختلط موجب rollback می‌شود.
+- مجموع وزن تخصیص‌ها پیش از تغییر وضعیت با مقدار درخواستی Batch تطبیق داده می‌شود.
+- هنگام consume، انقضای reservation و وضعیت جاری lot (verified، COA-approved و غیرمنقضی با timezone محل) دوباره کنترل می‌شود؛ هر movement مصرفی به reservation متناظر متصل می‌شود.
+- کلید tenant-operation با advisory transaction lock سریال می‌شود. برای timestamp اختیاری، مقدار null در رویداد ذخیره می‌شود تا retry بدون timestamp به دلیل now() متفاوت، idempotency را نشکند.
+- API adapter و endpoint محافظت‌شده `POST /v1/inventory/reservation-batches/transition` اضافه شد. دسترسی همچنان از نقش‌های inventory operator و tenant context عبور می‌کند؛ RPC فقط برای service_role مجاز است.
+- آزمون‌های جدید API و migration contract افزوده شدند؛ تست pgTAP ساختار، RLS، مجوزها، قفل، اتصال movement و idempotency را کنترل می‌کند.
+
+### CI روی HEAD دقیق
+HEAD: `1820cc0b6cd215fd35ab52dfea13bd226c9c2e58`
+
+- Root PR CI run **2918: SUCCESS**.
+  - Backend: **906 passed**.
+  - Frontend/Vitest: **60 passed**.
+  - Playwright: **2 passed**.
+  - Archive/scientific asset integrity، OpenAPI، production API image و PWA/offline checks موفق.
+- Stage 8 database workflow run **115: SUCCESS**.
+  - Migrationها و seedها روی Supabase محلی پاک اعمال شدند.
+  - pgTAP: **67/67** در سه فایل stage8 inventory schema، variant FEFO و batch lifecycle؛ Result: PASS.
+- Vendor workflow run **780: SUCCESS**.
+  - Active-app tests: **906 passed**.
+  - Isolated/vendor tests: **5 passed**.
+  - Bundle integrity، source manifests، ingredient bank/vendor SQL و production API image موفق.
+- این شواهد فقط برای HEAD فوق معتبرند. هیچ migration یا DDL روی Supabase زنده اجرا نشده است.
+
+### وضعیت تصمیم
+این تغییر، گیت «batch release/consume اتمیک در لایه DB/API» را از حالت پیاده‌سازی‌نشده به **پیاده‌سازی‌شده و CI-verified** ارتقا می‌دهد؛ اما هنوز آزمون race واقعی با دو تراکنش مستقل و دو tenant انجام نشده است.
+
+**مرحله ۸ همچنان IN PROGRESS — NOT PASS است.** موارد مسدودکننده باقی‌مانده:
+1. CRUD امن، review/approval مستقل و lot-binding عملیاتی برای ingredient variant registry.
+2. Multi-Blend و Robust متصل به snapshot واقعی lot/COA و policyهای تأییدشده؛ endpointهای scenario موجود synthetic/development-only هستند.
+3. Stock projection و procurement واقعی با lead time، safety stock، pack size، inbound delivery و supplier caps تأییدشده؛ مسیر فعلی fail-closed باقی بماند.
+4. UI فارسی کامل برای variant، lot، inventory، batch reservation و چندجیره‌ای/Robust.
+5. Mixing-sheet workflow و ثبت وزن واقعی/reconciliation.
+6. آزمون concurrency/race واقعی، cross-tenant isolation و stale-snapshot در PostgreSQL.
+7. تطبیق و اجرای migration روی Supabase زنده فقط پس از بازبینی مستقل migration history و schema؛ در این checkpoint هیچ تغییر زنده انجام نشده است.
+
+مرحله ۹ شروع نشود و `production_eligible=false` حفظ شود.
