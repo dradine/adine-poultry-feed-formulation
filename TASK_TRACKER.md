@@ -599,3 +599,12 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 
 ### Gate
 Stage 8 remains IN PROGRESS / NOT PASS. Stage 9 must not start. Keep production_eligible=false and PR #4 Draft / Production NO-GO. Do not apply pending migrations to the live Supabase project until schema/history drift and migration safety are independently reconciled.
+
+
+
+## Stage 8 focused correction — 2026-12-16
+- [x] Removed unreachable stock-projection code after an unconditional fail-closed return. The dead code previously referenced undefined snapshot/result variables and could never execute.
+- [x] Updated the projection gate to accurately distinguish the branch's new variant-registry schema from the still-unverified lot bindings and unapplied live migrations.
+- [x] Updated the regression contract to require explicit fail-closed reasons: LOT_VARIANT_BINDING_NOT_VERIFIED and LIVE_DATABASE_VARIANT_MIGRATIONS_NOT_APPLIED. No stock or procurement quantity is fabricated.
+- [ ] CI for correction head 682ced973f576a7f5619edc303fe93f3fc941536 is pending (Push vendor run 784; Push root run 2924). No result is claimed until completion.
+- Gate unchanged: Stage 8 NOT PASS; do not start Stage 9 or apply pending DDL to live Supabase.
