@@ -184,3 +184,42 @@ Project ref: `rizjpwmyvxvtbyzcnnvr`
 - `production_eligible=false`.
 - Stage 9 ممنوع.
 - هیچ migration، DDL، seed یا write روی Supabase زنده اجرا نشد.
+
+
+---
+
+## بازبینی مجدد پس از اعطای اختیار کامل مالک — ۲۰۲۶-۱۲-۱۷
+
+### CI روی آخرین commit قبلی
+آخرین commit پیش از این یادداشت: `740dd25510d97f556f4ad6a802309e454d839eed`.
+- Root push: `49926163380` — SUCCESS.
+- Root PR: `49926172056` — SUCCESS.
+- Vendor: `49926163260` — SUCCESS.
+هر سه run روی SHA دقیق بالا کامل و موفق شدند.
+
+### Supabase live recheck — فقط خواندنی
+Project `rizjpwmyvxvtbyzcnnvr` در region `eu-central-2` و PostgreSQL `17.12`، وضعیت `ACTIVE_HEALTHY`.
+آخرین migration زنده همچنان `20261215233049_stage8_inventory_fk_indexes` است.
+Query مجدد شمارش‌ها و وجود schema:
+- tenant_memberships=0
+- inventory_sites=0
+- ingredient_lots=0
+- inventory_movements=0
+- inventory_reservations=0
+- ingredient_variants=false
+- inventory_reservation_batches=false
+- inventory_reservation_batch_events=false
+- ingredient_lots.variant_id=false
+هیچ write، DDL، seed یا migration روی پروژه زنده اجرا نشده است.
+
+### Supabase Advisors
+- Security: بدون lint finding.
+- Health: بدون lint finding.
+- Performance: 43 مورد INFO از نوع unused_index؛ هیچ index حذف نشود. نبود workload واقعی و صفر بودن داده‌های انبار، حذف index را توجیه نمی‌کند.
+
+### اختیار مالک و مرزهای عملیاتی
+مالک اختیار کامل GitHub و Supabase را صریحاً اعلام کرد. این اختیار برای تغییرات مخزن و عملیات مجاز اعمال می‌شود، اما credential محلی/فایل backup در محیط این نشست در دسترس نیست. اسکریپت backup فقط روی دستگاه مالک و با password prompt محلی قابل اجراست؛ restore proof هنوز وجود ندارد. بنابراین هیچ migration زنده‌ای بدون backup قابل‌بازیابی و restore drill اجرا نشود؛ این یک کنترل جلوگیری از از دست رفتن داده است، نه نیاز به تأیید مجدد مالک.
+- Backup/restore: **BLOCKED — awaiting local execution and restore proof**.
+- Live schema parity: **NOT MET**.
+- Stage 8: **IN PROGRESS — NOT PASS**.
+- `production_eligible=false`; Stage 9 ممنوع.
