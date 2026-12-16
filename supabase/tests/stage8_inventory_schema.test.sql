@@ -59,13 +59,27 @@ select has_column('public','inventory_movements','ingredient_id','inventory move
 select has_column('public','inventory_reservations','ingredient_id','inventory reservations preserve canonical ingredient identity');
 
 select ok(
-  exists (select 1 from pg_constraint where conrelid='public.inventory_movements'::regclass
-    and conname='inventory_movements_tenant_site_fk' and contype='f'),
+  exists (
+    select 1 from pg_constraint c
+    where c.conrelid='public.inventory_movements'::regclass
+      and c.confrelid='public.feed_mill_sites'::regclass and c.contype='f'
+      and (select array_agg(a.attname::text order by u.ord)
+           from unnest(c.conkey) with ordinality u(attnum,ord)
+           join pg_attribute a on a.attrelid=c.conrelid and a.attnum=u.attnum)
+          = array['tenant_id','site_id']::text[]
+  ),
   'inventory movement site reference is tenant-composite'
 );
 select ok(
-  exists (select 1 from pg_constraint where conrelid='public.inventory_reservations'::regclass
-    and conname='inventory_reservations_tenant_lot_fk' and contype='f'),
+  exists (
+    select 1 from pg_constraint c
+    where c.conrelid='public.inventory_reservations'::regclass
+      and c.confrelid='public.ingredient_lots'::regclass and c.contype='f'
+      and (select array_agg(a.attname::text order by u.ord)
+           from unnest(c.conkey) with ordinality u(attnum,ord)
+           join pg_attribute a on a.attrelid=c.conrelid and a.attnum=u.attnum)
+          = array['tenant_id','lot_id']::text[]
+  ),
   'inventory reservation lot reference is tenant-composite'
 );
 select ok(to_regclass('public.ingredient_lots_fefo_idx') is not null,
