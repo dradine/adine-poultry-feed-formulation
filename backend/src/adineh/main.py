@@ -266,7 +266,6 @@ async def transition_inventory_batch(
         batch_id=str(payload.batch_id),
         operation_id=str(payload.operation_id),
         action=payload.action,
-        occurred_at=None if payload.occurred_at is None else payload.occurred_at.isoformat(),
     )
 
 
