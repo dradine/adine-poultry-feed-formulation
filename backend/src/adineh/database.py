@@ -958,3 +958,280 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
         "drafts": drafts,
         "catalog": catalog,
     }
+
+
+async def create_feed_mill_site(
+    *, tenant_id: str, actor_user_id: str, site_code: str, site_name: str,
+) -> dict[str, Any]:
+    tenant = str(UUID(tenant_id))
+    actor = str(UUID(actor_user_id))
+    code = site_code.strip()
+    name = site_name.strip()
+    if not code or len(code) > 80 or not name or len(name) > 160:
+        raise HTTPException(status_code=422, detail="A valid site code and name are required.")
+    url, key = _admin_config()
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.post(
+            f"{url}/rest/v1/feed_mill_sites",
+            json={"tenant_id": tenant, "site_code": code, "site_name": name, "created_by": actor},
+            headers={**_admin_headers(key), "Prefer": "return=representation"},
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Feed-mill site could not be created.")
+    rows = response.json()
+    if not isinstance(rows, list) or len(rows) != 1:
+        raise HTTPException(status_code=503, detail="Feed-mill site creation returned an invalid response.")
+    return rows[0]
+
+
+async def fetch_feed_mill_sites(*, tenant_id: str) -> list[dict[str, Any]]:
+    tenant = str(UUID(tenant_id))
+    url, key = _admin_config()
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/feed_mill_sites",
+            params={
+                "select": "site_id,tenant_id,site_code,site_name,is_active,created_at",
+                "tenant_id": f"eq.{tenant}",
+                "order": "site_name.asc,site_id.asc",
+            },
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Feed-mill sites could not be loaded.")
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(status_code=503, detail="Feed-mill site response is invalid.")
+    return rows
+
+
+async def record_inventory_movement(
+    *, tenant_id: str, actor_user_id: str, site_id: str, lot_id: str,
+    movement_type: str, quantity_kg: float, operation_id: str,
+    reference_type: str | None = None, reference_id: str | None = None,
+    occurred_at: str | None = None, metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if movement_type not in {"RECEIPT", "ADJUSTMENT_IN", "ADJUSTMENT_OUT"}:
+        raise HTTPException(status_code=422, detail="Unsupported inventory movement type.")
+    if isinstance(quantity_kg, bool) or not isinstance(quantity_kg, (int, float)) or not math.isfinite(quantity_kg) or quantity_kg <= 0:
+        raise HTTPException(status_code=422, detail="Inventory quantity must be finite and positive.")
+    result = await _rpc("adineh_record_inventory_movement", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_site_id": str(UUID(site_id)),
+        "p_lot_id": str(UUID(lot_id)),
+        "p_movement_type": movement_type,
+        "p_quantity_kg": float(quantity_kg),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_reference_type": reference_type,
+        "p_reference_id": None if reference_id is None else str(UUID(reference_id)),
+        "p_occurred_at": occurred_at,
+        "p_metadata": metadata or {},
+    })
+    if not isinstance(result, dict) or result.get("status") not in {"RECORDED", "IDEMPOTENT_REPLAY"}:
+        raise HTTPException(status_code=503, detail="Inventory movement was not durably recorded.")
+    return result
+
+
+async def reserve_inventory_fefo(
+    *, tenant_id: str, actor_user_id: str, site_id: str, ingredient_id: str,
+    quantity_kg: float, operation_id: str, as_of_date: str,
+) -> dict[str, Any]:
+    if isinstance(quantity_kg, bool) or not isinstance(quantity_kg, (int, float)) or not math.isfinite(quantity_kg) or quantity_kg <= 0:
+        raise HTTPException(status_code=422, detail="Reservation quantity must be finite and positive.")
+    result = await _rpc("adineh_reserve_inventory_fefo", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_site_id": str(UUID(site_id)),
+        "p_ingredient_id": ingredient_id,
+        "p_quantity_kg": float(quantity_kg),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_as_of_date": as_of_date,
+    })
+    if not isinstance(result, dict) or result.get("status") not in {"RESERVED", "IDEMPOTENT_REPLAY"}:
+        raise HTTPException(status_code=503, detail="FEFO reservation was not durably recorded.")
+    return result
+
+
+async def release_inventory_reservation(
+    *, tenant_id: str, actor_user_id: str, site_id: str, operation_id: str,
+) -> dict[str, Any]:
+    result = await _rpc("adineh_release_inventory_reservation", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_site_id": str(UUID(site_id)),
+        "p_operation_id": str(UUID(operation_id)),
+    })
+    if not isinstance(result, dict):
+        raise HTTPException(status_code=503, detail="Inventory reservation release returned an invalid response.")
+    return result
+
+
+async def consume_inventory_reservation(
+    *, tenant_id: str, actor_user_id: str, site_id: str,
+    operation_id: str, consume_operation_id: str,
+) -> dict[str, Any]:
+    result = await _rpc("adineh_consume_inventory_reservation", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_site_id": str(UUID(site_id)),
+        "p_operation_id": str(UUID(operation_id)),
+        "p_consume_operation_id": str(UUID(consume_operation_id)),
+    })
+    if not isinstance(result, dict):
+        raise HTTPException(status_code=503, detail="Inventory consumption returned an invalid response.")
+    return result
+
+
+async def fetch_inventory_stock_snapshot(
+    *, tenant_id: str, site_id: str, ingredient_ids: list[str],
+) -> dict[str, Any]:
+    tenant = str(UUID(tenant_id))
+    site = str(UUID(site_id))
+    if not ingredient_ids or len(set(ingredient_ids)) != len(ingredient_ids):
+        raise HTTPException(status_code=422, detail="Unique ingredient IDs are required for an inventory snapshot.")
+    if any(not isinstance(item, str) or not item or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" for ch in item) for item in ingredient_ids):
+        raise HTTPException(status_code=422, detail="Invalid ingredient ID in inventory snapshot request.")
+
+    url, key = _admin_config()
+    headers = _admin_headers(key)
+    in_filter = "in.(" + ",".join(ingredient_ids) + ")"
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        site_response = await client.get(
+            f"{url}/rest/v1/feed_mill_sites",
+            params={"select":"site_id,tenant_id,is_active", "tenant_id":f"eq.{tenant}", "site_id":f"eq.{site}"},
+            headers=headers,
+        )
+        site_response.raise_for_status()
+        site_rows = site_response.json()
+        if not isinstance(site_rows, list) or len(site_rows) != 1 or site_rows[0].get("is_active") is not True:
+            raise HTTPException(status_code=404, detail="Active feed-mill site not found in this workspace.")
+
+        lot_response = await client.get(
+            f"{url}/rest/v1/ingredient_lots",
+            params={
+                "select":"lot_id,tenant_id,ingredient_id,status,deleted_at,received_on,expires_on,created_at",
+                "tenant_id":f"eq.{tenant}", "ingredient_id":in_filter,
+                "status":"eq.verified", "deleted_at":"is.null", "order":"ingredient_id.asc,expires_on.asc,received_on.asc,lot_id.asc",
+                "limit":"10000",
+            },
+            headers=headers,
+        )
+        lot_response.raise_for_status()
+        lots = lot_response.json()
+        if not isinstance(lots, list) or len(lots) > 10000:
+            raise HTTPException(status_code=503, detail="Inventory lot snapshot is invalid or exceeds its row limit.")
+
+        lot_ids = [row["lot_id"] for row in lots]
+        movements: list[dict[str, Any]] = []
+        reservations: list[dict[str, Any]] = []
+        if lot_ids:
+            lot_filter = "in.(" + ",".join(lot_ids) + ")"
+            movement_response = await client.get(
+                f"{url}/rest/v1/inventory_movements",
+                params={
+                    "select":"movement_id,tenant_id,site_id,lot_id,ingredient_id,movement_type,quantity_kg,operation_id,occurred_at",
+                    "tenant_id":f"eq.{tenant}", "site_id":f"eq.{site}", "lot_id":lot_filter,
+                    "order":"occurred_at.asc,movement_id.asc", "limit":"10000",
+                },
+                headers=headers,
+            )
+            movement_response.raise_for_status()
+            movements = movement_response.json()
+            reservation_response = await client.get(
+                f"{url}/rest/v1/inventory_reservations",
+                params={
+                    "select":"reservation_id,tenant_id,site_id,lot_id,ingredient_id,operation_id,quantity_kg,status,reserved_at",
+                    "tenant_id":f"eq.{tenant}", "site_id":f"eq.{site}", "lot_id":lot_filter,
+                    "status":"eq.ACTIVE", "order":"reserved_at.asc,reservation_id.asc", "limit":"10000",
+                },
+                headers=headers,
+            )
+            reservation_response.raise_for_status()
+            reservations = reservation_response.json()
+            if not isinstance(movements, list) or not isinstance(reservations, list):
+                raise HTTPException(status_code=503, detail="Inventory ledger snapshot response is invalid.")
+            if len(movements) >= 10000 or len(reservations) >= 10000:
+                raise HTTPException(status_code=413, detail="Inventory snapshot exceeds the 10,000-row safety limit.")
+
+    movement_by_lot: dict[str, list[dict[str, Any]]] = {}
+    reserved_by_lot: dict[str, float] = {}
+    for row in movements:
+        if row.get("tenant_id") != tenant or row.get("site_id") != site:
+            raise HTTPException(status_code=503, detail="Inventory movement crossed tenant/site snapshot scope.")
+        movement_by_lot.setdefault(row["lot_id"], []).append(row)
+    for row in reservations:
+        if row.get("tenant_id") != tenant or row.get("site_id") != site or row.get("status") != "ACTIVE":
+            raise HTTPException(status_code=503, detail="Inventory reservation crossed tenant/site snapshot scope.")
+        reserved_by_lot[row["lot_id"]] = reserved_by_lot.get(row["lot_id"], 0.0) + float(row["quantity_kg"])
+
+    checked_date = datetime.now(timezone.utc).date().isoformat()
+    records: dict[str, dict[str, Any]] = {}
+    for ingredient_id in ingredient_ids:
+        lot_balances = []
+        total_available = 0.0
+        for lot in lots:
+            if lot["ingredient_id"] != ingredient_id:
+                continue
+            on_hand = 0.0
+            for movement in movement_by_lot.get(lot["lot_id"], []):
+                quantity = float(movement["quantity_kg"])
+                if not math.isfinite(quantity) or quantity <= 0:
+                    raise HTTPException(status_code=503, detail="Inventory ledger contains a non-positive or non-finite movement.")
+                if movement["movement_type"] in {"RECEIPT", "ADJUSTMENT_IN"}:
+                    on_hand += quantity
+                elif movement["movement_type"] in {"ADJUSTMENT_OUT", "CONSUMPTION"}:
+                    on_hand -= quantity
+                else:
+                    raise HTTPException(status_code=503, detail="Inventory ledger contains an unsupported movement type.")
+            reserved = reserved_by_lot.get(lot["lot_id"], 0.0)
+            available = on_hand - reserved
+            if on_hand < -1e-6 or reserved < 0 or available < -1e-6:
+                raise HTTPException(status_code=503, detail="Inventory ledger and reservations are inconsistent.")
+            available = max(0.0, available)
+            if available > 1e-9:
+                lot_balances.append({
+                    "lot_id": lot["lot_id"],
+                    "variant_id": ingredient_id,
+                    "status": "verified",
+                    "quantity_kg": available,
+                    "expires_on": lot.get("expires_on"),
+                    "received_on": lot.get("received_on"),
+                })
+                total_available += available
+        snapshot_core = {
+            "tenant_id": tenant, "site_id": site, "ingredient_id": ingredient_id,
+            "lots": [row for row in lots if row["ingredient_id"] == ingredient_id],
+            "movements": [row for row in movements if row["ingredient_id"] == ingredient_id],
+            "reservations": [row for row in reservations if row["ingredient_id"] == ingredient_id],
+            "available_lot_balances": lot_balances,
+        }
+        records[ingredient_id] = {
+            "tenant_id": tenant,
+            "site_id": site,
+            "variant_id": ingredient_id,
+            "snapshot_verified": True,
+            "snapshot_hash": sha256_snapshot(snapshot_core),
+            "snapshot_version": max(1, len(snapshot_core["movements"]) + len(snapshot_core["reservations"])),
+            "availability_status": "IN_STOCK" if total_available > 0 else "UNKNOWN",
+            "checked_date": checked_date,
+            "stock_kg": total_available,
+            "lot_balances": lot_balances,
+            "lead_time_days": 0,
+            "safety_stock_days": 0,
+            "minimum_order_kg": 0,
+            "pack_size_kg": 0,
+            "supplier_max_purchase_kg": None,
+            "inbound_deliveries": [],
+        }
+    return {
+        "tenant_id": tenant,
+        "site_id": site,
+        "checked_date": checked_date,
+        "snapshot_hash": sha256_snapshot({
+            "tenant_id": tenant, "site_id": site,
+            "records": records, "movements": movements, "reservations": reservations,
+        }),
+        "snapshot_version": max(1, len(movements) + len(reservations)),
+        "stock_records": records,
+    }
