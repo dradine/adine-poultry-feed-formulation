@@ -136,3 +136,10 @@ Project ref: `rizjpwmyvxvtbyzcnnvr`
 - `production_eligible=false`.
 - Stage 9 شروع نشود.
 - در این بازبینی، live DB فقط خوانده شد؛ هیچ write، DDL، migration، seed، deploy یا تغییر عملیاتی روی پروژه زنده انجام نشد.
+
+
+### Audit refresh after the latest code-path inspection
+- New audit commit: `6eb18aafd9e0e379b6f42b6549af9f03e9a87c85`.
+- It records the Root push/PR/Vendor CI results on prior HEAD `b780cdd`, the 938/938/5 test counts, and the newly confirmed hard-coded stock projection gap.
+- No workflow run was returned for the docs-only audit commit. Do not copy previous CI conclusions onto this SHA.
+- Confirmed stock projection has two independent hard stops: the database adapter always raises `STOCK_PROJECTION_BLOCKED`, and the API route hard-codes a blocked response without calling the adapter. A future implementation needs a new, server-sourced snapshot path; simply applying the missing migrations is insufficient.
