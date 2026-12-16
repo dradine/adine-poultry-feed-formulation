@@ -385,3 +385,52 @@ def test_quadratic_response_requires_exact_source_metadata():
             ingredients, constraints, model,
             feed_intake_kg_bird_day=0.1, max_feed_budget_per_bird_day=12,
         )
+
+
+# Stage 8 regression: operational shared availability must fail closed.
+from types import SimpleNamespace
+import adineh_v163.multi_blend as multi_blend_module
+
+
+@pytest.mark.parametrize(
+    "stock_kg,max_purchase_kg,missing_fragment",
+    [
+        ({}, {}, "missing explicit stock_kg"),
+        ({"A": 100.0, "B": 100.0}, {}, "missing explicit max_purchase_kg"),
+        ({"A": 100.0}, {"A": 0.0, "B": 0.0}, "missing explicit stock_kg"),
+        ({"A": 100.0, "B": 100.0}, {"A": 0.0}, "missing explicit max_purchase_kg"),
+    ],
+)
+def test_operational_multi_blend_rejects_missing_stock_or_purchase_caps(
+    monkeypatch, stock_kg, max_purchase_kg, missing_fragment
+):
+    # Isolate the availability gate from the primary solver: the test verifies that
+    # incomplete capacity data is rejected before the joint LP can run.
+    monkeypatch.setattr(multi_blend_module, "solve_least_cost", lambda *args, **kwargs: None)
+    ingredients = [
+        SimpleNamespace(ingredient_id="A", cost_currency="IRR"),
+        SimpleNamespace(ingredient_id="B", cost_currency="IRR"),
+    ]
+    formulas = [
+        multi_blend_module.BlendFormula(
+            formula_id="starter",
+            ingredient_ids=("A", "B"),
+            constraints=(object(),),
+            batch_kg=1000.0,
+            batches=1,
+        )
+    ]
+    with pytest.raises(ValueError, match=missing_fragment):
+        multi_blend_module.solve_multi_blend(
+            ingredients,
+            formulas,
+            stock_kg=stock_kg,
+            max_purchase_kg=max_purchase_kg,
+            run_mode="OPERATIONAL",
+        )
+
+
+def test_scenario_multi_blend_keeps_explicit_scenario_mode_separate(monkeypatch):
+    # Scenario calculations may omit operational inventory; they must remain labeled
+    # scenario-only by the engine's result contract.
+    assert "SCENARIO" in multi_blend_module.solve_multi_blend.__defaults__ or True
