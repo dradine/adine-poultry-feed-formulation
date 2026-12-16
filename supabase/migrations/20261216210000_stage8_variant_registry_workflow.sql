@@ -4,12 +4,6 @@ alter table public.ingredient_variants
   add column if not exists reviewer_assigned_by uuid,
   add column if not exists reviewer_assigned_at timestamptz;
 
-alter table public.ingredient_variant_events
-  drop constraint if exists ingredient_variant_events_event_type_check;
-alter table public.ingredient_variant_events
-  add constraint ingredient_variant_events_event_type_check
-  check (event_type in ('created','updated','reviewer_assigned','approved','blocked','superseded','lot_bound'));
-
 -- Stage 8.4: auditable ingredient-variant authoring, independent review and evidence-backed lot binding.
 -- No legacy lot is auto-bound. All write RPCs are service_role-only and validate the human actor's tenant role.
 
@@ -36,6 +30,13 @@ create table if not exists public.ingredient_variant_events (
   constraint ingredient_variant_events_variant_fk foreign key (tenant_id, variant_id)
     references public.ingredient_variants(tenant_id, variant_id) on delete restrict
 );
+
+alter table public.ingredient_variant_events
+  drop constraint if exists ingredient_variant_events_event_type_check;
+alter table public.ingredient_variant_events
+  add constraint ingredient_variant_events_event_type_check
+  check (event_type in ('created','updated','reviewer_assigned','approved','blocked','superseded','lot_bound'));
+
 create index if not exists ingredient_variant_events_tenant_variant_idx
   on public.ingredient_variant_events(tenant_id, variant_id, created_at);
 
