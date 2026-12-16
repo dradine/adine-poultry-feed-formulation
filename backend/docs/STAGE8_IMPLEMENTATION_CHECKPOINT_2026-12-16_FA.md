@@ -223,3 +223,13 @@ Commit اصلاح: `b4f0119f0945cf817fd8b5bd48b70c80e6b4d563`.
 بنابراین ناسازگاری صرفاً تفاوت نام جدول و تاریخ نیست؛ قرارداد RPC و مدل privilege نیز متفاوت است. تا وقتی نسخه canonical این توابع با امضاها و ACLهای واقعی مقایسه، تست و در migration مستقل سازگار نشده باشد، API فعلی نباید به‌عنوان متصل به دیتابیس زنده اعلام شود.
 
 **گیت اضافه‌شده به فهرست عبور:** تست contract/integration باید برای هر RPC نام، آرگومان‌ها، return shape، privilege/SECURITY mode، actor authorization، idempotency و رفتار cross-tenant را با schema زنده و schema تمیز پوشش دهد.
+
+
+### بررسی کد API و رابط کاربری روی head فعلی
+
+- در `frontend/src/App.tsx` هیچ مسیر/بخش یا حتی شناسه متنی برای inventory، multi-blend، robust، mixing sheet، FEFO یا stock projection وجود ندارد؛ بنابراین UI مرحله ۸ واقعاً پیاده‌سازی نشده است، نه اینکه صرفاً مخفی یا غیرفعال باشد.
+- در `backend/src/adineh/main.py` مسیرهای inventory و دو endpoint سناریویی وجود دارند، اما stock projection عمداً پیش از محاسبه پاسخ مسدودکننده می‌دهد و endpointهای Multi-Blend/Robust فقط در محیط development و با داده synthetic کار می‌کنند.
+- `backend/src/adineh/database.py` هنوز نام جدول و RPCهای migration جدید را فراخوانی می‌کند؛ با امضاها و نام‌های RPC زنده که در بخش قبل ثبت شد، این اتصال برای موجودی عملیاتی با دیتابیس زنده سازگار نیست.
+- در کد backend هیچ endpoint یا قرارداد محصولی برای mixing-sheet و reconciliation بچ/وزن واقعی یافت نشد.
+
+این یافته‌ها نشان می‌دهد گیت‌های عملیاتی مرحله ۸ صرفاً مستندسازی نشده‌اند؛ قابلیت‌های لازم هنوز در محصول وجود ندارند یا عمداً fail-closed هستند. تا زمان ساخت UI و API عملیاتی و تست اتصال واقعی، ادعای تکمیل Stage 8 مجاز نیست.
