@@ -204,10 +204,22 @@ def plan_procurement_from_availability(
             if run_mode == "OPERATIONAL":
                 raise ValueError(f"{ingredient_id}: availability checked_date is required")
             warnings.append(f"{ingredient_id}:AVAILABILITY_DATE_MISSING")
-        elif (as_of_date - checked).days > max_availability_age_days:
-            if run_mode == "OPERATIONAL":
-                raise ValueError(f"{ingredient_id}: availability snapshot is stale")
-            warnings.append(f"{ingredient_id}:AVAILABILITY_STALE")
+        else:
+            if isinstance(checked, str):
+                try:
+                    checked_date = date.fromisoformat(checked)
+                except ValueError as exc:
+                    raise ValueError(f"{ingredient_id}: availability checked_date must be an ISO date") from exc
+            elif type(checked) is date:
+                checked_date = checked
+            else:
+                raise ValueError(f"{ingredient_id}: availability checked_date must be a date or ISO date string")
+            if checked_date > as_of_date:
+                raise ValueError(f"{ingredient_id}: availability checked_date is after as_of_date")
+            if (as_of_date - checked_date).days > max_availability_age_days:
+                if run_mode == "OPERATIONAL":
+                    raise ValueError(f"{ingredient_id}: availability snapshot is stale")
+                warnings.append(f"{ingredient_id}:AVAILABILITY_STALE")
         status = get("status", get("availability_status", "UNKNOWN"))
         stock_value = get("stock_kg", 0.0) or 0.0
         max_value = get("max_purchase_kg")
