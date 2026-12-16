@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(22);
 
 -- Transaction-local fixtures: no persistent tenant, user, lot or stock data.
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -108,6 +108,22 @@ select public.adineh_bind_ingredient_lot_variant(
  '{"source_id":"stage8-coa-b","source_version":"1","source_hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","locator":"coa/b","evidence_class":"COA","license_status":"unknown"}'::jsonb
 );
 select is((select count(*)::int from public.ingredient_lots where tenant_id=current_setting('test.stage8_tenant')::uuid and variant_id=current_setting('test.stage8_variant')::uuid and variant_binding_provenance is not null),2,'only evidence-backed verified lots are bound');
+
+select throws_ok(
+ $select public.adineh_bind_ingredient_lot_variant(
+ current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
+ '40000000-0000-4000-8000-000000000001',current_setting('test.stage8_variant')::uuid,
+ '30000000-0000-4000-8000-000000000018',
+ '{"source_id":"stage8-coa-rebind","source_version":"1","source_hash":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","locator":"coa/rebind","evidence_class":"COA","license_status":"unknown"}'::jsonb)$,
+ '23514', null, 'a lot binding cannot be overwritten with a second evidence record');
+select throws_ok(
+ $update public.ingredient_lots set variant_binding_provenance=null where lot_id='40000000-0000-4000-8000-000000000001'$,
+ '23514', null, 'database constraint forbids variant binding without evidence');
+select throws_ok(
+ $update public.ingredient_variant_events set payload=payload || '{"tampered":true}'::jsonb
+   where tenant_id=current_setting('test.stage8_tenant')::uuid$,
+ '55000', null, 'variant audit event ledger rejects mutation');
+
 
 select public.adineh_record_inventory_movement(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
