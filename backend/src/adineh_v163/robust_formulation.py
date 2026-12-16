@@ -266,6 +266,7 @@ def solve_interval_robust(
         worst_lower = (num_low / den_high) * r.ratio_scale if den_high > 0 else math.nan
         worst_upper = (num_high / den_low) * r.ratio_scale if den_low > 0 else math.inf
         robust_ratios[f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}"] = {
+            "worst_case_ratio": worst_lower,
             "worst_case_lower_ratio": worst_lower,
             "worst_case_upper_ratio": worst_upper,
             "minimum_ratio": r.minimum_ratio,
