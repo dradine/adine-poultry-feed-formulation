@@ -269,7 +269,7 @@ begin
     raise exception 'inventory_actor_not_authorized' using errcode = '42501';
   end if;
   if p_quantity_kg is null or p_quantity_kg <= 0 or p_quantity_kg = 'NaN'::numeric
-     or p_operation_id is null or p_as_of_date is null then
+     or p_operation_id is null or p_as_of_date is null or p_as_of_date > current_date then
     raise exception 'invalid_reservation_request' using errcode = '22023';
   end if;
   if not exists (
@@ -306,6 +306,7 @@ begin
     where l.tenant_id=p_tenant_id and l.ingredient_id=p_ingredient_id
       and l.status='verified' and l.deleted_at is null
       and l.expires_on is not null and l.expires_on >= p_as_of_date
+      and coalesce(l.received_on,l.created_at::date) <= p_as_of_date
     order by l.expires_on,coalesce(l.received_on,l.created_at::date),l.created_at,l.lot_id
   loop
     perform 1 from public.ingredient_lots
@@ -414,6 +415,9 @@ declare
   v_on_hand numeric(20,6);
   v_movement_id uuid;
   v_count integer := 0;
+  v_active integer := 0;
+  v_consumed integer := 0;
+  v_matching_consumptions integer := 0;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'service_role_required' using errcode = '42501';
@@ -423,6 +427,31 @@ begin
   end if;
   if p_consume_operation_id is null then
     raise exception 'consume_operation_id_required' using errcode = '22023';
+  end if;
+
+  select count(*) filter (where status='ACTIVE'),
+         count(*) filter (where status='CONSUMED')
+  into v_active, v_consumed
+  from public.inventory_reservations
+  where tenant_id=p_tenant_id and site_id=p_site_id and operation_id=p_operation_id;
+
+  if v_active > 0 and v_consumed > 0 then
+    raise exception 'reservation_operation_has_mixed_terminal_and_active_lines' using errcode = '23514';
+  end if;
+  if v_active = 0 and v_consumed > 0 then
+    select count(*) into v_matching_consumptions
+    from public.inventory_reservations r
+    join public.inventory_movements m
+      on m.tenant_id=r.tenant_id and m.site_id=r.site_id
+     and m.lot_id=r.lot_id and m.reference_id=r.reservation_id
+     and m.operation_id=p_consume_operation_id
+     and m.movement_type='CONSUMPTION' and m.quantity_kg=r.quantity_kg
+    where r.tenant_id=p_tenant_id and r.site_id=p_site_id
+      and r.operation_id=p_operation_id and r.status='CONSUMED';
+    if v_matching_consumptions = v_consumed then
+      return jsonb_build_object('status','IDEMPOTENT_REPLAY','consumed_lines',0);
+    end if;
+    raise exception 'consumption_idempotency_conflict' using errcode = '23505';
   end if;
 
   for v_res in
@@ -465,9 +494,10 @@ begin
 
     if v_movement_id is null and not exists (
       select 1 from public.inventory_movements
-      where tenant_id=p_tenant_id and operation_id=p_consume_operation_id
-        and lot_id=v_res.lot_id and movement_type='CONSUMPTION'
-          and quantity_kg=v_res.quantity_kg
+      where tenant_id=p_tenant_id and site_id=p_site_id
+        and operation_id=p_consume_operation_id and lot_id=v_res.lot_id
+        and movement_type='CONSUMPTION' and quantity_kg=v_res.quantity_kg
+        and reference_id=v_res.reservation_id
     ) then
       raise exception 'consumption_idempotency_conflict' using errcode = '23505';
     end if;
