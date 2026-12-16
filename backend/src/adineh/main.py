@@ -43,7 +43,6 @@ from .database import (
     reserve_inventory_fefo,
     release_inventory_reservation,
     consume_inventory_reservation,
-    fetch_inventory_stock_snapshot,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements

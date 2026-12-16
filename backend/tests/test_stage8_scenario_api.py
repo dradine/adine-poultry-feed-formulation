@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from adineh.main import app
@@ -163,3 +164,21 @@ def test_scenario_endpoints_fail_closed_when_environment_is_not_explicitly_devel
     })
     assert multi.status_code == 403
     assert robust.status_code == 403
+
+
+
+@pytest.mark.asyncio
+async def test_inventory_snapshot_helper_never_returns_synthetic_variant_or_zero_procurement():
+    from fastapi import HTTPException
+    from adineh.database import fetch_inventory_stock_snapshot
+
+    with pytest.raises(HTTPException) as error:
+        await fetch_inventory_stock_snapshot(
+            tenant_id="00000000-0000-0000-0000-000000000001",
+            site_id="00000000-0000-0000-0000-000000000002",
+            ingredient_ids=["MAIZE_GRAIN"],
+        )
+    assert error.value.status_code == 409
+    assert error.value.detail["code"] == "STOCK_PROJECTION_BLOCKED"
+    assert error.value.detail["production_eligible"] is False
+    assert error.value.detail["purchase_recommendations_eligible"] is False
