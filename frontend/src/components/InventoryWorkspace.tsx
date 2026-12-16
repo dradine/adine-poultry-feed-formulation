@@ -145,6 +145,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
 
   const createSite = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const actionEpoch = tenantEpochRef.current;
     if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) {
       setError("برای ثبت محل انبار، ورود و اتصال API لازم است.");
       return;
@@ -173,6 +174,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
         })
       });
       const body = await response.json().catch(() => ({}));
+      if (actionEpoch !== tenantEpochRef.current) return;
       if (!response.ok) throw new Error(errorMessage(body, "ثبت محل انبار انجام نشد."));
       if (!body || typeof body !== "object" || !("site_id" in body)) {
         throw new Error("پاسخ ثبت محل انبار معتبر نیست؛ وضعیت را از سرور بررسی کنید.");
@@ -182,14 +184,15 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
       setSiteOperationId("");
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "خطای نامشخص هنگام ثبت محل انبار.");
+      if (actionEpoch === tenantEpochRef.current) setError(cause instanceof Error ? cause.message : "خطای نامشخص هنگام ثبت محل انبار.");
     } finally {
-      setSavingSite(false);
+      if (actionEpoch === tenantEpochRef.current) setSavingSite(false);
     }
   }, [accessToken, apiBaseUrl, load, siteCode, siteName, siteOperationId, siteTimezone, tenantId]);
 
   const createVariant = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const actionEpoch = tenantEpochRef.current;
     if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) {
       setError("برای ثبت واریانت، ورود و اتصال API لازم است.");
       return;
@@ -236,6 +239,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
         })
       });
       const body = await response.json().catch(() => ({}));
+      if (actionEpoch !== tenantEpochRef.current) return;
       if (!response.ok) throw new Error(errorMessage(body, "ثبت پیش‌نویس واریانت انجام نشد."));
       if (!body || typeof body !== "object" || !("variant" in body)) {
         throw new Error("پاسخ ثبت واریانت معتبر نیست؛ وضعیت را از سرور بررسی کنید.");
@@ -250,13 +254,14 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
       setVariantOperationId("");
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "خطای نامشخص هنگام ثبت واریانت.");
+      if (actionEpoch === tenantEpochRef.current) setError(cause instanceof Error ? cause.message : "خطای نامشخص هنگام ثبت واریانت.");
     } finally {
-      setSavingVariant(false);
+      if (actionEpoch === tenantEpochRef.current) setSavingVariant(false);
     }
   }, [accessToken, apiBaseUrl, load, tenantId, variantCode, variantEvidenceClass, variantIngredientId, variantLicenseStatus, variantName, variantOperationId, variantSourceHash, variantSourceId, variantSourceLocator, variantSourceVersion]);
 
   const postInventoryAction = useCallback(async (path: string, payload: Record<string, unknown>, fallback: string) => {
+    const requestEpoch = tenantEpochRef.current;
     if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) throw new Error("ورود و اتصال API لازم است.");
     let base = apiBaseUrl;
     while (base.endsWith("/")) base = base.slice(0, -1);
@@ -266,12 +271,14 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
       body: JSON.stringify(payload)
     });
     const body = await response.json().catch(() => ({}));
+    if (requestEpoch !== tenantEpochRef.current) return { __stale: true };
     if (!response.ok) throw new Error(errorMessage(body, fallback));
     return body as Record<string, unknown>;
   }, [accessToken, apiBaseUrl, tenantId]);
 
   const assignVariantReviewer = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const actionEpoch = tenantEpochRef.current;
     if (reviewerNote.trim().length < 8) { setError("توضیح تخصیص بازبین باید حداقل ۸ نویسه باشد."); return; }
     setSavingLifecycle(true); setError("");
     try {
@@ -281,14 +288,16 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
         variant_id: reviewerVariantId, reviewer_user_id: reviewerUserId.trim(),
         operation_id: operationId, assignment_note: reviewerNote.trim()
       }, "تخصیص بازبین انجام نشد.");
+      if (result.__stale === true) return;
       if (!result.variant || typeof result.variant !== "object") throw new Error("پاسخ تخصیص بازبین معتبر نیست؛ همان شناسه عملیات را برای بررسی وضعیت حفظ کنید.");
       setReviewerNote(""); setReviewerOperationId(""); await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "تخصیص بازبین انجام نشد."); }
-    finally { setSavingLifecycle(false); }
+    } catch (cause) { if (actionEpoch === tenantEpochRef.current) setError(cause instanceof Error ? cause.message : "تخصیص بازبین انجام نشد."); }
+    finally { if (actionEpoch === tenantEpochRef.current) setSavingLifecycle(false); }
   }, [load, postInventoryAction, reviewerNote, reviewerOperationId, reviewerUserId, reviewerVariantId]);
 
   const reviewVariant = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const actionEpoch = tenantEpochRef.current;
     if (reviewNote.trim().length < 8) { setError("یادداشت بازبینی باید حداقل ۸ نویسه باشد."); return; }
     setSavingLifecycle(true); setError("");
     try {
@@ -298,14 +307,16 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
         variant_id: reviewVariantId, operation_id: operationId,
         decision: reviewDecision, review_note: reviewNote.trim()
       }, "بازبینی واریانت انجام نشد.");
+      if (result.__stale === true) return;
       if (!result.variant || typeof result.variant !== "object") throw new Error("پاسخ بازبینی معتبر نیست؛ همان شناسه عملیات را برای بررسی وضعیت حفظ کنید.");
       setReviewNote(""); setReviewOperationId(""); await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "بازبینی واریانت انجام نشد."); }
-    finally { setSavingLifecycle(false); }
+    } catch (cause) { if (actionEpoch === tenantEpochRef.current) setError(cause instanceof Error ? cause.message : "بازبینی واریانت انجام نشد."); }
+    finally { if (actionEpoch === tenantEpochRef.current) setSavingLifecycle(false); }
   }, [load, postInventoryAction, reviewDecision, reviewNote, reviewOperationId, reviewVariantId]);
 
   const bindLotVariant = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const actionEpoch = tenantEpochRef.current;
     const sourceHash = bindingSourceHash.trim().toLowerCase();
     if (!bindingLotId || !bindingVariantId || !bindingSourceId.trim() || !bindingSourceVersion.trim()
       || !/^[0-9a-f]{64}$/.test(sourceHash) || !bindingLocator.trim()) {
@@ -323,12 +334,13 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
           evidence_class: bindingEvidenceClass, license_status: bindingLicenseStatus
         }
       }, "اتصال محموله به واریانت انجام نشد.");
+      if (result.__stale === true) return;
       if (result.lot_id !== bindingLotId || result.variant_id !== bindingVariantId) throw new Error("پاسخ اتصال lot با درخواست منطبق نیست؛ شناسه عملیات حفظ شد.");
       setBindingLotId(""); setBindingVariantId(""); setBindingSourceId("");
       setBindingSourceVersion(""); setBindingSourceHash(""); setBindingLocator(""); setBindingOperationId("");
       await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "اتصال محموله انجام نشد."); }
-    finally { setSavingLifecycle(false); }
+    } catch (cause) { if (actionEpoch === tenantEpochRef.current) setError(cause instanceof Error ? cause.message : "اتصال محموله انجام نشد."); }
+    finally { if (actionEpoch === tenantEpochRef.current) setSavingLifecycle(false); }
   }, [bindingEvidenceClass, bindingLicenseStatus, bindingLocator, bindingLotId, bindingOperationId, bindingSourceHash, bindingSourceId, bindingSourceVersion, bindingVariantId, load, postInventoryAction]);
 
   useEffect(() => {
