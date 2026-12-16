@@ -49,6 +49,17 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   const [siteTimezone, setSiteTimezone] = useState("Asia/Tehran");
   const [savingSite, setSavingSite] = useState(false);
   const [siteOperationId, setSiteOperationId] = useState("");
+  const [variantIngredientId, setVariantIngredientId] = useState("");
+  const [variantCode, setVariantCode] = useState("");
+  const [variantName, setVariantName] = useState("");
+  const [variantSourceId, setVariantSourceId] = useState("");
+  const [variantSourceVersion, setVariantSourceVersion] = useState("");
+  const [variantSourceHash, setVariantSourceHash] = useState("");
+  const [variantSourceLocator, setVariantSourceLocator] = useState("");
+  const [variantEvidenceClass, setVariantEvidenceClass] = useState("laboratory");
+  const [variantLicenseStatus, setVariantLicenseStatus] = useState("unknown");
+  const [variantOperationId, setVariantOperationId] = useState("");
+  const [savingVariant, setSavingVariant] = useState(false);
 
   const load = useCallback(async () => {
     if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) {
@@ -131,6 +142,74 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     }
   }, [accessToken, apiBaseUrl, load, siteCode, siteName, siteOperationId, siteTimezone, tenantId]);
 
+  const createVariant = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) {
+      setError("برای ثبت واریانت، ورود و اتصال API لازم است.");
+      return;
+    }
+    const normalizedIngredientId = variantIngredientId.trim().toUpperCase();
+    const normalizedCode = variantCode.trim().toUpperCase();
+    const normalizedName = variantName.trim();
+    const sourceId = variantSourceId.trim();
+    const sourceVersion = variantSourceVersion.trim();
+    const sourceHash = variantSourceHash.trim().toLowerCase();
+    const locator = variantSourceLocator.trim();
+    if (!/^[A-Z0-9][A-Z0-9_]{0,99}$/.test(normalizedIngredientId)
+      || !/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(normalizedCode)
+      || normalizedName.length < 2 || normalizedName.length > 160
+      || !sourceId || sourceId.length > 160 || !sourceVersion || sourceVersion.length > 80
+      || !/^[0-9a-f]{64}$/.test(sourceHash) || !locator || locator.length > 240) {
+      setError("شناسه ماده، کد واریانت، نام و مشخصات منبع معتبر نیستند؛ هش منبع باید دقیقاً ۶۴ رقم هگزادسیمال باشد.");
+      return;
+    }
+    setSavingVariant(true);
+    setError("");
+    const operationId = variantOperationId || crypto.randomUUID();
+    if (!variantOperationId) setVariantOperationId(operationId);
+    let base = apiBaseUrl;
+    while (base.endsWith("/")) base = base.slice(0, -1);
+    try {
+      const response = await fetch(`${base}/v1/inventory/variants`, {
+        method: "POST",
+        headers: tenantAuthHeaders(accessToken, tenantId, { json: true }),
+        body: JSON.stringify({
+          operation_id: operationId,
+          ingredient_id: normalizedIngredientId,
+          variant_code: normalizedCode,
+          variant_name: normalizedName,
+          specification: {},
+          source_provenance: {
+            source_id: sourceId,
+            source_version: sourceVersion,
+            source_hash: sourceHash,
+            locator,
+            evidence_class: variantEvidenceClass,
+            license_status: variantLicenseStatus
+          }
+        })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(errorMessage(body, "ثبت پیش‌نویس واریانت انجام نشد."));
+      if (!body || typeof body !== "object" || !("variant" in body)) {
+        throw new Error("پاسخ ثبت واریانت معتبر نیست؛ وضعیت را از سرور بررسی کنید.");
+      }
+      setVariantIngredientId("");
+      setVariantCode("");
+      setVariantName("");
+      setVariantSourceId("");
+      setVariantSourceVersion("");
+      setVariantSourceHash("");
+      setVariantSourceLocator("");
+      setVariantOperationId("");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "خطای نامشخص هنگام ثبت واریانت.");
+    } finally {
+      setSavingVariant(false);
+    }
+  }, [accessToken, apiBaseUrl, load, tenantId, variantCode, variantEvidenceClass, variantIngredientId, variantLicenseStatus, variantName, variantOperationId, variantSourceHash, variantSourceId, variantSourceLocator, variantSourceVersion]);
+
   useEffect(() => {
     setLoaded(false);
     setSites([]);
@@ -139,6 +218,14 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     setSiteCode("");
     setSiteName("");
     setSiteOperationId("");
+    setVariantIngredientId("");
+    setVariantCode("");
+    setVariantName("");
+    setVariantSourceId("");
+    setVariantSourceVersion("");
+    setVariantSourceHash("");
+    setVariantSourceLocator("");
+    setVariantOperationId("");
   }, [tenantId]);
 
   return (
@@ -147,6 +234,22 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
         <div><h3>انبار، محل‌های نگهداری و واریانت مواد اولیه</h3><p>نمایش اطلاعات tenant جاری از API؛ بدون تغییر در موجودی یا سوابق انبار.</p></div>
         <span className="panel-icon"><Boxes size={18} /></span>
       </div>
+      <form className="inventory-site-form" onSubmit={(event) => void createVariant(event)}>
+        <div className="draft-section-heading"><strong>ثبت پیش‌نویس واریانت ماده اولیه</strong><span>نیازمند بازبینی مستقل؛ ثبت به معنی تأیید نیست</span></div>
+        <div className="form-grid">
+          <label>شناسه ماده اولیه<input value={variantIngredientId} onChange={(event) => setVariantIngredientId(event.target.value)} maxLength={100} required placeholder="MAIZE_GRAIN" /></label>
+          <label>کد واریانت<input value={variantCode} onChange={(event) => setVariantCode(event.target.value)} maxLength={64} required placeholder="MAIZE_STD_01" /></label>
+          <label>نام واریانت<input value={variantName} onChange={(event) => setVariantName(event.target.value)} minLength={2} maxLength={160} required placeholder="ذرت استاندارد تأمین‌کننده الف" /></label>
+          <label>شناسه منبع<input value={variantSourceId} onChange={(event) => setVariantSourceId(event.target.value)} maxLength={160} required placeholder="COA-2026-001" /></label>
+          <label>نسخه منبع<input value={variantSourceVersion} onChange={(event) => setVariantSourceVersion(event.target.value)} maxLength={80} required placeholder="1" /></label>
+          <label>هش SHA-256 منبع<input value={variantSourceHash} onChange={(event) => setVariantSourceHash(event.target.value)} minLength={64} maxLength={64} pattern="[A-Fa-f0-9]{64}" required placeholder="64 رقم هگزادسیمال" dir="ltr" /></label>
+          <label>نشانی/صفحه مدرک<input value={variantSourceLocator} onChange={(event) => setVariantSourceLocator(event.target.value)} maxLength={240} required placeholder="COA/page-1" /></label>
+          <label>نوع مدرک<select value={variantEvidenceClass} onChange={(event) => setVariantEvidenceClass(event.target.value)}><option value="laboratory">آزمایشگاه</option><option value="COA">گواهی آنالیز (COA)</option><option value="literature_prior">منبع علمی</option><option value="breeder_recommendation">توصیه شرکت سویه</option><option value="user_entered">ورودی کاربر</option></select></label>
+          <label>وضعیت مجوز منبع<select value={variantLicenseStatus} onChange={(event) => setVariantLicenseStatus(event.target.value)}><option value="unknown">نامشخص</option><option value="research_only">صرفاً پژوهشی</option><option value="non_commercial">غیرتجاری</option><option value="commercial_permitted">استفاده تجاری مجاز</option><option value="public_domain">مالکیت عمومی</option></select></label>
+          <button className="primary-button" type="submit" disabled={savingVariant || !apiBaseUrl || !tenantId || !accessToken}>{savingVariant ? "در حال ثبت..." : "ثبت پیش‌نویس واریانت"}</button>
+        </div>
+        <p className="muted-note">واریانت جدید با وضعیت پیش‌نویس ایجاد می‌شود. تأیید فقط پس از تخصیص بازبین مستقل و بررسی مستندات مجاز است؛ این فرم هیچ محموله‌ای را به واریانت متصل نمی‌کند.</p>
+      </form>
       <form className="inventory-site-form" onSubmit={(event) => void createSite(event)}>
         <div className="draft-section-heading"><strong>ثبت محل انبار جدید</strong><span>فقط با اقدام صریح کاربر</span></div>
         <div className="form-grid">
