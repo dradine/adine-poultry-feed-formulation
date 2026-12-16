@@ -1,9 +1,14 @@
 begin;
 select plan(27);
 
-select ok(position('order by lot_id, reservation_id' in lower(pg_get_functiondef(
- 'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
-))) > 0,'batch consumption locks lots in a deterministic order');
+select ok(
+ position('order by l.expiry_date' in lower(pg_get_functiondef(
+  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
+ ))) > 0
+ and position('for update of r' in lower(pg_get_functiondef(
+  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
+ ))) > 0,
+ 'batch consumption locks reservations in deterministic FEFO order');
 select ok(position('iv.is_active = true' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
 ))) > 0,'batch consumption revalidates the active ingredient variant');
