@@ -273,23 +273,3 @@
 +    )
 +    with pytest.raises(FormulationError, match="numerator metadata mismatch"):
 +        solve_least_cost(ingredients, [], ratio_constraints=[bad])
-
---- a/backend/src/adineh_v163/multi_blend.py
-+++ b/backend/src/adineh_v163/multi_blend.py
-@@ -64,6 +64,16 @@
-     if set(stock_kg) - used_ids or set(max_purchase_kg) - used_ids:
-         raise ValueError("stock or purchase-cap mapping contains ingredients unused by blend formulas")
-+    if run_mode == "OPERATIONAL":
-+        # Missing keys are not unlimited capacity. Require an explicit, site-resolved
-+        # stock quantity and an explicit purchase cap (zero means no purchase allowed)
-+        # for every ingredient used by any blend.
-+        missing_stock = sorted(used_ids - set(stock_kg))
-+        missing_purchase = sorted(used_ids - set(max_purchase_kg))
-+        if missing_stock or missing_purchase:
-+            details = []
-+            if missing_stock:
-+                details.append(f"missing explicit stock_kg for {missing_stock}")
-+            if missing_purchase:
-+                details.append(f"missing explicit max_purchase_kg for {missing_purchase}")
-+            raise ValueError("OPERATIONAL multi-blend requires finite explicit availability for every used ingredient: " + "; ".join(details))
-     for mapping_name, mapping in (("stock_kg", stock_kg), ("max_purchase_kg", max_purchase_kg)):
