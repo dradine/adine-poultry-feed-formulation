@@ -178,7 +178,8 @@ begin
   select * into v_event from public.ingredient_variant_events
     where tenant_id=p_tenant_id and operation_id=p_operation_id for update;
   if found then
-    if v_event.event_type='lot_bound' and v_event.payload->>'lot_id'=p_lot_id::text
+    if v_event.event_type='lot_bound' and v_event.actor_user_id=p_actor_user_id
+       and v_event.payload->>'lot_id'=p_lot_id::text
        and v_event.payload->>'variant_id'=p_variant_id::text
        and v_event.payload->'binding_provenance'=p_binding_provenance then
       select * into v_lot from public.ingredient_lots where tenant_id=p_tenant_id and lot_id=p_lot_id;
