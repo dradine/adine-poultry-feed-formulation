@@ -33,7 +33,7 @@ jobs:
       - name: Verify pinned Supabase CLI
         run: supabase --version
       - name: Start local Supabase services
-        run: supabase start -x studio,edge-runtime,logflare,vector,inbucket
+        run: supabase start -x studio,edge-runtime,logflare,vector,mailpit
       - name: Apply all migrations and seeds on a clean database
         run: supabase db reset --local
       - name: Run pgTAP database tests
