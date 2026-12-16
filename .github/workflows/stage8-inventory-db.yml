@@ -46,12 +46,6 @@ on:
 permissions:
   contents: read
 
-# Push and pull_request events share the same local Supabase ports.
-# Serialize both triggers across refs; do not cancel a running DB reset mid-flight.
-concurrency:
-  group: stage8-inventory-db-local-postgres
-  cancel-in-progress: false
-
 jobs:
   local-supabase:
     runs-on: ubuntu-latest
