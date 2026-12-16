@@ -65,7 +65,7 @@ jobs:
           unzip -q "$continuity_zip" -d "$RUNNER_TEMP/adineh-continuity-full"
           manifest="$(find "$RUNNER_TEMP/adineh-continuity-full" -name MANIFEST_SHA256.txt -print -quit)"
           test -n "$manifest"
-          python - "$manifest" "$RUNNER_TEMP/adine-continuity-full" <<'PY'
+          python - "$manifest" "$RUNNER_TEMP/adineh-continuity-full" <<'PY'
           import hashlib
           import re
           import sys
