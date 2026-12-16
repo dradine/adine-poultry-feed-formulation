@@ -121,7 +121,6 @@ jobs:
               f"from {manifest} under {root}; manifests_checked={len(manifests)}"
           )
           PY
-          PY
 
       - name: Verify canonical research assets
         run: |
