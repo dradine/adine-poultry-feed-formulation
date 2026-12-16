@@ -55,9 +55,9 @@ def test_movement_refuses_to_drop_metadata(monkeypatch):
     assert exc.value.status_code == 422
 
 
-def test_multi_lot_fefo_remains_fail_closed_until_atomic_rpc_exists(monkeypatch):
+def test_fefo_requires_explicit_variant_and_never_guesses_from_ingredient(monkeypatch):
     async def forbidden_rpc(*_args, **_kwargs):
-        raise AssertionError("No non-atomic sequence of lot reservations is permitted")
+        raise AssertionError("RPC must not run without an explicit variant id")
 
     monkeypatch.setattr(database, "_rpc", forbidden_rpc)
     with pytest.raises(HTTPException) as exc:
@@ -65,12 +65,64 @@ def test_multi_lot_fefo_remains_fail_closed_until_atomic_rpc_exists(monkeypatch)
             tenant_id="11111111-1111-4111-8111-111111111111",
             actor_user_id="22222222-2222-4222-8222-222222222222",
             site_id="33333333-3333-4333-8333-333333333333",
-            ingredient_id="MAIZE_GRAIN", quantity_kg=10,
+            ingredient_id="MAIZE_GRAIN", variant_id=None, quantity_kg=10,
             operation_id="55555555-5555-4555-8555-555555555555",
-            as_of_date="2026-12-16",
         ))
     assert exc.value.status_code == 409
-    assert exc.value.detail["code"] == "FEFO_ALLOCATION_NOT_DEPLOYED"
+    assert exc.value.detail["code"] == "VARIANT_ID_REQUIRED"
+
+
+def test_fefo_calls_atomic_batch_rpc_and_reconciles_allocations(monkeypatch):
+    calls = []
+    variant = "66666666-6666-4666-8666-666666666666"
+    batch = "77777777-7777-4777-8777-777777777777"
+
+    async def fake_rpc(name, payload):
+        calls.append((name, payload))
+        return {
+            "batch": {"batch_id": batch},
+            "allocations": [
+                {"reservation_id": "r1", "quantity_kg": 6.0},
+                {"reservation_id": "r2", "quantity_kg": 4.0},
+            ],
+            "allocation_count": 2,
+            "idempotent_replay": False,
+        }
+
+    monkeypatch.setattr(database, "_rpc", fake_rpc)
+    result = asyncio.run(database.reserve_inventory_fefo(
+        tenant_id="11111111-1111-4111-8111-111111111111",
+        actor_user_id="22222222-2222-4222-8222-222222222222",
+        site_id="33333333-3333-4333-8333-333333333333",
+        ingredient_id="MAIZE_GRAIN", variant_id=variant, quantity_kg=10,
+        operation_id="55555555-5555-4555-8555-555555555555",
+    ))
+    assert calls[0][0] == "adineh_reserve_inventory_fefo_batch"
+    assert calls[0][1]["p_variant_id"] == variant
+    assert calls[0][1]["p_quantity_kg"] == 10.0
+    assert result["allocation_count"] == 2
+    assert sum(row["quantity_kg"] for row in result["allocations"]) == 10.0
+
+
+def test_fefo_rejects_non_reconciling_rpc_response(monkeypatch):
+    async def fake_rpc(_name, _payload):
+        return {
+            "batch": {"batch_id": "77777777-7777-4777-8777-777777777777"},
+            "allocations": [{"reservation_id": "r1", "quantity_kg": 9.0}],
+        }
+
+    monkeypatch.setattr(database, "_rpc", fake_rpc)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(database.reserve_inventory_fefo(
+            tenant_id="11111111-1111-4111-8111-111111111111",
+            actor_user_id="22222222-2222-4222-8222-222222222222",
+            site_id="33333333-3333-4333-8333-333333333333",
+            ingredient_id="MAIZE_GRAIN",
+            variant_id="66666666-6666-4666-8666-666666666666",
+            quantity_kg=10,
+            operation_id="55555555-5555-4555-8555-555555555555",
+        ))
+    assert exc.value.status_code == 503
 
 
 def test_release_and_consume_use_live_reservation_id_contract(monkeypatch):
