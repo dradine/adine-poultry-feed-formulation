@@ -54,3 +54,18 @@ def test_batch_transition_locks_site_before_batch_and_uses_deterministic_fefo_lo
     assert site_lock < batch_lock < reservation_loop
     assert "for update of r" in sql
     assert "site_id <> v_batch.site_id" in sql
+
+
+def test_final_variant_gated_transition_preserves_site_first_fefo_lock_order():
+    migration = ROOT / "supabase" / "migrations" / "20261216220000_stage8_batch_consume_variant_gate.sql"
+    sql = migration.read_text(encoding="utf-8").lower()
+    site_lock = sql.index("from public.inventory_sites")
+    batch_lock = sql.index("select * into v_batch", site_lock)
+    reservation_loop = sql.index(
+        "order by l.expiry_date asc nulls last, l.received_date asc, l.lot_id asc, r.reservation_id"
+    )
+    assert site_lock < batch_lock < reservation_loop
+    assert "for update of r" in sql
+    assert "site_id <> v_batch.site_id" in sql
+    assert "for update of l" in sql
+    assert "for share of iv" in sql
