@@ -11,6 +11,8 @@ describe("InventoryWorkspace", () => {
       accessToken: "test-token"
     }));
     expect(html).toContain("محل‌های نگهداری");
+    expect(html).toContain("ثبت محل انبار جدید");
+    expect(html).toContain("ثبت محل انبار");
     expect(html).toContain("فقط برای فضای کاری انتخاب‌شده");
     expect(html).toContain("هنوز اطلاعاتی بارگذاری نشده است");
     expect(html).not.toContain("موجودی قابل استفاده: 0");
