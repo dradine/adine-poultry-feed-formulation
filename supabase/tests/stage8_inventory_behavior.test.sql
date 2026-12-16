@@ -192,9 +192,9 @@ set is_active=false
 where tenant_id=current_setting('test.stage8_tenant')::uuid
   and variant_id=current_setting('test.stage8_variant')::uuid;
 select throws_ok(
- $select public.adineh_transition_inventory_reservation_batch(
+ $$select public.adineh_transition_inventory_reservation_batch(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
- current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000019','consume',current_setting('test.stage8_consume_time')::timestamptz)$,
+ current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000019','consume',current_setting('test.stage8_consume_time')::timestamptz)$$,
  '23514', null, 'batch consumption rejects a variant that is no longer active');
 select is((select count(*)::int from public.inventory_reservations where batch_id=current_setting('test.stage8_batch2')::uuid and status='reserved'),2,'inactive-variant rejection preserves every reservation');
 update public.ingredient_variants
