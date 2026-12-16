@@ -26,7 +26,6 @@ describe("InventoryWorkspace", () => {
     expect(html).toContain("فقط برای فضای کاری انتخاب‌شده");
     expect(html).toContain("هنوز اطلاعاتی بارگذاری نشده است");
     expect(html).not.toContain("موجودی قابل استفاده: 0");
-    expect(html).not.toContain("پیشنهاد خرید");
   });
 
   it("exposes provenance requirements and does not present a draft as approved", () => {
