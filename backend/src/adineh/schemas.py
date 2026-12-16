@@ -253,15 +253,12 @@ class InventoryReserveRequest(StrictModel):
 
 
 class InventoryOperationRequest(StrictModel):
-    site_id: UUID = Field(strict=False)
     reservation_id: UUID = Field(strict=False)
     operation_id: UUID = Field(strict=False)
 
 
 class InventoryConsumeRequest(StrictModel):
-    site_id: UUID = Field(strict=False)
     reservation_id: UUID = Field(strict=False)
-    operation_id: UUID = Field(strict=False)
     consume_operation_id: UUID = Field(strict=False)
 
 
