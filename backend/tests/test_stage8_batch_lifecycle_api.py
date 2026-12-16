@@ -34,7 +34,6 @@ def test_batch_transition_route_is_tenant_role_guarded_and_calls_atomic_rpc(monk
                 "batch_id": BATCH,
                 "operation_id": OPERATION,
                 "action": "consume",
-                "occurred_at": "2026-12-16T10:00:00+03:30",
             })
         assert response.status_code == 200, response.text
         assert seen["name"] == "adineh_transition_inventory_reservation_batch"
@@ -47,15 +46,14 @@ def test_batch_transition_route_is_tenant_role_guarded_and_calls_atomic_rpc(monk
         app.dependency_overrides.pop(require_tenant_context, None)
 
 
-def test_batch_transition_rejects_release_timestamp():
+def test_batch_transition_rejects_unknown_action():
     app.dependency_overrides[require_tenant_context] = _principal
     try:
         with TestClient(app) as client:
             response = client.post("/v1/inventory/reservation-batches/transition", json={
                 "batch_id": BATCH,
                 "operation_id": OPERATION,
-                "action": "release",
-                "occurred_at": "2026-12-16T10:00:00+03:30",
+                "action": "archive",
             })
         assert response.status_code == 422
     finally:
