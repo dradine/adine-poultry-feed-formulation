@@ -136,6 +136,9 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     setSites([]);
     setVariants([]);
     setError("");
+    setSiteCode("");
+    setSiteName("");
+    setSiteOperationId("");
   }, [tenantId]);
 
   return (
