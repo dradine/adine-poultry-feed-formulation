@@ -48,6 +48,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   const [siteName, setSiteName] = useState("");
   const [siteTimezone, setSiteTimezone] = useState("Asia/Tehran");
   const [savingSite, setSavingSite] = useState(false);
+  const [siteOperationId, setSiteOperationId] = useState("");
 
   const load = useCallback(async () => {
     if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) {
@@ -99,6 +100,8 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     }
     setSavingSite(true);
     setError("");
+    const operationId = siteOperationId || crypto.randomUUID();
+    if (!siteOperationId) setSiteOperationId(operationId);
     let base = apiBaseUrl;
     while (base.endsWith("/")) base = base.slice(0, -1);
     try {
@@ -109,7 +112,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
           site_code: normalizedCode,
           site_name: normalizedName,
           timezone: siteTimezone,
-          operation_id: crypto.randomUUID()
+          operation_id: operationId
         })
       });
       const body = await response.json().catch(() => ({}));
@@ -119,13 +122,14 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
       }
       setSiteCode("");
       setSiteName("");
+      setSiteOperationId("");
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "خطای نامشخص هنگام ثبت محل انبار.");
     } finally {
       setSavingSite(false);
     }
-  }, [accessToken, apiBaseUrl, load, siteCode, siteName, siteTimezone, tenantId]);
+  }, [accessToken, apiBaseUrl, load, siteCode, siteName, siteOperationId, siteTimezone, tenantId]);
 
   useEffect(() => {
     setLoaded(false);
