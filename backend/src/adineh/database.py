@@ -1028,7 +1028,7 @@ async def record_inventory_movement(
         "p_reference_type": reference_type,
         "p_reference_id": None if reference_id is None else str(UUID(reference_id)),
         "p_notes": None,
-        "p_occurred_at": occurred_at or datetime.now(timezone.utc).isoformat(),
+        "p_occurred_at": occurred_at,
     })
     if not isinstance(result, dict) or not result.get("movement_id"):
         raise HTTPException(status_code=503, detail="Inventory movement was not durably recorded.")
