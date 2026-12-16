@@ -1570,7 +1570,7 @@ export default function App() {
       </main>
 
       <nav className="mobile-bottom-nav" aria-label="دسترسی سریع">
-        {navigation.slice(0, 4).map((item) => { const Icon = item.icon; return <button key={item.id} className={page === item.id ? "selected" : ""} onClick={() => setPage(item.id)}><Icon size={18} /><span>{item.label}</span></button>; })}
+        {navigation.filter((item) => ["dashboard", "formulation", "ingredients", "profiles", "inventory"].includes(item.id)).map((item) => { const Icon = item.icon; return <button key={item.id} className={page === item.id ? "selected" : ""} onClick={() => setPage(item.id)}><Icon size={18} /><span>{item.label}</span></button>; })}
       </nav>
     </div>
   );
