@@ -30,6 +30,7 @@ select set_config('test.stage8_tenant','20000000-0000-4000-8000-000000000001',tr
 select set_config('test.stage8_owner','10000000-0000-4000-8000-000000000001',true);
 select set_config('test.stage8_reviewer','10000000-0000-4000-8000-000000000002',true);
 select set_config('test.stage8_other_user','10000000-0000-4000-8000-000000000003',true);
+select set_config('test.stage8_consume_time',now()::text,true);
 
 select public.adineh_create_inventory_site(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
@@ -148,7 +149,7 @@ update public.ingredient_lots set status='rejected' where lot_id='40000000-0000-
 select throws_ok(
  $$select public.adineh_transition_inventory_reservation_batch(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
- current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000015','consume',now())$$,
+ current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000015','consume',current_setting('test.stage8_consume_time')::timestamptz)$$,
  '23514', null, 'invalid child lot aborts whole batch consumption');
 select is((select count(*)::int from public.inventory_movements where tenant_id=current_setting('test.stage8_tenant')::uuid and movement_type='consumption'),0,'failed consumption rolls back all ledger movements');
 select is((select count(*)::int from public.inventory_reservations where batch_id=current_setting('test.stage8_batch2')::uuid and status='reserved'),2,'failed consumption leaves every child reservation active');
@@ -156,7 +157,7 @@ update public.ingredient_lots set status='verified' where lot_id='40000000-0000-
 
 select public.adineh_transition_inventory_reservation_batch(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
- current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000016','consume',now()
+ current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000016','consume',current_setting('test.stage8_consume_time')::timestamptz
 );
 select is((select count(*)::int from public.inventory_reservations where batch_id=current_setting('test.stage8_batch2')::uuid and status='consumed'),2,'successful consumption transitions every child reservation');
 select is((select count(*)::int from public.inventory_movements where tenant_id=current_setting('test.stage8_tenant')::uuid and movement_type='consumption'),2,'successful consumption appends one immutable ledger movement per lot');
