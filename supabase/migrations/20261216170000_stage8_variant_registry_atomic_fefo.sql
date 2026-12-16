@@ -22,8 +22,8 @@ create table if not exists public.ingredient_variants (
   constraint ingredient_variants_tenant_variant_ingredient_unique unique (tenant_id, variant_id, ingredient_id),
   constraint ingredient_variants_tenant_code_unique unique (tenant_id, ingredient_id, variant_code),
   constraint ingredient_variants_review_consistency check (
-    (approval_status = 'reviewed' and reviewed_by is not null and reviewed_at is not null)
-    or approval_status <> 'reviewed'
+    (approval_status in ('reviewed','approved') and reviewed_by is not null and reviewed_at is not null)
+    or approval_status not in ('reviewed','approved')
   )
 );
 
