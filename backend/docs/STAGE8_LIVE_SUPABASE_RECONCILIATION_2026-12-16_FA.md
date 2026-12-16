@@ -87,3 +87,28 @@ The five existing inventory RPCs are owned by `postgres`, use `SECURITY DEFINER`
 No writes or DDL were performed. The live schema is still not aligned with the branch's variant/batch migrations. No deploy is approved from this inspection. The safe next action is a reproducible migration reconciliation and a clean local/staging replay, followed by backup/restore validation; only then can a separately reviewed additive production migration be considered.
 
 Stage 8 remains **IN PROGRESS — NOT PASS**. `production_eligible=false` remains mandatory.
+
+
+## Branch contract recheck after compatibility work — 2026-12-16
+
+A fresh code review against the current integration branch corrects part of the initial mismatch assessment:
+
+- The active adapter now reads `public.inventory_sites`, not `feed_mill_sites`.
+- Site creation calls the observed live RPC `adineh_create_inventory_site` with the live parameter names, including `p_timezone`.
+- Movement recording calls the live `adineh_record_inventory_movement` contract with `p_notes`; non-empty structured metadata is rejected rather than silently discarded.
+- The current migration chain uses the live canonical names `inventory_sites`, `received_date`, and `expiry_date`. Migration `20261216120000_stage8_inventory_ledger_fefo.sql` is a compatibility gate that checks those prerequisites and the existing RPC signatures; it does not create a second site/date schema.
+
+Therefore, the earlier concern about the branch introducing a parallel `feed_mill_sites` / `received_on` schema has been corrected in the current branch and should be treated as a historical finding, not the current blocker.
+
+### Remaining live gap
+
+The connected project still has not applied the later Stage 8 migrations that introduce:
+- `ingredient_variants`
+- `ingredient_lots.variant_id` and its tenant/ingredient-scoped FK
+- `inventory_reservation_batches`
+- `inventory_reservation_batch_events`
+- atomic FEFO batch reservation and batch lifecycle RPCs
+
+The current API deliberately blocks stock projection until verified lot-to-variant binding and migration parity exist. The FEFO batch path also depends on the new RPC and tables, which are absent from the live project at the last read-only inspection.
+
+No SQL or DDL was run on the connected project. Before applying the remaining additive migrations, obtain and validate a schema-only backup with a restorable recovery path, replay the full chain on a clone of the live schema, and review the exact migration plan. Local pgTAP success does not replace that process.
