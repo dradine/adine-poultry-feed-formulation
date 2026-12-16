@@ -1,8 +1,10 @@
+
 -- Explicit reviewer assignment and controlled draft revisions.
 alter table public.ingredient_variants
   add column if not exists reviewer_assigned_to uuid,
   add column if not exists reviewer_assigned_by uuid,
   add column if not exists reviewer_assigned_at timestamptz;
+
 
 -- Stage 8.4: auditable ingredient-variant authoring, independent review and evidence-backed lot binding.
 -- No legacy lot is auto-bound. All write RPCs are service_role-only and validate the human actor's tenant role.
