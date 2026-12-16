@@ -30,9 +30,8 @@ begin
     and sv.sha256='24ab91d2ddb0526df0930f997f815c8de19291dfe8cb164ebcb185d2bada7bb4';
 
   if v_updated = 0 and v_already = 1 then
-    return;
-  end if;
-  if v_updated <> 1 or v_already <> 0 then
+    null;
+  elsif v_updated <> 1 or v_already <> 0 then
     raise exception 'Expected one old or one already-refreshed draft NASEM14_3 normalized extract; updated %, already refreshed %', v_updated, v_already;
   end if;
 end $$;
