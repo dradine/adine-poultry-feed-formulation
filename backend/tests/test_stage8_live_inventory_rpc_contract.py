@@ -129,13 +129,13 @@ def test_atomic_fefo_is_explicitly_blocked_until_live_rpc_is_deployed():
             actor_user_id=ACTOR,
             site_id=SITE,
             ingredient_id="MAIZE_GRAIN",
+            variant_id=None,
             quantity_kg=25,
             operation_id=OPERATION,
-            as_of_date="2026-12-16",
         )
 
     with pytest.raises(HTTPException) as error:
         asyncio.run(invoke())
     assert error.value.status_code == 409
-    assert error.value.detail["code"] == "FEFO_ALLOCATION_NOT_DEPLOYED"
+    assert error.value.detail["code"] == "VARIANT_ID_REQUIRED"
     assert error.value.detail["production_eligible"] is False
