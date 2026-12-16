@@ -1041,49 +1041,47 @@ async def reserve_inventory_fefo(
 ) -> dict[str, Any]:
     if isinstance(quantity_kg, bool) or not isinstance(quantity_kg, (int, float)) or not math.isfinite(quantity_kg) or quantity_kg <= 0:
         raise HTTPException(status_code=422, detail="Reservation quantity must be finite and positive.")
-    result = await _rpc("adineh_reserve_inventory_fefo", {
-        "p_tenant_id": str(UUID(tenant_id)),
-        "p_actor_user_id": str(UUID(actor_user_id)),
-        "p_site_id": str(UUID(site_id)),
-        "p_ingredient_id": ingredient_id,
-        "p_quantity_kg": float(quantity_kg),
-        "p_operation_id": str(UUID(operation_id)),
-        "p_as_of_date": as_of_date,
-    })
-    if not isinstance(result, dict) or result.get("status") not in {"RESERVED", "IDEMPOTENT_REPLAY"}:
-        raise HTTPException(status_code=503, detail="FEFO reservation was not durably recorded.")
-    return result
-
+    # The live database has only single-lot reservation RPCs. Calling the branch-only
+    # multi-lot FEFO RPC here would fail at runtime; splitting into several independent
+    # RPC calls would not be atomic. Keep this operation blocked until an atomic
+    # FEFO allocator is deployed and verified against the canonical inventory schema.
+    raise HTTPException(
+        status_code=409,
+        detail={
+            "code": "FEFO_ALLOCATION_NOT_DEPLOYED",
+            "message": "Atomic multi-lot FEFO allocation is not yet available on the connected database.",
+            "production_eligible": False,
+        },
+    )
 
 async def release_inventory_reservation(
-    *, tenant_id: str, actor_user_id: str, site_id: str, operation_id: str,
+    *, tenant_id: str, actor_user_id: str, reservation_id: str, operation_id: str,
 ) -> dict[str, Any]:
     result = await _rpc("adineh_release_inventory_reservation", {
         "p_tenant_id": str(UUID(tenant_id)),
         "p_actor_user_id": str(UUID(actor_user_id)),
-        "p_site_id": str(UUID(site_id)),
+        "p_reservation_id": str(UUID(reservation_id)),
         "p_operation_id": str(UUID(operation_id)),
     })
-    if not isinstance(result, dict):
+    if not isinstance(result, dict) or not result.get("reservation_id"):
         raise HTTPException(status_code=503, detail="Inventory reservation release returned an invalid response.")
-    return result
+    return {"status": "RELEASED", **result}
 
 
 async def consume_inventory_reservation(
-    *, tenant_id: str, actor_user_id: str, site_id: str,
-    operation_id: str, consume_operation_id: str,
+    *, tenant_id: str, actor_user_id: str, reservation_id: str,
+    consume_operation_id: str, occurred_at: str | None = None,
 ) -> dict[str, Any]:
     result = await _rpc("adineh_consume_inventory_reservation", {
         "p_tenant_id": str(UUID(tenant_id)),
         "p_actor_user_id": str(UUID(actor_user_id)),
-        "p_site_id": str(UUID(site_id)),
-        "p_operation_id": str(UUID(operation_id)),
-        "p_consume_operation_id": str(UUID(consume_operation_id)),
+        "p_reservation_id": str(UUID(reservation_id)),
+        "p_operation_id": str(UUID(consume_operation_id)),
+        "p_occurred_at": occurred_at or datetime.now(timezone.utc).isoformat(),
     })
-    if not isinstance(result, dict):
+    if not isinstance(result, dict) or not isinstance(result.get("reservation"), dict) or not isinstance(result.get("movement"), dict):
         raise HTTPException(status_code=503, detail="Inventory consumption returned an invalid response.")
-    return result
-
+    return {"status": "CONSUMED", **result}
 
 async def fetch_inventory_stock_snapshot(
     *, tenant_id: str, site_id: str, ingredient_ids: list[str],
