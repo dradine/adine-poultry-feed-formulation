@@ -139,3 +139,46 @@ def test_atomic_fefo_is_explicitly_blocked_until_live_rpc_is_deployed():
     assert error.value.status_code == 409
     assert error.value.detail["code"] == "VARIANT_ID_REQUIRED"
     assert error.value.detail["production_eligible"] is False
+
+
+
+def test_fefo_route_requires_explicit_variant_and_forwards_batch_contract(client, monkeypatch):
+    from adineh import main
+
+    seen = {}
+
+    async def fake_reserve(**kwargs):
+        seen.update(kwargs)
+        return {
+            "status": "RESERVED",
+            "batch": {"batch_id": "00000000-0000-0000-0000-000000000080"},
+            "allocations": [{"reservation_id": "00000000-0000-0000-0000-000000000081", "quantity_kg": 12.5}],
+            "allocation_count": 1,
+            "idempotent_replay": False,
+            "production_eligible": False,
+        }
+
+    monkeypatch.setattr(main, "reserve_inventory_fefo", fake_reserve)
+    missing = client.post("/v1/inventory/reservations/fefo", json={
+        "site_id": SITE,
+        "ingredient_id": "MAIZE_GRAIN",
+        "operation_id": OPERATION,
+        "quantity_kg": 12.5,
+    })
+    assert missing.status_code == 409
+    assert missing.json()["detail"]["code"] == "VARIANT_ID_REQUIRED"
+
+    variant = "00000000-0000-0000-0000-000000000082"
+    response = client.post("/v1/inventory/reservations/fefo", json={
+        "site_id": SITE,
+        "ingredient_id": "MAIZE_GRAIN",
+        "variant_id": variant,
+        "operation_id": OPERATION,
+        "quantity_kg": 12.5,
+        "reference_type": "production_batch",
+    })
+    assert response.status_code == 200, response.text
+    assert seen["variant_id"] == variant
+    assert seen["ingredient_id"] == "MAIZE_GRAIN"
+    assert seen["reference_type"] == "production_batch"
+    assert seen["quantity_kg"] == 12.5
