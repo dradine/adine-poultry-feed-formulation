@@ -41,6 +41,7 @@ from .database import (
     fetch_feed_mill_sites,
     record_inventory_movement,
     reserve_inventory_fefo,
+    reserve_inventory_lot,
     release_inventory_reservation,
     consume_inventory_reservation,
 )
@@ -81,6 +82,7 @@ from .schemas import (
     FeedMillSiteCreateRequest,
     InventoryMovementRequest,
     InventoryReserveRequest,
+    InventoryLotReserveRequest,
     InventoryOperationRequest,
     InventoryConsumeRequest,
     InventoryStockProjectionRequest,
@@ -184,6 +186,21 @@ async def create_inventory_movement(
         metadata=payload.metadata,
     )
 
+
+@app.post("/v1/inventory/reservations/lot", tags=["inventory"])
+async def reserve_inventory_specific_lot(
+    payload: InventoryLotReserveRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
+    return await reserve_inventory_lot(
+        tenant_id=tenant_id, actor_user_id=actor_user_id,
+        site_id=str(payload.site_id), lot_id=str(payload.lot_id),
+        quantity_kg=payload.quantity_kg, operation_id=str(payload.operation_id),
+        reference_type=payload.reference_type,
+        reference_id=None if payload.reference_id is None else str(payload.reference_id),
+        expires_at=None if payload.expires_at is None else payload.expires_at.isoformat(),
+    )
 
 @app.post("/v1/inventory/reservations/fefo", tags=["inventory"])
 async def reserve_inventory(
