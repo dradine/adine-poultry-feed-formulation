@@ -284,6 +284,12 @@ begin
     raise exception 'Inventory FEFO batch input is invalid' using errcode = '22023';
   end if;
 
+  -- Serialize an idempotency key even when a caller retries against a different site.
+  -- The lock is transaction-scoped and is released automatically on commit/rollback.
+  perform pg_advisory_xact_lock(
+    hashtextextended(p_tenant_id::text || ':' || p_operation_id::text, 0)
+  );
+
   -- Lock order matches the live single-lot reserve/movement RPCs: site, then lot.
   -- This serializes all stock mutations for the site and prevents over-reservation.
   select * into v_site
