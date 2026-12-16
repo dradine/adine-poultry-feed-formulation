@@ -12,7 +12,7 @@
 
 --- a/backend/src/adineh_v163/procurement.py
 +++ b/backend/src/adineh_v163/procurement.py
-@@ -202,8 +202,19 @@
+@@ -202,9 +202,21 @@
          if checked is None:
              if run_mode == "OPERATIONAL":
                  raise ValueError(f"{ingredient_id}: availability checked_date is required")
