@@ -1266,6 +1266,16 @@ async def fetch_ingredient_variants(*, tenant_id: str, ingredient_id: str | None
             headers=_admin_headers(key),
         )
     if response.status_code >= 400:
+        body = response.text.lower()
+        if "ingredient_variants" in body and ("does not exist" in body or "schema cache" in body):
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "LIVE_DATABASE_VARIANT_MIGRATION_REQUIRED",
+                    "message": "Ingredient variant registry is not available until the reviewed variant-registry migration is applied.",
+                    "production_eligible": False,
+                },
+            )
         raise HTTPException(status_code=503, detail="Ingredient variants could not be loaded.")
     rows = response.json()
     if not isinstance(rows, list):
