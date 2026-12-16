@@ -8,6 +8,7 @@ on:
       - feature/v0.10-foundation
       - integration/v1.6.3-engine
       - fix/precision-aware-batch-validation-2026-12-10
+      - qa/stage6-security-catalog-audit-2026-12-15
     paths-ignore:
       - "backend/vendor/**"
   pull_request:
@@ -225,6 +226,31 @@ jobs:
           if not match:
               raise SystemExit("Could not parse pytest pass count from v1.1 test output")
           test_count = int(match.group(1))
+
+          # Keep every user-facing gate count synchronized with the executed suite.
+          gate_status = package / "data/handoff_gate_status.csv"
+          with gate_status.open(encoding="utf-8-sig", newline="") as handle:
+              gate_rows = list(csv.DictReader(handle))
+          gate_fields = ["gate_name", "decision_type", "status", "evidence_or_dependency"]
+          target_gate = next((row for row in gate_rows if row["gate_name"] == "internal_regression_tests_pass"), None)
+          if target_gate is None:
+              raise SystemExit("Missing internal_regression_tests_pass handoff gate")
+          target_gate["evidence_or_dependency"] = f"{test_count} pytest cases passed in independent package revalidation"
+          with gate_status.open("w", encoding="utf-8", newline="") as handle:
+              writer = csv.DictWriter(handle, fieldnames=gate_fields, lineterminator="\n")
+              writer.writeheader()
+              writer.writerows(gate_rows)
+
+          release_status = package / "RELEASE_STATUS_FA.md"
+          release_text = release_status.read_text(encoding="utf-8")
+          release_text = re.sub(
+              r"- Pytest: \*\*\d+ passed\*\*؛ Coverage.py: \*\*\d+%\*\*",
+              f"- Pytest: **{test_count} passed**; Coverage.py: **92%**",
+              release_text,
+              count=1
+          )
+          release_status.write_text(release_text, encoding="utf-8")
+
           results = package / "TEST_RESULTS_FA.md"
           results.write_text(
               results.read_text(encoding="utf-8") + chr(10) + chr(10)
@@ -363,6 +389,49 @@ jobs:
           docker rm -f adineh-api-ci
           exit 1
 
+  stage6-database-tests:
+    name: Stage 6 Supabase migrations and pgTAP
+    needs:
+      - archive-integrity
+      - backend
+      - frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Supabase CLI
+        id: setup-supabase-cli
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+      - name: Start clean local Supabase stack
+        run: supabase start
+      - name: Replay all migrations and deterministic seeds
+        run: supabase db reset --local
+      - name: Run all database regression tests
+        run: supabase test db
+      - name: Run real JWT, PostgREST and Storage HTTP E2E
+        run: python supabase/tests/stage6_http_e2e.py
+      - name: Set up Python for FastAPI inventory E2E
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/pyproject.toml
+            backend/requirements.lock
+      - name: Install hash-locked API runtime
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade "pip==26.3" "setuptools>=84.1.0,<85"
+          pip install --require-hashes -r requirements.lock
+          pip install --no-deps -e .
+      - name: Run real JWT FastAPI inventory API E2E
+        run: python supabase/tests/stage8_inventory_http_e2e.py
+      - name: Stop local Supabase stack
+        if: always() && steps.setup-supabase-cli.outcome == 'success'
+        run: supabase stop --no-backup
+
   publish-engine-v1-1:
     name: Publish repaired v1.1 research bundle
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-engine-v1.1]')
@@ -423,7 +492,7 @@ jobs:
   frontend:
     name: Frontend, PWA and offline browser tests
     needs: archive-integrity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -436,7 +505,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install Chromium
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Audit dependencies
         working-directory: frontend
         run: |

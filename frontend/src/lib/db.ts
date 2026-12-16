@@ -2,7 +2,7 @@ import Dexie, { type Table } from "dexie";
 
 export type SyncState = "local" | "queued" | "synced" | "conflict";
 export type OutboxStatus = "pending" | "sent" | "conflict" | "failed" | "resolved_server" | "resolved_local";
-export type OutboxEntity = "ingredient_lot" | "ingredient_lot_price" | "ingredient_analysis" | "ration_draft";
+export type OutboxEntity = "ingredient_lot" | "ingredient_lot_price" | "ingredient_analysis" | "ration_draft" | "inventory_command";
 
 export interface LocalIngredientLot {
   id: string;
@@ -55,6 +55,12 @@ export interface LocalFormulaDraft {
   earlyDeveloping: boolean;
   digestibilityPreference: "SID" | "digestible" | "total" | null;
   proxyAcknowledged: boolean;
+  /** Exact user-entered fractions keyed by canonical ingredient ID; never auto-normalized. */
+  manualInclusions?: Record<string, number>;
+  /** Exact tenant-scoped lot IDs used by the manual formula, keyed by ingredient ID. */
+  manualLotIds?: Record<string, string>;
+  parentDraftId?: string | null;
+  formulaRevision?: number;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -66,7 +72,7 @@ export interface OutboxOperation {
   tenantId: string;
   entityType: OutboxEntity;
   entityId: string;
-  action: "upsert" | "delete";
+  action: "upsert" | "delete" | "command";
   payload: Record<string, unknown>;
   baseVersion: number;
   createdAt: string;
@@ -74,6 +80,19 @@ export interface OutboxOperation {
   lastError?: string;
   serverSnapshot?: Record<string, unknown>;
   serverVersion?: number;
+}
+
+export type InventoryCommandKind = "receipt" | "adjustment_in" | "adjustment_out" | "return" | "reserve" | "release" | "consume";
+
+export interface LocalInventorySnapshot {
+  tenant_id: string;
+  site_id: string | null;
+  sites: Array<Record<string, unknown>>;
+  balances: Array<Record<string, unknown>>;
+  movements: Array<Record<string, unknown>>;
+  reservations: Array<Record<string, unknown>>;
+  units: "kg";
+  cached_at: string;
 }
 
 class AdinehLocalDatabase extends Dexie {
@@ -311,6 +330,10 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
   const now = new Date().toISOString();
   const record: LocalFormulaDraft = {
     ...input,
+    manualInclusions: input.manualInclusions ?? {},
+    manualLotIds: input.manualLotIds ?? {},
+    parentDraftId: input.parentDraftId ?? null,
+    formulaRevision: input.formulaRevision ?? 1,
     id: crypto.randomUUID(),
     version: 0,
     createdAt: now,
@@ -336,7 +359,11 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
         live_weight_g: record.liveWeightG,
         early_developing: record.earlyDeveloping,
         digestibility_preference: record.digestibilityPreference,
-        proxy_acknowledged: record.proxyAcknowledged
+        proxy_acknowledged: record.proxyAcknowledged,
+        manual_inclusions: record.manualInclusions ?? {},
+        manual_lot_ids: record.manualLotIds ?? {},
+        parent_draft_id: record.parentDraftId ?? null,
+        formula_revision: record.formulaRevision ?? 1
       }
     },
     baseVersion: 0,
@@ -561,6 +588,28 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
           ? preferenceValue : null;
       const targetWeight = row.target_market_weight_g == null ? null : Number(row.target_market_weight_g);
       const liveWeight = payload.live_weight_g == null ? null : Number(payload.live_weight_g);
+      const rawManualInclusions = payload.manual_inclusions;
+      const manualInclusions: Record<string, number> = {};
+      if (rawManualInclusions && typeof rawManualInclusions === "object" && !Array.isArray(rawManualInclusions)) {
+        for (const [ingredientId, rawFraction] of Object.entries(rawManualInclusions as Record<string, unknown>)) {
+          const fraction = Number(rawFraction);
+          if (ingredientId.trim() && Number.isFinite(fraction) && fraction >= 0 && fraction <= 1) {
+            manualInclusions[ingredientId] = fraction;
+          }
+        }
+      }
+      const rawManualLotIds = payload.manual_lot_ids;
+      const manualLotIds: Record<string, string> = {};
+      if (rawManualLotIds && typeof rawManualLotIds === "object" && !Array.isArray(rawManualLotIds)) {
+        for (const [ingredientId, rawLotId] of Object.entries(rawManualLotIds as Record<string, unknown>)) {
+          if (ingredientId.trim() && typeof rawLotId === "string" && rawLotId.trim()) {
+            manualLotIds[ingredientId] = rawLotId;
+          }
+        }
+      }
+      const formulaRevisionValue = Number(payload.formula_revision ?? 1);
+      const formulaRevision = Number.isSafeInteger(formulaRevisionValue) && formulaRevisionValue > 0
+        ? formulaRevisionValue : 1;
       draftsToPut.push({
         id,
         tenantId,
@@ -575,6 +624,10 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         earlyDeveloping: payload.early_developing === true,
         digestibilityPreference,
         proxyAcknowledged: payload.proxy_acknowledged === true,
+        manualInclusions,
+        manualLotIds,
+        parentDraftId: payload.parent_draft_id == null ? null : String(payload.parent_draft_id),
+        formulaRevision,
         version: remoteVersion,
         createdAt: String(row.created_at ?? new Date().toISOString()),
         updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
@@ -644,6 +697,110 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   );
 }
 
+/**
+ * Queue append-only inventory commands while offline. No local balance is
+ * decremented and no reservation is treated as real until the server confirms it.
+ */
+export async function queueInventoryCommandLocal(input: {
+  tenantId: string;
+  siteId: string;
+  lotId: string;
+  command: InventoryCommandKind;
+  quantityKg?: string;
+  reservationId?: string;
+  referenceType?: string;
+  referenceId?: string;
+  notes?: string;
+  expiresAt?: string;
+  occurredAt?: string;
+}) {
+  if (!input.tenantId.trim() || !input.siteId.trim() || !input.lotId.trim()) {
+    throw new Error("فضای کاری، انبار و محموله برای ثبت فرمان موجودی الزامی است.");
+  }
+  const movementCommands: InventoryCommandKind[] = ["receipt", "adjustment_in", "adjustment_out", "return", "reserve"];
+  let quantityKg: string | undefined;
+  if (movementCommands.includes(input.command)) {
+    const raw = input.quantityKg ?? "";
+    if (!/^(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/.test(raw)) {
+      throw new Error("مقدار موجودی باید مثبت و حداکثر با شش رقم اعشار بر حسب کیلوگرم باشد.");
+    }
+    const [whole, fraction = ""] = raw.split(".");
+    const micros = BigInt(whole) * 1_000_000n + BigInt((fraction + "000000").slice(0, 6));
+    if (micros <= 0n) throw new Error("مقدار موجودی باید بزرگ‌تر از صفر باشد.");
+    quantityKg = raw;
+  }
+  if ((input.command === "release" || input.command === "consume") && !input.reservationId?.trim()) {
+    throw new Error("شناسه رزرو برای آزادسازی یا مصرف الزامی است.");
+  }
+  if (input.expiresAt && !Number.isFinite(Date.parse(input.expiresAt))) {
+    throw new Error("زمان انقضای رزرو معتبر نیست.");
+  }
+  if (input.occurredAt && !Number.isFinite(Date.parse(input.occurredAt))) {
+    throw new Error("زمان ثبت گردش معتبر نیست.");
+  }
+
+  const prior = await localDb.outbox.where("entityType").equals("inventory_command")
+    .and((operation) => operation.tenantId === input.tenantId
+      && String(operation.payload.site_id ?? "") === input.siteId
+      && String(operation.payload.lot_id ?? "") === input.lotId).toArray();
+  const latestQueuedAt = prior.reduce((latest, operation) => {
+    const value = Date.parse(operation.createdAt);
+    return Number.isFinite(value) ? Math.max(latest, value) : latest;
+  }, 0);
+  const createdAt = new Date(Math.max(Date.now(), latestQueuedAt + 1)).toISOString();
+  const opId = crypto.randomUUID();
+  const payload: Record<string, unknown> = {
+    command: input.command,
+    site_id: input.siteId,
+    lot_id: input.lotId,
+    ...(quantityKg ? { quantity_kg: quantityKg } : {}),
+    ...(input.reservationId ? { reservation_id: input.reservationId } : {}),
+    ...(input.referenceType ? { reference_type: input.referenceType } : {}),
+    ...(input.referenceId ? { reference_id: input.referenceId } : {}),
+    ...(input.notes ? { notes: input.notes } : {}),
+    ...(input.expiresAt ? { expires_at: input.expiresAt } : {}),
+    ...(input.occurredAt ? { occurred_at: input.occurredAt } : {})
+  };
+  const operation: OutboxOperation = {
+    opId,
+    tenantId: input.tenantId,
+    entityType: "inventory_command",
+    entityId: input.lotId,
+    action: "command",
+    payload,
+    baseVersion: 0,
+    createdAt,
+    status: "pending"
+  };
+  await localDb.outbox.add(operation);
+  return operation;
+}
+
+export async function mergeLocalInventorySnapshot(snapshot: Omit<LocalInventorySnapshot, "cached_at">, tenantId: string) {
+  if (!tenantId.trim() || snapshot.tenant_id !== tenantId) {
+    throw new Error("Inventory snapshot tenant does not match the active workspace.");
+  }
+  if (![snapshot.sites, snapshot.balances, snapshot.movements, snapshot.reservations].every(Array.isArray)) {
+    throw new Error("Inventory snapshot is incomplete; cached balances were not changed.");
+  }
+  for (const collection of [snapshot.sites, snapshot.balances, snapshot.movements, snapshot.reservations]) {
+    if (collection.some((row) => String(row.tenant_id ?? "") !== tenantId)) {
+      throw new Error("Inventory snapshot contains a row from another tenant.");
+    }
+  }
+  const value: LocalInventorySnapshot = { ...snapshot, cached_at: new Date().toISOString() };
+  await localDb.settings.put({ key: `inventory-snapshot:${tenantId}`, value });
+  return value;
+}
+
+export async function getLocalInventorySnapshot(tenantId: string): Promise<LocalInventorySnapshot | null> {
+  if (!tenantId.trim()) return null;
+  const stored = await localDb.settings.get(`inventory-snapshot:${tenantId}`);
+  if (!stored?.value || typeof stored.value !== "object") return null;
+  const snapshot = stored.value as LocalInventorySnapshot;
+  return snapshot.tenant_id === tenantId ? snapshot : null;
+}
+
 export async function getPendingOutbox(tenantId: string) {
   const rows = await localDb.outbox.where("[tenantId+status+createdAt]").between(
     [tenantId, "pending", Dexie.minKey],
@@ -678,6 +835,12 @@ export async function getConflictOutbox(tenantId: string) {
 export async function resolveConflictUseServer(opId: string) {
   const operation = await localDb.outbox.get(opId);
   if (!operation || operation.status !== "conflict" || !operation.serverSnapshot) throw new Error("Conflict snapshot is unavailable.");
+  if (operation.entityType === "inventory_command") {
+    if (String(operation.serverSnapshot.tenant_id ?? "") !== operation.tenantId) throw new Error("Inventory conflict snapshot belongs to another tenant.");
+    await mergeLocalInventorySnapshot(operation.serverSnapshot as unknown as Omit<LocalInventorySnapshot, "cached_at">, operation.tenantId);
+    await localDb.outbox.update(opId, { status: "resolved_server", lastError: undefined });
+    return;
+  }
   const row = operation.serverSnapshot;
   const version = operation.serverVersion ?? Number(row.record_version ?? 1);
   await localDb.transaction("rw", localDb.ingredientLots, localDb.ingredientAnalyses, localDb.formulaDrafts, localDb.outbox, async () => {
@@ -706,6 +869,7 @@ export async function resolveConflictUseServer(opId: string) {
 export async function resolveConflictKeepLocal(opId: string) {
   const operation = await localDb.outbox.get(opId);
   if (!operation || operation.status !== "conflict") throw new Error("Conflict operation not found.");
+  if (operation.entityType === "inventory_command") throw new Error("Inventory commands cannot be blindly replayed. Refresh the server stock snapshot and create a new command after review.");
   const version = operation.serverVersion ?? Number(operation.serverSnapshot?.record_version ?? 0);
   await localDb.transaction("rw", localDb.ingredientLots, localDb.ingredientAnalyses, localDb.formulaDrafts, localDb.outbox, async () => {
     let nextOperation: OutboxOperation = { ...operation, opId: crypto.randomUUID(), baseVersion: operation.entityType === "ingredient_analysis" ? 0 : version, createdAt: new Date().toISOString(), status: "pending", lastError: undefined, serverSnapshot: undefined, serverVersion: undefined };

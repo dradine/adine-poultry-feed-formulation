@@ -748,3 +748,132 @@ Production همچنان **NO-GO** است تا داده واقعی tenant/lot/COA
 - دریافت metadata پروژه موفق بود؛ اما ابزارهای read-only دیتابیس برای `list_migrations` با خطای PostgreSQL `28P01 password authentication failed` برای نقش‌های اتصال read-only/postgres مواجه شدند.
 - هیچ SQL یا migration روی پروژه عملیاتی اجرا یا تغییری اعمال نشد.
 - برای تکمیل 6-D باید اتصال Supabase دوباره authorize/repair شود؛ پس از آن ابتدا فقط فهرست migrationها، schema، RLS/Storage policies و advisors به‌صورت read-only بررسی می‌شوند، سپس آزمون کنترل‌شده دو-tenant اجرا خواهد شد.
+
+
+## Checkpoint بازآزمایی staging مرحله ششم — 2026-12-16
+
+### گیت مستقیم دیتابیس — PASS
+- اتصال مستقیم PostgreSQL برقرار شد؛ علت اختلاف staging با CI، عقب‌بودن migration history بود: ۸۰ migration در staging در برابر ۸۵ migration در زنجیره فعلی.
+- پنج migration از 2026-12-10 تا 2026-12-15 به‌ترتیب از همان branch اعمال شدند؛ migration history اکنون ۸۵ است.
+- RLS: ۳۶/۳۶ جدول public و ۳۲/۳۲ جدول مورد انتظار مرحله ۶.
+- Policy: هر ۲۱ جدول حساس دارای policy.
+- RPCهای engine persistence و guarded sync: SECURITY INVOKER، بدون EXECUTE برای anon/authenticated و مجاز فقط برای service_role.
+- Trigger `sync_operations_actor_membership_guard` فعال.
+- Security Advisor و Health Advisor: بدون finding.
+- Root CI run `49623175840`: چهار job اصلی SUCCESS؛ سه فایل pgTAP و ۷۱/۷۱ تست موفق.
+
+### آزمون رفتاری مستقیم staging — PASS در محدوده SQL
+- جداسازی خواندن lot بین دو tenant با role/claim شبیه‌سازی‌شده.
+- رد non-member و inactive-member در sync و engine persistence.
+- same-actor idempotent replay موفق؛ cross-actor replay رد شد.
+- trigger درج sync برای actor غیرعضو را رد کرد.
+- lab technician مجاز به analysis و غیرمجاز برای candidate است.
+- candidate با lot متعلق به tenant دیگر یا lot فاقد assay تأییدشده رد شد.
+- analysis موفق audit event ایجاد کرد؛ UPDATE/DELETE روی engine run رد شد.
+- همه fixtureها rollback شدند؛ post-check: صفر tenant، membership، lot، assay، sync operation، engine run، candidate و audit event آزمایشی.
+
+### موارد باز واقعی — مانع بستن کامل Stage 6
+- [ ] دو کاربر و دو JWT واقعی در دو tenant مستقل؛ آزمون E2E API و Service Role.
+- [ ] upload/read واقعی COA از Storage API با tenant و نقش‌های مجاز/غیرمجاز؛ بررسی فعلی فقط policy و bucket metadata بود.
+- [ ] conflict، tombstone و revoked-membership replay با دو دستگاه/کلاینت واقعی.
+- [ ] race واقعی assay cohort / price / formulation و رد snapshot کهنه.
+- [ ] offline/outbox و reconnect روی iOS/Safari و Android واقعی.
+- [ ] feed-mill validation و تأیید مستقل علمی/عملیاتی.
+
+**نتیجه:** زیرگیت SQL/security روی staging بسته شد؛ کل Stage 6 هنوز IN PROGRESS است تا موارد بالا پاس شوند. Production همچنان NO-GO. Stage 7 هنوز شروع نشده و در tracker فعلی تعریف/معیار پذیرش مستقل برای آن ثبت نشده است؛ از ساختن دامنه حدسی برای Stage 7 خودداری شود.
+
+
+### تکمیل آزمون‌های تراکنشی تکمیلی staging — 2026-12-16
+- [x] Sync conflict با base_version کهنه؛ ثبت status=conflict.
+- [x] Tombstone منطقی lot با base_version صحیح؛ deleted_at و record_version بررسی شد.
+- [x] Idempotent replay tombstone برای همان actor؛ بدون تغییر دوم روی lot.
+- [x] رد replay پس از revoked membership، قبل از idempotency lookup.
+- [x] Storage RLS در سطح storage.objects با claim شبیه‌سازی‌شده: owner insert، رد viewer insert، رد cross-tenant path، جداسازی read، نبود update policy و محافظت trigger در برابر delete مستقیم SQL.
+- [x] هم‌زمانی دو ثبت قیمت و یک assay review روی lot واحد؛ هر سه موفق، ترتیب قیمت‌ها بدون overlap، یک قیمت active و audit event assay ثبت شد.
+- [x] Post-check پس از cleanup: هیچ fixture آزمایشی در auth.users، tenant، membership، lot، assay، price، sync، storage، engine_run یا audit باقی نماند.
+
+**مرز:** این‌ها آزمون SQL/RLS با claim شبیه‌سازی‌شده‌اند، نه JWT واقعی یا Storage HTTP API. Race اجرای formulation هم‌زمان با تغییر assay/price هنوز آزمون نشده است. موارد واقعی JWT، Storage API، دو دستگاه، offline/reconnect، formulation stale-snapshot و feed-mill/scientific sign-off همچنان مانع بستن کل Stage 6 هستند.
+
+
+### افزودن E2E مبتنی بر JWT واقعی و Storage HTTP — 2026-12-16
+- [x] اسکریپت `supabase/tests/stage6_http_e2e.py` اضافه شد: ساخت سه کاربر disposable از Auth Admin، ورود با password و دریافت JWT واقعی محلی، ساخت دو tenant، آزمون PostgREST RLS و Storage API upload/download با roleهای owner/viewer و دو tenant، سپس cleanup.
+- [x] Job مرحله ششم در `.github/workflows/ci.yml` پس از `supabase test db` اجرای این اسکریپت را فراخوانی می‌کند.
+- [ ] اجرای این workflow روی commit `4be05cdd89f703664c6a3753d7401b4e1de0111c` هنوز در GitHub Actions قابل مشاهده نیست؛ این E2E تا دریافت نتیجه run، **PENDING / NOT PASS** است. نتیجه SQL role/claim simulation جایگزین این تست HTTP نمی‌شود.
+
+
+---
+
+## تثبیت نقشه راه رسمی ۱۲ مرحله‌ای و اصلاح شماره‌گذاری — 2026-12-16
+
+نقشه راه زیر، مرجع رسمی شماره مراحل است و بر هر عنوان موقت/قدیمی داخل checkpointها اولویت دارد:
+
+1. ساختار پروژه، بسته‌ها، نسخه‌ها، وابستگی‌ها و یکپارچگی فایل‌ها
+2. داده‌های علمی، نیازهای سویه‌ها، جنس‌ها، سن‌ها و واحدهای تغذیه‌ای
+3. Resolver، پروفایل‌ها، نگاشت مواد مغذی و Adapter
+4. بانک مواد اولیه ایران، کیفیت داده، آنالیزها و قابلیت اعتماد منابع
+5. موتور ریاضی و حل‌کننده LP، قیود، تابع هدف و پایداری عددی
+6. اعتبارسنج مستقل، تراز مواد مغذی و اثر گردکردن
+7. کارگاه جیره‌نویسی دستی، تحلیل فرمول و بهینه‌سازی مجدد
+8. چندجیره‌ای، چندمخلوطی، Robust Formulation و مدیریت موجودی
+9. پیش‌استارتر، رشد جبرانی، مکمل‌ها و پیش‌مخلوط‌ها
+10. API، پایگاه داده، مهاجرت‌ها، امنیت، RLS و جداسازی مشتریان
+11. رابط فارسی، تقویم، PWA، آفلاین، همگام‌سازی و تجربه کاربری
+12. آزمون سرتاسری، سناریوهای واقعی فارم، آزمون فشار، ممیزی نهایی و بسته انتشار
+
+### اصلاح وضعیت Stage 6 رسمی
+- [x] اعتبارسنج مستقل در Backend و آزمون‌های مستقل؛
+- [x] بررسی mass balance و قیدهای inclusion/nutrient؛
+- [x] اعتبارسنجی مجدد پس از rounding و جلوگیری از پذیرش خروجی نقض‌کننده قید؛
+- [x] آزمون‌های regression برای نسبت‌ها، upper-only/lower-only، خطاهای عددی و rounding repair؛
+- [x] شواهد CI روی revision آزمون‌شده: Root run 49599015772، Backend 1020 passed، Frontend 63 passed، Playwright 2 passed؛ Vendor core engine 486 passed و بانک مواد اولیه 7 passed.
+- [x] Stage 6 رسمی از نظر پیاده‌سازی و آزمون خودکار کد: **PASS** در revisionهای دارای شواهد بالا. این PASS به معنای تأیید علمی/میدانی یا Production approval نیست.
+
+### بازشماری اصلاحات امنیتی قبلی
+بخش‌هایی که در checkpointهای 2026-12-15/16 با عنوان «مرحله ششم — امنیت و یکپارچگی عملیاتی» ثبت شده‌اند، از نظر نقشه راه رسمی متعلق به **Stage 10** هستند، نه Stage 6. هیچ سابقه‌ای حذف نمی‌شود؛ عنوان‌های قدیمی صرفاً از این تاریخ به‌عنوان برچسب موقت/اشتباه شماره‌گذاری شناخته می‌شوند.
+- Stage 10: SQL/RLS و آزمون‌های staging انجام‌شده‌اند؛ JWT واقعی staging، Storage HTTP واقعی staging، دو دستگاه واقعی، offline/reconnect، race formulation در برابر تغییر assay/price و feed-mill/scientific acceptance هنوز باز هستند.
+- CI run 49654276773 (run #2601): archive، backend و frontend موفق؛ job دیتابیس به علت شکست setup Supabase CLI متوقف شد و migration reset/pgTAP/HTTP E2E اجرا نشد. این run، Stage 10 را PASS نمی‌کند.
+
+### آغاز رسمی Stage 7 — کارگاه دستی
+- [x] ممیزی اولیه frontend/src/App.tsx، backend/src/adineh/main.py، backend/src/adineh/engine.py و قراردادهای schemas.py انجام شد.
+- [x] مشخص شد API و موتور Analyze Exact Formula در Backend موجودند، اما UI فعلی فقط مشخصات پیش‌نویس و مسیر Candidate/LP را ارائه می‌کند؛ بردار inclusion دستی و گردش‌کار مستقل تحلیل فرمول در UI کامل نیست.
+- [x] اصلاح شد: target_value مشورتی دیگر در مسیر offline به lower/upper سخت LP تبدیل نمی‌شود؛ helper مستقل و regression tests اضافه شدند.
+- [ ] افزودن editor واقعی درصدهای مواد اولیه به پیش‌نویس، با کنترل mass balance و عدم normalize خاموش.
+- [ ] اتصال UI به POST /v1/rations/analyze و نمایش نتایج بدون تغییر inclusion یا فراخوانی solver.
+- [ ] افزودن اقدام مستقل Re-optimize که Candidate جدید بسازد و فرمول دستی/version والد را دست‌نخورده نگه دارد.
+- [ ] نسخه‌بندی فرمول دستی، snapshot و ارتباط تحلیل/Candidate با نسخه دقیق فرمول.
+- [ ] آزمون‌های unit/API/non-mutation/separation/persistence و تست مرورگر RTL.
+- [ ] اجرای CI روی helper و regression tests تازه افزوده‌شده.
+
+سند جزئیات و معیار پذیرش: docs/validation/STAGE7_MANUAL_WORKBENCH_AUDIT_2026-12-16_FA.md
+
+**وضعیت:** Stage 7 = IN PROGRESS / NOT PASS. Stage 8 و 9 هنوز شروع نشده‌اند. Production همچنان NO-GO / Candidate-only.
+
+
+---
+
+## 2026-12-16 — Stage 7 closeout and Stage 8 start (official 12-stage roadmap)
+
+### Stage 7 — PASS (software implementation and automated verification)
+- Manual formula editor supports exact percent entry, strict 100% mass balance and no silent normalization.
+- Manual formula revisions persist inclusion fractions, exact lot IDs, parent revision and sync state.
+- Analyze Exact Formula uses the independent `/v1/rations/analyze` path and does not invoke LP.
+- Server re-resolves approved lot assays, prices and inclusion policies; client cannot widen approved ingredient bounds.
+- Re-optimize is a separate LP Candidate action. Server verifies the synced parent draft by tenant, draft ID, revision, formula mass balance, ingredient set, exact lot IDs and flock context.
+- Backend route tests prove analysis/optimization separation and parent-linked Candidate behavior.
+- Supabase migration `20261215223727_stage7_manual_workbench_engine_test_passed.sql` applied to the connected project. `ration_analysis 0.10.3` and `ration_lp 0.10.3` are `test_passed`; `ration_lp_v163_preview 1.6.3+adapter.1` remains `blocked`.
+- Final CI run #2642 / ID `49665164184`: SUCCESS. Backend 1032 passed; Frontend 71 passed; Playwright 2 passed; migrations, pgTAP, JWT/PostgREST/Storage HTTP E2E, archive integrity and API image smoke test passed.
+- Evidence: `docs/validation/STAGE7_AUTOMATED_TEST_EVIDENCE_2026-12-16_FA.md` and `docs/validation/STAGE7_MANUAL_WORKBENCH_AUDIT_2026-12-16_FA.md`.
+- Release remains Research/Beta / NO-GO; test_passed is not scientific or production approval.
+
+### Stage 8 — IN PROGRESS (initial audit complete; implementation not yet passed)
+- Official scope: multi-ration, multi-blend, Robust Formulation and inventory management.
+- Initial audit found no active API routes or request schemas for multi-ration, multi-blend, robust formulation, stock projection or mixing sheets.
+- Current UI has no inventory or multi-ration page.
+- Existing `ingredient_lots` has no on-hand quantity, reserved quantity, warehouse/site or expiry fields.
+- Connected database has no inventory ledger, reservation, transfer or feed-batch table.
+- `feed_mill_constraints`, `formula_candidates`, `formula_lines`, lot/price/assay tables and tenant RLS are available as foundations, not completed Stage 8 features.
+- Current offline outbox supports only ingredient_lot, ingredient_lot_price, ingredient_analysis and ration_draft; inventory movements and reservations need idempotent sync and conflict semantics.
+- Audit/design document: `docs/validation/STAGE8_MULTI_BLEND_ROBUST_INVENTORY_AUDIT_2026-12-16_FA.md`.
+- First implementation sequence: inventory ledger + tenant/site RLS + idempotency + concurrency tests; then offline sync; then multi-ration/multi-blend; then robust scenarios; then stock allocation/projection and mixing sheets.
+- Stage 8 has no PASS substage yet. Do not release or claim feed-mill validation before all gates and field tests pass.
+

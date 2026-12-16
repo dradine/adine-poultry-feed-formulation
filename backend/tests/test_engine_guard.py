@@ -5,7 +5,8 @@ import pytest
 from fastapi import HTTPException
 
 from adineh import engine_guard
-from adineh.schemas import FormulationRequest
+from adineh.schemas import FormulationRequest, RationAnalysisRequest, Ingredient
+from adineh.provenance import sha256_snapshot
 from adineh.requirements import RequirementContext
 from adineh.engine_guard import validate_formulation_coverage, validate_source_license
 
@@ -459,3 +460,54 @@ def test_resolver_rejects_approved_profile_from_unrequested_version_even_if_valu
     assert exc.value.status_code == 422
     assert exc.value.detail["code"] == "PROFILE_VERSION_SELECTION_MISMATCH"
     assert exc.value.detail["profile_ids"] == ["other-version-profile"]
+
+
+def test_manual_analysis_uses_server_approved_inclusion_bounds(monkeypatch):
+    scope = {
+        "species": "chicken", "production_class": "broiler",
+        "strain_profile_ids": ["ROSS_308"], "sex_basis": ["as_hatched"],
+        "phase_code": "STARTER", "age_day_min": 1, "age_day_max": 45,
+    }
+    policy = {
+        "policy_id": "policy-corn", "ingredient_id": "CORN",
+        "policy_version": "1", "source_version_id": "policy-source-v1",
+        "source_id": "FEED_GUIDE", "source_version": "2026",
+        "source_hash": "a" * 64, "evidence_locator": "table-1",
+        "scope": scope, "scope_fingerprint": sha256_snapshot(scope),
+        "approval_status": "approved", "source_version_approval_status": "approved",
+        "license_status": "unknown", "min_inclusion": 0.12, "max_inclusion": 0.55,
+    }
+    ingredient = Ingredient.model_construct(
+        ingredient_id="CORN", min_inclusion=0.0, max_inclusion=1.0,
+    )
+    request = RationAnalysisRequest.model_construct(
+        strain_profile_id="ROSS_308", profile_version="2026",
+        profile_provenance=SimpleNamespace(
+            source_id="FEED_GUIDE", source_version="2026", source_hash="a" * 64,
+            evidence_class="breeder_recommendation", locator="table-1",
+        ),
+        phase_code="STARTER", age_day=20, sex_basis="as_hatched",
+        target_weight_g=None, live_weight_g=None, target_market_weight_g=2500,
+        market_class=None, early_developing=False, digestibility_preference="SID",
+        requirement_policy="auto", inclusions={"CORN": 1.0},
+        ingredients=[ingredient], requirements=[], proxy_declaration=None,
+    )
+
+    async def approved_lots(**kwargs):
+        return kwargs["supplied_ingredients"]
+
+    async def approved_policies(*_args, **_kwargs):
+        return [policy]
+
+    async def stop_after_policy_resolution(**_kwargs):
+        raise RuntimeError("stop-after-policy-resolution")
+
+    monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", approved_lots)
+    monkeypatch.setattr(engine_guard, "fetch_ingredient_use_policies", approved_policies)
+    monkeypatch.setattr(engine_guard, "fetch_requirement_profiles", stop_after_policy_resolution)
+
+    with pytest.raises(RuntimeError, match="stop-after-policy-resolution"):
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+
+    assert request.ingredients[0].min_inclusion == 0.12
+    assert request.ingredients[0].max_inclusion == 0.55
