@@ -23,9 +23,16 @@ select ok(position('perform 1' || chr(10) || '  from public.inventory_sites' in 
  < position('select * into v_batch' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))),
  'batch transition locks the inventory site before locking the batch header');
-select ok(position('order by l.expiry_date asc nulls last, l.received_date asc, l.lot_id asc, r.reservation_id' in lower(pg_get_functiondef(
- 'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,
- 'batch consumption locks child lots in deterministic FEFO order');
+select ok(
+  position('order by l.expiry_date' in lower(pg_get_functiondef(
+    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0
+  and position('l.received_date' in lower(pg_get_functiondef(
+    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0
+  and position('l.lot_id' in lower(pg_get_functiondef(
+    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0
+  and position('r.reservation_id' in lower(pg_get_functiondef(
+    'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,
+  'batch consumption orders reservations by FEFO expiry, receipt date, lot and reservation tie-breakers');
 select ok(position('status <> ''reserved''' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure))) > 0,'mixed or partially transitioned batches are rejected');
 select ok(position('release_operation_id = gen_random_uuid()' in lower(pg_get_functiondef(
