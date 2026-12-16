@@ -11,6 +11,7 @@ describe("InventoryWorkspace", () => {
       accessToken: "test-token"
     }));
     expect(html).toContain("محل‌های نگهداری");
+    expect(html).toContain("محموله‌های مواد اولیه");
     expect(html).toContain("ثبت محل انبار جدید");
     expect(html).toContain("ثبت پیش‌نویس واریانت ماده اولیه");
     expect(html).toContain("هش SHA-256 منبع");
