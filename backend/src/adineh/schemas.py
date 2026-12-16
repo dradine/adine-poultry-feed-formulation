@@ -297,6 +297,77 @@ class InventoryStockProjectionRequest(StrictModel):
         return self
 
 
+class MultiBlendFormulaInput(StrictModel):
+    formula_id: str = Field(min_length=1, max_length=100)
+    batch_kg: float = Field(gt=0, allow_inf_nan=False)
+    batches: int = Field(default=1, ge=1, le=100000)
+    formulation: FormulationRequest
+
+
+class MultiBlendScenarioRequest(StrictModel):
+    formulas: list[MultiBlendFormulaInput] = Field(min_length=2, max_length=20)
+    stock_kg: dict[str, float] = Field(default_factory=dict)
+    max_purchase_kg: dict[str, float] = Field(default_factory=dict)
+    max_cost_per_kg_by_formula: dict[str, float] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_multi_blend(self):
+        ids = [item.formula_id for item in self.formulas]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Multi-blend formula IDs must be unique")
+        for mapping_name, mapping in (
+            ("stock_kg", self.stock_kg),
+            ("max_purchase_kg", self.max_purchase_kg),
+            ("max_cost_per_kg_by_formula", self.max_cost_per_kg_by_formula),
+        ):
+            for key, value in mapping.items():
+                if not key or not math.isfinite(value) or value < 0:
+                    raise ValueError(f"{mapping_name} values must be finite and non-negative")
+        return self
+
+
+class RobustNutrientIntervalInput(StrictModel):
+    ingredient_id: str = Field(min_length=1, max_length=100)
+    nutrient_id: str = Field(min_length=1, max_length=100)
+    lower_per_kg: float = Field(ge=0, allow_inf_nan=False)
+    upper_per_kg: float = Field(ge=0, allow_inf_nan=False)
+    unit: str = Field(min_length=1, max_length=40)
+    basis: Literal["as-fed"] = "as-fed"
+    system_id: str = Field(min_length=1, max_length=80)
+    scope_type: Literal["INGREDIENT", "VARIANT", "LOT"] = "INGREDIENT"
+    interval_semantics: Literal["HARD_BOUNDS", "MIN_MAX_OBSERVED"] = "MIN_MAX_OBSERVED"
+    method: str = Field(min_length=1, max_length=120)
+    replicate_n: int = Field(default=1, ge=1, le=100000)
+    sample_date: date | None = None
+    source_id: str = Field(min_length=1, max_length=160)
+    source_locator: str = Field(min_length=1, max_length=240)
+    status: Literal["SCENARIO"] = "SCENARIO"
+    variant_id: str | None = Field(default=None, max_length=100)
+    lot_id: str | None = Field(default=None, max_length=80)
+
+    @model_validator(mode="after")
+    def validate_interval(self):
+        if self.lower_per_kg > self.upper_per_kg:
+            raise ValueError("Robust interval lower bound cannot exceed upper bound")
+        return self
+
+
+class RobustScenarioRequest(StrictModel):
+    formulation: FormulationRequest
+    intervals: list[RobustNutrientIntervalInput] = Field(min_length=1, max_length=2000)
+    as_of_date: date | None = None
+    max_cost_per_kg: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_interval_identity(self):
+        keys = [(item.ingredient_id, item.nutrient_id) for item in self.intervals]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Robust interval ingredient/nutrient keys must be unique")
+        if self.as_of_date is not None and self.as_of_date > datetime.now(timezone.utc).date():
+            raise ValueError("Robust scenario date cannot be in the future")
+        return self
+
+
 class EngineResponse(StrictModel):
     status: str
     result_class: Literal["analysis", "candidate_only"]

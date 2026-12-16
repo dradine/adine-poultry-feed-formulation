@@ -48,7 +48,13 @@ from .database import (
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
 from .engine_v1_1_adapter import V11AdapterError, build_v1_1_lot_matrix_preview
-from .engine_v163_adapter import V163AdapterError, formulate_v163_preview
+from .engine_v163_adapter import (
+    V163AdapterError,
+    formulate_v163_preview,
+    _runtime as _v163_runtime,
+    _build_ingredients as _v163_build_ingredients,
+    _build_constraints as _v163_build_constraints,
+)
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
@@ -79,6 +85,8 @@ from .schemas import (
     InventoryOperationRequest,
     InventoryConsumeRequest,
     InventoryStockProjectionRequest,
+    MultiBlendScenarioRequest,
+    RobustScenarioRequest,
 )
 from .security import (
     TenantPrincipal,
@@ -262,6 +270,149 @@ async def inventory_stock_projection(
     )
     result["production_eligible"] = False
     return result
+
+
+
+def _require_ration_operator(principal: TenantPrincipal) -> str:
+    if principal.role not in {"owner", "nutritionist"}:
+        raise HTTPException(status_code=403, detail="Ration scenario operations require owner or nutritionist role.")
+    if not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="A verified tenant member identity is required.")
+    return principal.tenant_id
+
+
+@app.post("/v1/multi-blend/scenario", tags=["formulation"])
+async def multi_blend_scenario(
+    payload: MultiBlendScenarioRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id = _require_ration_operator(principal)
+    if os.getenv("APP_ENV", "development").lower() == "production":
+        raise HTTPException(status_code=403, detail="Client-supplied multi-blend scenarios are disabled in production.")
+    try:
+        from adineh_v163.multi_blend import BlendFormula, solve_multi_blend
+
+        _formulation_error, VIngredient, NutrientConstraint, NutrientMeta, RatioConstraint, _solve, _validator = _v163_runtime()
+        ingredient_models: dict[str, dict[str, Any]] = {}
+        ingredient_runtime: dict[str, Any] = {}
+        formulas = []
+        for item in payload.formulas:
+            request = item.formulation
+            if request.requirement_policy != "synthetic":
+                raise V163AdapterError("V163_SCENARIO_PROVENANCE_REQUIRED", "Multi-blend scenario API accepts only explicitly synthetic development fixtures.")
+            built = _v163_build_ingredients(request, "SCENARIO", VIngredient, NutrientMeta)
+            for source, runtime_item in zip(request.ingredients, built):
+                identity = source.model_dump(mode="json")
+                previous = ingredient_models.get(source.ingredient_id)
+                if previous is not None and previous != identity:
+                    raise V163AdapterError("MULTIBLEND_INGREDIENT_IDENTITY_CONFLICT", f"{source.ingredient_id}: ingredient data differs between formulas.")
+                ingredient_models[source.ingredient_id] = identity
+                ingredient_runtime[source.ingredient_id] = runtime_item
+            constraints, ratios = _v163_build_constraints(request, NutrientConstraint, RatioConstraint)
+            if not constraints:
+                raise V163AdapterError("MULTIBLEND_NUTRIENT_CONSTRAINT_REQUIRED", f"{item.formula_id}: at least one absolute nutrient constraint is required.")
+            formulas.append(BlendFormula(
+                formula_id=item.formula_id,
+                ingredient_ids=tuple(source.ingredient_id for source in request.ingredients),
+                constraints=tuple(constraints),
+                ratio_constraints=tuple(ratios),
+                batch_kg=item.batch_kg,
+                batches=item.batches,
+            ))
+        result = solve_multi_blend(
+            list(ingredient_runtime.values()),
+            formulas,
+            stock_kg=payload.stock_kg,
+            max_purchase_kg=payload.max_purchase_kg,
+            max_cost_per_kg_by_formula=payload.max_cost_per_kg_by_formula,
+            run_mode="SCENARIO",
+        )
+        return {
+            **result,
+            "engine_id": "multi_blend_v163_scenario",
+            "tenant_id": tenant_id,
+            "preview_only": True,
+            "production_eligible": False,
+            "warnings": list(result.get("warnings", [])) + ["Client-supplied scenario inputs are not a verified inventory, lot allocation, or production authorization."],
+        }
+    except HTTPException:
+        raise
+    except V163AdapterError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=422, detail={"code": "MULTIBLEND_SCENARIO_INVALID", "message": str(exc)}) from exc
+    except Exception as exc:
+        logger.exception("Multi-blend scenario failed safely")
+        raise HTTPException(status_code=503, detail="Multi-blend scenario engine is unavailable.") from exc
+
+
+@app.post("/v1/robust-formulation/scenario", tags=["formulation"])
+async def robust_formulation_scenario(
+    payload: RobustScenarioRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id = _require_ration_operator(principal)
+    if os.getenv("APP_ENV", "development").lower() == "production":
+        raise HTTPException(status_code=403, detail="Client-supplied robust scenarios are disabled in production.")
+    try:
+        from adineh_v163.robust_formulation import NutrientInterval, solve_interval_robust
+
+        request = payload.formulation
+        if request.requirement_policy != "synthetic":
+            raise V163AdapterError("V163_SCENARIO_PROVENANCE_REQUIRED", "Robust scenario API accepts only explicitly synthetic development fixtures.")
+        _formulation_error, VIngredient, NutrientConstraint, NutrientMeta, RatioConstraint, _solve, _validator = _v163_runtime()
+        ingredients = _v163_build_ingredients(request, "SCENARIO", VIngredient, NutrientMeta)
+        constraints, ratios = _v163_build_constraints(request, NutrientConstraint, RatioConstraint)
+        if not constraints:
+            raise V163AdapterError("ROBUST_NUTRIENT_CONSTRAINT_REQUIRED", "At least one absolute nutrient constraint is required for robust formulation.")
+        intervals = {}
+        for item in payload.intervals:
+            interval = NutrientInterval(
+                ingredient_id=item.ingredient_id,
+                nutrient_id=item.nutrient_id,
+                lower_per_kg=item.lower_per_kg,
+                upper_per_kg=item.upper_per_kg,
+                unit=item.unit,
+                basis=item.basis,
+                system_id=item.system_id,
+                scope_type=item.scope_type,
+                interval_semantics=item.interval_semantics,
+                method=item.method,
+                replicate_n=item.replicate_n,
+                sample_date=item.sample_date,
+                source_id=item.source_id,
+                source_locator=item.source_locator,
+                status="SCENARIO",
+                variant_id=item.variant_id,
+                lot_id=item.lot_id,
+            )
+            intervals[(item.ingredient_id, item.nutrient_id)] = interval
+        result = solve_interval_robust(
+            ingredients,
+            constraints,
+            intervals,
+            ratio_constraints=ratios,
+            run_mode="SCENARIO",
+            as_of_date=payload.as_of_date,
+            max_cost_per_kg=payload.max_cost_per_kg,
+        )
+        return {
+            **result,
+            "engine_id": "robust_interval_v163_scenario",
+            "tenant_id": tenant_id,
+            "preview_only": True,
+            "production_eligible": False,
+            "warnings": list(result.get("warnings", [])) + ["Scenario intervals are user-supplied and are not approved same-lot COA hard bounds."],
+        }
+    except HTTPException:
+        raise
+    except V163AdapterError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=422, detail={"code": "ROBUST_SCENARIO_INVALID", "message": str(exc)}) from exc
+    except Exception as exc:
+        logger.exception("Robust formulation scenario failed safely")
+        raise HTTPException(status_code=503, detail="Robust formulation scenario engine is unavailable.") from exc
 
 
 @app.post("/v1/workspaces", tags=["workspace"])
