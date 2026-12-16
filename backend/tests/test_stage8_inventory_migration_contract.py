@@ -7,42 +7,35 @@ ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "supabase" / "migrations" / "20261216120000_stage8_inventory_ledger_fefo.sql"
 
 
-def test_stage8_inventory_migration_is_valid_postgresql_sql():
+def test_stage8_compatibility_migration_is_valid_postgresql_sql():
     sql = MIGRATION.read_text(encoding="utf-8")
     statements = parse_sql(sql)
-    assert len(statements) >= 30
+    assert len(statements) == 1
+    assert "stage8_canonical_inventory_schema_missing" in sql
 
 
-def test_stage8_inventory_schema_is_tenant_site_and_lot_scoped():
+def test_stage8_migration_does_not_create_a_parallel_inventory_schema():
     sql = MIGRATION.read_text(encoding="utf-8").lower()
-    for required in (
-        "create table public.feed_mill_sites",
-        "create table public.inventory_movements",
-        "create table public.inventory_reservations",
-        "foreign key (tenant_id, site_id)",
-        "foreign key (tenant_id, lot_id)",
-        "alter table public.inventory_movements enable row level security",
-        "alter table public.inventory_reservations enable row level security",
-        "inventory_movements_append_only",
-        "expires_on",
-        "for update",
-        "order by l.expires_on",
-    ):
-        assert required in sql
+    assert "public.inventory_sites" in sql
+    assert "public.inventory_movements" in sql
+    assert "public.inventory_reservations" in sql
+    assert "received_date" in sql and "expiry_date" in sql
+    assert "public.feed_mill_sites" not in sql
+    assert "received_on" not in sql and "expires_on" not in sql
+    assert "create table" not in sql
 
 
-def test_stage8_inventory_writes_are_backend_rpc_only():
+def test_stage8_compatibility_gate_requires_existing_canonical_rpc_contract():
     sql = MIGRATION.read_text(encoding="utf-8").lower()
     for function_name in (
+        "adineh_create_inventory_site",
         "adineh_record_inventory_movement",
-        "adineh_reserve_inventory_fefo",
+        "adineh_reserve_inventory_stock",
         "adineh_release_inventory_reservation",
         "adineh_consume_inventory_reservation",
     ):
-        assert f"revoke all on function public.{function_name}" in sql
-        assert f"to service_role" in sql
-    assert "grant insert, update, delete" not in sql
-    assert "security definer" not in sql
+        assert f"public.{function_name}" in sql
+    assert "stage8_canonical_inventory_rpc_contract_missing" in sql
 
 
 def test_stage8_operational_stock_projection_fails_closed_without_variant_registry():
