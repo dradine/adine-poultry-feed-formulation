@@ -31,8 +31,19 @@ def solve_multi_blend(
     """Minimize total production cost while meeting every formula and shared stock cap."""
     if run_mode not in {"SCENARIO", "OPERATIONAL"}:
         raise ValueError("run_mode must be SCENARIO or OPERATIONAL")
+    if isinstance(ingredients, (str, bytes)) or not isinstance(ingredients, Sequence):
+        raise ValueError("ingredients must be a non-string sequence")
+    if isinstance(formulas, (str, bytes)) or not isinstance(formulas, Sequence):
+        raise ValueError("formulas must be a non-string sequence")
     if not ingredients or not formulas:
         raise ValueError("ingredients and formulas are required")
+    for mapping_name, mapping in (
+        ("stock_kg", stock_kg),
+        ("max_purchase_kg", max_purchase_kg),
+        ("max_cost_per_kg_by_formula", max_cost_per_kg_by_formula),
+    ):
+        if mapping is not None and not isinstance(mapping, Mapping):
+            raise ValueError(f"{mapping_name} must be a mapping")
     ingredient_by_id = {i.ingredient_id: i for i in ingredients}
     if len(ingredient_by_id) != len(ingredients):
         raise ValueError("ingredient IDs must be unique")
@@ -54,8 +65,11 @@ def solve_multi_blend(
             raise ValueError("each blend formula requires ID, ingredients and nutrient constraints")
         if isinstance(f.batch_kg, bool) or not isinstance(f.batch_kg, (int, float)) or not math.isfinite(f.batch_kg) or f.batch_kg <= 0:
             raise ValueError(f"{f.formula_id}: batch_kg must be finite and >0")
-        if isinstance(f.batches, bool) or not isinstance(f.batches, int) or f.batches < 0:
-            raise ValueError(f"{f.formula_id}: batches must be a non-negative integer")
+        if isinstance(f.batches, bool) or not isinstance(f.batches, int) or f.batches < 1:
+            raise ValueError(f"{f.formula_id}: batches must be a positive integer")
+        production_kg = float(f.batch_kg) * f.batches
+        if not math.isfinite(production_kg) or production_kg <= 0:
+            raise ValueError(f"{f.formula_id}: total production mass must be finite and >0")
         if len(set(f.ingredient_ids)) != len(f.ingredient_ids) or set(f.ingredient_ids) - set(ingredient_by_id):
             raise ValueError(f"{f.formula_id}: ingredient IDs are duplicate or unknown")
         candidate = [ingredient_by_id[i] for i in f.ingredient_ids]
@@ -103,6 +117,8 @@ def solve_multi_blend(
             j = index[(f.formula_id, ing.ingredient_id)]
             row[j] = 1.0
             c_obj[j] = float(ing.cost_per_kg) * production_kg
+            if not math.isfinite(c_obj[j]):
+                raise ValueError(f"{ing.ingredient_id}: production-weighted cost coefficient must be finite")
             bounds.append((float(ing.min_inclusion), float(ing.max_inclusion)))
         A_eq.append(row); b_eq.append(1.0)
         for constraint in f.constraints:
@@ -158,6 +174,8 @@ def solve_multi_blend(
             production_kg = float(f.batch_kg) * f.batches
             row[index[(f.formula_id, ingredient_id)]] = production_kg
         total_available = float(stock_kg.get(ingredient_id, 0.0)) + float(max_purchase_kg.get(ingredient_id, 0.0))
+        if not math.isfinite(total_available):
+            raise ValueError(f"{ingredient_id}: combined stock and purchase availability must be finite")
         A_ub.append(row); b_ub.append(total_available)
         row_labels.append(f"SHARED_AVAILABILITY:{ingredient_id}")
 
@@ -173,7 +191,7 @@ def solve_multi_blend(
                 "production_eligible": False}
 
     outputs = {}
-    shared_usage = {i: 0.0 for i in set(stock_kg) | set(max_purchase_kg)}
+    shared_usage = {i: 0.0 for i in used_ids}
     total_cost = 0.0
     for f in formulas:
         candidate = formula_candidates[f.formula_id]

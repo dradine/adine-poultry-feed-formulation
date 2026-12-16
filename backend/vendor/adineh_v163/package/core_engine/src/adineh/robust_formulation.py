@@ -47,11 +47,11 @@ class NutrientInterval:
             raise ValueError("deterministic robust LP accepts only HARD_BOUNDS or MIN_MAX_OBSERVED semantics")
         if isinstance(self.replicate_n, bool) or not isinstance(self.replicate_n, int) or self.replicate_n < 1:
             raise ValueError("replicate_n must be a positive integer")
-        if self.sample_date is not None and not isinstance(self.sample_date, date):
-            raise ValueError("sample_date must be a date")
+        if self.sample_date is not None and type(self.sample_date) is not date:
+            raise ValueError("sample_date must be a date, not datetime")
         if self.status not in {"SCENARIO", "PENDING_REVIEW", "APPROVED", "REJECTED"}:
             raise ValueError("unsupported interval status")
-        if self.status == "APPROVED" and (not self.approved_by or not isinstance(self.approved_date, date)):
+        if self.status == "APPROVED" and (not self.approved_by or type(self.approved_date) is not date):
             raise ValueError("approved intervals require reviewer and approval date")
 
 
@@ -80,8 +80,8 @@ def solve_interval_robust(
     if not ingredients or not constraints:
         raise ValueError("ingredients and nutrient constraints are required")
     as_of_date = as_of_date or date.today()
-    if not isinstance(as_of_date, date):
-        raise ValueError("as_of_date must be a date")
+    if type(as_of_date) is not date:
+        raise ValueError("as_of_date must be a date, not datetime")
     if max_sample_age_days is not None and (isinstance(max_sample_age_days, bool) or not isinstance(max_sample_age_days, int) or max_sample_age_days < 0):
         raise ValueError("max_sample_age_days must be a non-negative integer")
     if run_mode == "OPERATIONAL" and max_sample_age_days is None:
@@ -97,12 +97,13 @@ def solve_interval_robust(
         raise ValueError("max_cost_per_kg must be finite and >=0")
 
     currencies = {i.cost_currency for i in ingredients}
-    if len(currencies) != 1 or None in currencies:
-        raise ValueError("all ingredient costs must use one explicit currency")
+    if len(currencies) != 1 or any(not isinstance(value, str) or not value.strip() for value in currencies):
+        raise ValueError("all ingredient costs must use one explicit non-empty currency")
     for ing in ingredients:
-        if isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float)) or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0:
-            raise ValueError(f"{ing.ingredient_id}: invalid cost")
-        if not 0 <= ing.min_inclusion <= ing.max_inclusion <= 1:
+        if isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float)) or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg <= 0:
+            raise ValueError(f"{ing.ingredient_id}: cost must be finite and strictly positive")
+        bounds = (ing.min_inclusion, ing.max_inclusion)
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in bounds) or not 0 <= ing.min_inclusion <= ing.max_inclusion <= 1:
             raise ValueError(f"{ing.ingredient_id}: invalid inclusion bounds")
 
     needed = {(ing.ingredient_id, c.nutrient_id) for ing in ingredients for c in constraints}
@@ -140,6 +141,8 @@ def solve_interval_robust(
                 raise ValueError(f"{key}: sample date is after as_of_date")
         elif interval.status != "APPROVED":
             warnings.append(f"{key[0]}/{key[1]}:INTERVAL_NOT_APPROVED_SCENARIO_ONLY")
+        if interval.interval_semantics == "MIN_MAX_OBSERVED":
+            warnings.append(f"{key[0]}/{key[1]}:OBSERVED_RANGE_IS_NOT_A_HARD_GUARANTEE")
         selected[key] = interval
 
     for c in constraints:
