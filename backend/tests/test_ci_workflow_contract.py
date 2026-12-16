@@ -72,5 +72,8 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
     assert required.issubset(set(workflow["on"]["push"]["paths"]))
     assert required.issubset(set(workflow["on"]["pull_request"]["paths"]))
     assert workflow["on"]["pull_request"]["branches"] == ["feature/v0.10-foundation"]
+    # Each GitHub-hosted job has an isolated runner; a shared concurrency group
+    # would cancel the pending push or PR database replay unnecessarily.
+    assert "concurrency" not in workflow
     assert "supabase db reset --local" in str(workflow["jobs"]["local-supabase"]["steps"])
     assert "supabase test db" in str(workflow["jobs"]["local-supabase"]["steps"])
