@@ -44,3 +44,13 @@ def test_variant_gate_uses_one_valid_locking_clause_for_lot_and_variant():
     assert "for share of iv" in sql
     assert "the batch''s active approved variant" in sql
     assert "the batch's active approved variant" not in sql
+
+
+def test_batch_transition_locks_site_before_batch_and_uses_deterministic_fefo_lot_order():
+    sql = MIGRATION.read_text(encoding="utf-8").lower()
+    site_lock = sql.index("from public.inventory_sites")
+    batch_lock = sql.index("from public.inventory_reservation_batches", site_lock)
+    reservation_loop = sql.index("order by l.expiry_date asc nulls last, l.received_date asc, l.lot_id asc, r.reservation_id")
+    assert site_lock < batch_lock < reservation_loop
+    assert "for update of r" in sql
+    assert "site_id <> v_batch.site_id" in sql
