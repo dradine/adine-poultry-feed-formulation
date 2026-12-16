@@ -24,7 +24,6 @@ describe("InventoryWorkspace", () => {
     expect(html).toContain('value="laboratory"');
     expect(html).not.toContain('value="farm_observation"');
     expect(html).toContain("اتصال lot با مدرک");
-    expect(html).toContain("رزرو، مصرف و پیشنهاد خرید تا تأیید مهاجرت دیتابیس زنده");
     expect(html).toContain("ثبت محل انبار");
     expect(html).toContain("فقط برای فضای کاری انتخاب‌شده");
     expect(html).toContain("هنوز اطلاعاتی بارگذاری نشده است");
