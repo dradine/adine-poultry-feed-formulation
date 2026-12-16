@@ -233,3 +233,27 @@ Commit اصلاح: `b4f0119f0945cf817fd8b5bd48b70c80e6b4d563`.
 - در کد backend هیچ endpoint یا قرارداد محصولی برای mixing-sheet و reconciliation بچ/وزن واقعی یافت نشد.
 
 این یافته‌ها نشان می‌دهد گیت‌های عملیاتی مرحله ۸ صرفاً مستندسازی نشده‌اند؛ قابلیت‌های لازم هنوز در محصول وجود ندارند یا عمداً fail-closed هستند. تا زمان ساخت UI و API عملیاتی و تست اتصال واقعی، ادعای تکمیل Stage 8 مجاز نیست.
+
+
+## اصلاحات اجرایی پس از ممیزی مجدد — ۲۰۲۶-۱۲-۱۶
+
+### اصلاحات backend و قرارداد API
+
+- adapter ایجاد محل انبار اکنون از RPC واقعی `adineh_create_inventory_site` با پارامترهای `p_tenant_id`، `p_actor_user_id`، `p_site_code`، `p_site_name`، `p_operation_id` و `p_timezone` استفاده می‌کند؛ اعتبارسنجی کد/نام با قیود واقعی دیتابیس همسو شد.
+- خواندن محل‌ها از `inventory_sites` به‌جای جدول اشتباه `feed_mill_sites` انجام می‌شود.
+- ثبت گردش موجودی با نام پارامترهای RPC زنده همسو شد: `p_notes` به‌جای `p_metadata` و movement type به حروف کوچک canonical تبدیل می‌شود. چون RPC زنده metadata را ذخیره نمی‌کند، درخواست دارای metadata غیرخالی قبل از هر نوشتن با 422 رد می‌شود تا داده silently drop نشود.
+- آزادسازی و مصرف رزرو بر مبنای `reservation_id` و امضای واقعی RPC زنده انجام می‌شود. payloadهای API از فیلدهای استفاده‌نشده حذف شدند.
+- رزرو چندمحموله‌ای FEFO همچنان fail-closed است؛ RPC فعلی زنده `adineh_reserve_inventory_stock` فقط یک lot را می‌پذیرد. اجرای چند RPC مستقل برای تخصیص چند lot اتمیک نیست و عمداً انجام نمی‌شود.
+- projection موجودی همچنان تا registry و FK معتبر variant مسدود است.
+
+### آزمون‌های افزوده‌شده و نتیجه بازبینی
+
+فایل `backend/tests/test_stage8_live_inventory_contract.py` برای تطبیق نام RPC، رد metadata غیرقابل‌ذخیره، قرارداد رزرو و fail-closed بودن FEFO افزوده شد. تست موجود `test_stage8_live_inventory_rpc_contract.py` نیز برای payload جدید آزادسازی/مصرف به‌روز شد.
+
+اولین اجرای Vendor test روی commitهای میانی، 888/890 و سپس 889/890 آزمون را گذراند و دو شکست ناشی از تست‌های قراردادی قدیمی/فرض نادرست در تست تازه را آشکار کرد؛ این موارد اصلاح شدند. اجرای مجدد روی head `77bcc9b7dad9d2c7051ac38312b4cb1fce5e118f` در زمان ثبت این یادداشت هنوز در حال اجراست؛ نتیجه نهایی PASS هنوز ثبت نشده است.
+
+### محدودیت باقی‌مانده
+
+این اصلاحات قرارداد backend موجودی را به schema زنده نزدیک کرده‌اند، اما مرحله هشتم را کامل نمی‌کنند: migration drift هنوز باید به‌صورت canonical و قابل‌بازتولید حل شود؛ variant registry و FK lot-to-variant، FEFO چندمحموله‌ای اتمیک، procurement، API عملیاتی Multi-Blend/Robust، UI فارسی، mixing-sheet reconciliation و آزمون‌های concurrency/RLS هنوز گیت‌های باز هستند. هیچ migration یا DDL روی پروژه زنده اجرا نشده است.
+
+**وضعیت مرحله ۸: IN PROGRESS — NOT PASS.**
