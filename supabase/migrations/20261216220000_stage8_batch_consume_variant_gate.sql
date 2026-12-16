@@ -97,7 +97,7 @@ begin
     for v_res in
       select * from public.inventory_reservations
       where tenant_id = p_tenant_id and batch_id = p_batch_id
-      order by reservation_id
+      order by lot_id, reservation_id
       for update
     loop
       if v_res.expires_at is not null and v_res.expires_at <= now() then
