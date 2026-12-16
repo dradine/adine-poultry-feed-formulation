@@ -39,6 +39,7 @@ from .database import (
     fetch_ingredient_lot_price_history,
     create_feed_mill_site,
     fetch_feed_mill_sites,
+    fetch_inventory_lots,
     record_inventory_movement,
     reserve_inventory_fefo,
     reserve_inventory_lot,
@@ -181,6 +182,19 @@ async def list_inventory_sites(principal: TenantPrincipal = Depends(require_tena
     return {"sites": await fetch_feed_mill_sites(tenant_id=principal.tenant_id)}
 
 
+
+
+@app.get("/v1/inventory/lots", tags=["inventory"])
+async def list_inventory_lots(
+    ingredient_id: str | None = None,
+    limit: int = 200,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if not principal.tenant_id or not principal.user_id:
+        raise HTTPException(status_code=403, detail="A verified tenant member identity is required.")
+    return {"lots": await fetch_inventory_lots(
+        tenant_id=principal.tenant_id, ingredient_id=ingredient_id, limit=limit
+    )}
 
 
 @app.get("/v1/inventory/variants", tags=["inventory"])
