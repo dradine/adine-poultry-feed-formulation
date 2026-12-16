@@ -66,6 +66,19 @@ def solve_multi_blend(
         used_ids.update(f.ingredient_ids)
     if set(stock_kg) - used_ids or set(max_purchase_kg) - used_ids:
         raise ValueError("stock or purchase-cap mapping contains ingredients unused by blend formulas")
+    if run_mode == "OPERATIONAL":
+        # Missing keys are not unlimited capacity. Require an explicit, site-resolved
+        # stock quantity and an explicit purchase cap (zero means no purchase allowed)
+        # for every ingredient used by any blend.
+        missing_stock = sorted(used_ids - set(stock_kg))
+        missing_purchase = sorted(used_ids - set(max_purchase_kg))
+        if missing_stock or missing_purchase:
+            details = []
+            if missing_stock:
+                details.append(f"missing explicit stock_kg for {missing_stock}")
+            if missing_purchase:
+                details.append(f"missing explicit max_purchase_kg for {missing_purchase}")
+            raise ValueError("OPERATIONAL multi-blend requires finite explicit availability for every used ingredient: " + "; ".join(details))
     for mapping_name, mapping in (("stock_kg", stock_kg), ("max_purchase_kg", max_purchase_kg)):
         for ingredient_id, value in mapping.items():
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
@@ -107,13 +120,23 @@ def solve_multi_blend(
                 A_ub.append(row); b_ub.append(float(constraint.maximum_per_kg))
                 row_labels.append(f"{f.formula_id}:{constraint.nutrient_id}:MAX")
         for ratio in f.ratio_constraints:
+            minimum_linear = ratio.minimum_ratio / ratio.ratio_scale
             row = [0.0] * n_vars
             for ing in candidate:
                 num = ing.nutrients_per_kg[ratio.numerator_nutrient_id]
                 den = ing.nutrients_per_kg[ratio.denominator_nutrient_id]
-                row[index[(f.formula_id, ing.ingredient_id)]] = -num + ratio.minimum_ratio * den
+                row[index[(f.formula_id, ing.ingredient_id)]] = -num + minimum_linear * den
             A_ub.append(row); b_ub.append(0.0)
             row_labels.append(f"{f.formula_id}:{ratio.numerator_nutrient_id}/{ratio.denominator_nutrient_id}:MIN")
+            if ratio.maximum_ratio is not None:
+                maximum_linear = ratio.maximum_ratio / ratio.ratio_scale
+                row = [0.0] * n_vars
+                for ing in candidate:
+                    num = ing.nutrients_per_kg[ratio.numerator_nutrient_id]
+                    den = ing.nutrients_per_kg[ratio.denominator_nutrient_id]
+                    row[index[(f.formula_id, ing.ingredient_id)]] = num - maximum_linear * den
+                A_ub.append(row); b_ub.append(0.0)
+                row_labels.append(f"{f.formula_id}:{ratio.numerator_nutrient_id}/{ratio.denominator_nutrient_id}:MAX")
             row = [0.0] * n_vars
             for ing in candidate:
                 row[index[(f.formula_id, ing.ingredient_id)]] = -ing.nutrients_per_kg[ratio.denominator_nutrient_id]
@@ -169,14 +192,28 @@ def solve_multi_blend(
         matrix = {i.ingredient_id: dict(i.nutrients_per_kg) for i in candidate}
         metadata = {i.ingredient_id: dict(i.nutrient_metadata or {}) for i in candidate}
         c_map = {c.nutrient_id: (c.minimum_per_kg, c.maximum_per_kg) for c in f.constraints}
+        ratio_metadata = {}
+        for r in f.ratio_constraints:
+            if any(value is not None for value in (
+                r.numerator_unit, r.denominator_unit, r.numerator_basis,
+                r.denominator_basis, r.numerator_system_id, r.denominator_system_id,
+            )):
+                ratio_metadata[f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}"] = {
+                    "numerator": {"unit": r.numerator_unit, "basis": r.numerator_basis, "system_id": r.numerator_system_id},
+                    "denominator": {"unit": r.denominator_unit, "basis": r.denominator_basis, "system_id": r.denominator_system_id},
+                }
         report = validate_formula(
             fractions, matrix, c_map,
             inclusion_bounds={i.ingredient_id: (i.min_inclusion, i.max_inclusion) for i in candidate},
-            ratio_constraints=tuple((r.numerator_nutrient_id, r.denominator_nutrient_id,
-                                     r.minimum_ratio, r.denominator_minimum) for r in f.ratio_constraints),
+            ratio_constraints=tuple((
+                r.numerator_nutrient_id, r.denominator_nutrient_id,
+                r.minimum_ratio / r.ratio_scale, r.denominator_minimum,
+                None if r.maximum_ratio is None else r.maximum_ratio / r.ratio_scale,
+            ) for r in f.ratio_constraints),
             nutrient_metadata=metadata,
             constraint_metadata={c.nutrient_id: c for c in f.constraints},
             require_metadata=True,
+            ratio_metadata=ratio_metadata,
         )
         outputs[f.formula_id] = {
             "inclusion_fraction": fractions,
@@ -187,16 +224,22 @@ def solve_multi_blend(
             "nutrient_totals": nutrient_totals,
             "independent_validation": {"passed": report.passed, "errors": list(report.errors)},
         }
-    availability_usage = {
-        ingredient_id: {
+    availability_usage = {}
+    for ingredient_id in sorted(used_ids):
+        stock_value = stock_kg.get(ingredient_id)
+        purchase_value = max_purchase_kg.get(ingredient_id)
+        availability_known = stock_value is not None and purchase_value is not None
+        available = float(stock_value) + float(purchase_value) if availability_known else None
+        used = shared_usage.get(ingredient_id, 0.0)
+        availability_usage[ingredient_id] = {
             "used_kg": used,
-            "stock_kg": float(stock_kg.get(ingredient_id, 0.0)),
-            "max_purchase_kg": float(max_purchase_kg.get(ingredient_id, 0.0)),
-            "available_kg": float(stock_kg.get(ingredient_id, 0.0)) + float(max_purchase_kg.get(ingredient_id, 0.0)),
-            "remaining_kg": float(stock_kg.get(ingredient_id, 0.0)) + float(max_purchase_kg.get(ingredient_id, 0.0)) - used,
+            "stock_kg": None if stock_value is None else float(stock_value),
+            "max_purchase_kg": None if purchase_value is None else float(purchase_value),
+            "available_kg": available,
+            "remaining_kg": None if available is None else available - used,
+            "availability_known": availability_known,
+            "availability_scope": "EXPLICIT_INPUT_ONLY" if availability_known else "UNBOUNDED_SCENARIO_ASSUMPTION",
         }
-        for ingredient_id, used in shared_usage.items()
-    }
     validation_passed = all(v["independent_validation"]["passed"] for v in outputs.values())
     return {
         "status": ("MULTIBLEND_OPTIMAL" if run_mode == "OPERATIONAL" else "MULTIBLEND_SCENARIO_OPTIMAL") if validation_passed else "MULTIBLEND_VALIDATION_FAILED",
@@ -206,5 +249,9 @@ def solve_multi_blend(
         "cost_currency": next(iter(currencies)),
         "objective": "MINIMIZE_TOTAL_COST_ACROSS_ALL_BLEND_BATCHES",
         "production_eligible": False,
-        "policy": "Joint multi-blend solution uses shared stock/purchase caps. Each formula is independently revalidated; manufacturing and QC release remain separate.",
+        "availability_mode": "FULLY_BOUNDED" if all(v["availability_known"] for v in availability_usage.values()) else "UNBOUNDED_SCENARIO_ASSUMPTION",
+        "warnings": [] if all(v["availability_known"] for v in availability_usage.values()) else [
+            "At least one ingredient has no explicit stock and/or purchase cap; the result is a scenario only and is not constrained by complete shared availability."
+        ],
+        "policy": "Joint multi-blend solution uses explicit shared stock/purchase caps where supplied. Every formula is independently revalidated; manufacturing, lot allocation and QC release remain separate.",
     }
