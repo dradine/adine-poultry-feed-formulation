@@ -962,26 +962,25 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
 
 async def create_feed_mill_site(
     *, tenant_id: str, actor_user_id: str, site_code: str, site_name: str,
+    operation_id: str, timezone_name: str = "Asia/Tehran",
 ) -> dict[str, Any]:
-    tenant = str(UUID(tenant_id))
-    actor = str(UUID(actor_user_id))
     code = site_code.strip()
     name = site_name.strip()
-    if not code or len(code) > 80 or not name or len(name) > 160:
-        raise HTTPException(status_code=422, detail="A valid site code and name are required.")
-    url, key = _admin_config()
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        response = await client.post(
-            f"{url}/rest/v1/feed_mill_sites",
-            json={"tenant_id": tenant, "site_code": code, "site_name": name, "created_by": actor},
-            headers={**_admin_headers(key), "Prefer": "return=representation"},
-        )
-    if response.status_code >= 400:
-        raise HTTPException(status_code=503, detail="Feed-mill site could not be created.")
-    rows = response.json()
-    if not isinstance(rows, list) or len(rows) != 1:
-        raise HTTPException(status_code=503, detail="Feed-mill site creation returned an invalid response.")
-    return rows[0]
+    if not re.fullmatch(r"[A-Z0-9_-]{1,32}", code):
+        raise HTTPException(status_code=422, detail="Site code must use 1-32 uppercase letters, digits, underscore or hyphen.")
+    if not 2 <= len(name) <= 120:
+        raise HTTPException(status_code=422, detail="Site name must contain 2-120 characters.")
+    result = await _rpc("adineh_create_inventory_site", {
+        "p_tenant_id": str(UUID(tenant_id)),
+        "p_actor_user_id": str(UUID(actor_user_id)),
+        "p_site_code": code,
+        "p_site_name": name,
+        "p_operation_id": str(UUID(operation_id)),
+        "p_timezone": timezone_name,
+    })
+    if not isinstance(result, dict) or not result.get("site_id"):
+        raise HTTPException(status_code=503, detail="Inventory site creation returned an invalid response.")
+    return result
 
 
 async def fetch_feed_mill_sites(*, tenant_id: str) -> list[dict[str, Any]]:
@@ -989,21 +988,22 @@ async def fetch_feed_mill_sites(*, tenant_id: str) -> list[dict[str, Any]]:
     url, key = _admin_config()
     async with httpx.AsyncClient(timeout=20.0) as client:
         response = await client.get(
-            f"{url}/rest/v1/feed_mill_sites",
+            f"{url}/rest/v1/inventory_sites",
             params={
-                "select": "site_id,tenant_id,site_code,site_name,is_active,created_at",
+                "select": "site_id,tenant_id,site_code,site_name,timezone,status,created_at,record_version",
                 "tenant_id": f"eq.{tenant}",
+                "status": "eq.active",
+                "deleted_at": "is.null",
                 "order": "site_name.asc,site_id.asc",
             },
             headers=_admin_headers(key),
         )
     if response.status_code >= 400:
-        raise HTTPException(status_code=503, detail="Feed-mill sites could not be loaded.")
+        raise HTTPException(status_code=503, detail="Inventory sites could not be loaded.")
     rows = response.json()
     if not isinstance(rows, list):
-        raise HTTPException(status_code=503, detail="Feed-mill site response is invalid.")
+        raise HTTPException(status_code=503, detail="Inventory site response is invalid.")
     return rows
-
 
 async def record_inventory_movement(
     *, tenant_id: str, actor_user_id: str, site_id: str, lot_id: str,
