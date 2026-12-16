@@ -42,3 +42,5 @@ def test_variant_gate_uses_one_valid_locking_clause_for_lot_and_variant():
     sql = migration.read_text(encoding="utf-8").lower()
     assert "for update of l, iv;" in sql
     assert "for share of iv" not in sql
+    assert "the batch''s active approved variant" in sql
+    assert "the batch's active approved variant" not in sql
