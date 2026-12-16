@@ -301,3 +301,56 @@ HEAD: `1820cc0b6cd215fd35ab52dfea13bd226c9c2e58`
 7. تطبیق و اجرای migration روی Supabase زنده فقط پس از بازبینی مستقل migration history و schema؛ در این checkpoint هیچ تغییر زنده انجام نشده است.
 
 مرحله ۹ شروع نشود و `production_eligible=false` حفظ شود.
+
+
+## بازبینی مجدد اولویت‌ها و شواهد — ۲۰۲۶-۱۲-۱۶، commit `191f1825dee96c37b6fab5a3cf9d26e7d2491bdc`
+
+### نتیجه CI روی آخرین commit ثبت‌شده
+
+- Root CI run `49879804792`: **SUCCESS**
+  - Backend: **920 passed**.
+  - Frontend/Vitest: **60 passed**.
+  - Playwright: **2 passed**.
+  - HiGHS WASM smoke، archive/scientific integrity، dependency audit، OpenAPI، production API image و hardened-container smoke: موفق.
+- Vendor v1.6.3 run `49879804941`: **SUCCESS**
+  - Runtime: **920 passed**.
+  - Ingredient Bank: **5 passed**.
+  - Manifest: **275 files PASS**؛ compile، vendor SQL validation و API image: موفق.
+- Stage 8 local Supabase run `49879805007`: **SUCCESS**
+  - تمام migrationها و seedها روی دیتابیس محلی پاک اعمال شدند.
+  - pgTAP: **108/108 passed** در چهار فایل stage8؛ Result: PASS.
+- این شواهد روی commit فوق معتبرند؛ استقرار یا اعمال migration روی Supabase متصل انجام نشده است.
+
+### اصلاحات فنی این نوبت
+
+1. مهاجرت نهایی `20261216220000_stage8_batch_consume_variant_gate.sql` بازبینی شد. این migration تابع مصرف بچ را دوباره تعریف می‌کرد و ترتیب قفل سایت/بچ/محموله را که در migration قبلی اصلاح شده بود، بازنویسی و حذف می‌کرد.
+2. تابع نهایی اصلاح شد تا قفل‌ها به ترتیب سایت، بچ، رزروهای مرتب‌شده FEFO و سپس lot/variant گرفته شوند؛ تخصیص متعلق به سایت دیگر رد می‌شود و قفل اشتراکی واریانت تأییدشده هنگام مصرف باقی می‌ماند.
+3. آزمون FEFO به‌جای اتکا به ترتیب قدیمی `lot_id`، ترتیب انقضا، دریافت، lot و reservation را بررسی می‌کند. آزمون regex نیز با الگوی سازگار PostgreSQL بازنویسی شد.
+4. workflow دیتابیس فقط با push و workflow_dispatch اجرا می‌شود؛ trigger موازی pull_request حذف شد تا دو stack محلی برای پورت‌های ثابت رقابت نکنند. نام سرویس ایمیل در exclude به `mailpit` اصلاح شد.
+
+### اولویت‌بندی وضعیت مراحل بعدی
+
+| اولویت | مرحله | شواهد فعلی | گیت‌های باقی‌مانده |
+|---|---|---|---|
+| P0 | ۸ — موجودی، FEFO، Multi-Blend، Robust و Mixing | مهاجرت محلی و 108 pgTAP، API/backend و قراردادهای موجود سبز | registry و batch در Supabase زنده deploy نشده؛ migration drift، API عملیاتی، UI، procurement، mixing sheets و race tests باز |
+| P1 | ۲ و ۴ — داده علمی و بانک مواد اولیه | 65 ingredient catalog، 133 reference profiles | 91 profile ناقص، 40 missing، 2 ambiguous؛ 55 source version و 14 requirement profile در وضعیت draft؛ تأیید علمی/مجوز و داده‌های COA لازم |
+| P2 | ۹ — Pre-Starter، رشد جبرانی و مکمل‌ها | کد v1.6.3 و مسیر Solver/Validator آزموده شده؛ 920 runtime tests موفق | 489 supplement specs در DB همگی draft؛ model_parameters زنده صفر؛ داده طولی BP/BPD و holdout مستقل فارم برای کالیبراسیون وجود ندارد؛ پروفایل Pre-Starter تأییدشده برای هر سویه/جنس لازم است |
+| P3 | ۱۰ — API/DB/RLS/tenant security | 36+ جدول public مشاهده‌شده دارای RLS؛ migrationهای محلی و pgTAP سبز | tenant_memberships زنده صفر؛ آزمون دو tenant واقعی موجود نیست؛ هیچ FORCE RLS مشاهده نشده؛ migration drift و staging مستقل باید حل شود |
+| P4 | ۱۱ — رابط فارسی و آفلاین | PWA/Vitest 60 و Playwright 2 موفق | صفحه‌های محصولی inventory، variant، Multi-Blend، Robust، procurement و mixing sheet در navigation فعلی وجود ندارند؛ تست iOS Safari و دستگاه دوم لازم است |
+| P5 | ۱۲ — آزمون نهایی و انتشار | build، container smoke و تست‌های نرم‌افزاری سبز | داده واقعی چند فارم، آزمون کارخانه، concurrency/load، backup/restore، تأیید مستقل تغذیه و release gate لازم است |
+
+### مشاهده فقط‌خواندنی Supabase متصل
+
+پروژه متصل `rizjpwmyvxvtbyzcnnvr` در وضعیت ACTIVE_HEALTHY و PostgreSQL 17.12 است. در این نوبت فقط queryهای read-only اجرا شد:
+
+- جداول موجودی `inventory_sites`، `inventory_movements`، `inventory_reservations` و `ingredient_lots` خالی‌اند؛ شمار lot/site/movement/reservation همگی صفر است.
+- `ingredient_variants` و `inventory_reservation_batches` در schema متصل وجود ندارند؛ ستون `variant_id` نیز در `ingredient_lots` وجود ندارد.
+- migration history متصل تا `20261215233049` می‌رسد؛ migrationهای registry و batch جدید شاخه در پروژه متصل اعمال نشده‌اند.
+- تمام جدول‌های public بررسی‌شده RLS فعال دارند؛ FORCE RLS روی آن‌ها مشاهده نشد. policyهای tenant-scoped موجودند، اما به‌علت صفر بودن tenant membership و داده عملیاتی، آزمون دو tenant واقعی هنوز انجام نشده است.
+- `ingredient_use_policies`، `ingredient_use_policy_reviews` و `model_parameters` در پروژه متصل رکوردی ندارند؛ 489 supplement specification همگی draft هستند.
+
+### تصمیم گیت
+
+**مرحله ۸ هنوز PASS نهایی نیست**؛ فقط گیت پیاده‌سازی محلی و CI آن تأیید شده است. گیت عملیاتی به علت نبود registry/batch در Supabase متصل، migration drift، نبود داده lot/COA و نبود UI/workflowهای محصولی باز می‌ماند.
+
+مرحله ۹ از نظر نرم‌افزار قابل آزمون است، اما کالیبراسیون زیستی و فعال‌سازی داده‌های draft مجاز نیست. مراحل ۱۰ تا ۱۲ نیز با وجود بخش‌های آزموده‌شده، هنوز کامل نیستند. `production_eligible=false` حفظ شود؛ هیچ migration روی پروژه متصل اجرا نشود تا مسیر staging و تطبیق migration history تأیید شود.
