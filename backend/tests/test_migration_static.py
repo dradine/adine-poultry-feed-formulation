@@ -305,7 +305,7 @@ def test_nasem_14_3_normalized_extract_hash_is_refreshed_after_scope_correction(
     assert "hash_scope='normalized_extract'" in migration
     assert "v_total = 0" in migration
     assert "v_total = 1 and v_already = 1" in migration
-    assert "migration-before-seed" in migration
+    assert "migrations execute before seed sql" in migration
 
 
 def test_breeder_seed_is_idempotent_and_source_data_is_reproducible():
