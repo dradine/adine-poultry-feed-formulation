@@ -20,6 +20,9 @@ describe("InventoryWorkspace", () => {
     expect(html).toContain("بازبینی و تصمیم درباره واریانت");
     expect(html).toContain("اتصال محموله به واریانت تأییدشده");
     expect(html).toContain("محموله تأییدشده با COA معتبر");
+    expect(html).toContain('value="COA"');
+    expect(html).toContain('value="laboratory"');
+    expect(html).not.toContain('value="farm_observation"');
     expect(html).toContain("اتصال lot با مدرک");
     expect(html).toContain("رزرو، مصرف و پیشنهاد خرید تا تأیید مهاجرت دیتابیس زنده");
     expect(html).toContain("ثبت محل انبار");
