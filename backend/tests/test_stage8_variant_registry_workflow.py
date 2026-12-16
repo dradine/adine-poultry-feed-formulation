@@ -132,3 +132,5 @@ def test_variant_migration_enforces_independent_review_and_no_guessed_lot_backfi
     assert "grant execute" in sql and "to service_role" in sql
     assert "update public.ingredient_lots set variant_id" in sql
     assert "update public.ingredient_lots set variant_id=ingredient_id" not in sql
+    assert "variant evidence bindings are immutable" in sql
+    assert "v_event.payload->'binding_provenance'=p_binding_provenance" in sql
