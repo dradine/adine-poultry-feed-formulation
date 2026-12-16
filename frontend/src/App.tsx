@@ -1539,7 +1539,7 @@ export default function App() {
           )}
           {page === "inventory" && (
             <InventoryWorkspace
-              apiBaseUrl={apiBaseUrl}
+              apiBaseUrl={apiBaseUrl ?? ""}
               tenantId={workspace?.tenantId ?? ""}
               accessToken={session?.access_token ?? ""}
             />
