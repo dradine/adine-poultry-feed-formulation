@@ -1,35 +1,58 @@
 # checkpoint مرحله ۸ — ۲۰۲۶-۱۲-۱۶
 
-وضعیت: **IN PROGRESS — NOT PASS**
+وضعیت: **IN PROGRESS — NOT PASS — مرحله ۹ شروع نشود**
 
-## اصلاح انجام‌شده
-- در runtime namespace مستقل `adineh_v163`، تابع `solve_multi_blend()` در حالت `OPERATIONAL` اکنون برای تمام مواد اولیه مصرف‌شده، وجود صریح کلیدهای `stock_kg` و `max_purchase_kg` را الزامی می‌کند.
-- کلید مفقود دیگر به‌صورت ظرفیت نامحدود ضمنی تفسیر نمی‌شود.
-- مقدار `max_purchase_kg=0` برای اعلام صریح عدم امکان خرید معتبر است.
-- چهار حالت رگرسیون برای mapping خالی/ناقص به `backend/tests/test_stage8_multi_blend.py` افزوده شد.
-- guard در `backend/scripts/v163_compat.patch` نیز ثبت شد تا در بازسازی runtime از بسته مرجع حفظ شود.
-- نسخه اصلی ZIP و محتوای vendor/package تغییر داده نشده‌اند.
+## شواهد آزمون موفق روی commit 380fd8669f8011736ee371f4730da9e8bf65c91e
 
-## شواهد CI
-- Commit کد/آزمون: `ff96479d839fb75c8a837879bad28140db1e8912`.
-- Root CI run 2691: مرحله Archive integrity موفق؛ Frontend/PWA موفق؛ Backend tests موفق؛ OpenAPI و Compose موفق؛ ساخت Docker image در آخرین بررسی در حال پایان بود. تا ثبت نتیجه نهایی workflow، کل CI را PASS تلقی نکنید.
-- Vendor workflow run 652 در مرحله بازسازی بسته متوقف شد: عدم تطبیق hash فایل `core_engine/tests/test_indian_river.py` با Manifest داخلی ZIP مرجع. این خطا پیش از اعمال patch، نصب، compile و اجرای تست‌های vendor رخ داد. Manifest یا ZIP اصلی دستکاری/دور زده نشده است.
+- Root CI:
+  - Backend: **873 passed**؛ compileall موفق.
+  - Frontend/Vitest: **60 passed در ۷ فایل**.
+  - Playwright: **۲ آزمون E2E موفق**؛ بارگذاری HiGHS WASM و حل LP در مرورگر.
+  - Supabase local reset: همه migrationها و seedهای موجود اعمال شدند.
+  - pgTAP: **۱۲ آزمون موفق** در stage8_inventory_schema.test.sql.
+- Vendor validation:
+  - ZIP integrity موفق.
+  - تطبیق manifest: ۲۷۵ فایل root، ۱۹۹ فایل core؛ ۵۴ ماژول runtime.
+  - Runtime compileall و **۸۷۳ آزمون موفق**.
+  - بانک مواد اولیه ایران: **۵ آزمون موفق**.
+- این شواهد فقط برای SHA فوق معتبرند؛ هر commit جدید باید مجدداً CI کامل را طی کند.
 
-## شکاف‌های اتصال که هنوز باز هستند
-- در شاخه `integration/v1.6.3-engine`، `main.py`، `database.py` و `frontend/src/App.tsx` هنوز مسیر/گردش‌کار Multi-Blend، Robust Formulation، Stock Projection، Mixing Sheet و Inventory را ندارند.
-- در این شاخه، adapterهای API برای تبدیل درخواست‌های محصولی به DTOهای typed و snapshotهای tenant/site/variant/lot-bound وجود ندارند.
-- guard فعلی فقط completeness کلیدهای ظرفیت را کنترل می‌کند؛ تازگی snapshot، tenant/site/variant/lot binding، FEFO و رزرو اتمیک را اثبات نمی‌کند.
-- آزمون PostgreSQL دو تراکنش هم‌زمان برای reserve/adjust/consume و آزمون E2E دو tenant هنوز اجرا/اثبات نشده‌اند.
-- خروجی‌های SCENARIO باید غیرعملیاتی بمانند؛ هیچ خروجی این مرحله مجوز تولید خوراک نیست.
+## اصلاحات ثبت‌شده در مرحله ۸
 
-## گیت‌های باقی‌مانده مرحله ۸
-1. حل اختلاف Manifest بسته مرجع بدون تغییر یا دور زدن فایل اصلی.
-2. تکمیل DTO/adapter و endpointهای نسخه‌دار برای Multi-Blend، Robust، stock projection، procurement و mixing sheets.
-3. اتصال snapshot موجودی معتبر و تازه با محدوده tenant/site/variant/lot و جلوگیری از stale-read.
-4. طراحی FEFO و رزرو/مصرف اتمیک مبتنی بر lot و بچ تولید.
-5. اتصال UI فارسی RTL به APIها و نمایش سناریو/عملیاتی با تفکیک روشن.
-6. آزمون‌های PostgreSQL concurrency، idempotency، tenant isolation، stale snapshot، rounding و combined scenarios.
-7. اجرای کامل Root CI و Vendor CI و staging E2E.
+- مهاجرت NASEM hash با ترتیب اجرای migration پیش از seed سازگار شد.
+- گردش موجودی شامل feed-mill site، ledger تغییرناپذیر، reservation، FEFO، release و consume اتمیک در migration اضافه شد.
+- تاریخ رزرو FEFO آینده رد می‌شود و lotهایی که هنوز دریافت نشده‌اند وارد تخصیص نمی‌شوند.
+- idempotency مصرف و تطبیق دقیق site/lot/reservation تقویت شد.
+- snapshot موجودی تاریخچه reservationهای RELEASED/CONSUMED را نگه می‌دارد ولی فقط ACTIVE را از موجودی قابل‌دسترس کم می‌کند.
+- وضعیت صفر موجودی تأییدشده از UNKNOWN تفکیک شد.
+- CI جدید برای schema موجودی ۱۲ آزمون pgTAP اجرا می‌کند.
+
+## یافته مسدودکننده جدید و اصلاح fail-closed
+
+ممیزی اتصال عملیاتی نشان داد جدول ingredient_lots در حال حاضر ingredient_id دارد اما variant_id مرجع و قابل‌تأیید ندارد. کد snapshot قبلی به‌اشتباه variant_id=ingredient_id می‌ساخت؛ این نگاشت از نظر داده‌ای اثبات‌شده نبود و می‌توانست انطباق واریانت را به‌صورت کاذب تأیید کند.
+
+اصلاح شد:
+- در backend/src/adineh/database.py دیگر variant_id ساختگی تولید نمی‌شود.
+- در backend/src/adineh/main.py مسیر operational stock projection تا ایجاد registry و FK معتبر واریانت، صریحاً STOCK_PROJECTION_BLOCKED برمی‌گرداند و هیچ stockout date یا purchase quantity ارائه نمی‌کند.
+- این اصلاح عمداً fail-closed است؛ نباید برای دور زدن آن از ingredient_id به‌عنوان variant_id استفاده کرد.
+
+## گیت‌های باز و معیار عبور
+
+1. **Multi-Blend API:** solver و تست‌های سطح موتور وجود دارند؛ DTOهای API، endpoint نسخه‌دار، adapter داده معتبر و گردش‌کار UI هنوز کامل نیست.
+2. **Robust Formulation API:** موتور interval-robust و آزمون‌های adverse-bound وجود دارند؛ اتصال به COA/lot در سطح API و UI و snapshotهای تأییدشده هنوز کامل نیست.
+3. **Variant registry:** ایجاد مرجع canonical برای ingredient variant و FK معتبر lot-to-variant، مهاجرت داده و کنترل تعارض‌ها الزامی است.
+4. **Stock projection/procurement:** snapshot باید tenant/site/variant/lot-bound و تازه باشد؛ lead time، safety stock، حد خرید، pack size و inbound delivery باید از داده تأییدشده بیاید، نه صفرهای پیش‌فرض یا فرض‌های نامحدود.
+5. **UI فارسی RTL:** صفحه‌های چندجیره‌ای، Robust، موجودی، رزرو، FEFO و برآورد خرید هنوز به APIها متصل نشده‌اند.
+6. **Concurrency و امنیت:** آزمون واقعی دو تراکنش هم‌زمان برای reserve/adjust/consume، idempotency تحت race، جداسازی دو tenant و stale snapshot هنوز باید افزوده شود.
+7. **Mixing sheets:** تولید و کنترل برگه اختلاط با batch size، ترتیب توزین، تلورانس و reconciliation واقعی هنوز به گردش‌کار کامل متصل نیست.
+8. پس از اصلاح موارد بالا، Root CI، Vendor CI، pgTAP، API integration و E2E باید روی آخرین SHA همگی سبز باشند.
+
+## وضعیت آخرین commitها و CI
+
+- آخرین اصلاح fail-closed variant در commit 3201cc7e1b3ab4909d39ddd8a85e859a0f368c91 ثبت شده است.
+- CI سبز مستندشده مربوط به commit قبلی 380fd8669f8011736ee371f4730da9e8bf65c91e است.
+- workflowهای pull_request روی SHA جدید action_required گزارش داده‌اند و job evidence قابل‌خواندن در دسترس نیست؛ بنابراین این اصلاحات هنوز CI-verified نیستند.
 
 ## تصمیم
-**مرحله ۸ باز است.** اصلاح fail-closed در کد ثبت شده و Backend test job در Root CI موفق گزارش شده، اما Vendor CI به‌علت ناسازگاری Manifest قبل از اجرای تست‌های vendor متوقف شده است. اتصال API/UI، آزمون‌های هم‌زمانی و staging E2E هنوز تکمیل نشده‌اند. هیچ merge یا تغییر در دیتابیس زنده از این checkpoint مجاز نیست.
+
+**مرحله ۸ تکمیل نشده است.** بخش موتور و بخش‌هایی از ledger/FEFO و تست‌های پایه پیشرفت کرده‌اند، اما APIهای Multi-Blend/Robust، اتصال UI، variant registry، procurement/mixing sheet و آزمون‌های concurrency و E2E عملیاتی باز هستند. هیچ خروجی این مرحله مجوز تولید خوراک نیست؛ production_eligible=false حفظ شود. تا بسته‌شدن تمام گیت‌ها و سبز شدن CI روی آخرین commit، مرحله ۹ آغاز نشود.
