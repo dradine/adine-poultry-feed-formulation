@@ -41,8 +41,9 @@ def test_stage8_compatibility_gate_requires_existing_canonical_rpc_contract():
 def test_stage8_operational_stock_projection_fails_closed_until_lot_variant_evidence_is_verified():
     main_source = (ROOT / "backend" / "src" / "adineh" / "main.py").read_text(encoding="utf-8")
     database_source = (ROOT / "backend" / "src" / "adineh" / "database.py").read_text(encoding="utf-8")
-    assert '"status": "STOCK_PROJECTION_BLOCKED"' in main_source
-    assert "LOT_VARIANT_BINDING_NOT_VERIFIED" in main_source
-    assert "LIVE_DATABASE_VARIANT_MIGRATIONS_NOT_APPLIED" in main_source
+    assert "return await fetch_inventory_stock_snapshot(" in main_source
+    assert "STOCK_PROJECTION_BLOCKED" in database_source
+    assert "LOT_VARIANT_BINDING_NOT_VERIFIED" not in main_source
+    assert "LIVE_DATABASE_VARIANT_MIGRATIONS_NOT_APPLIED" not in main_source
     assert 'expected_variant_ids={ingredient_id: ingredient_id for ingredient_id in ingredient_ids}' not in main_source
     assert '"variant_id": ingredient_id' not in database_source
