@@ -167,17 +167,20 @@ def test_scenario_endpoints_fail_closed_when_environment_is_not_explicitly_devel
 
 
 
-@pytest.mark.asyncio
-async def test_inventory_snapshot_helper_never_returns_synthetic_variant_or_zero_procurement():
+def test_inventory_snapshot_helper_never_returns_synthetic_variant_or_zero_procurement():
+    import asyncio
     from fastapi import HTTPException
     from adineh.database import fetch_inventory_stock_snapshot
 
-    with pytest.raises(HTTPException) as error:
+    async def invoke():
         await fetch_inventory_stock_snapshot(
             tenant_id="00000000-0000-0000-0000-000000000001",
             site_id="00000000-0000-0000-0000-000000000002",
             ingredient_ids=["MAIZE_GRAIN"],
         )
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(invoke())
     assert error.value.status_code == 409
     assert error.value.detail["code"] == "STOCK_PROJECTION_BLOCKED"
     assert error.value.detail["production_eligible"] is False
