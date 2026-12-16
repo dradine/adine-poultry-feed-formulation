@@ -610,20 +610,30 @@ Stage 8 remains IN PROGRESS / NOT PASS. Stage 9 must not start. Keep production_
 - Gate unchanged: Stage 8 NOT PASS; do not start Stage 9 or apply pending DDL to live Supabase.
 
 
-## Stage 8 continuation — variant registry workflow implementation (2026-12-16)
+## Stage 8 continuation — variant registry, atomic inventory and CI verification (2026-12-16)
 
-### Added on `integration/v1.6.3-engine`
-- [x] New migration `20261216210000_stage8_variant_registry_workflow.sql`: auditable variant creation, independent reviewer approval/block/supersede, and evidence-backed lot binding.
-- [x] Variant author cannot approve/review their own variant; write RPCs are service-role-only and re-check the human actor's tenant role.
-- [x] Lot binding requires an active approved variant, matching ingredient, verified lot and approved COA; binding evidence is persisted and bindings are immutable. Existing lots are not backfilled.
-- [x] Added tenant-scoped variant list/create/review/lot-bind backend adapters and API routes.
-- [x] Added strict request schemas and backend contract tests; added pgTAP assertions for RLS, grants, audit table, binding evidence column and RPC signatures.
+### Implemented and committed on `integration/v1.6.3-engine`
+- [x] Tenant-scoped ingredient-variant registry workflow: create, independent review/approve/block/supersede, list, and evidence-backed lot binding.
+- [x] Variant author cannot review their own variant; privileged writes use service-role RPCs and re-check the human actor's tenant role.
+- [x] Lot-to-variant binding is evidence-backed and immutable; database constraints require variant_id and provenance to be paired, validate COA/laboratory evidence fields, and reject re-binding.
+- [x] Variant audit events reject UPDATE/DELETE. Existing lots are not backfilled or guessed into variants.
+- [x] Multi-lot FEFO batch reservation with tenant-operation idempotency lock, plus atomic batch release/consume lifecycle and backend/API adapters.
+- [x] Stock projection no longer contains unreachable code or undefined references; it explicitly fails closed while live migrations and verified lot bindings are absent.
+- [x] pgTAP tests cover schema, RLS/grants, variant workflow, evidence integrity, FEFO reservation, batch lifecycle, rollback/replay and tenant isolation.
 
-### Verification status
-- [x] Prior baseline commit `159f157f33971d7b61513912fe5595141e07dba5`: Adineh CI run 2926 SUCCESS; vendor v1.6.3 run 785 SUCCESS; Stage 8 local Supabase migration/pgTAP run 119 SUCCESS.
-- [ ] New migration/API changes after `159f157` require fresh CI and clean local Supabase execution; no green result is yet recorded for these commits.
-- [ ] Behavioral PostgreSQL fixtures still required for create/review/bind and batch reserve/release/consume, including rollback, replay, key collision, cross-tenant denial and concurrent reservation.
-- [ ] Multi-Blend/Robust production paths, stock/procurement projection, mixing-sheet reconciliation and inventory UI remain incomplete.
-- [ ] Live Supabase migrations have not been applied; live schema drift review is still mandatory.
+### Verified CI — exact head `75ede75c4ba1a88b1927c84f253f22d435b53cc0`
+- [x] Stage 8 local Supabase workflow run 179: clean local database reset; full migration chain applied; all 4 pgTAP files passed, **101 assertions/tests total**.
+- [x] Adineh CI run 2997: **917 backend tests passed**; frontend production build and HiGHS WASM smoke test passed; **60 Vitest tests passed**; Playwright job completed successfully.
+- [x] Vendor v1.6.3 workflow run 822: **917 backend tests passed**, **5 isolated vendor tests passed**, production API Docker image built successfully.
+- [x] All three workflows completed with conclusion SUCCESS. This evidence applies to commit `75ede75`, not to later untested changes.
 
-**Stage 8 remains IN PROGRESS / NOT PASS. Stage 9 remains blocked. production_eligible=false.**
+### Remaining Stage 8 blockers — do not mark PASS yet
+- [ ] Concurrency/race testing under simultaneous PostgreSQL sessions for FEFO reservations, idempotency-key collisions across sites, and concurrent batch release/consume is not yet demonstrated by the current sequential pgTAP suite.
+- [ ] Multi-Blend and Robust Formulation need operational API paths connected to validated snapshots, tenant authorization, stale-snapshot rejection, and real optimization/reconciliation—not development-only scenario endpoints.
+- [ ] Procurement projection needs validated lead time, safety stock, pack size, inbound delivery and supplier-cap inputs; stockout and purchase quantities must remain disabled until evidence is complete.
+- [ ] Mixing-sheet workflow needs issue/print/acknowledgment and actual-weight reconciliation against reserved/consumed inventory.
+- [ ] Persian inventory UI and complete end-to-end inventory workflow are incomplete.
+- [ ] Live Supabase schema/history drift reconciliation and an explicit deployment approval are still required. No live DDL has been applied.
+- [ ] Final cross-module Stage 8 regression and operational acceptance are outstanding.
+
+**Stage 8 status: IN PROGRESS / NOT PASS. Stage 9 remains blocked. `production_eligible=false` and procurement eligibility remain fail-closed.**
