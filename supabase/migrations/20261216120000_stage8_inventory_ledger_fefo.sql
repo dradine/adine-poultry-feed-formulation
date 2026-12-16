@@ -2,7 +2,7 @@
 -- The connected Supabase project already has the canonical inventory schema created by
 -- 20261215230402_stage8_inventory_ledger and indexed by
 -- 20261215233049_stage8_inventory_fk_indexes.
--- Do not create a second, incompatible feed_mill_sites/received_on/expires_on schema.
+-- Do not create a second, incompatible table or date-column schema.
 -- Multi-lot FEFO remains disabled until its batch/idempotency model is implemented.
 
 do $$
