@@ -139,6 +139,7 @@ as $function$
 declare
   v_row public.inventory_reservations%rowtype;
   v_lot public.ingredient_lots%rowtype;
+  v_site public.inventory_sites%rowtype;
   v_on_hand numeric(18,6);
   v_reserved numeric(18,6);
 begin
@@ -167,7 +168,7 @@ begin
     raise exception 'Inventory reservation idempotency key was reused with different input' using errcode = '23505';
   end if;
 
-  perform 1 from public.inventory_sites
+  select * into v_site from public.inventory_sites
   where tenant_id = p_tenant_id and site_id = p_site_id
     and status = 'active' and deleted_at is null
   for update;
@@ -183,7 +184,9 @@ begin
     raise exception 'Ingredient lot is unavailable for this tenant' using errcode = '23503';
   end if;
   if v_lot.status <> 'verified' or v_lot.coa_review_status <> 'approved'
-     or (v_lot.expiry_date is not null and v_lot.expiry_date < current_date) then
+     or v_lot.received_date is null
+     or v_lot.received_date > (now() at time zone v_site.timezone)::date
+     or (v_lot.expiry_date is not null and v_lot.expiry_date < (now() at time zone v_site.timezone)::date) then
     raise exception 'Only verified, COA-approved and non-expired lots can be reserved' using errcode = '23514';
   end if;
 
@@ -257,6 +260,7 @@ declare
   v_site public.inventory_sites%rowtype;
   v_variant public.ingredient_variants%rowtype;
   v_batch public.inventory_reservation_batches%rowtype;
+  v_site_date date;
   v_lot record;
   v_on_hand numeric(18,6);
   v_reserved numeric(18,6);
@@ -290,6 +294,7 @@ begin
   if not found then
     raise exception 'Inventory site is unavailable for this tenant' using errcode = '23503';
   end if;
+  v_site_date := (now() at time zone v_site.timezone)::date;
 
   select * into v_batch
   from public.inventory_reservation_batches
@@ -350,8 +355,8 @@ begin
       and l.status = 'verified'
       and l.coa_review_status = 'approved'
       and l.received_date is not null
-      and l.received_date <= current_date
-      and (l.expiry_date is null or l.expiry_date >= current_date)
+      and l.received_date <= v_site_date
+      and (l.expiry_date is null or l.expiry_date >= v_site_date)
     order by l.expiry_date asc nulls last, l.received_date asc, l.lot_id asc
     for update of l
   loop
