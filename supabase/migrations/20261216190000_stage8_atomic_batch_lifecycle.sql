@@ -49,6 +49,7 @@ declare
   v_movement public.inventory_movements%rowtype;
   v_result jsonb;
   v_count integer := 0;
+  v_total numeric(18,6) := 0;
   v_done integer := 0;
 begin
   if not private.adineh_actor_has_tenant_role(
@@ -90,11 +91,15 @@ begin
     raise exception 'Inventory reservation batch was not found for this tenant' using errcode = 'P0002';
   end if;
 
-  select count(*) into v_count
+  select count(*), coalesce(sum(quantity_kg), 0)::numeric(18,6)
+  into v_count, v_total
   from public.inventory_reservations
   where tenant_id = p_tenant_id and batch_id = p_batch_id;
   if v_count = 0 then
     raise exception 'Inventory reservation batch has no allocations' using errcode = '23514';
+  end if;
+  if abs(v_total - v_batch.requested_quantity_kg) > 0.000001 then
+    raise exception 'Inventory reservation batch allocations do not reconcile to requested quantity' using errcode = '23514';
   end if;
 
   if exists (
@@ -121,6 +126,24 @@ begin
       order by reservation_id
       for update
     loop
+      if v_res.expires_at is not null and v_res.expires_at <= now() then
+        raise exception 'Expired reservation cannot be consumed' using errcode = '23514';
+      end if;
+      perform 1
+      from public.ingredient_lots l
+      join public.inventory_sites s
+        on s.tenant_id = l.tenant_id and s.site_id = v_res.site_id
+      where l.tenant_id = p_tenant_id
+        and l.lot_id = v_res.lot_id
+        and l.status = 'verified'
+        and l.coa_review_status = 'approved'
+        and l.deleted_at is null
+        and (l.expiry_date is null or l.expiry_date >= (now() at time zone s.timezone)::date)
+      for update of l;
+      if not found then
+        raise exception 'Only currently verified, COA-approved and unexpired lots can be consumed' using errcode = '23514';
+      end if;
+
       insert into public.inventory_movements (
         tenant_id, site_id, lot_id, movement_type, quantity_kg, operation_id,
         reference_type, reference_id, occurred_at, created_by
