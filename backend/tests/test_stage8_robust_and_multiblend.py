@@ -82,6 +82,7 @@ def test_multi_blend_marks_missing_shared_availability_as_unbounded_scenario():
     assert result["availability_mode"] == "UNBOUNDED_SCENARIO_ASSUMPTION"
     assert result["shared_ingredient_usage"]["A"]["availability_known"] is False
     assert result["shared_ingredient_usage"]["A"]["available_kg"] is None
+    assert result["shared_ingredient_usage"]["A"]["used_kg"] == pytest.approx(500.0, abs=1e-7)
 
 
 def test_robust_solver_enforces_scaled_upper_ratio_with_distinct_units():
