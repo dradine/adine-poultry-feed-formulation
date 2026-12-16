@@ -120,6 +120,119 @@ create policy inventory_reservation_batches_tenant_read
 grant select on public.inventory_reservation_batches to authenticated;
 grant all on public.inventory_reservation_batches to service_role;
 
+create or replace function public.adineh_reserve_inventory_stock(
+  p_tenant_id uuid,
+  p_actor_user_id uuid,
+  p_site_id uuid,
+  p_lot_id uuid,
+  p_quantity_kg numeric,
+  p_operation_id uuid,
+  p_reference_type text default 'manual',
+  p_reference_id uuid default null,
+  p_expires_at timestamptz default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_row public.inventory_reservations%rowtype;
+  v_lot public.ingredient_lots%rowtype;
+  v_on_hand numeric(18,6);
+  v_reserved numeric(18,6);
+begin
+  if not private.adineh_actor_has_tenant_role(
+    p_tenant_id, p_actor_user_id, array['owner','nutritionist','farm_manager']::text[]
+  ) then
+    raise exception 'Inventory reservation actor is not authorized for this tenant' using errcode = '42501';
+  end if;
+  if p_quantity_kg is null or p_quantity_kg <= 0 or p_quantity_kg >= 1000000000000
+     or p_operation_id is null or (p_expires_at is not null and p_expires_at <= now()) then
+    raise exception 'Inventory reservation input is invalid' using errcode = '22023';
+  end if;
+
+  select * into v_row
+  from public.inventory_reservations
+  where tenant_id = p_tenant_id and operation_id = p_operation_id
+  for update;
+  if found then
+    if v_row.site_id = p_site_id and v_row.lot_id = p_lot_id and v_row.quantity_kg = p_quantity_kg
+       and v_row.reference_type = coalesce(nullif(p_reference_type, ''), 'manual')
+       and v_row.reference_id is not distinct from p_reference_id
+       and v_row.expires_at is not distinct from p_expires_at
+       and v_row.reserved_by = p_actor_user_id then
+      return to_jsonb(v_row);
+    end if;
+    raise exception 'Inventory reservation idempotency key was reused with different input' using errcode = '23505';
+  end if;
+
+  perform 1 from public.inventory_sites
+  where tenant_id = p_tenant_id and site_id = p_site_id
+    and status = 'active' and deleted_at is null
+  for update;
+  if not found then
+    raise exception 'Inventory site is unavailable for this tenant' using errcode = '23503';
+  end if;
+
+  select * into v_lot
+  from public.ingredient_lots
+  where tenant_id = p_tenant_id and lot_id = p_lot_id and deleted_at is null
+  for update;
+  if not found then
+    raise exception 'Ingredient lot is unavailable for this tenant' using errcode = '23503';
+  end if;
+  if v_lot.status <> 'verified' or v_lot.coa_review_status <> 'approved'
+     or (v_lot.expiry_date is not null and v_lot.expiry_date < current_date) then
+    raise exception 'Only verified, COA-approved and non-expired lots can be reserved' using errcode = '23514';
+  end if;
+
+  if v_lot.variant_id is null or not exists (
+    select 1
+    from public.ingredient_variants iv
+    where iv.tenant_id = p_tenant_id
+      and iv.variant_id = v_lot.variant_id
+      and iv.ingredient_id = v_lot.ingredient_id
+      and iv.approval_status = 'approved'
+      and iv.is_active = true
+    for share
+  ) then
+    raise exception 'Only lots bound to an active, approved ingredient variant can be reserved'
+      using errcode = '23514';
+  end if;
+
+  select coalesce(sum(case
+    when movement_type in ('receipt','adjustment_in','return') then quantity_kg
+    else -quantity_kg
+  end), 0)
+  into v_on_hand
+  from public.inventory_movements
+  where tenant_id = p_tenant_id and site_id = p_site_id and lot_id = p_lot_id;
+
+  select coalesce(sum(quantity_kg), 0)
+  into v_reserved
+  from public.inventory_reservations
+  where tenant_id = p_tenant_id and site_id = p_site_id and lot_id = p_lot_id
+    and status = 'reserved' and (expires_at is null or expires_at > now());
+
+  if v_on_hand - v_reserved < p_quantity_kg then
+    raise exception 'Insufficient available inventory for reservation' using errcode = '23514';
+  end if;
+
+  insert into public.inventory_reservations (
+    tenant_id, site_id, lot_id, quantity_kg, operation_id,
+    reference_type, reference_id, status, reserved_by, expires_at
+  ) values (
+    p_tenant_id, p_site_id, p_lot_id, p_quantity_kg, p_operation_id,
+    coalesce(nullif(p_reference_type, ''), 'manual'), p_reference_id,
+    'reserved', p_actor_user_id, p_expires_at
+  )
+  returning * into v_row;
+  return to_jsonb(v_row);
+end;
+$function$;
+
+
 create or replace function public.adineh_reserve_inventory_fefo_batch(
   p_tenant_id uuid,
   p_actor_user_id uuid,
