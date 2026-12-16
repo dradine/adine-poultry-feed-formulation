@@ -344,7 +344,6 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   }, [bindingEvidenceClass, bindingLicenseStatus, bindingLocator, bindingLotId, bindingOperationId, bindingSourceHash, bindingSourceId, bindingSourceVersion, bindingVariantId, load, postInventoryAction]);
 
   useEffect(() => {
-    tenantEpochRef.current += 1;
     setLoading(false);
     setSavingSite(false);
     setSavingVariant(false);
