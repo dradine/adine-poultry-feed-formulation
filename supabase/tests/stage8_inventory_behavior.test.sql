@@ -163,7 +163,7 @@ select is((select count(*)::int from public.inventory_reservations where batch_i
 select is((select count(*)::int from public.inventory_movements where tenant_id=current_setting('test.stage8_tenant')::uuid and movement_type='consumption'),2,'successful consumption appends one immutable ledger movement per lot');
 select is((public.adineh_transition_inventory_reservation_batch(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_owner')::uuid,
- current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000016','consume',now())->>'idempotent_replay'),'true','consume retry is idempotent');
+ current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000016','consume',current_setting('test.stage8_consume_time')::timestamptz)->>'idempotent_replay'),'true','consume retry is idempotent');
 
 select throws_ok(
  $$select public.adineh_reserve_inventory_fefo_batch(
