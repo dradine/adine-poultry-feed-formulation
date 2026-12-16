@@ -166,3 +166,44 @@ Commit اصلاح: `b4f0119f0945cf817fd8b5bd48b70c80e6b4d563`.
 روی همین commit اجرای مجدد Root CI و Stage 8 database workflow آغاز شده‌اند. در زمان ثبت این یادداشت هنوز نتیجه نهایی دریافت نشده؛ بنابراین این اصلاح تا سبز شدن workflow تأییدشده محسوب نمی‌شود.
 
 تأیید قبلی دیتابیس محلی تمیز روی commit `afe1f062` موفق بود، اما این تأیید جایگزین تطبیق migration drift پروژه Supabase متصل نیست. دسترسی مستقیم Supabase در این نشست با خطای انتخاب حساب متصل مواجه شد؛ هیچ SQL یا migration روی پروژه زنده اجرا نشده است. پیش از هر تغییر زنده باید حساب اتصال و schema فعلی دوباره خوانده و migration drift با روش غیرمخرب حل شود.
+
+
+## بازبینی مجدد دسترسی‌ها و شواهد — ۲۰۲۶-۱۲-۱۶ (نوبت دوم)
+
+### وضعیت CI روی آخرین head شاخه
+
+آخرین head شاخه `integration/v1.6.3-engine` در زمان ممیزی برابر `4184e8ce7ba699210dfb494df0bed3bf89885383` تأیید شد. اجرای workflowهای push و pull_request روی همین SHA:
+
+- Root CI push run `49823264034`: **SUCCESS**؛ jobهای Archive/scientific asset integrity، Backend tests/API image و Frontend/PWA موفق.
+- Vendor validation push run `49823263948`: **SUCCESS**؛ تمام مراحل vendor-and-test موفق.
+- Root CI pull_request run `49823282108`: **SUCCESS**.
+- Stage 8 local Supabase pull_request run `49823282098`: **SUCCESS**؛ start services، اعمال همه migrationها و seedها روی دیتابیس تمیز و pgTAP همگی موفق.
+
+این نتیجه‌ها تأیید می‌کنند ایراد مسیر آرشیو رفع شده و workflowهای موجود روی SHA فعلی سبز هستند؛ اما فقط schema محلیِ تعریف‌شده در شاخه را تأیید می‌کنند، نه سازگاری با دیتابیس زنده یا تکمیل محصولی Stage 8.
+
+### اتصال مجدد موفق به Supabase پروژه جیره
+
+حساب متصل درست با نام `Feed Dradinehvand$` انتخاب شد. پروژه `dradinehvand feed` با ref `rizjpwmyvxvtbyzcnnvr` در وضعیت `ACTIVE_HEALTHY` است. این پروژه با پروژه واکسیناسیون `vzcczkavlopznljnnehp` متفاوت است.
+
+فقط عملیات خواندنی انجام شد؛ هیچ migration، DDL یا داده‌ای روی دیتابیس زنده تغییر نکرد.
+
+### یافته‌های قطعی از schema و migration history زنده
+
+- migration history زنده شامل نسخه‌های `20261215230402_stage8_inventory_ledger` و `20261215233049_stage8_inventory_fk_indexes` است؛ این دو فایل با همین نسخه/نام در پوشه canonical شاخه وجود ندارند.
+- دیتابیس زنده از جدول `inventory_sites` استفاده می‌کند؛ migration جدید شاخه جدول `feed_mill_sites` را می‌سازد و RPCهای آن نیز به همین نام وابسته‌اند.
+- دیتابیس زنده در `ingredient_lots` ستون‌های `received_date` و `expiry_date` دارد؛ migration شاخه ستون‌های جداگانه `received_on` و `expires_on` اضافه می‌کند. قرارداد نام ستون‌ها یکسان نیست.
+- جدول زنده `ingredient_lots` فقط `ingredient_id` را به `ingredient_catalog` متصل می‌کند؛ ستون/مرجع `variant_id` و جدول `ingredient_variants` وجود ندارد. FK معتبر lot-to-variant مشاهده نشد.
+- جدول‌های موجود زنده `inventory_movements` و `inventory_reservations` نیز ستون‌ها و قراردادهایی متفاوت از تعریف تازه شاخه دارند؛ بنابراین صرفاً هم‌نام بودن جدول‌ها به معنی سازگاری migration نیست.
+- RLS روی `ingredient_lots`، `inventory_sites`، `inventory_movements` و `inventory_reservations` فعال است. این مشاهده به‌تنهایی جایگزین ممیزی policyها، نقش‌ها و آزمون cross-tenant نیست.
+- شمار رکوردهای فعلی در `ingredient_lots`، `inventory_sites`، `inventory_movements` و `inventory_reservations` صفر است؛ خالی بودن جدول‌ها drift ساختاری را برطرف نمی‌کند و مجوز اجرای migration ناسازگار نیست.
+
+### تصمیم ایمنی و کارهای لازم
+
+1. اجرای migration `20261216120000_stage8_inventory_ledger_fefo.sql` روی پروژه زنده **ممنوع/متوقف** بماند تا migrationهای خارج از Git بازیابی و قرارداد schema/RPC با یک migration reconciliation واحد و قابل‌آزمون canonical شود.
+2. ساخت registry و lot-to-variant FK باید بر اساس هویت‌های واقعی مواد/واریانت‌ها انجام شود؛ از نگاشت خودکار `ingredient_id = variant_id` یا seed حدسی استفاده نشود.
+3. endpointهای Multi-Blend و Robust فعلی فقط fixture توسعه را می‌پذیرند؛ عملیاتی یا production-ready نیستند.
+4. stock projection همچنان fail-closed است؛ هیچ stockout date یا purchase quantity نباید از داده ناقص ساخته شود.
+5. UI محصولی چندمخلوطی، Robust، موجودی و برگه اختلاط و reconciliation هنوز تکمیل نشده‌اند.
+6. آزمون concurrency واقعی، race/idempotency روی PostgreSQL و آزمون RLS با دو tenant مستقل هنوز گیت عبورند.
+
+**وضعیت مرحله ۸ پس از این بازبینی: IN PROGRESS — NOT PASS.** CIهای کد و دیتابیس محلی سبز هستند، اما migration drift زنده و قابلیت‌های عملیاتی فوق هنوز مانع عبورند. مرحله ۹ آغاز نشود و `production_eligible=false` حفظ شود.
