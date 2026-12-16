@@ -140,3 +140,26 @@ def test_scenario_endpoints_are_present_in_openapi():
     paths = app.openapi()["paths"]
     assert "/v1/multi-blend/scenario" in paths
     assert "/v1/robust-formulation/scenario" in paths
+
+
+
+def test_scenario_endpoints_fail_closed_when_environment_is_not_explicitly_development(monkeypatch):
+    monkeypatch.delenv("APP_ENV", raising=False)
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
+    multi = TestClient(app).post("/v1/multi-blend/scenario", json={
+        "formulas": [
+            {"formula_id": "starter", "batch_kg": 1000.0, "formulation": _formulation()},
+            {"formula_id": "grower", "batch_kg": 1000.0, "formulation": _formulation()},
+        ]
+    })
+    robust = TestClient(app).post("/v1/robust-formulation/scenario", json={
+        "formulation": _formulation(),
+        "intervals": [{
+            "ingredient_id": "A", "nutrient_id": "CP", "lower_per_kg": 180.0,
+            "upper_per_kg": 220.0, "unit": "g/kg", "basis": "as-fed",
+            "system_id": "TOTAL", "method": "test", "source_id": "SYNTHETIC",
+            "source_locator": "tests/stage8",
+        }],
+    })
+    assert multi.status_code == 403
+    assert robust.status_code == 403
