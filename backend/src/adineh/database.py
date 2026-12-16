@@ -1016,23 +1016,24 @@ async def record_inventory_movement(
         raise HTTPException(status_code=422, detail="Unsupported inventory movement type.")
     if isinstance(quantity_kg, bool) or not isinstance(quantity_kg, (int, float)) or not math.isfinite(quantity_kg) or quantity_kg <= 0:
         raise HTTPException(status_code=422, detail="Inventory quantity must be finite and positive.")
+    if metadata:
+        raise HTTPException(status_code=422, detail="The live inventory RPC does not accept structured metadata; refusing to discard it.")
     result = await _rpc("adineh_record_inventory_movement", {
         "p_tenant_id": str(UUID(tenant_id)),
         "p_actor_user_id": str(UUID(actor_user_id)),
         "p_site_id": str(UUID(site_id)),
         "p_lot_id": str(UUID(lot_id)),
-        "p_movement_type": movement_type,
+        "p_movement_type": movement_type.lower(),
         "p_quantity_kg": float(quantity_kg),
         "p_operation_id": str(UUID(operation_id)),
         "p_reference_type": reference_type,
         "p_reference_id": None if reference_id is None else str(UUID(reference_id)),
+        "p_notes": None,
         "p_occurred_at": occurred_at or datetime.now(timezone.utc).isoformat(),
-        "p_metadata": metadata or {},
     })
-    if not isinstance(result, dict) or result.get("status") not in {"RECORDED", "IDEMPOTENT_REPLAY"}:
+    if not isinstance(result, dict) or not result.get("movement_id"):
         raise HTTPException(status_code=503, detail="Inventory movement was not durably recorded.")
-    return result
-
+    return {"status": "RECORDED", **result}
 
 async def reserve_inventory_fefo(
     *, tenant_id: str, actor_user_id: str, site_id: str, ingredient_id: str,
