@@ -1025,7 +1025,7 @@ async def record_inventory_movement(
         "p_operation_id": str(UUID(operation_id)),
         "p_reference_type": reference_type,
         "p_reference_id": None if reference_id is None else str(UUID(reference_id)),
-        "p_occurred_at": occurred_at,
+        "p_occurred_at": occurred_at or datetime.now(timezone.utc).isoformat(),
         "p_metadata": metadata or {},
     })
     if not isinstance(result, dict) or result.get("status") not in {"RECORDED", "IDEMPOTENT_REPLAY"}:
