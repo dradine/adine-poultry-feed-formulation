@@ -181,6 +181,11 @@ begin
   if not found or v_lot.status <> 'verified' or v_lot.deleted_at is not null then
     raise exception 'verified_tenant_lot_required' using errcode = '23514';
   end if;
+  if p_movement_type in ('RECEIPT','ADJUSTMENT_IN')
+     and (v_lot.expires_on is null or v_lot.received_on is null or v_lot.expires_on < current_date
+          or v_lot.received_on > current_date or v_lot.expires_on < v_lot.received_on) then
+    raise exception 'non_expired_lot_with_received_and_expiry_dates_required' using errcode = '23514';
+  end if;
   if not exists (
     select 1 from public.feed_mill_sites
     where tenant_id = p_tenant_id and site_id = p_site_id and is_active
@@ -432,6 +437,9 @@ begin
     for update;
     if not found or v_lot.status <> 'verified' or v_lot.deleted_at is not null then
       raise exception 'reserved_lot_no_longer_verified' using errcode = '23514';
+    end if;
+    if v_lot.expires_on is null or v_lot.expires_on < current_date then
+      raise exception 'reserved_lot_expired_before_consumption' using errcode = '23514';
     end if;
 
     select coalesce(sum(
