@@ -112,3 +112,30 @@ def test_inventory_lot_list_rejects_invalid_page_size(limit):
     with pytest.raises(HTTPException) as exc:
         asyncio.run(database.fetch_inventory_lots(tenant_id=TENANT, limit=limit))
     assert exc.value.status_code == 422
+
+
+def test_inventory_lot_list_route_uses_authenticated_tenant(monkeypatch):
+    from fastapi.testclient import TestClient
+    from adineh import main
+    from adineh.main import app
+    from adineh.security import TenantPrincipal, require_tenant_context
+
+    actor = "22222222-2222-4222-8222-222222222222"
+    app.dependency_overrides[require_tenant_context] = lambda: TenantPrincipal(
+        user_id=actor, tenant_id=TENANT, role="farm_manager", auth_mode="supabase_jwt"
+    )
+    seen = {}
+
+    async def fake_list(**kwargs):
+        seen.update(kwargs)
+        return [{"lot_id": "lot-1", "tenant_id": TENANT}]
+
+    monkeypatch.setattr(main, "fetch_inventory_lots", fake_list)
+    try:
+        response = TestClient(app).get("/v1/inventory/lots?ingredient_id=MAIZE_GRAIN&limit=25")
+    finally:
+        app.dependency_overrides.pop(require_tenant_context, None)
+
+    assert response.status_code == 200
+    assert response.json()["lots"][0]["tenant_id"] == TENANT
+    assert seen == {"tenant_id": TENANT, "ingredient_id": "MAIZE_GRAIN", "limit": 25}
