@@ -9,7 +9,7 @@ def test_live_inventory_site_adapter_targets_verified_table_and_columns():
     source = (database.__file__ and open(database.__file__, encoding="utf-8").read())
     assert 'f"{url}/rest/v1/inventory_sites"' in source
     assert '"p_operation_id": str(UUID(operation_id))' in source
-    assert '"created_by": actor' in source
+    assert '"p_actor_user_id": str(UUID(actor_user_id))' in source
     assert '/rest/v1/feed_mill_sites' not in source
 
 
