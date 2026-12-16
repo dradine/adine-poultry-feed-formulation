@@ -55,7 +55,7 @@ def write_manifest(root: Path, manifest: Path, path_column: str, include_sizes: 
     """Create a deterministic manifest for a verified archive plus reviewed Git overlays."""
     rows = []
     for target in sorted(root.rglob("*")):
-        if target == manifest or target.name == "MANIFEST_SHA256.csv" or not target.is_file():
+        if target == manifest or not target.is_file():
             continue
         if target.is_symlink():
             raise RuntimeError(f"Symlinks are not allowed in vendored package: {target}")
