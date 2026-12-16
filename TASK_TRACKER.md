@@ -637,3 +637,18 @@ Stage 8 remains IN PROGRESS / NOT PASS. Stage 9 must not start. Keep production_
 - [ ] Final cross-module Stage 8 regression and operational acceptance are outstanding.
 
 **Stage 8 status: IN PROGRESS / NOT PASS. Stage 9 remains blocked. `production_eligible=false` and procurement eligibility remain fail-closed.**
+
+
+
+## Stage 8 head re-verification — 2026-12-16 (PR head 00ce88b4581a349e1c10375555c9dcd059ed33ca)
+
+The latest PR-head workflows have now completed; this supersedes the earlier note that CI for the documentation head was pending.
+
+- PR Adineh CI run 49870043405: SUCCESS on exact PR head 00ce88b4581a349e1c10375555c9dcd059ed33ca. Backend **917 passed**; frontend **60 Vitest passed**; Playwright **2 passed**; HiGHS WASM smoke, OpenAPI export, Compose validation, production API image and hardened-container smoke all succeeded.
+- Stage 8 local database run 49870043533: SUCCESS on the same PR head. A clean local Supabase reset applied the full migration/seed chain and pgTAP completed with “All tests successful.”
+- Vendor workflow push run 49870030045: SUCCESS. Canonical v1.6.3 package verification, isolated runtime compile/tests, source manifests, ingredient bank/vendor SQL validation and production API image build succeeded.
+- PR #4 remains open, Draft, unmerged; head is still 00ce88b4581a349e1c10375555c9dcd059ed33ca.
+
+This is automated software/database CI evidence only. It does **not** close the outstanding Stage 8 operational gates: PostgreSQL multi-session race proof; operational Multi-Blend/Robust APIs with immutable validated snapshots and stale-snapshot rejection; procurement evidence/logic; complete mixing-sheet actual-weight workflow; inventory UI E2E; and live-database migration reconciliation/approval. The CI's local clean reset is not a live Supabase deployment.
+
+**Decision unchanged: Stage 8 IN PROGRESS / NOT PASS. Stage 9 blocked. production_eligible=false.**
