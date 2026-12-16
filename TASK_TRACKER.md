@@ -608,3 +608,22 @@ Stage 8 remains IN PROGRESS / NOT PASS. Stage 9 must not start. Keep production_
 - [x] Updated the regression contract to require explicit fail-closed reasons: LOT_VARIANT_BINDING_NOT_VERIFIED and LIVE_DATABASE_VARIANT_MIGRATIONS_NOT_APPLIED. No stock or procurement quantity is fabricated.
 - [ ] CI for correction head 682ced973f576a7f5619edc303fe93f3fc941536 is pending (Push vendor run 784; Push root run 2924). No result is claimed until completion.
 - Gate unchanged: Stage 8 NOT PASS; do not start Stage 9 or apply pending DDL to live Supabase.
+
+
+## Stage 8 continuation — variant registry workflow implementation (2026-12-16)
+
+### Added on `integration/v1.6.3-engine`
+- [x] New migration `20261216210000_stage8_variant_registry_workflow.sql`: auditable variant creation, independent reviewer approval/block/supersede, and evidence-backed lot binding.
+- [x] Variant author cannot approve/review their own variant; write RPCs are service-role-only and re-check the human actor's tenant role.
+- [x] Lot binding requires an active approved variant, matching ingredient, verified lot and approved COA; binding evidence is persisted and bindings are immutable. Existing lots are not backfilled.
+- [x] Added tenant-scoped variant list/create/review/lot-bind backend adapters and API routes.
+- [x] Added strict request schemas and backend contract tests; added pgTAP assertions for RLS, grants, audit table, binding evidence column and RPC signatures.
+
+### Verification status
+- [x] Prior baseline commit `159f157f33971d7b61513912fe5595141e07dba5`: Adineh CI run 2926 SUCCESS; vendor v1.6.3 run 785 SUCCESS; Stage 8 local Supabase migration/pgTAP run 119 SUCCESS.
+- [ ] New migration/API changes after `159f157` require fresh CI and clean local Supabase execution; no green result is yet recorded for these commits.
+- [ ] Behavioral PostgreSQL fixtures still required for create/review/bind and batch reserve/release/consume, including rollback, replay, key collision, cross-tenant denial and concurrent reservation.
+- [ ] Multi-Blend/Robust production paths, stock/procurement projection, mixing-sheet reconciliation and inventory UI remain incomplete.
+- [ ] Live Supabase migrations have not been applied; live schema drift review is still mandatory.
+
+**Stage 8 remains IN PROGRESS / NOT PASS. Stage 9 remains blocked. production_eligible=false.**
