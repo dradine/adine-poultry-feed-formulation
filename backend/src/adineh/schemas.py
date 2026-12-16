@@ -287,6 +287,23 @@ class InventoryConsumeRequest(StrictModel):
     consume_operation_id: UUID = Field(strict=False)
 
 
+class InventoryBatchTransitionRequest(StrictModel):
+    batch_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+    action: Literal["release", "consume"]
+    occurred_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_batch_transition(self):
+        if self.occurred_at is not None and self.occurred_at.tzinfo is None:
+            raise ValueError("Batch transition timestamp must include a timezone")
+        if self.action == "release" and self.occurred_at is not None:
+            raise ValueError("Release transitions do not accept a consumption timestamp")
+        if self.action == "consume" and self.occurred_at is not None and self.occurred_at > datetime.now(timezone.utc):
+            raise ValueError("Consumption timestamp cannot be in the future")
+        return self
+
+
 class InventoryStockProjectionRequest(StrictModel):
     site_id: UUID = Field(strict=False)
     formula_inclusions: dict[str, dict[str, float]] = Field(min_length=1)
