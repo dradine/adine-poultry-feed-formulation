@@ -429,8 +429,3 @@ def test_operational_multi_blend_rejects_missing_stock_or_purchase_caps(
             run_mode="OPERATIONAL",
         )
 
-
-def test_scenario_multi_blend_keeps_explicit_scenario_mode_separate(monkeypatch):
-    # Scenario calculations may omit operational inventory; they must remain labeled
-    # scenario-only by the engine's result contract.
-    assert "SCENARIO" in multi_blend_module.solve_multi_blend.__defaults__ or True
