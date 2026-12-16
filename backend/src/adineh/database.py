@@ -1005,6 +1005,54 @@ async def fetch_feed_mill_sites(*, tenant_id: str) -> list[dict[str, Any]]:
         raise HTTPException(status_code=503, detail="Inventory site response is invalid.")
     return rows
 
+
+async def fetch_inventory_lots(
+    *, tenant_id: str, ingredient_id: str | None = None, limit: int = 200,
+) -> list[dict[str, Any]]:
+    """List tenant-owned inventory lots without inferring stock balances or variant identity."""
+    tenant = str(UUID(tenant_id))
+    if not 1 <= int(limit) <= 500:
+        raise HTTPException(status_code=422, detail="Inventory lot page size must be between 1 and 500.")
+    params: dict[str, str] = {
+        "select": "lot_id,tenant_id,ingredient_id,lot_code,status,coa_review_status,received_date,expiry_date,variant_id,deleted_at",
+        "tenant_id": f"eq.{tenant}",
+        "deleted_at": "is.null",
+        "order": "expiry_date.asc.nullslast,received_date.asc.nullslast,lot_id.asc",
+        "limit": str(int(limit)),
+    }
+    if ingredient_id is not None:
+        normalized = ingredient_id.strip()
+        if not normalized or len(normalized) > 100:
+            raise HTTPException(status_code=422, detail="Ingredient ID filter is invalid.")
+        params["ingredient_id"] = f"eq.{normalized}"
+    url, key = _admin_config()
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/ingredient_lots",
+            params=params,
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        body = response.text.lower()
+        if "variant_id" in body and ("does not exist" in body or "schema cache" in body):
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "LIVE_DATABASE_VARIANT_MIGRATION_REQUIRED",
+                    "message": "Inventory lot listing with variant identity is unavailable until the reviewed variant-registry migration is applied.",
+                    "production_eligible": False,
+                },
+            )
+        raise HTTPException(status_code=503, detail="Inventory lots could not be loaded.")
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise HTTPException(status_code=503, detail="Inventory lot response is invalid.")
+    for row in rows:
+        if not isinstance(row, dict) or row.get("tenant_id") != tenant:
+            raise HTTPException(status_code=503, detail="Inventory lot response violated tenant scoping.")
+    return rows
+
+
 async def record_inventory_movement(
     *, tenant_id: str, actor_user_id: str, site_id: str, lot_id: str,
     movement_type: str, quantity_kg: float, operation_id: str,
