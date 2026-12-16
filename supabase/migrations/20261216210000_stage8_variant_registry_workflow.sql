@@ -93,8 +93,10 @@ create or replace function public.adineh_review_ingredient_variant(
 ) returns jsonb
 language plpgsql security definer set search_path = pg_catalog
 as $function$
-declare v_variant public.ingredient_variants%rowtype; v_event public.ingredient_variant_events%rowtype;
-declare v_event_type text;
+declare
+  v_variant public.ingredient_variants%rowtype;
+  v_event public.ingredient_variant_events%rowtype;
+  v_event_type text;
 begin
   if not private.adineh_actor_has_tenant_role(p_tenant_id,p_actor_user_id,array['owner','nutritionist']::text[]) then
     raise exception 'Variant reviewer is not authorized for this tenant' using errcode='42501';
@@ -151,8 +153,10 @@ create or replace function public.adineh_bind_ingredient_lot_variant(
 ) returns jsonb
 language plpgsql security definer set search_path = pg_catalog
 as $function$
-declare v_lot public.ingredient_lots%rowtype; v_variant public.ingredient_variants%rowtype;
-declare v_event public.ingredient_variant_events%rowtype;
+declare
+  v_lot public.ingredient_lots%rowtype;
+  v_variant public.ingredient_variants%rowtype;
+  v_event public.ingredient_variant_events%rowtype;
 begin
   if not private.adineh_actor_has_tenant_role(p_tenant_id,p_actor_user_id,array['owner','nutritionist','farm_manager']::text[]) then
     raise exception 'Lot binding actor is not authorized for this tenant' using errcode='42501';
