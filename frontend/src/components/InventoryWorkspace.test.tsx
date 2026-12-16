@@ -12,11 +12,26 @@ describe("InventoryWorkspace", () => {
     }));
     expect(html).toContain("محل‌های نگهداری");
     expect(html).toContain("ثبت محل انبار جدید");
+    expect(html).toContain("ثبت پیش‌نویس واریانت ماده اولیه");
+    expect(html).toContain("هش SHA-256 منبع");
+    expect(html).toContain("بازبینی مستقل");
+    expect(html).toContain("این فرم هیچ محموله‌ای را به واریانت متصل نمی‌کند.");
     expect(html).toContain("ثبت محل انبار");
     expect(html).toContain("فقط برای فضای کاری انتخاب‌شده");
     expect(html).toContain("هنوز اطلاعاتی بارگذاری نشده است");
     expect(html).not.toContain("موجودی قابل استفاده: 0");
     expect(html).not.toContain("پیشنهاد خرید");
+  });
+
+  it("exposes provenance requirements and does not present a draft as approved", () => {
+    const html = renderToStaticMarkup(createElement(InventoryWorkspace, {
+      apiBaseUrl: "https://api.example.test", tenantId: "tenant-123", accessToken: "test-token"
+    }));
+    expect(html).toContain("name");
+    expect(html).toContain("laboratory");
+    expect(html).toContain("commercial_permitted");
+    expect(html).toContain("وضعیت پیش‌نویس");
+    expect(html).not.toContain("تأییدشده و فعال");
   });
 
   it("fails closed when the workspace credentials are absent", () => {
