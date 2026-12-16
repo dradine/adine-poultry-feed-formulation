@@ -275,14 +275,9 @@ async def inventory_stock_projection(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     tenant_id, _actor_user_id = _require_inventory_operator(principal)
-    ingredient_ids = sorted({
-        ingredient_id
-        for formula in payload.formula_inclusions.values()
-        for ingredient_id in formula
-    })
-    # Do not synthesize variant identity from ingredient_id. The current lot schema
-    # stores ingredient_id but does not bind each lot to a canonical variant_id;
-    # an operational projection would otherwise falsely claim exact variant scope.
+    # Variant registry and lot FK now exist in the branch migration chain, but
+    # lots remain nullable/unbound until evidence-backed review. Never infer a
+    # variant from ingredient_id or report a fabricated stock/procurement result.
     return {
         "status": "STOCK_PROJECTION_BLOCKED",
         "production_eligible": False,
@@ -290,31 +285,19 @@ async def inventory_stock_projection(
         "tenant_id": tenant_id,
         "site_id": str(payload.site_id),
         "blocked_reasons": [
-            "EXACT_INGREDIENT_VARIANT_BINDING_NOT_IMPLEMENTED",
-            "LOT_SCHEMA_HAS_NO_VERIFIED_VARIANT_ID",
+            "LOT_VARIANT_BINDING_NOT_VERIFIED",
+            "LIVE_DATABASE_VARIANT_MIGRATIONS_NOT_APPLIED",
         ],
         "required_before_operational_use": [
-            "Add a canonical ingredient-variant registry and tenant/site-scoped lot-to-variant foreign key.",
-            "Require verified variant_id on every lot and reconcile ingredient_id/variant_id before stock aggregation.",
-            "Bind multi-blend consumption and procurement caps to the same variant and lot snapshot.",
+            "Apply the reviewed variant-registry migration chain to the target database.",
+            "Bind each operational lot to an approved tenant-scoped variant using source and COA evidence.",
+            "Reconcile every lot balance and reservation before stock aggregation.",
+            "Bind procurement caps and multi-blend consumption to the same immutable variant/lot snapshot.",
         ],
         "warnings": [
-            "No stockout date or purchase quantity is calculated while exact ingredient-variant identity is unavailable."
+            "Stockout dates and purchase quantities are intentionally withheld while lot-to-variant evidence and live migration parity are incomplete."
         ],
     }
-    result["inventory_snapshot"] = {
-        "tenant_id": snapshot["tenant_id"],
-        "site_id": snapshot["site_id"],
-        "checked_date": snapshot["checked_date"],
-        "snapshot_hash": snapshot["snapshot_hash"],
-        "snapshot_version": snapshot["snapshot_version"],
-    }
-    result.setdefault("warnings", []).append(
-        "Supplier lead times, purchase caps and confirmed inbound deliveries are not yet integrated; procurement quantities are planning estimates only."
-    )
-    result["production_eligible"] = False
-    return result
-
 
 
 def _require_ration_operator(principal: TenantPrincipal) -> str:
