@@ -238,6 +238,23 @@ class InventoryMovementRequest(StrictModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class InventoryLotReserveRequest(StrictModel):
+    site_id: UUID = Field(strict=False)
+    lot_id: UUID = Field(strict=False)
+    operation_id: UUID = Field(strict=False)
+    quantity_kg: float = Field(gt=0, allow_inf_nan=False)
+    reference_type: str = Field(default="manual", min_length=1, max_length=80)
+    reference_id: UUID | None = Field(default=None, strict=False)
+    expires_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_expiry(self):
+        if self.expires_at is not None and self.expires_at.tzinfo is None:
+            raise ValueError("Reservation expiry timestamp must include a timezone")
+        if self.expires_at is not None and self.expires_at <= datetime.now(timezone.utc):
+            raise ValueError("Reservation expiry must be in the future")
+        return self
+
 class InventoryReserveRequest(StrictModel):
     site_id: UUID = Field(strict=False)
     ingredient_id: str = Field(min_length=1, max_length=100)
