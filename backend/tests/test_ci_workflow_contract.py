@@ -61,6 +61,10 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
         "backend/src/adineh/main.py",
         "backend/src/adineh/schemas.py",
         "backend/tests/test_stage8_**.py",
+        "backend/src/adineh_v163/stock_projection.py",
+        "backend/src/adineh_v163/procurement.py",
+        "backend/src/adineh_v163/mixing_sheet.py",
+        "backend/tests/v1_6_3/test_v163_v15_workbench_mixing_robust_sensitivity.py",
         "backend/vendor/adineh_v163/package/core_engine/src/adineh/stock_projection.py",
         "backend/vendor/adineh_v163/package/core_engine/src/adineh/procurement.py",
     }
