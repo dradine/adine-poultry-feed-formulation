@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(19);
 
 select has_table('public','ingredient_variants','tenant-scoped ingredient variant registry exists');
 select has_column('public','ingredient_lots','variant_id','lots can carry an explicit variant id');
