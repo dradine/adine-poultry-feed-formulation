@@ -44,6 +44,7 @@ from .database import (
     reserve_inventory_lot,
     release_inventory_reservation,
     consume_inventory_reservation,
+    transition_inventory_reservation_batch,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -85,6 +86,7 @@ from .schemas import (
     InventoryLotReserveRequest,
     InventoryOperationRequest,
     InventoryConsumeRequest,
+    InventoryBatchTransitionRequest,
     InventoryStockProjectionRequest,
     MultiBlendScenarioRequest,
     RobustScenarioRequest,
@@ -249,6 +251,22 @@ async def consume_inventory(
         tenant_id=tenant_id, actor_user_id=actor_user_id,
         reservation_id=str(payload.reservation_id),
         consume_operation_id=str(payload.consume_operation_id),
+    )
+
+
+@app.post("/v1/inventory/reservation-batches/transition", tags=["inventory"])
+async def transition_inventory_batch(
+    payload: InventoryBatchTransitionRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
+    return await transition_inventory_reservation_batch(
+        tenant_id=tenant_id,
+        actor_user_id=actor_user_id,
+        batch_id=str(payload.batch_id),
+        operation_id=str(payload.operation_id),
+        action=payload.action,
+        occurred_at=None if payload.occurred_at is None else payload.occurred_at.isoformat(),
     )
 
 
