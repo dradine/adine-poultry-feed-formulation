@@ -61,6 +61,7 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
         "backend/src/adineh/main.py",
         "backend/src/adineh/schemas.py",
         "backend/tests/test_stage8_**.py",
+        "backend/tests/test_ci_workflow_contract.py",
         "backend/src/adineh_v163/stock_projection.py",
         "backend/src/adineh_v163/procurement.py",
         "backend/src/adineh_v163/mixing_sheet.py",
