@@ -21,6 +21,17 @@ type IngredientVariant = {
   specification?: Record<string, unknown>;
 };
 
+type InventoryLot = {
+  lot_id: string;
+  ingredient_id: string;
+  lot_code: string;
+  status: string;
+  coa_review_status: string;
+  received_date: string | null;
+  expiry_date: string | null;
+  variant_id: string | null;
+};
+
 type Props = {
   apiBaseUrl: string;
   tenantId: string;
@@ -41,6 +52,8 @@ function errorMessage(body: unknown, fallback: string): string {
 export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props) {
   const [sites, setSites] = useState<InventorySite[]>([]);
   const [variants, setVariants] = useState<IngredientVariant[]>([]);
+  const [lots, setLots] = useState<InventoryLot[]>([]);
+  const [inventoryWarnings, setInventoryWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -72,23 +85,28 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     while (base.endsWith("/")) base = base.slice(0, -1);
     try {
       const headers = tenantAuthHeaders(accessToken, tenantId);
-      const [siteResponse, variantResponse] = await Promise.all([
+      const [siteResponse, variantResponse, lotResponse] = await Promise.all([
         fetch(`${base}/v1/inventory/sites`, { headers }),
-        fetch(`${base}/v1/inventory/variants`, { headers })
+        fetch(`${base}/v1/inventory/variants`, { headers }),
+        fetch(`${base}/v1/inventory/lots?limit=200`, { headers })
       ]);
-      const [siteBody, variantBody] = await Promise.all([
+      const [siteBody, variantBody, lotBody] = await Promise.all([
         siteResponse.json().catch(() => ({})),
-        variantResponse.json().catch(() => ({}))
+        variantResponse.json().catch(() => ({})),
+        lotResponse.json().catch(() => ({}))
       ]);
       if (!siteResponse.ok) throw new Error(errorMessage(siteBody, "بارگذاری محل‌های انبار ناموفق بود."));
-      if (!variantResponse.ok) throw new Error(errorMessage(variantBody, "بارگذاری واریانت‌های مواد اولیه ناموفق بود."));
       const nextSites = (siteBody as { sites?: unknown }).sites;
-      const nextVariants = (variantBody as { variants?: unknown }).variants;
-      if (!Array.isArray(nextSites) || !Array.isArray(nextVariants)) {
-        throw new Error("ساختار پاسخ سرویس انبار معتبر نیست؛ داده‌ای نمایش داده نشد.");
-      }
+      if (!Array.isArray(nextSites)) throw new Error("ساختار پاسخ محل‌های انبار معتبر نیست.");
       setSites(nextSites as InventorySite[]);
-      setVariants(nextVariants as IngredientVariant[]);
+      const warnings: string[] = [];
+      const nextVariants = (variantBody as { variants?: unknown }).variants;
+      if (variantResponse.ok && Array.isArray(nextVariants)) setVariants(nextVariants as IngredientVariant[]);
+      else { setVariants([]); warnings.push(errorMessage(variantBody, "فهرست واریانت‌ها در دسترس نیست؛ مهاجرت registry ممکن است هنوز اعمال نشده باشد.")); }
+      const nextLots = (lotBody as { lots?: unknown }).lots;
+      if (lotResponse.ok && Array.isArray(nextLots)) setLots(nextLots as InventoryLot[]);
+      else { setLots([]); warnings.push(errorMessage(lotBody, "فهرست محموله‌ها در دسترس نیست؛ هویت واریانت باید در پایگاه داده تأیید شود.")); }
+      setInventoryWarnings(warnings);
       setLoaded(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "خطای نامشخص در دریافت اطلاعات انبار.");
@@ -214,6 +232,8 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     setLoaded(false);
     setSites([]);
     setVariants([]);
+    setLots([]);
+    setInventoryWarnings([]);
     setError("");
     setSiteCode("");
     setSiteName("");
@@ -275,10 +295,15 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
               {sites.length === 0 ? <p className="muted-note">محل انبار فعالی برای این فضای کاری ثبت نشده است.</p> : <div className="table-wrap"><table><thead><tr><th>کد</th><th>نام محل</th><th>منطقه زمانی</th></tr></thead><tbody>{sites.map((site) => <tr key={site.site_id}><td dir="ltr">{site.site_code}</td><td>{site.site_name}</td><td dir="ltr">{site.timezone}</td></tr>)}</tbody></table></div>}
             </section>
             <section className="panel nested-panel">
+              <div className="panel-heading"><div><h3>محموله‌های مواد اولیه</h3><p>{lots.length.toLocaleString("fa-IR")} محموله</p></div></div>
+              {lots.length === 0 ? <p className="muted-note">محموله‌ای دریافت نشد یا مهاجرت هویت واریانت هنوز فعال نیست.</p> : <div className="table-wrap"><table><thead><tr><th>کد محموله</th><th>ماده اولیه</th><th>وضعیت</th><th>COA</th><th>تاریخ دریافت</th><th>انقضا</th><th>واریانت</th></tr></thead><tbody>{lots.map((lot) => <tr key={lot.lot_id}><td dir="ltr">{lot.lot_code}</td><td dir="ltr">{lot.ingredient_id}</td><td>{lot.status}</td><td>{lot.coa_review_status}</td><td dir="ltr">{lot.received_date ?? "—"}</td><td dir="ltr">{lot.expiry_date ?? "—"}</td><td dir="ltr">{lot.variant_id ?? "تخصیص‌نیافته"}</td></tr>)}</tbody></table></div>}
+            </section>
+            <section className="panel nested-panel">
               <div className="panel-heading"><div><h3>واریانت‌های مواد اولیه</h3><p>{variants.length.toLocaleString("fa-IR")} رکورد</p></div></div>
               {variants.length === 0 ? <p className="muted-note">واریانتی برای این فضای کاری ثبت نشده است.</p> : <div className="table-wrap"><table><thead><tr><th>شناسه ماده</th><th>کد واریانت</th><th>نام واریانت</th><th>وضعیت</th></tr></thead><tbody>{variants.map((variant) => <tr key={variant.variant_id}><td dir="ltr">{variant.ingredient_id}</td><td dir="ltr">{variant.variant_code}</td><td>{variant.variant_name}</td><td>{variant.approval_status === "approved" && variant.is_active ? "تأییدشده و فعال" : variant.approval_status === "approved" ? "تأییدشده؛ غیرفعال" : variant.approval_status === "draft" ? "پیش‌نویس" : variant.approval_status}</td></tr>)}</tbody></table></div>}
             </section>
           </div>
+          {inventoryWarnings.length > 0 && <div className="blocked-state" role="status"><span className="blocked-icon"><AlertTriangle size={18} /></span><div><strong>بخشی از اطلاعات انبار در دسترس نیست</strong>{inventoryWarnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
           <div className="inline-message"><ShieldCheck size={17} />این صفحه فعلاً فقط‌خواندنی است. تا تأیید مهاجرت دیتابیس زنده، اتصال lot به واریانت و تطبیق مانده‌های دفترکل، ثبت رزرو، مصرف و پیشنهاد خرید از رابط کاربری فعال نشده است.</div>
         </>
       )}
