@@ -542,7 +542,7 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - Added regression test `test_catalogue_strains_without_operational_profiles_fail_closed` in `backend/tests/test_v163_preview_api.py`.
 - Public sources reviewed: Aviagen Ross/Arbor Acres/Indian River official nutrition guides; Iranian studies reporting Ross 308, Cobb 500, Arbor Acres, Hubbard, Lohmann and Arian in Iranian commercial use; USDA APHIS portfolio overview.
 - CI for commit `c600bc573bbe6837aa045fbb508b43e633e5f1f4` was queued/running at handoff; check GitHub Actions before any merge.
-- Important: selector expansion is not operational strain integration. Indian River has a local 4-profile/17-phase adapter and 629 nutrient records, but the project's own integration note says it is not yet a full operational LP/API/DB connection. Arian 1399 has 208 extracted source rows in the local catalogue but is not seeded into the operational approval registry. Cobb 700 is similarly source-backed in the local package but not seeded. Ross 2022 and Arbor Acres 2022 source records in Supabase are generic breeder guides, not exact AP/Plus-specific profiles; they are now blocked pending explicit product-scope resolution. Keep these blocked until source/version/hash, approval, resolver, unit/system semantics, and LP/validator tests are complete.
+- Important: selector expansion is not operational strain integration. Indian River has a native 4-profile/17-phase preview adapter. The package contains 629 `Nutrient_Data_Long.csv` rows plus 90 `AA_Ratios.csv` rows; the DB now stores 503 requirement values, 306 added supplement specs and 180 profile-specific ideal-AA ratio rows (45 per profile). Arian 1399 has 208 source rows plus 19 Table 19 alternative-premix rows; the DB stores 132 requirement values and 95 added supplement specs. These are all draft/reference-only, with row-level source-version provenance; neither strain is connected to the operational LP/solver. Cobb 700 remains source-backed in the local package but not seeded. Ross 2022 and Arbor Acres 2022 source records in Supabase are generic breeder guides, not exact AP/Plus-specific profiles; they are now blocked pending explicit product-scope resolution. Keep these blocked until source/version/hash, approval, resolver, unit/system semantics, and LP/validator tests are complete.
 - Production remains NO-GO; all outputs remain candidate-only.
 
 
@@ -560,7 +560,7 @@ Documentation:
 - Indian River standard weight classes and separate all-plant program. All-plant has its own five-phase ideal-AA schedule (45 rows total; 9 ratios per phase); the API returns the 9 rows for the selected age/phase. Standard day-52 gap remains blocked.
 - Finisher 2 energy conversion conflict remains blocked.
 - No proxy conversion: Arian ME and digestible-AA systems remain unspecified.
-- Supabase migration `20261217204000_native_arian_indian_river_reference_profiles.sql` registers source docs, versions, strain profiles, 455 requirement values and 401 added supplement specs.
+- Supabase migrations `20261217204000_native_arian_indian_river_reference_profiles.sql` and `20261217210000_indian_river_ideal_aa_ratio_reference_rows.sql` register source docs, versions, strain profiles, 635 requirement values, 401 added supplement specs and row-level `source_version_id` provenance.
 
 ### Safety state
 - Source license status remains `unknown`; source versions and profiles remain `draft`.
@@ -572,7 +572,7 @@ Documentation:
 ### Latest CI evidence
 - Adineh CI push run `50152844225`: backend 973 passed; Frontend/PWA passed; API image and hardened container smoke test passed.
 - Vendor v1.6.3 run `50152844173`: compile/tests, source manifests, vendor SQL and API image build passed; Iranian Ingredient Bank 5 passed.
-- Stage 8 local Supabase run `50152844460`: clean migrations, pgTAP, independent-session race tests and backup/restore round-trip passed.
+- Stage 8 local Supabase run `50154957085`: clean migrations including the 180 Indian River ideal-AA ratio rows, pgTAP, independent-session race tests and backup/restore round-trip passed.
 
 ### Remaining release gates
 1. Confirm source authenticity and use rights (Arian user-provided guide; Indian River normalized extracts).
