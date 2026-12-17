@@ -6,6 +6,7 @@ from adineh.engine import analyze, formulate
 from adineh.schemas import (
     FormulationRequest,
     RationAnalysisRequest,
+    MultiScenarioFormulationRequest,
     Ingredient,
     NutrientRequirement,
     NutrientValue,
@@ -195,3 +196,56 @@ def test_exact_manual_ration_analysis_rejects_mass_imbalance_without_normalizing
     )
     with pytest.raises(Exception, match="Mass balance must equal 1.0"):
         analyze(request)
+
+
+
+def _multi_scenario_schema_payload():
+    formulation = _scenario("starter")
+    breeder_source = SOURCE.model_copy(update={"evidence_class": "breeder_recommendation"})
+    ingredients = formulation.ingredients
+    requirements = [
+        item.model_copy(update={"provenance": breeder_source})
+        for item in formulation.requirements
+    ]
+    return {
+        **formulation.model_dump(mode="python"),
+        "profile_provenance": breeder_source,
+        "requirement_policy": "breeder_recommendation",
+        "requirements": requirements,
+        "ingredients": ingredients,
+    }
+
+
+def test_multi_scenario_request_accepts_price_and_batch_budget_caps():
+    payload = MultiScenarioFormulationRequest.model_validate({
+        **_multi_scenario_schema_payload(),
+        "target_price_per_kg": 450000,
+        "total_budget": 2250000000,
+        "batch_size_kg": 5000,
+        "unavailable_ingredient_ids": [],
+    })
+    assert payload.target_price_per_kg == 450000
+    assert payload.total_budget == 2250000000
+    assert payload.batch_size_kg == 5000
+
+
+def test_multi_scenario_request_requires_batch_size_for_total_budget():
+    with pytest.raises(Exception, match="batch_size_kg is required"):
+        MultiScenarioFormulationRequest.model_validate({
+            **_multi_scenario_schema_payload(),
+            "total_budget": 2250000000,
+        })
+
+
+def test_multi_scenario_request_rejects_unselected_unavailable_ingredients():
+    with pytest.raises(Exception, match="Unavailable ingredient IDs must be selected"):
+        MultiScenarioFormulationRequest.model_validate({
+            **_multi_scenario_schema_payload(),
+            "unavailable_ingredient_ids": ["NOT_SELECTED"],
+        })
+
+
+def test_multi_scenario_request_rejects_synthetic_requirements():
+    formulation = _scenario("starter")
+    with pytest.raises(Exception, match="requires source-resolved requirements"):
+        MultiScenarioFormulationRequest.model_validate(formulation.model_dump(mode="python"))
