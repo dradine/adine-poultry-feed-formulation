@@ -65,10 +65,13 @@ bash scripts/stage8/backup-live-supabase.sh
 
 **ممنوع:** `supabase db reset --linked`، `supabase db push` یا اجرای مستقیم migrationهای Stage 8 روی پروژه زنده در این گیت. این دستورات برای این runbook لازم نیستند و می‌توانند دیتابیس متصل را تغییر دهند.
 
-## وضعیت فعلی
+## وضعیت فعلی — بازبینی ۲۰۲۶-۱۲-۱۷، ۱۳:۰۹ UTC
 
 - پروژه Free است؛ backup روزانه خودکار را فرض نمی‌کنیم.
-- آخرین migration زنده در بازبینی ۲۰۲۶-۱۲-۱۷ برابر `20261215233049` بوده است.
-- ساختارهای Variant Registry و FEFO batch در live غایب‌اند.
-- اسکریپت صرفاً ابزار export است؛ تا زمانی که کاربر آن را در محیط محلی اجرا و restore drill جداگانه موفق نشود، گیت backup/restore برابر **BLOCKED** باقی می‌ماند.
-- `production_eligible=false` و Stage 9 شروع نشود.
+- آخرین migration زنده در بازبینی جاری: `20261217114708_stage8_atomic_stock_snapshot_record_hash`؛ ۹۵ migration ثبت‌شده است.
+- سه جدول variant/batch و RPCهای FEFO/batch/snapshot اکنون در live وجود دارند؛ ۴۳/۴۳ جدول public دارای RLS هستند.
+- داده عملیاتی واقعی هنوز وجود ندارد: tenant، membership، variant، lot، site، movement، reservation، batch، use-policy، assay تأییدشده و lot price همگی صفرند.
+- Restore Drill محلی قبلی به‌علت نبود schema خارجی `storage` در مقصد scratch شکست خورد. اسکریپت اکنون فقط schema مدیریت‌شده Storage را از restore محلی مستثنا می‌کند و بازیابی ساختار/داده اپلیکیشن و migration history را می‌آزماید؛ اجرای مجدد CI هنوز باید PASS شود.
+- این آزمون محلی جایگزین export و restore واقعی پروژه زنده نیست. مالک باید اسکریپت export را در محیط محلی مجاز با رمز دیتابیس اجرا کند و restore را در PostgreSQL 17 جداگانه اثبات کند.
+- تا ثبت backup manifest و restore proof زنده، اجرای migration جدید روی live و اعلام Stage 8 PASS ممنوع است.
+- `production_eligible=false` باقی بماند و Stage 9 آغاز نشود.
