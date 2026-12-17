@@ -849,3 +849,64 @@ def test_lot_assay_sync_requires_explicit_laboratory_identity():
         IngredientAnalysisPayload.model_validate(base)
     valid = IngredientAnalysisPayload.model_validate({**base, "lab_name": "Feed Laboratory"})
     assert valid.lab_name == "Feed Laboratory"
+
+
+
+def test_multi_scenario_endpoint_uses_server_resolved_inputs_and_persists_candidate_run(monkeypatch):
+    import asyncio
+    import adineh.engine_v163_adapter as adapter
+    import adineh_v163.multi_scenario as multi_scenario
+
+    payload = sample_formulation_payload()
+    payload["requirement_policy"] = "breeder_recommendation"
+    payload["profile_provenance"] = source("breeder_recommendation")
+    for row in payload["requirements"]:
+        row["provenance"] = source("breeder_recommendation")
+    payload["target_price_per_kg"] = 500
+    payload["total_budget"] = 2500000
+    payload["batch_size_kg"] = 5000
+    payload["unavailable_ingredient_ids"] = ["soy"]
+
+    async def resolve(_payload, _tenant_id):
+        return {"status": "READY", "decisions": []}
+
+    async def persist(_payload, result, _principal, **_kwargs):
+        return {**result, "persistence": {"persisted": True}}
+
+    def scenarios(ingredients, constraints, **kwargs):
+        assert ingredients == ["server-resolved-ingredient"]
+        assert kwargs["run_mode"] == "OPERATIONAL"
+        assert kwargs["target_price_per_kg"] == 500
+        assert kwargs["total_budget"] == 2500000
+        assert kwargs["batch_size_kg"] == 5000
+        assert kwargs["unavailable_ingredient_ids"] == ["soy"]
+        return {"status": "ECONOMIC_OPTION_READY", "alternatives": [], "warnings": []}
+
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    monkeypatch.setattr(main_module, "_v163_runtime", lambda: (None, object, object, object, object, None, None))
+    monkeypatch.setattr(main_module, "_v163_build_ingredients", lambda *_args: ["server-resolved-ingredient"])
+    monkeypatch.setattr(main_module, "_v163_build_constraints", lambda *_args: ([object()], []))
+    monkeypatch.setattr(adapter, "_validate_active_metadata", lambda _payload: None)
+    monkeypatch.setattr(multi_scenario, "generate_multi_scenario_formulations", scenarios)
+    monkeypatch.setattr(main_module, "_persist_response", persist)
+
+    principal = SimpleNamespace(user_id="22222222-2222-4222-8222-222222222222",
+                                tenant_id="11111111-1111-4111-8111-111111111111",
+                                role="owner")
+    dependency = main_module.require_tenant_context
+    previous = app.dependency_overrides.get(dependency)
+    app.dependency_overrides[dependency] = lambda: principal
+    try:
+        with TestClient(app) as client:
+            response = client.post("/v1/rations/formulate/multi-scenario", json=payload)
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["engine_id"] == "multi_scenario_v163"
+    assert body["production_eligible"] is False
+    assert body["persistence"]["persisted"] is True
