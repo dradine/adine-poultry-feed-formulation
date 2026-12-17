@@ -1030,6 +1030,10 @@ export default function App() {
         return;
       }
       setCandidateResult(body);
+      setLastFormulationRequest(payload);
+      setWorkbenchBaseInclusions(null);
+      setWorkbenchResult(null);
+      setWorkbenchMessage("");
       setCandidateMessage(body.persistence?.persisted
         ? (engine === "multi" ? "سناریوهای جیره محاسبه و با snapshot ورودی، خروجی و منشأ داده ثبت شدند؛ هنوز تأیید تولید نیست." : "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست.")
         : "محاسبه برگشت، اما ذخیره پایدار تأیید نشد؛ این خروجی را برای تولید استفاده نکنید.");
