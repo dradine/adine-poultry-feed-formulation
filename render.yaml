@@ -26,7 +26,6 @@ services:
   - type: web
     runtime: static
     name: adineh-feed-formulation-web
-    plan: free
     region: frankfurt
     branch: integration/v1.6.3-engine
     rootDir: frontend
