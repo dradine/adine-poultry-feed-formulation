@@ -166,3 +166,27 @@
 - Core package در manifest و Vendor CI معتبر است؛ تست‌های Core/Bank و تست‌های گسترده runtime نرم‌افزار، صحت نرم‌افزاری را نشان می‌دهند، نه کالیبراسیون زیستی یا تأیید جیره تجاری.
 
 **نتیجه علمی:** در اسناد بررسی‌شده، محدودیت‌های مهم علمی به‌درستی ثبت و fail-closed شده‌اند؛ خطر اصلی فعلی، فعال‌سازی زودهنگام داده‌های draft/partial یا نمایش قابلیت‌های متصل‌نشده به‌عنوان قابلیت عملیاتی است. هیچ عدد یا معادله علمی در این ممیزی تغییر نکرده است.
+
+
+## Incident addendum — workspace creation 502 / Railway port mismatch — 2026-12-17
+
+### Evidence
+
+- Supabase Auth login succeeded and reads of `tenant_memberships` returned HTTP 200 for the user's active session.
+- The frontend's `createWorkspace()` chooses the Railway API path whenever `VITE_API_BASE_URL` is configured; it POSTs to `/v1/workspaces`. It does not invoke the Supabase Edge Function in this deployed configuration.
+- Railway HTTP logs recorded the actual iPhone POST requests to `/v1/workspaces` returning HTTP 502. `upstream_errors` repeatedly reported `connection refused` against the API replica.
+- The API runtime log for the live deployment explicitly reported Uvicorn listening on `0.0.0.0:8080`.
+- The Railway API service domain was configured to route to container port `8000`. This was a concrete listener/target mismatch; it explains the 502 before FastAPI route execution.
+- The API service itself was otherwise Online with one running replica and successful `/health` internal health checks.
+
+### Corrective action applied
+
+- Updated the existing Railway API service domain `adineh-api-production.up.railway.app` target port from `8000` to `8080`.
+- This was a live routing configuration change; no app source, Docker image, database, migration, key or tenant data was changed.
+- Post-change Railway configuration confirms targetPort `8080`; API and Frontend both report Online, one running replica each, zero recent failed deployments, and no pending Railway work.
+- No new user workspace was created by this investigation.
+
+### Remaining verification
+
+- External web fetch from this environment cannot reach the Railway health URL, and no post-change user POST has yet been observed. Therefore the root cause is identified and routing is corrected, but successful end-to-end workspace creation must be confirmed by one retry in the app.
+- If the retry still fails, inspect the new HTTP status and API log for `/v1/workspaces`. At that point the request should reach FastAPI; any Supabase RPC or JWT error will appear as an application response rather than an upstream connection refusal.
