@@ -798,3 +798,19 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] Live database still has zero tenants, memberships, lots, assays, lot prices, sites, inventory movements/reservations, ingredient variants and ingredient-use policies. Reference data remains limited: 3 source documents/versions, 1 requirement profile, 78 requirement values, 17 ingredients, 489 supplement specs, 1 strain profile.
 - [ ] Two-tenant/Auth E2E and real operational ingredient/COA/price workflows remain blocked until real tenant and farm data are safely created.
 - No live SQL/DDL or row data was modified in this audit. Detailed results in docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md.
+
+
+## Zero-cost hosting migration — 2026-12-17
+- [x] Enforced owner constraint: no paid provider, card, auto-upgrade, or unbounded overage.
+- [x] Confirmed Supabase organization plan is Free; project rizjpwmyvxvtbyzcnnvr is ACTIVE_HEALTHY.
+- [x] Render Blueprint has no resources; abandon Render due need_payment_info; do not add payment details.
+- [x] GitHub Pages rejected for this professional SaaS use due official usage restrictions.
+- [x] Added Cloudflare Pages Free configuration: frontend/wrangler.toml and frontend/public/_headers.
+- [x] Deployed Supabase Edge Function create-workspace (ACTIVE, verify_jwt=true); validates Supabase Auth user and calls existing adineh_create_tenant RPC with server-side service role.
+- [x] Frontend workspace onboarding now falls back to create-workspace Edge Function when full API_BASE_URL is absent.
+- [x] supabase/config.toml enforces verify_jwt=true; CI adds Deno type-check and Cloudflare TOML validation.
+- [ ] Cloudflare Pages account is not connected to available ChatGPT tools; owner must connect GitHub repository through Cloudflare dashboard on Free plan, no payment method.
+- [ ] After pages.dev URL exists, configure exact Supabase Auth Site URL/redirect allow-list and verify signup/confirmation/sign-in/workspace E2E.
+- [ ] Full FastAPI migration is not complete. Python/SciPy v1.6.3 engine, requirement resolver, provenance, sync, inventory, and related routes must be ported with parity tests before online formulation can be enabled.
+- [ ] Until full API parity, do not claim online sync/formulation/inventory production readiness; Candidate generation requires verified requirement preview and eligible real ingredient lots.
+- Detailed architecture and deployment steps: docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md.
