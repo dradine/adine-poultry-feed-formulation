@@ -620,7 +620,17 @@ async def create_workspace(
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Bearer access token is required")
     claims = verify_supabase_access_token(authorization[7:].strip())
-    tenant_id = await create_tenant_for_user(str(claims["sub"]), payload.name)
+    logger.info("workspace_create_token_verified")
+    try:
+        logger.info("workspace_create_rpc_start")
+        tenant_id = await create_tenant_for_user(str(claims["sub"]), payload.name)
+    except HTTPException as exc:
+        logger.error(
+            "workspace_create_failed stage=tenant_rpc status=%s detail=%s",
+            exc.status_code, str(exc.detail)[:240],
+        )
+        raise
+    logger.info("workspace_create_succeeded")
     return {"tenant_id": tenant_id, "tenant_name": payload.name, "role": "owner"}
 
 
