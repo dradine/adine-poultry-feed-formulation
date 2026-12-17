@@ -72,6 +72,8 @@ jobs:
         run: supabase db reset --local
       - name: Run pgTAP database tests
         run: supabase test db
+      - name: Validate independent-session race harness syntax
+        run: bash -n backend/scripts/stage8_inventory_race_test.sh
       - name: Run independent-session reservation and consumption race tests
         run: |
           eval "$(supabase status -o env)"
