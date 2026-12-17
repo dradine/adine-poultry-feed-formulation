@@ -1225,7 +1225,12 @@ async def analyze_ration(
     payload: RationAnalysisRequest,
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
-    _require_ration_operator(principal)
+    can_analyze = principal.role in {"owner", "nutritionist"} or (
+        principal.role == "developer" and principal.auth_mode == "development_api_key"
+        and os.getenv("APP_ENV", "production").lower() in {"development", "test"}
+    )
+    if not can_analyze:
+        raise HTTPException(status_code=403, detail="Only owners and nutritionists may analyze rations.")
     try:
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = analyze(payload)
