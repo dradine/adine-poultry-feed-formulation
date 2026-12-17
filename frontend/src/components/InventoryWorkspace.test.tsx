@@ -50,4 +50,20 @@ describe("InventoryWorkspace", () => {
     expect(html).toContain("دریافت اطلاعات از سرور");
     expect(html).toContain("disabled");
   });
+  it("shows a guarded stock-coverage form only when a candidate is supplied", () => {
+    const html = renderToStaticMarkup(createElement(InventoryWorkspace, {
+      apiBaseUrl: "https://api.example.test",
+      tenantId: "tenant-123",
+      accessToken: "test-token",
+      candidateInclusions: { MAIZE_GRAIN: 0.6, SOYBEAN_MEAL: 0.4 },
+      candidateOffline: true
+    }));
+    expect(html).toContain("برآورد پوشش موجودی برای Candidate اخیر");
+    expect(html).toContain("تولید روزانه خوراک");
+    expect(html).toContain("افق بررسی (روز)");
+    expect(html).toContain("Candidate محلی / آفلاین است");
+    expect(html).toContain("بدون پیشنهاد خرید ساختگی");
+    expect(html).not.toContain("خرید پیشنهادی: 0");
+  });
+
 });
