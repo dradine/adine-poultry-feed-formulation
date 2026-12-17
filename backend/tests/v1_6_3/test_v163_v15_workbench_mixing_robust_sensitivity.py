@@ -870,3 +870,96 @@ def test_uffda_style_density_factor_sweep_is_explicitly_not_classic_optimum_dens
     assert result["status"] == "DENSITY_FACTOR_SWEEP_COMPLETE"
     assert result["not_equivalent_to_classic_uffda_optimum_density"] is True
     assert [r["density_factor"] for r in result["results"]] == [0.95, 1.0, 1.05]
+
+def test_ross308_iranian_published_diets_market_cost_and_mixing_scenario():
+    """Replay the published Iranian Ross diets with dated, non-operational price assumptions."""
+    import csv
+    from decimal import Decimal
+    from pathlib import Path
+    from adineh_v163.price_book import normalize_price_to_irr_per_kg
+
+    backend_root = Path(__file__).parents[2]
+    benchmark_path = (
+        backend_root / "vendor" / "adineh_v163" / "package" / "core_engine"
+        / "data" / "benchmark_diets" / "ross308_iran_zinc_2024_formulations.csv"
+    )
+    price_path = backend_root / "tests" / "fixtures" / "ross308_iran_zinc_2024_price_scenario_1405-09-24.csv"
+
+    def read_rows(path):
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            return list(csv.DictReader(handle))
+
+    formula_rows = read_rows(benchmark_path)
+    price_rows = read_rows(price_path)
+    assert len(formula_rows) == 36
+    assert len(price_rows) == 12
+
+    prices, lows, highs = {}, {}, {}
+    for row in price_rows:
+        ingredient_id = row["ingredient_id"]
+        assert ingredient_id not in prices
+        assert row["quote_status"] == "PENDING_REVIEW"
+        assert row["production_eligible"].lower() == "false"
+        assert row["raw_price_unit"] in {"TOMAN_PER_KG", "IRR_PER_KG"}
+        divisor = Decimal("10")
+        prices[ingredient_id] = (
+            Decimal(normalize_price_to_irr_per_kg(row["raw_price"], row["raw_price_unit"])) / divisor
+        )
+        lows[ingredient_id] = (
+            Decimal(normalize_price_to_irr_per_kg(row["low_price"], row["raw_price_unit"])) / divisor
+        )
+        highs[ingredient_id] = (
+            Decimal(normalize_price_to_irr_per_kg(row["high_price"], row["raw_price_unit"])) / divisor
+        )
+        assert lows[ingredient_id] <= prices[ingredient_id] <= highs[ingredient_id]
+        if row["provenance_class"] == "SCENARIO_ASSUMPTION":
+            assert not row["source_url"]
+        else:
+            assert row["source_url"] and row["source_date_jalali"] == "1405/09/24"
+
+    expected_base_cost = {
+        "STARTER": Decimal("85362.83"),
+        "GROWER": Decimal("82988.795"),
+        "FINISHER": Decimal("80613.65"),
+    }
+    for phase, expected_cost in expected_base_cost.items():
+        phase_rows = [r for r in formula_rows if r["phase"] == phase]
+        assert len(phase_rows) == 12
+        assert all(r["solver_eligible"].lower() == "false" for r in phase_rows)
+        inclusion_pct = {
+            r["source_ingredient_key"]: Decimal(r["inclusion_pct"])
+            for r in phase_rows
+        }
+        assert set(inclusion_pct) == set(prices)
+        assert abs(sum(inclusion_pct.values()) - Decimal("100")) <= Decimal("0.02")
+
+        base_cost = sum(inclusion_pct[k] / Decimal("100") * prices[k] for k in inclusion_pct)
+        low_cost = sum(inclusion_pct[k] / Decimal("100") * lows[k] for k in inclusion_pct)
+        high_cost = sum(inclusion_pct[k] / Decimal("100") * highs[k] for k in inclusion_pct)
+        assert base_cost == pytest.approx(float(expected_cost), abs=0.01)
+        assert low_cost < base_cost < high_cost
+
+        sheet = build_mixing_sheet(
+            {k: float(v / Decimal("100")) for k, v in inclusion_pct.items()},
+            1000,
+            batch_count=1,
+            display_unit="kg",
+            scale_increment_kg=0.01,
+            max_rounding_error_fraction=0.001,
+        )
+        assert sheet["status"] == "MIXING_SHEET_READY"
+        assert sheet["rounding_passed"] is True
+        assert sheet["production_status"] == "INSTRUCTIONS_ONLY_NOT_PRODUCTION_CONFIRMATION"
+        actual = {r["ingredient_id"]: r["rounded_amount_all_batches_kg"] for r in sheet["items"]}
+        reconciled = reconcile_actual_weighing(sheet, actual, tolerance_fraction=0.001)
+        assert reconciled["status"] == "WEIGHING_RECONCILED_PASS"
+        assert reconciled["passed"] is True
+        assert reconciled["production_release"] is False
+
+        deviated = dict(actual)
+        first_id = next(iter(deviated))
+        deviated[first_id] += 1.0
+        deviation_check = reconcile_actual_weighing(sheet, deviated, tolerance_fraction=0.001)
+        assert deviation_check["status"] == "WEIGHING_DEVIATION"
+        assert deviation_check["passed"] is False
+
