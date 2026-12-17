@@ -1524,6 +1524,8 @@ async def reoptimize_manual_workbench(
             reasons[f"bounds:{ingredient_id}"] = payload.change_reason
         for ingredient_id in payload.locked_inclusions:
             reasons[f"lock:{ingredient_id}"] = payload.change_reason
+        for ingredient_id in payload.manual_price_overrides:
+            reasons[f"ingredient:{ingredient_id}"] = payload.change_reason
         base_analysis = analyze_manual_formula(
             payload.base_inclusions,
             base_ingredients,
@@ -1539,6 +1541,10 @@ async def reoptimize_manual_workbench(
             add_ingredients=add_ingredients,
             remove_ingredient_ids=payload.remove_ingredient_ids,
             replace_ingredients=replacement_ingredients,
+            ingredient_overrides={
+                ingredient_id: {"cost_per_kg": price}
+                for ingredient_id, price in payload.manual_price_overrides.items()
+            },
             ingredient_bounds={
                 ingredient_id: (float(bounds[0]), float(bounds[1]))
                 for ingredient_id, bounds in payload.ingredient_bounds.items()
@@ -1550,10 +1556,21 @@ async def reoptimize_manual_workbench(
             requested_run_mode="SCENARIO",
             editor_id=principal.user_id,
         )
+        effective_max_cost_per_kg = payload.max_cost_per_kg
+        if payload.total_budget is not None and payload.batch_size_kg is not None:
+            budget_cap_per_kg = payload.total_budget / payload.batch_size_kg
+            effective_max_cost_per_kg = (
+                budget_cap_per_kg if effective_max_cost_per_kg is None
+                else min(effective_max_cost_per_kg, budget_cap_per_kg)
+            )
+        else:
+            budget_cap_per_kg = None
         result = optimize_manual_workbench(
             workbench,
-            max_cost_per_kg=payload.max_cost_per_kg,
+            max_cost_per_kg=effective_max_cost_per_kg,
         )
+        result["effective_max_cost_per_kg"] = effective_max_cost_per_kg
+        result["budget_cap_per_kg"] = budget_cap_per_kg
         if result.get("cost_per_kg") is not None and payload.batch_size_kg is not None:
             result["batch_cost"] = float(result["cost_per_kg"]) * payload.batch_size_kg
         solver_result = result.pop("solver_result", None)
