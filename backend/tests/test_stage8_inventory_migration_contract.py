@@ -4,7 +4,7 @@ from pglast import parse_sql
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "supabase" / "migrations" / "20261216120000_stage8_inventory_ledger_fefo.sql"
+MIGRATION = ROOT / "supabase" / "migrations" / "20261217113156_stage8_inventory_ledger_fefo.sql"
 
 
 def test_stage8_compatibility_migration_is_valid_postgresql_sql():
@@ -38,12 +38,17 @@ def test_stage8_compatibility_gate_requires_existing_canonical_rpc_contract():
     assert "stage8_canonical_inventory_rpc_contract_missing" in sql
 
 
-def test_stage8_operational_stock_projection_fails_closed_until_lot_variant_evidence_is_verified():
+def test_stage8_stock_projection_uses_verified_variant_and_never_invents_procurement_settings():
     main_source = (ROOT / "backend" / "src" / "adineh" / "main.py").read_text(encoding="utf-8")
     database_source = (ROOT / "backend" / "src" / "adineh" / "database.py").read_text(encoding="utf-8")
-    assert "return await fetch_inventory_stock_snapshot(" in main_source
-    assert "STOCK_PROJECTION_BLOCKED" in database_source
-    assert "LOT_VARIANT_BINDING_NOT_VERIFIED" not in main_source
-    assert "LIVE_DATABASE_VARIANT_MIGRATIONS_NOT_APPLIED" not in main_source
-    assert 'expected_variant_ids={ingredient_id: ingredient_id for ingredient_id in ingredient_ids}' not in main_source
-    assert '"variant_id": ingredient_id' not in database_source
+    assert "snapshot = await fetch_inventory_stock_snapshot(" in main_source
+    assert "APPROVED_VARIANT_REQUIRED" in database_source
+    assert "VARIANT_SELECTION_REQUIRED" in database_source
+    snapshot_source = database_source[
+        database_source.index("async def fetch_inventory_stock_snapshot("):
+        database_source.index("async def fetch_ingredient_variants(")
+    ]
+    assert '"snapshot_verified": True' in snapshot_source
+    assert '"purchase_recommendations_eligible": False' in snapshot_source
+    assert '"production_eligible": False' in snapshot_source
+    assert "lead_time_days" not in snapshot_source
