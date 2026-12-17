@@ -760,3 +760,19 @@ This is automated software/database CI evidence only. It does **not** close the 
 8. deployment production-grade و تأیید علمی/کارخانه/مقررات.
 
 **Release gate:** `production_eligible=false`؛ PR #4 Draft بماند؛ Stage 9/release انجام نشود تا گیت‌های واقعی بسته شوند.
+
+
+### اجرای نهایی Preview/Auth و CI — ۲۰۲۶-۱۲-۱۷، ۱۴:۲۵ UTC
+- [x] فرم ورود/ثبت‌نام قبلاً موجود بود؛ اکنون پیام تأیید ایمیل در حالت موفقیت اطلاع‌رسانی نمایش داده می‌شود و به‌اشتباه خطا نمایش داده نمی‌شود.
+- [x] Supabase Local signup enabled و redirectهای localhost:5173 در CI/Supabase CLI اعتبارسنجی شدند.
+- [x] Render Blueprint (Backend Docker + Frontend static) در CI از نظر YAML parse معتبر است.
+- [x] Dockerfile پورت متغیر میزبان را می‌پذیرد؛ production API image build موفق.
+- [x] Root CI push `50074483906` و PR `50074496315`: SUCCESS؛ Backend 946، Frontend 64/8 files، Playwright 2، PWA precache 8 assets، HiGHS WASM smoke PASS.
+- [x] Vendor push `50074670662`: SUCCESS.
+- [x] Stage 8 DB PR `50074496280`: SUCCESS؛ local migration replay، race test و backup/restore local PASS.
+- [x] Runnerها به Ubuntu 24.04 pin شدند تا خطای نامرتبط Microsoft apt repository در ubuntu-latest تکرار نشود.
+- [ ] **ساخت واقعی Render Preview و ثبت URL**؛ Render account/GitHub connection هنوز نیازمند اقدام مالک است.
+- [ ] Hosted Supabase Auth URL config و Email signup provider پس از دریافت URL واقعی تنظیم شود.
+- [ ] signup/confirmation/sign-in/workspace creation و two-tenant E2E روی URL عمومی اجرا شود.
+
+آخرین شواهد و دستورالعمل کامل: `docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md`.
