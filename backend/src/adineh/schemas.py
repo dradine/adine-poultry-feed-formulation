@@ -544,6 +544,7 @@ class RequirementResolutionRequest(StrictModel):
     proxy_acknowledged: bool = False
     digestibility_preference: Literal["SID", "digestible", "total"] | None = None
     required_nutrients: list[str] = Field(min_length=1, max_length=100)
+    include_research_preview_values: bool = False
 
 
 class NativeStrainCataloguePreviewRequest(StrictModel):
