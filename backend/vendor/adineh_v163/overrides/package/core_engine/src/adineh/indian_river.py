@@ -110,6 +110,26 @@ def release_guard(profile_code: str, target_weight_kg: float, age_day: int,
     if profile_code=="IR_STD_GT_3_5KG" and phase.get("phase")!="FINISHER_3" and age_day>=52: issues.append("TABLE3_PHASE_MAPPING_CONFLICT")
     return {"status":"BLOCKED" if issues else "REVIEW_REQUIRED","phase":phase,"issues":issues,"production_approval":False}
 
+def ideal_aa_ratio_rows(profile_code: str, age_day: int):
+    """Return the source's ideal-AA ratio references for the selected Indian River schedule."""
+    if isinstance(age_day,bool) or not isinstance(age_day,int) or age_day<0:
+        raise ValueError("age_day must be a non-negative integer")
+    if profile_code in {"IR_ALL_PLANT_1_7_TO_3_5KG", "IR_ALL_PLANT"}:
+        source_profile = "IR_ALL_PLANT"
+    elif profile_code in {"IR_STANDARD", "IR_STD_LE_2KG", "IR_STD_2_0_TO_3_5KG", "IR_STD_GT_3_5KG"}:
+        source_profile = "IR_STANDARD"
+    else:
+        raise ValueError("unknown Indian River ratio profile")
+    matches=[]
+    for row in _rows("AA_Ratios"):
+        if row.get("profile_code") != source_profile:
+            continue
+        start=int(row["phase_start_day"])
+        end=row.get("phase_end_day","")
+        if age_day>=start and (not end or age_day<=int(end)):
+            matches.append(row)
+    return matches
+
 def ratio_reference_guard(age_day: int, profile_code: str = "IR_STANDARD"):
     if isinstance(age_day,bool) or not isinstance(age_day,int) or age_day<0: raise ValueError("age_day must be non-negative integer")
     if profile_code == "IR_ALL_PLANT_1_7_TO_3_5KG":
