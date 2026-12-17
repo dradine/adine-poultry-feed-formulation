@@ -1946,8 +1946,30 @@ export default function App() {
                   </div>
                 </div>
               )}
-              <div className="blocked-state"><div className="blocked-icon"><CircleHelp size={22} /></div><div><strong>حل‌گر تا تکمیل داده‌های معتبر غیرفعال است</strong><p>پروفایل عددی تأییدشده، ترکیب مواد اولیه با واحد و مبنای مشخص، قیمت معتبر و نسخه منبع باید پیش از تولید candidate به مسئله متصل شوند. داده ناقص صفر فرض نمی‌شود.</p></div></div>
-              <div className="panel-footer"><span className="muted-note">وضعیت موتور: INCOMPLETE_PROFILE</span><button className="primary-button" disabled>بهینه‌سازی جیره <ChevronLeft size={16} /></button></div>
+              <div className="blocked-state">
+                <div className="blocked-icon"><CircleHelp size={22} /></div>
+                <div>
+                  <strong>{candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر"}</strong>
+                  <p>{!requirementPreview
+                    ? "هنوز پاسخ سرور برای پروفایل نیازهای تغذیه‌ای دریافت نشده است؛ اتصال، ورود و بارگذاری پروفایل را بررسی کنید."
+                    : !requirementPreview.source_gates_passed
+                      ? "گیت علمی پروفایل نیازهای تغذیه‌ای عبور نکرده است. فقط پروفایل‌های تأییدشده با نسخه و منبع قابل ردیابی می‌توانند وارد مسئله شوند."
+                      : !sourceSnapshotFresh
+                        ? "نسخه کش‌شده پروفایل نیازهای تغذیه‌ای منقضی یا ناموجود است؛ همگام‌سازی آنلاین لازم است."
+                        : !selectedCandidateLots.length
+                          ? "هنوز هیچ محموله‌ای برای مسئله انتخاب نشده است."
+                          : !candidateOfflineCanRun
+                            ? "یک یا چند محموله، قیمت، آنالیز هم‌مبنا یا سیاست مصرف مواد اولیه هنوز از گیت اعتبار عبور نکرده‌اند."
+                            : !online || !apiBaseUrl || !session?.access_token
+                              ? "ورودی‌ها آماده‌اند، اما اجرای موتور v1.6.3 به اتصال آنلاین و نشست معتبر نیاز دارد."
+                              : "گیت‌های داده‌ای عبور کرده‌اند؛ از دکمه اجرای حل‌گر در بخش بالا استفاده کنید."}</p>
+                  {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
+                  {selectedCandidateLots.map((lot) => {
+                    const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+                    return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
+                  })}
+                </div>
+              </div>
             </section>
           )}
 
