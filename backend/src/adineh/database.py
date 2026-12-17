@@ -56,11 +56,31 @@ def _validated_price_per_kg(value: Any, lot_id: str) -> float:
 
 
 def _admin_headers(key: str) -> dict[str, str]:
-    return {
-        "apikey": key,
-        "Authorization": f"Bearer {key}",
-        "Content-Type": "application/json",
-    }
+    """Build server-side Supabase headers for legacy JWT or modern secret API keys.
+
+    Modern ``sb_secret_`` keys are opaque API keys, not JWTs: Supabase
+    explicitly rejects them when repeated in ``Authorization: Bearer``.
+    They must be sent only as ``apikey``. Legacy ``service_role`` keys are
+    JWTs and remain valid in both headers.
+    """
+    if key.startswith("sb_secret_"):
+        return {
+            "apikey": key,
+            "Content-Type": "application/json",
+        }
+    if key.startswith("eyJ"):
+        return {
+            "apikey": key,
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+        }
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "SUPABASE_SERVICE_ROLE_KEY must be a Supabase secret key "
+            "(sb_secret_...) or legacy service_role JWT; publishable/unknown keys are not accepted."
+        ),
+    )
 
 
 async def _rpc(function_name: str, payload: dict[str, Any]) -> Any:
