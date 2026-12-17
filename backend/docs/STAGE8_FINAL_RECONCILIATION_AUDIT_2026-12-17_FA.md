@@ -564,3 +564,14 @@ Stage 8 خودکار روی HEAD فوق PASS است؛ **Stage 8 عملیاتی/�
 - `SUPABASE_JWT_SECRET` فقط در صورتی لازم است که access-token واقعی از الگوریتم HS256 استفاده کند؛ اگر signing key الگوریتم ES256/RS256 باشد، کد از JWKS استفاده می‌کند و secret اضافه نشود.
 - Supabase زنده همچنان tenant و membership عملیاتی صفر دارد؛ هیچ user/tenant/lot/COA/assay یا دادهٔ ساختگی اضافه نشد. آزمون login، tenant isolation واقعی، Storage، sync/offline و golden formulation روی دو tenant هنوز انجام نشده است.
 - Railway deployment موفق به‌معنی عبور از دروازهٔ علمی/عملیاتی نیست. `production_eligible=false`، PR #4 Draft/unmerged و Stage 9 متوقف می‌ماند.
+
+
+### ۱۰.۱. تثبیت سقف منابع و حالت خواب — ۲۰۲۶-۱۲-۱۷
+
+پس از deploy اولیه، برای انطباق قطعی با سقف Free، هر دو سرویس با تنظیمات `1 vCPU` و `0.5 GB RAM` محدود و `sleepApplication=true` شدند. آخرین deploymentها:
+- API: `5db684c2-7e02-4df3-aefc-e0037a4122e1` = SUCCESS.
+- Frontend: `c8ea4e20-d749-4f05-be03-fc0be1b0f9f9` = SUCCESS.
+- Railway environment status پس از اعمال limits: هر دو سرویس `online`، یک replica running، بدون critical issue.
+- اوج حافظهٔ مشاهده‌شده در پنجرهٔ اندازه‌گیری: API حدود 224.3 MB و Frontend حدود 75.1 MB؛ هر دو زیر سقف 500 MB هستند.
+- هزینهٔ مصرف منابع به قیمت فهرست از شروع دوره تا 16:32 UTC برابر تقریباً `$0.0005902` است؛ قرائت bill هنوز `currentBill=$0` و credit balance برابر $5 است. هزینهٔ قیمت فهرست با مبلغ invoice یکسان نیست؛ اعتبار Trial آن را پوشش می‌دهد.
+- این محدودسازی و sleep mode برای جلوگیری از عبور از سقف Free انجام شد؛ هیچ پلن پولی یا کارت بانکی فعال نشده است.
