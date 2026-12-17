@@ -1073,8 +1073,10 @@ export default function App() {
       }
       return;
     }
-    if (!candidateCanRun || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
-      setCandidateMessage("برای ذخیره پایدار Candidate، اتصال آنلاین و نشست معتبر لازم است.");
+    if ((engine !== "research" && !candidateCanRun) || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+      setCandidateMessage(engine === "research"
+        ? "برای پیش‌نمایش پژوهشی اتصال آنلاین و نشست معتبر لازم است."
+        : "برای ذخیره پایدار Candidate، اتصال آنلاین و نشست معتبر لازم است.");
       return;
     }
     const serverComposition = {
