@@ -17,8 +17,8 @@ trap cleanup EXIT
 
 # Snapshot application schemas plus the Auth/extension dependencies required by their policies and functions.
 # Externally managed Storage/Realtime service schemas are deliberately outside this app restore drill.
-docker exec "${DB_CONTAINER}" pg_dump -U postgres --format=custom --no-owner --no-acl \\
-  --schema=public --schema=private --schema=supabase_migrations --schema=auth --schema=extensions \\
+docker exec "${DB_CONTAINER}" pg_dump -U postgres --format=custom --no-owner --no-acl \
+  --schema=public --schema=private --schema=supabase_migrations --schema=auth --schema=extensions \
   -d postgres > "${BACKUP_FILE}"
 docker exec "${DB_CONTAINER}" createdb -U postgres "${RESTORE_DB}"
 # Supabase-managed Storage is an external service schema and is not provisioned in a bare scratch database.
