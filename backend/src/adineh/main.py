@@ -77,6 +77,7 @@ from .nasem2026_preview import (
 from .schemas import (
     FormulationRequest,
     RationAnalysisRequest,
+    MultiScenarioFormulationRequest,
     RequirementResolutionRequest,
     SyncBatchRequest,
     WorkspaceCreateRequest,
@@ -1371,6 +1372,93 @@ async def formulate_ration_v163_preview(
     except Exception as exc:
         logger.exception("Unexpected v1.6.3 preview formulation error")
         raise HTTPException(status_code=500, detail="Internal v1.6.3 preview engine error") from exc
+
+
+@app.post("/v1/rations/formulate/multi-scenario", tags=["ration"])
+async def formulate_multi_scenario(
+    payload: MultiScenarioFormulationRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id = _require_ration_operator(principal)
+    try:
+        requirement_resolution = await resolve_request_requirements(payload, tenant_id)
+        from adineh_v163.multi_scenario import generate_multi_scenario_formulations
+        from .engine_v163_adapter import _validate_active_metadata
+
+        _validate_active_metadata(payload)
+        (
+            _formulation_error,
+            V163Ingredient,
+            NutrientConstraint,
+            NutrientMeta,
+            RatioConstraint,
+            _solve_least_cost,
+            _validate_formula,
+        ) = _v163_runtime()
+        ingredients = _v163_build_ingredients(
+            payload, "OPERATIONAL", V163Ingredient, NutrientMeta
+        )
+        constraints, ratios = _v163_build_constraints(
+            payload, NutrientConstraint, RatioConstraint
+        )
+        if not constraints and not ratios:
+            raise V163AdapterError(
+                "V163_NUTRIENT_CONSTRAINT_REQUIRED",
+                "At least one source-resolved nutrient or ratio constraint is required.",
+            )
+        result = generate_multi_scenario_formulations(
+            ingredients,
+            constraints,
+            ratio_constraints=ratios,
+            run_mode="OPERATIONAL",
+            target_price_per_kg=payload.target_price_per_kg,
+            total_budget=payload.total_budget,
+            batch_size_kg=payload.batch_size_kg,
+            balanced_max_price_premium_pct=payload.balanced_max_price_premium_pct,
+            premium_max_price_premium_pct=payload.premium_max_price_premium_pct,
+            diversified_max_price_premium_pct=payload.diversified_max_price_premium_pct,
+            availability_mode="IGNORE",
+            unavailable_ingredient_ids=payload.unavailable_ingredient_ids,
+            as_of_date=payload.as_of_date,
+        )
+        result["engine_id"] = "multi_scenario_v163"
+        result["engine_version"] = "1.6.3"
+        result["source_snapshot_hash"] = request_snapshot_hash(payload)
+        result["requirement_resolution"] = requirement_resolution
+        result["tenant_id"] = tenant_id
+        result["production_eligible"] = False
+        result["approval_required"] = True
+        result["warnings"] = list(result.get("warnings", [])) + [
+            "Availability mode is IGNORE unless the user explicitly excludes unavailable ingredients; inventory is not inferred from a price quote.",
+            "Balanced supply diversification is not a premium nutrition claim.",
+            "Premium remains unconfigured until a scoped, approved quality score or higher-specification nutrient profile exists.",
+            "All alternatives are candidates only; feed-mill and farm validation and nutritionist approval remain separate release gates.",
+        ]
+        return await _persist_response(
+            payload,
+            result,
+            principal,
+            engine_id="multi_scenario_v163",
+            result_class="candidate_only",
+        )
+    except V163AdapterError as exc:
+        status_code = 503 if exc.code == "V163_RUNTIME_UNAVAILABLE" else 422
+        raise HTTPException(
+            status_code=status_code,
+            detail={"code": exc.code, "message": str(exc)},
+        ) from exc
+    except AdinehError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "MULTI_SCENARIO_FORMULATION_INVALID", "message": str(exc)},
+        ) from exc
+    except Exception as exc:
+        logger.exception("Multi-scenario formulation failed safely")
+        raise HTTPException(status_code=503, detail="Multi-scenario formulation engine is unavailable.") from exc
 
 
 @app.get("/v1/reports", tags=["reports"])
