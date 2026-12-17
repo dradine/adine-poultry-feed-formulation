@@ -80,4 +80,5 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
     assert "supabase db reset --local" in str(workflow["jobs"]["local-supabase"]["steps"])
     assert "supabase test db" in str(workflow["jobs"]["local-supabase"]["steps"])
     assert "stage8_inventory_race_test.sh" in str(workflow["jobs"]["local-supabase"]["steps"])
+    assert "bash -n backend/scripts/stage8_inventory_race_test.sh" in str(workflow["jobs"]["local-supabase"]["steps"])
     assert "Install PostgreSQL client" in str(workflow["jobs"]["local-supabase"]["steps"])
