@@ -102,7 +102,7 @@
 
 فایل مهاجرت:
 
-`supabase/migrations/20261217204000_native_arian_indian_river_reference_profiles.sql` و `supabase/migrations/20261217210000_indian_river_ideal_aa_ratio_reference_rows.sql`
+`supabase/migrations/20261217204000_native_arian_indian_river_reference_profiles.sql`، `supabase/migrations/20261217210000_indian_river_ideal_aa_ratio_reference_rows.sql` و `supabase/migrations/20261217211000_requirements_value_source_version_guard.sql`
 
 این مهاجرت:
 - مبنای `as_reported` و سیستم‌های `ME_UNSPECIFIED`، `digestible_unspecified` و `available_unspecified` را در رجیستری مرجع مجاز می‌کند؛
@@ -110,6 +110,7 @@
 - اسناد، نسخه‌ها، پروفایل‌های سویه و مقادیر مرجع را با وضعیت draft ثبت می‌کند؛
 - شناسه‌های مستقل ۹ نسبت SID-to-lysine Indian River را ثبت و ۱۸۰ ردیف نسبت را به چهار پروفایل بازار/برنامه متصل می‌کند.
 - ستون `requirement_values.source_version_id` را اضافه و برای هر ردیف با نسخه دقیق منبع پر می‌کند؛ برای جدول نسبت‌ها، نسخه استخراج `AA_Ratios.csv` جدا از استخراج نیازهای عددی ثبت شده است.
+- این ستون را `NOT NULL` می‌کند و trigger ارث‌بری نسخه منبع از پروفایل را برای درج‌های آینده فعال می‌کند؛ اگر یک ردیف نسخه مستقل داشته باشد، مقدار صریح آن حفظ می‌شود. تست درج trigger نیز در migration اجرا می‌شود.
 - با assertion تعداد ردیف‌ها و وضعیت reference-only از فعال‌سازی ناخواسته جلوگیری می‌کند.
 
 **این مهاجرت روی دیتابیس محلی CI آزمایش شده است؛ روی پروژه Supabase زنده اعمال نشده است.**
@@ -129,9 +130,9 @@
 - Backup/restore round-trip محلی: موفق.
 
 CIهای اصلی این snapshot:
-- Adineh CI push: `50154386138`
-- Vendor v1.6.3: `50154385913`
-- Stage 8 local Supabase: `50154957085`
+- Adineh CI push: `50155812112`
+- Vendor v1.6.3: `50155812110`
+- Stage 8 local Supabase: `50155812144`
 
 ## کارهای باز و معیار عبور به عملیات
 
@@ -140,6 +141,7 @@ CIهای اصلی این snapshot:
 3. ثبت COA/آنالیز آزمایشگاهی معتبر برای مواد اولیه و مکمل‌های واقعی؛ مقادیر مرجع سویه جایگزین آنالیز مواد اولیه نیستند.
 4. بررسی جداگانه نسبت‌ها، تعارض Finisher 2، دامنه‌های روز/وزن و قابلیت تولید در کارخانه خوراک.
 5. اعتبارسنجی مستقل با جیره‌های مرجع و داده‌های فارم، سپس تأیید انسانی.
-6. فقط پس از تکمیل گیت‌های بالا، طراحی adapter عملیاتی و آزمون مستقل validator/solver انجام شود.
+6. پیش از adapter عملیاتی، resolver باید `source_version_id` ردیفی را تا `RequirementDecision` و `source_manifest` منتقل کند؛ در حال حاضر تصمیم‌گیری عملیاتی همچنان از نسخه پروفایل استفاده می‌کند.
+7. فقط پس از تکمیل گیت‌های علمی/مجوزی بالا، طراحی adapter عملیاتی و آزمون مستقل validator/solver انجام شود.
 
 تا آن زمان هیچ‌یک از پروفایل‌های جدید نباید approved، solver-eligible یا production-eligible شوند.
