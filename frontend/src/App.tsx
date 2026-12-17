@@ -269,8 +269,8 @@ export default function App() {
   ];
   const workbenchHasEdits = Boolean(
     workbenchRemoveIds.length || workbenchAddIds.length || workbenchReplacementSources.length
-    || Object.values(workbenchBounds).some((bounds) => bounds.min.trim() || bounds.max.trim())
-    || Object.values(workbenchLockedInputs).some((value) => value.trim())
+    || Object.entries(workbenchBounds).some(([id, bounds]) => workbenchActiveIds.includes(id) && (bounds.min.trim() || bounds.max.trim()))
+    || Object.entries(workbenchLockedInputs).some(([id, value]) => workbenchActiveIds.includes(id) && value.trim())
   );
   const workbenchBoundsInvalid = Object.entries(workbenchBounds).some(([id, bounds]) => {
     if (!workbenchActiveIds.includes(id) || (!bounds.min.trim() && !bounds.max.trim())) return false;
