@@ -57,6 +57,23 @@ def test_indian_river_exact_2kg_requires_explicit_profile(monkeypatch):
     assert response.json()["detail"]["code"] == "INDIAN_RIVER_SOURCE_SCOPE_INVALID"
 
 
+def test_indian_river_standard_day52_has_no_ideal_ratio_rows(monkeypatch):
+    response = _client(monkeypatch).post(
+        "/v1/strain-catalogue/preview",
+        json={
+            "strain_profile_id": "INDIAN_RIVER",
+            "age_day": 52,
+            "target_market_weight_kg": 3.8,
+            "profile_code": "IR_STD_GT_3_5KG",
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["profile_code"] == "IR_STD_GT_3_5KG"
+    assert data["ideal_aa_ratio_reference"] == []
+    assert "STANDARD_IDEAL_AA_RATIO_DAY_52_GAP" in data["release_gate"]["issues"]
+
+
 def test_indian_river_table2_finisher2_energy_conflict_stays_blocked(monkeypatch):
     response = _client(monkeypatch).post(
         "/v1/strain-catalogue/preview",
@@ -93,6 +110,8 @@ def test_indian_river_all_plant_does_not_inherit_standard_day52_ratio_gap(monkey
     assert data["phase"]["phase"] == "FINISHER_2"
     assert "STANDARD_IDEAL_AA_RATIO_DAY_52_GAP" not in data["release_gate"]["issues"]
     assert "ADDITIONAL_FINISHER_REVIEW_REQUIRED" in data["release_gate"]["issues"]
+    assert len(data["ideal_aa_ratio_reference"]) == 9
+    assert {row["profile_code"] for row in data["ideal_aa_ratio_reference"]} == {"IR_ALL_PLANT"}
 
 
 def test_arian_native_preview_resolves_table15_and_table17_by_distinct_nutrient(monkeypatch):
