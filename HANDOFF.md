@@ -544,3 +544,41 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - CI for commit `c600bc573bbe6837aa045fbb508b43e633e5f1f4` was queued/running at handoff; check GitHub Actions before any merge.
 - Important: selector expansion is not operational strain integration. Indian River has a local 4-profile/17-phase adapter and 629 nutrient records, but the project's own integration note says it is not yet a full operational LP/API/DB connection. Arian 1399 has 208 extracted source rows in the local catalogue but is not seeded into the operational approval registry. Cobb 700 is similarly source-backed in the local package but not seeded. Ross 2022 and Arbor Acres 2022 source records in Supabase are generic breeder guides, not exact AP/Plus-specific profiles; they are now blocked pending explicit product-scope resolution. Keep these blocked until source/version/hash, approval, resolver, unit/system semantics, and LP/validator tests are complete.
 - Production remains NO-GO; all outputs remain candidate-only.
+
+
+## Native strain reference integration — latest snapshot 2026-12-17
+
+Working branch: `integration/v1.6.3-engine`.
+
+Documentation:
+- `backend/docs/NATIVE_STRAIN_REFERENCE_INTEGRATION_2026-12-17_FA.md`
+
+### Implemented
+- Read-only native source preview endpoint: `POST /v1/strain-catalogue/preview`.
+- Frontend panel on Standards & Sources page for Arian 1399 and Indian River.
+- Arian native source tables 15–19; Table 19 remains a separate single-stage premix alternative. The 1.2 multiplier for days 1–14 is reported, not applied.
+- Indian River standard weight classes and separate all-plant program. All-plant has its own five-phase ideal-AA schedule (9 ratio rows); standard day-52 gap remains blocked.
+- Finisher 2 energy conversion conflict remains blocked.
+- No proxy conversion: Arian ME and digestible-AA systems remain unspecified.
+- Supabase migration `20261217204000_native_arian_indian_river_reference_profiles.sql` registers source docs, versions, strain profiles, 455 requirement values and 401 added supplement specs.
+
+### Safety state
+- Source license status remains `unknown`; source versions and profiles remain `draft`.
+- All imported requirement rows are `reference_only`; added supplement specs are `draft`.
+- `solver_eligible=false` and `production_eligible=false`.
+- The generic operational resolver still fails closed for Arian and Indian River. The preview endpoint is not a solver path.
+- The migration was validated on a clean local Supabase database; it has **not** been applied to the live Supabase project.
+
+### Latest CI evidence
+- Adineh CI push run `50152844225`: backend 973 passed; Frontend/PWA passed; API image and hardened container smoke test passed.
+- Vendor v1.6.3 run `50152844173`: compile/tests, source manifests, vendor SQL and API image build passed; Iranian Ingredient Bank 5 passed.
+- Stage 8 local Supabase run `50152844460`: clean migrations, pgTAP, independent-session race tests and backup/restore round-trip passed.
+
+### Remaining release gates
+1. Confirm source authenticity and use rights (Arian user-provided guide; Indian River normalized extracts).
+2. Independent scientific review and exact page/table reconciliation.
+3. Real ingredient/supplement lot COAs, lab analyses and feed-mill feasibility.
+4. Farm backtesting and external validation.
+5. Human approval before any solver adapter or operational eligibility change.
+
+Do not merge the draft PR as a production release or enable these profiles in the solver until the above gates are closed.
