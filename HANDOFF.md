@@ -591,3 +591,7 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - RequirementDecision now prefers row-specific source ID, version, hash, approval and license; missing metadata for an explicit FK fails closed. Legacy fixtures without a row FK retain profile provenance.
 - Added backend/tests/test_requirement_row_provenance.py. CI for head cf0230d0 is pending/in progress; do not mark it passed until verified.
 - Remaining: verify PostgREST embedding against the actual schema, verify CI, propagate row identity into persisted source manifests where applicable, and independently review release gates. No live migrations or production activation performed.
+
+### CI verification — 2026-12-18
+- Head 6c69f446: Adineh CI 50157356131, Stage 8 50157356262 and vendor 50157344906 completed successfully.
+- These checks do not establish live deployment or scientific approval. Native profiles remain reference-only.
