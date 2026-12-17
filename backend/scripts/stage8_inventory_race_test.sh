@@ -112,9 +112,9 @@ if ! { [[ "${RC_1}" -eq 0 && "${RC_2}" -ne 0 ]] || [[ "${RC_1}" -ne 0 && "${RC_2
   exit 1
 fi
 if [[ "${RC_1}" -ne 0 ]]; then
-  grep -q "23514" /tmp/stage8-reserve-1.log
+  grep -q "Insufficient approved, received and unexpired stock for FEFO batch" /tmp/stage8-reserve-1.log
 else
-  grep -q "23514" /tmp/stage8-reserve-2.log
+  grep -q "Insufficient approved, received and unexpired stock for FEFO batch" /tmp/stage8-reserve-2.log
 fi
 
 BATCH_ID="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT batch_id FROM public.inventory_reservation_batches WHERE tenant_id='20000000-0000-4000-8000-000000000101' AND operation_id IN ('${RESERVE_1}','${RESERVE_2}')")"
@@ -148,9 +148,9 @@ if ! { [[ "${RC_1}" -eq 0 && "${RC_2}" -ne 0 ]] || [[ "${RC_1}" -ne 0 && "${RC_2
   exit 1
 fi
 if [[ "${RC_1}" -ne 0 ]]; then
-  grep -q "23514" /tmp/stage8-consume-1.log
+  grep -q "Inventory reservation batch is not wholly active" /tmp/stage8-consume-1.log
 else
-  grep -q "23514" /tmp/stage8-consume-2.log
+  grep -q "Inventory reservation batch is not wholly active" /tmp/stage8-consume-2.log
 fi
 
 CONSUMED_RESERVATIONS="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.inventory_reservations WHERE batch_id='${BATCH_ID}' AND status='consumed'")"
