@@ -1560,8 +1560,8 @@ async def reoptimize_manual_workbench(
             }
         result["base_formula_analysis"] = base_analysis
         result["base_inclusions"] = payload.base_inclusions
-        result["workbench_audit_log"] = workbench["audit_log"]
-        result["workbench_warnings"] = workbench["warnings"]
+        result["workbench_audit_log"] = result.get("audit_log", workbench["audit_log"])
+        result["workbench_warnings"] = result.get("warnings", workbench["warnings"])
         result["active_ingredient_ids"] = [
             item.ingredient_id for item in workbench["ingredients"]
         ]
