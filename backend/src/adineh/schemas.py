@@ -253,7 +253,9 @@ class ManualWorkbenchRequest(FormulationRequest):
     locked_inclusions: dict[str, float] = Field(default_factory=dict)
     forced_inclusion_minimums: dict[str, float] = Field(default_factory=dict)
     change_reason: str = Field(min_length=3, max_length=500)
+    manual_price_overrides: dict[str, float] = Field(default_factory=dict)
     max_cost_per_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    total_budget: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     batch_size_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
@@ -299,6 +301,12 @@ class ManualWorkbenchRequest(FormulationRequest):
             low, high = bounds
             if any(not math.isfinite(value) for value in bounds) or low < 0 or high > 1 or low > high:
                 raise ValueError("ingredient bounds must satisfy 0 <= min <= max <= 1")
+        if set(self.manual_price_overrides) - final_ids:
+            raise ValueError("manual price overrides must reference active ingredients")
+        if any(not math.isfinite(value) or value <= 0 for value in self.manual_price_overrides.values()):
+            raise ValueError("manual price overrides must be finite positive values")
+        if self.total_budget is not None and self.batch_size_kg is None:
+            raise ValueError("batch_size_kg is required when total_budget is supplied")
         for mapping_name, mapping in (
             ("locked_inclusions", self.locked_inclusions),
             ("forced_inclusion_minimums", self.forced_inclusion_minimums),
@@ -313,6 +321,7 @@ class ManualWorkbenchRequest(FormulationRequest):
         if not (
             self.add_ingredient_ids or self.remove_ingredient_ids or self.replace_ingredient_ids
             or self.ingredient_bounds or self.locked_inclusions or self.forced_inclusion_minimums
+            or self.manual_price_overrides
         ):
             raise ValueError("at least one explicit manual workbench edit is required")
         if self.requirement_policy == "synthetic":
