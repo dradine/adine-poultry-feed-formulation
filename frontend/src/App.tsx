@@ -289,7 +289,7 @@ export default function App() {
   const manualAnalysisCanRun = Boolean(
     requirementPreview?.source_gates_passed && sourceSnapshotFresh
     && workspace?.tenantId && session?.access_token && online && apiBaseUrl
-    && draftStrain !== "ARIAN"
+    && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain)
     && selectedCandidateLots.length >= 1
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
     && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
