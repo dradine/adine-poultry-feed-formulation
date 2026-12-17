@@ -5,11 +5,7 @@ on:
     branches:
       - main
       - develop
-      - feature/v0.10-foundation
       - feature/**
-      - integration/**
-      - feature/**
-      - integration/v1.6.3-engine
       - integration/**
     paths-ignore:
       - "backend/vendor/**"
@@ -17,7 +13,8 @@ on:
     branches:
       - main
       - develop
-      - feature/v0.10-foundation
+      - feature/**
+      - integration/**
   workflow_dispatch:
 
 permissions:
