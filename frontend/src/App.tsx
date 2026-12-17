@@ -1103,6 +1103,14 @@ export default function App() {
       strain_profile_id: draftStrain,
       profile_version: profileVersionRow.version_label,
       profile_provenance: provenance,
+      proxy_declaration: draftStrain === "ARIAN" ? {
+        is_proxy: true,
+        requested_profile: "ARIAN",
+        proxy_profile: "ROSS_308",
+        source_version: provenance.source_version,
+        source_hash: provenance.source_hash,
+        user_acknowledgement: arianProxyAcknowledged
+      } : undefined,
       phase_code: draftPhase.toUpperCase(),
       age_day: Number(draftAge),
       sex_basis: draftSex,
