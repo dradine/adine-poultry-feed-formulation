@@ -211,7 +211,7 @@ BEGIN
     extensions.digest(pg_catalog.convert_to(v_snapshot_material::text, 'UTF8'), 'sha256'),
     'hex'
   );
-  v_snapshot_version := (pg_catalog.extract(epoch FROM v_generated_at) * 1000)::bigint;
+  v_snapshot_version := (pg_catalog.date_part('epoch', v_generated_at) * 1000)::bigint;
 
   RETURN jsonb_build_object(
     'status', 'STOCK_SNAPSHOT_VERIFIED',
