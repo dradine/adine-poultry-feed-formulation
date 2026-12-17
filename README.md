@@ -3,7 +3,7 @@
 **شاخه توسعه فعال:** `integration/v1.6.3-engine` · **PR:** [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) · **وضعیت:** Research / Candidate-only
 
 - محدوده فعلی محصول فقط جیره گوشتی است. نسخه اصلی موتور v1.6.3 و معماری فعلی حفظ می‌شوند؛ بازنویسی موتور یا تغییر خودسرانه نیازهای تغذیه‌ای مجاز نیست.
-- آخرین CI کامل روی commit مستنداتی `752e838493f20c103d53b9a2407a807a5d0dd50e` با run `50101280271` SUCCESS شد: jobهای Backend و production API Docker smoke، Frontend/PWA/Playwright و archive integrity همگی موفق؛ Vendor validation run `50101280303` نیز SUCCESS است. commitهای بعدی این خط فقط مستندات/تحویل‌اند و کد برنامه، SQL، migration یا solver را تغییر نمی‌دهند.
+- آخرین CI کامل روی commit مستنداتی `9d1151a5a9fa39fef563ab35174f52113b4d3faa` با Root push `50112411309` و PR `50112426138`، Vendor `50112411413` و Stage 8 DB PR `50112426089` همگی SUCCESS است. Backend/Frontend build، تست‌ها، PWA/Playwright، archive integrity، OpenAPI/Docker smoke، clean migration replay، pgTAP، race test دو session و backup/restore محلی موفق‌اند. این CIها گیت‌های زنده و علمی/میدانی را جایگزین نمی‌کنند.
 - DB verification run `50094469256` موفق است: clean migration replay، pgTAP، آزمون race با دو session مستقل و local backup/restore round-trip.
 - Supabase زنده: ۹۵ migration، ۴۳/۴۳ جدول public با RLS، آخرین migration `20261217114708_stage8_atomic_stock_snapshot_record_hash`. چهار FK index در migration شاخه موجودند اما هنوز در live اعمال نشده‌اند.
 - داده‌های عملیاتی واقعی (tenant، lot، COA/assay، قیمت، inventory، use-policy و formula run) هنوز صفرند؛ داده‌های مرجع به معنی داده تأییدشده برای تولید نیستند.
@@ -14,6 +14,7 @@
 - بازبینی زنده پس از ثبت کلید، شامل وضعیت Railway، schema/RLS و شمارش داده‌های عملیاتی: [گزارش بازبینی runtime مرحله ۸](backend/docs/STAGE8_RUNTIME_RECHECK_2026-12-17_FA.md).
 - جزئیات کامل تنظیمات، deployment IDs، محدودیت‌ها و گیت‌های باقی‌مانده: [تصمیم میزبانی و تحویل Railway مرحله ۸](backend/docs/STAGE8_ZERO_COST_HOSTING_DECISION_2026-12-17_FA.md) و [ممیزی نهایی مرحله ۸](backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md).
 - Blueprint رایگان Render با شناسه `exs-dci0c6ivcj2c73df31j0` فقط به‌صورت metadata ثبت شده؛ برنامه‌ریزی اولیه با `need_payment_info` متوقف شد. هیچ سرویس، deploy، URL یا هزینه‌ای ایجاد نشده است.
+- ممیزی تجمیعی نقشه راه، مرجع علمی، معماری، اتصال موتور و گیت‌های انتشار: [FINAL PROJECT CONFORMANCE AUDIT](backend/docs/FINAL_PROJECT_CONFORMANCE_AUDIT_2026-12-17_FA.md). این گزارش وضعیت فعلی را از checkpointهای قدیمی جدا می‌کند؛ Stage 8 عملیاتی هنوز NOT PASS است.
 - برای وضعیت زنده، گیت‌های باقی‌مانده و جزئیات دقیق، ابتدا [ممیزی نهایی مرحله ۸](backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md)، [راهنمای Backup/Restore](backend/docs/STAGE8_BACKUP_RESTORE_RUNBOOK_2026-12-17_FA.md)، [TASK_TRACKER](TASK_TRACKER.md) و [DATABASE_STATUS](DATABASE_STATUS.md) را بخوانید.
 
 > یادداشت: checkpointها و آمار قدیمی‌تر پایین این README تاریخچه توسعه‌اند و ممکن است با وضعیت جاری بالا تفاوت داشته باشند. در صورت تعارض، ممیزی نهایی مرحله ۸ و نتایج CI جدیدتر ملاک‌اند.
