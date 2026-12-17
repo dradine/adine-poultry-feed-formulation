@@ -570,8 +570,8 @@ Documentation:
 - The migration was validated on a clean local Supabase database; it has **not** been applied to the live Supabase project.
 
 ### Latest CI evidence
-- Adineh CI push run `50152844225`: backend 973 passed; Frontend/PWA passed; API image and hardened container smoke test passed.
-- Vendor v1.6.3 run `50152844173`: compile/tests, source manifests, vendor SQL and API image build passed; Iranian Ingredient Bank 5 passed.
+- Adineh CI push run `50154386138`: backend 973 passed; Frontend/PWA passed; API image and hardened container smoke test passed.
+- Vendor v1.6.3 run `50154385913`: compile/tests, source manifests, vendor SQL and API image build passed; Iranian Ingredient Bank 5 passed.
 - Stage 8 local Supabase run `50154957085`: clean migrations including the 180 Indian River ideal-AA ratio rows, pgTAP, independent-session race tests and backup/restore round-trip passed.
 
 ### Remaining release gates
