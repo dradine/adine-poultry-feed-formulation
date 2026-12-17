@@ -3,7 +3,7 @@
 **شاخه توسعه فعال:** `integration/v1.6.3-engine` · **PR:** [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) · **وضعیت:** Research / Candidate-only
 
 - محدوده فعلی محصول فقط جیره گوشتی است. نسخه اصلی موتور v1.6.3 و معماری فعلی حفظ می‌شوند؛ بازنویسی موتور یا تغییر خودسرانه نیازهای تغذیه‌ای مجاز نیست.
-- آخرین PR CI روی head مستندات `d4e8091b16a6d6971fbbd69a9dc71c13251a7951` موفق است: Backend **946**، Vitest **64**، Playwright **2**، build/smoke کانتینر API و integrity checks موفق.
+- آخرین CI کامل روی commit مستنداتی `752e838493f20c103d53b9a2407a807a5d0dd50e` با run `50101280271` SUCCESS شد: jobهای Backend و production API Docker smoke، Frontend/PWA/Playwright و archive integrity همگی موفق؛ Vendor validation run `50101280303` نیز SUCCESS است. commitهای بعدی این خط فقط مستندات/تحویل‌اند و کد برنامه، SQL، migration یا solver را تغییر نمی‌دهند.
 - DB verification run `50094469256` موفق است: clean migration replay، pgTAP، آزمون race با دو session مستقل و local backup/restore round-trip.
 - Supabase زنده: ۹۵ migration، ۴۳/۴۳ جدول public با RLS، آخرین migration `20261217114708_stage8_atomic_stock_snapshot_record_hash`. چهار FK index در migration شاخه موجودند اما هنوز در live اعمال نشده‌اند.
 - داده‌های عملیاتی واقعی (tenant، lot، COA/assay، قیمت، inventory، use-policy و formula run) هنوز صفرند؛ داده‌های مرجع به معنی داده تأییدشده برای تولید نیستند.
