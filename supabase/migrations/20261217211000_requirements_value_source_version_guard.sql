@@ -9,10 +9,21 @@ AS $function$
 DECLARE
   v_profile_source_version_id uuid;
 BEGIN
-  IF NEW.source_version_id IS NULL
-     OR (TG_OP='UPDATE'
-         AND NEW.requirement_profile_id IS DISTINCT FROM OLD.requirement_profile_id
-         AND NEW.source_version_id IS NOT DISTINCT FROM OLD.source_version_id) THEN
+  IF NEW.source_version_id IS NULL THEN
+    SELECT rp.source_version_id
+      INTO v_profile_source_version_id
+    FROM public.requirement_profiles rp
+    WHERE rp.requirement_profile_id=NEW.requirement_profile_id;
+
+    IF v_profile_source_version_id IS NULL THEN
+      RAISE EXCEPTION 'Cannot infer source_version_id: requirement profile % has no source version',
+        NEW.requirement_profile_id;
+    END IF;
+
+    NEW.source_version_id := v_profile_source_version_id;
+  ELSIF TG_OP='UPDATE'
+        AND NEW.requirement_profile_id IS DISTINCT FROM OLD.requirement_profile_id
+        AND NEW.source_version_id IS NOT DISTINCT FROM OLD.source_version_id THEN
     SELECT rp.source_version_id
       INTO v_profile_source_version_id
     FROM public.requirement_profiles rp
