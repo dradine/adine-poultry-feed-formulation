@@ -132,7 +132,12 @@ def test_v163_preview_route_is_in_openapi():
 def test_catalogue_strains_without_operational_profiles_fail_closed(monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
     client = TestClient(app)
-    for strain in ("INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "HUBBARD_EDGE"):
+    for strain in (
+        "INDIAN_RIVER", "ARIAN_BROILER", "COBB700",
+        "ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP",
+        "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS",
+        "ROSS_708", "COBB800", "HUBBARD_EDGE",
+    ):
         response = client.post(
             "/v1/requirements/resolve",
             json={
@@ -152,6 +157,8 @@ def test_catalogue_strains_without_operational_profiles_fail_closed(monkeypatch)
         expected_catalogue_status = (
             "SOURCE_BACKED_PENDING_OPERATIONAL_CONNECTION"
             if strain in {"INDIAN_RIVER", "ARIAN_BROILER", "COBB700"}
+            else "GENERIC_SOURCE_EXACT_PRODUCT_MAPPING_PENDING"
+            if strain in {"ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"}
             else "NO_EXACT_APPROVED_NUMERIC_PROFILE"
         )
         assert detail["catalogue_status"] == expected_catalogue_status
