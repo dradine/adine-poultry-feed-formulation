@@ -256,6 +256,7 @@ export default function App() {
     setManualAnalysisResult(null);
     setManualAnalysisMessage("");
     setManualInclusionInputs({});
+    setUnavailableIngredientIds([]);
   }, [localScopeId]);
 
   useEffect(() => {
@@ -266,6 +267,7 @@ export default function App() {
     setManualAnalysisResult(null);
     setManualAnalysisMessage("");
     setManualInclusionInputs({});
+    setUnavailableIngredientIds([]);
   }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
   useEffect(() => {
     setCandidateResult(null);
@@ -1500,11 +1502,15 @@ export default function App() {
                         {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
                         {Array.isArray(candidateResult.alternatives) ? candidateResult.alternatives.map((option: Record<string, any>) => (
                           <div className="source-decision" key={option.label}>
-                            <strong>{option.label === "ECONOMIC_LEAST_COST" ? "جیره اقتصادی" : option.label.startsWith("BALANCED") ? "جیره متعادل / تنوع تأمین" : "جیره حرفه‌ای"}</strong>
+                            <strong>{option.label === "ECONOMIC_LEAST_COST" ? "جیره اقتصادی" : option.label === "BALANCED_SUPPLY_DIVERSIFIED" ? "جیره متعادل با تنوع تأمین" : option.label === "BALANCED_COST_QUALITY" ? "جیره متعادل با شاخص کیفیت" : option.label === "BALANCED_HIGHER_SPEC" ? "جیره متعادل با پروفایل سطح بالاتر" : option.label === "PREMIUM_HIGHER_SPEC" ? "جیره حرفه‌ای با پروفایل سطح بالاتر" : "جیره حرفه‌ای با شاخص کیفیت"}</strong>
                             <span className={["VALIDATED", "VALIDATED_SCENARIO"].includes(option.status) ? "status-tag success" : "status-tag warn"}>{option.status}</span>
                             {option.cost_per_kg !== null && option.cost_per_kg !== undefined && <small>هزینه هر کیلو: {Number(option.cost_per_kg).toLocaleString("fa-IR")} {option.cost_currency ?? candidateResult.price_currency}</small>}
                             {option.batch_cost !== null && option.batch_cost !== undefined && <small>هزینه بچ: {Number(option.batch_cost).toLocaleString("fa-IR")} {option.cost_currency ?? candidateResult.price_currency}</small>}
                             {option.message && <small>{option.message}</small>}
+                            {Object.entries(option.nutrient_totals ?? {}).map(([nutrientId, supply]) => {
+                              const requirement = (requirementPreview?.decisions ?? []).find((item: Record<string, any>) => item.nutrient_id === nutrientId);
+                              return <small key={nutrientId}>{referenceNutrientLabel(nutrientId)}: {Number(supply).toLocaleString("fa-IR")} {requirement?.unit ?? ""}</small>;
+                            })}
                             {Object.entries(option.inclusion_fraction ?? {}).map(([ingredientId, fraction]) => {
                               const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                               return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
