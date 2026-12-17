@@ -651,8 +651,41 @@ export default function App() {
   }
 
   async function handleAnalyzeManualFormula() {
-    if (!manualAnalysisCanRun || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
-      setManualAnalysisMessage("برای تحلیل دقیق، اتصال آنلاین، منبع نیازمندی تازه و محموله‌های آزمایش‌شده و تأییدشده لازم است.");
+    const blockers: string[] = [];
+    if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+      blockers.push("اتصال آنلاین، نشست معتبر و فضای کاری انتخاب‌شده لازم است.");
+    }
+    if (!requirementPreview) {
+      blockers.push("ابتدا «بررسی منبع نیازمندی‌ها» را اجرا کنید.");
+    } else {
+      if (!requirementPreview.source_gates_passed) {
+        blockers.push("منبع نیازمندی یا پوشش کامل مواد مغذی هنوز از گیت علمی عبور نکرده است.");
+      }
+      if (!sourceSnapshotFresh) {
+        blockers.push("نسخه منبع تازه نیست؛ snapshot منبع را دوباره بررسی کنید.");
+      }
+      if (!(requirementPreview.decisions?.length > 0)) {
+        blockers.push("هیچ مجموعه نیازمندی قابل استفاده‌ای برای این سناریو resolve نشده است.");
+      }
+    }
+    if (draftStrain === "ARIAN" || draftStrain === "ARIAN_BROILER") {
+      blockers.push("پروفایل آرین در این مسیر هنوز به resolver عملیاتی متصل نیست؛ پروفایل Ross به‌جای آرین استفاده نمی‌شود.");
+    }
+    if (selectedCandidateLots.length === 0) {
+      blockers.push("هیچ محموله‌ای انتخاب نشده است؛ ابتدا محموله واقعی را در بانک مواد اولیه ثبت و انتخاب کنید.");
+    }
+    if (selectedCandidateLots.length !== new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size) {
+      blockers.push("برای هر ماده فقط یک محموله یکتا انتخاب کنید.");
+    }
+    for (const lot of selectedCandidateLots) {
+      const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+      if (reason) blockers.push(`${lot.ingredientName}: ${reason}`);
+    }
+    if (selectedCurrencies.length !== 1) {
+      blockers.push("واحد پول تمام محموله‌ها باید یکسان باشد.");
+    }
+    if (blockers.length) {
+      setManualAnalysisMessage("تحلیل هنوز قابل اجرا نیست: " + blockers.join("؛ "));
       return;
     }
     if (draftStrain === "ARIAN") {
@@ -912,8 +945,42 @@ export default function App() {
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
-    if (!decisions.length || selectedCandidateLots.length < 2) {
-      setCandidateMessage("حداقل دو ماده اولیه متمایز با محموله تأییدشده انتخاب کنید.");
+    if (engine === "research") {
+      const blockers: string[] = [];
+      if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+        blockers.push("پیش‌نمایش پژوهشی به اتصال آنلاین، نشست معتبر و فضای کاری نیاز دارد.");
+      }
+      if (!requirementPreview) {
+        blockers.push("ابتدا منبع نیازمندی‌های سویه/جنس/سن را بررسی کنید.");
+      }
+      if (!decisions.length) {
+        blockers.push("هیچ نیازمندی عددی قابل استفاده resolve نشده است؛ منبع ممکن است ناقص، مبهم یا فاقد مجوز نمایش مقدار پژوهشی باشد.");
+      }
+      if (decisions.some((item) => item.value_redacted || (item.lower_value == null && item.target_value == null && item.upper_value == null))) {
+        blockers.push("یک یا چند نیازمندی عددی پنهان یا فاقد حد معتبر است؛ با این داده حل‌گر اجرا نمی‌شود.");
+      }
+      if (selectedCandidateLots.length < 2) {
+        blockers.push("حداقل دو محموله واقعی و متمایز لازم است؛ در حال حاضر محموله کافی در فضای کاری انتخاب نشده است.");
+      }
+      if (selectedCandidateLots.length !== new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size) {
+        blockers.push("برای هر ماده اولیه فقط یک محموله یکتا انتخاب کنید.");
+      }
+      if (selectedCurrencies.length !== 1) {
+        blockers.push("قیمت تمام محموله‌ها باید مثبت و با واحد پول یکسان باشد.");
+      }
+      for (const lot of selectedCandidateLots) {
+        if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0) {
+          blockers.push(`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`);
+        }
+        const rows = analysisRecords.filter((item) => item.lotId === lot.id && !["rejected", "superseded"].includes(item.reviewStatus));
+        if (!rows.length) blockers.push(`${lot.ingredientName}: هیچ داده ترکیب تغذیه‌ای برای پیش‌نمایش وارد نشده است.`);
+      }
+      if (blockers.length) {
+        setCandidateMessage("تولید پیش‌نمایش متوقف شد: " + blockers.join("؛ "));
+        return;
+      }
+    } else if (!decisions.length || selectedCandidateLots.length < 2) {
+      setCandidateMessage("برای ساخت جیره عملیاتی، حداقل دو ماده اولیه متمایز با محموله، آنالیز، سیاست مصرف و قیمت تأییدشده لازم است.");
       return;
     }
     const sourceProvenance = (decision: Record<string, any>) => ({
@@ -1833,7 +1900,7 @@ export default function App() {
                             <strong>٪</strong>
                           </label>
                         ))}
-                        <button type="button" className="primary-button" disabled={!manualAnalysisCanRun || manualAnalysisLoading} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل دقیق فرمول بدون تغییر"}</button>
+                        <button type="button" className="primary-button" disabled={manualAnalysisLoading} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل دقیق فرمول بدون تغییر"}</button>
                         {manualAnalysisMessage && <div className="inline-message"><Beaker size={17} />{manualAnalysisMessage}</div>}
                         {manualAnalysisResult && (
                           <div className="source-preview">
