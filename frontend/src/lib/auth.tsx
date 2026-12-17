@@ -17,7 +17,7 @@ interface AuthWorkspaceContextValue {
   localOnly: boolean;
   error: string;
   signIn(email: string, password: string): Promise<void>;
-  signUp(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string): Promise<boolean>;
   signOut(): Promise<void>;
   createWorkspace(name: string): Promise<void>;
   selectWorkspace(tenantId: string): Promise<void>;
@@ -133,8 +133,8 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
     setError("");
     const { data, error: authError } = await supabase.auth.signUp({ email, password });
     if (authError) throw authError;
-    if (!data.session) throw new Error("حساب ایجاد شد؛ ابتدا ایمیل تأیید را باز کنید و سپس وارد شوید.");
     setLocalOnly(false);
+    return Boolean(data.session);
   }, []);
 
   const signOut = useCallback(async () => {
