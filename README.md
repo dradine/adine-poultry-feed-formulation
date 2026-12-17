@@ -8,6 +8,7 @@
 - Supabase زنده: ۹۵ migration، ۴۳/۴۳ جدول public با RLS، آخرین migration `20261217114708_stage8_atomic_stock_snapshot_record_hash`. چهار FK index در migration شاخه موجودند اما هنوز در live اعمال نشده‌اند.
 - داده‌های عملیاتی واقعی (tenant، lot، COA/assay، قیمت، inventory، use-policy و formula run) هنوز صفرند؛ داده‌های مرجع به معنی داده تأییدشده برای تولید نیستند.
 - **`production_eligible=false`** باقی می‌ماند. PR #4 عمداً Draft و unmerged است؛ Stage 9 آغاز نشود.
+- مسیر میزبانی رایگان انتخاب‌شده: Railway Static Website برای Frontend و Docker Service برای FastAPI؛ Free plan بدون کارت بانکی و با $5 اعتبار ماهانهٔ مصرف منابع است. سرویس API هنگام idle می‌خوابد و در صورت اتمام اعتبار تا reset ماه بعد متوقف می‌شود؛ هیچ پلن پولی/auto-upgrade مجاز نیست. اتصال Railway هنوز تأیید نشده و هیچ deploy یا URL ایجاد نشده است. جزئیات و متغیرهای امن: [تصمیم میزبانی رایگان مرحله ۸](backend/docs/STAGE8_ZERO_COST_HOSTING_DECISION_2026-12-17_FA.md).
 - Blueprint رایگان Render با شناسه `exs-dci0c6ivcj2c73df31j0` فقط به‌صورت metadata ثبت شده؛ برنامه‌ریزی اولیه با `need_payment_info` متوقف شد. هیچ سرویس، deploy، URL یا هزینه‌ای ایجاد نشده است.
 - برای وضعیت زنده، گیت‌های باقی‌مانده و جزئیات دقیق، ابتدا [ممیزی نهایی مرحله ۸](backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md)، [راهنمای Backup/Restore](backend/docs/STAGE8_BACKUP_RESTORE_RUNBOOK_2026-12-17_FA.md)، [TASK_TRACKER](TASK_TRACKER.md) و [DATABASE_STATUS](DATABASE_STATUS.md) را بخوانید.
 
