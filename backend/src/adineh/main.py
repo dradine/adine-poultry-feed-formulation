@@ -673,6 +673,11 @@ async def resolve_requirement_set(
                     "code": "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED",
                     "message": pending_profiles[payload.strain_profile_id],
                     "strain_profile_id": payload.strain_profile_id,
+                    "catalogue_status": (
+                        "SOURCE_BACKED_PENDING_OPERATIONAL_CONNECTION"
+                        if payload.strain_profile_id in {"INDIAN_RIVER", "ARIAN_BROILER", "COBB700"}
+                        else "NO_EXACT_APPROVED_NUMERIC_PROFILE"
+                    ),
                     "production_eligible": False,
                     "proxy_applied": False,
                 },
