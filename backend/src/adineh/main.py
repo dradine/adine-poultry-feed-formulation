@@ -1382,7 +1382,7 @@ async def sync_batch(
 
 
 def _source_manifest(request: Any) -> list[dict[str, Any]]:
-    sources: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    sources: dict[tuple[str, ...], dict[str, Any]] = {}
 
     def add(source: Any):
         if source is None:
@@ -1393,6 +1393,8 @@ def _source_manifest(request: Any) -> list[dict[str, Any]]:
             str(item.get("source_version", "")),
             str(item.get("source_hash", "")),
             str(item.get("locator", "")),
+            str(item.get("evidence_class", "")),
+            str(item.get("license_status", "unknown")),
         )
         sources[key] = item
 
