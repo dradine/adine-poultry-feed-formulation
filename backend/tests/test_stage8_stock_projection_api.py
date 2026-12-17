@@ -221,6 +221,8 @@ def test_stock_projection_route_returns_coverage_but_never_invents_purchase_sett
     assert result["projections"]["MAIZE_GRAIN"]["daily_consumption_kg"] == 600.0
     assert result["projections"]["MAIZE_GRAIN"]["days_of_cover"] == 2.0
     assert result["projections"]["MAIZE_GRAIN"]["projected_stockout_day"] == 2
+    assert result["projections"]["MAIZE_GRAIN"]["target_cover_stock_kg"] == 8400.0
+    assert result["projections"]["MAIZE_GRAIN"]["target_cover_gap_kg"] == 7200.0
     assert result["projections"]["SOYBEAN_MEAL"]["days_of_cover"] == 2.0
     assert result["projections"]["MAIZE_GRAIN"]["purchase_recommendation_kg"] is None
     assert result["purchase_recommendations_eligible"] is False
