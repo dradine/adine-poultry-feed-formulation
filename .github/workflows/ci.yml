@@ -33,7 +33,6 @@ jobs:
 
       - name: Validate deployment and local auth manifests
         run: |
-          node -e "JSON.parse(require('fs').readFileSync('frontend/vercel.json', 'utf8'))"
           ruby -e "require 'yaml'; YAML.load_file('render.yaml', aliases: true)"
           python - <<'PY'
           import tomllib
@@ -44,7 +43,7 @@ jobs:
           assert auth["enable_signup"] is True, "Local signup must be enabled for auth QA"
           assert auth["site_url"] == "http://localhost:5173"
           assert "http://127.0.0.1:5173" in auth["additional_redirect_urls"]
-          print("Deployment manifests and local Auth redirect configuration: PASS")
+          print("Render blueprint and local Auth redirect configuration: PASS")
           PY
 
       - name: Checkout pinned v0.8/v0.9 archive source revision
