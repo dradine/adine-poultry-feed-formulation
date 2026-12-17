@@ -204,3 +204,47 @@ Static Site رایگان از CDN سرو می‌شود. برای بهره‌بر
 - هیچ migration زنده‌ای اجرا نشد. پیش از اجرای FK-index migration، backup/export واقعی و restore مستقل باید اثبات و مستند شود؛ سپس migration افزایشی با بررسی lock/performance اعمال و Advisor دوباره اجرا شود.
 - تا ایجاد tenant و membership واقعی، lot/COA/analysis/price واقعی، policyهای تأییدشده و آزمون دو-tenant، Auth/tenant E2E و صلاحیت تولید اثبات نشده است.
 - عدم وجود findings امنیتی در Advisor به معنی تأیید کامل امنیت برنامه نیست؛ فقط نتیجه checks فعلی Supabase است.
+
+
+## معماری رایگان جایگزین Render — ۲۰۲۶-۱۲-۱۷
+
+### تصمیم هزینه و ارائه‌دهنده
+- الزام مالک: کل سامانه باید با هزینه صفر اجرا شود؛ هیچ کارت بانکی، پلن پولی، آزمایش رایگان با تبدیل خودکار به پولی، یا سرویس دارای overage مجاز نیست.
+- سازمان Supabase متصل با ID `atxadfjjtimcwbewvblx` رسماً روی پلن `free` تأیید شد. پروژه `rizjpwmyvxvtbyzcnnvr` در منطقه `eu-central-2` فعال است. توجه: پروژه‌های Free Supabase پس از یک هفته عدم فعالیت ممکن است pause شوند؛ باید پایش شود. منابع رسمی: https://supabase.com/pricing و https://supabase.com/docs/guides/platform/billing-on-supabase
+- Render Blueprint قبلی هیچ resource ندارد و هیچ هزینه‌ای ایجاد نکرده است. به دلیل `need_payment_info` و الزام مالک به هزینه صفر، Render کنار گذاشته شد و نباید روش پرداخت اضافه شود.
+- GitHub Pages انتخاب نشد؛ محدودیت‌های رسمی GitHub Pages استفاده از آن به‌عنوان میزبانی SaaS/نرم‌افزار تجاری را منع می‌کند.
+- میزبان پیشنهادی فرانت‌اند: Cloudflare Pages Free. طبق مستندات رسمی، 500 build در ماه، 20,000 فایل در هر سایت، و درخواست‌های static asset رایگان و نامحدود است. اگر Pages Functions استفاده شود، سهمیه Workers Free (100,000 درخواست روزانه و 10ms CPU هر invocation) اعمال می‌شود. هیچ طرح Paid یا Workers Paid فعال نشود. منابع: https://developers.cloudflare.com/pages/platform/limits/ و https://developers.cloudflare.com/pages/functions/pricing/ و https://developers.cloudflare.com/workers/platform/limits/
+
+### پیاده‌سازی انجام‌شده
+- [x] فایل `frontend/wrangler.toml` برای Cloudflare Pages اضافه شد؛ نام پیشنهادی پروژه `adineh-broiler-feed-formulation` و خروجی `./dist` است.
+- [x] `frontend/public/_headers` برای امنیت پاسخ‌های static و cache فایل‌های hashدار/HiGHS اضافه شد.
+- [x] Edge Function واقعی Supabase با نام `create-workspace` در پروژه `rizjpwmyvxvtbyzcnnvr` با وضعیت ACTIVE و `verify_jwt=true` deploy شد. Function JWT را با Supabase Auth اعتبارسنجی می‌کند و سپس RPC موجود `adineh_create_tenant` را با service-role فقط سمت سرور اجرا می‌کند. Service role key در کد یا چت ذخیره نشده است.
+- [x] `frontend/src/lib/auth.tsx` اصلاح شد: اگر API کامل Python پیکربندی شده باشد از همان API استفاده می‌کند؛ در غیر این صورت ایجاد workspace از Edge Function رایگان Supabase انجام می‌شود.
+- [x] `supabase/config.toml` برای function، `verify_jwt=true` را مشخص می‌کند.
+- [x] CI اکنون Cloudflare TOML و Edge Function را با Deno type-check می‌کند.
+
+### محدودیت مهم و مرز ادعای آمادگی
+- این Function فقط مرحله ایجاد workspace را پوشش می‌دهد؛ جایگزین کامل FastAPI نیست.
+- Backend فعلی Python/FastAPI وابسته به SciPy، موتورهای v1.6.3، resolver، provenance، sync و inventory دارد. انتقال تمام API به Edge Function صرفاً با تغییر URL ممکن نیست و نباید یک proxy سطحی یا mock را به‌عنوان backend کامل جا زد.
+- تا زمانی که API کامل با حفظ validation، tenant isolation، persistence، source provenance، inventory atomicity و تمام تست‌ها منتقل یا روی یک runtime رایگان سازگار اجرا نشده، sync ابری، resolver نیازمندی، تحلیل و formulation آنلاین، v1.6.3 preview و مسیرهای انبار را فعال یا production-ready اعلام نکن.
+- فرانت‌اند فعلاً می‌تواند به‌صورت static preview با Supabase Auth و workspace onboarding بالا بیاید؛ local-only UI نیز قابل استفاده است، اما Candidate علمی تا دریافت requirement preview تأییدشده و lotهای واقعی واجد شرایط قابل اجرا نیست.
+
+### یک اقدام لازم برای ساخت URL عمومی
+Cloudflare account/plugin در ابزارهای متصل این جلسه وجود ندارد؛ بنابراین امکان ساخت پروژه Pages یا استخراج URL واقعی از سمت ChatGPT فراهم نیست. مالک باید فقط یک‌بار در داشبورد Cloudflare (پلن Free، بدون افزودن روش پرداخت) پروژه Pages را از GitHub متصل کند:
+1. Create application → Pages → Connect to Git.
+2. Repository: `dradine/adine-poultry-feed-formulation`.
+3. Production branch: `integration/v1.6.3-engine`.
+4. Root directory: `frontend`.
+5. Build command: `npm ci && npm run build`.
+6. Build output directory: `dist`.
+7. Build environment: `VITE_SUPABASE_URL=https://rizjpwmyvxvtbyzcnnvr.supabase.co` و `VITE_SUPABASE_ANON_KEY=sb_publishable_86AEA-xzCskjfQIGKembPw_-FlFKPDW`. این publishable key عمومی است و نباید با service-role secret اشتباه شود.
+8. `VITE_API_BASE_URL` را فعلاً خالی/تعریف‌نشده بگذار؛ API کامل هنوز منتقل نشده است.
+9. پس از ساخت URL واقعی `*.pages.dev`، در Supabase Auth، Site URL و Redirect URLs را دقیقاً با origin واقعی Pages و مسیر callback لازم تنظیم کن؛ تا آن زمان ایمیل confirmation و redirect نهایی را end-to-end تأییدشده ندان.
+
+### بعد از دریافت URL
+- URL Pages و وضعیت build را ثبت کن.
+- Supabase Auth Site URL و Redirect URLs را با دامنه واقعی هماهنگ کن.
+- ثبت‌نام، ایمیل confirmation، ورود، ایجاد workspace از Edge Function و بارگذاری membership را با حساب آزمایشی واقعی تست کن.
+- سپس API کامل را با حفظ تمام تست‌های Python/TS و مسیرهای علمی به Edge Functions/WASM یا runtime رایگان سازگار مهاجرت بده؛ در این مرحله formulation آنلاین و sync همچنان BLOCKED بمانند.
+
+**وضعیت: Supabase Free + Edge Function onboarding آماده؛ Cloudflare Pages config آماده؛ URL عمومی هنوز ساخته نشده؛ API کامل هنوز نیازمند مهاجرت است؛ هیچ هزینه‌ای مجاز یا ایجاد نشده است.**
