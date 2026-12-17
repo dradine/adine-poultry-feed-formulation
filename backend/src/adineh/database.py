@@ -1289,6 +1289,18 @@ async def fetch_inventory_stock_snapshot(
         raise HTTPException(status_code=503, detail="Atomic inventory snapshot response is invalid.")
     if result.get("status") != "STOCK_SNAPSHOT_VERIFIED" or result.get("tenant_id") != tenant or result.get("site_id") != site:
         raise HTTPException(status_code=503, detail="Atomic inventory snapshot identity did not reconcile.")
+    try:
+        snapshot_date = date.fromisoformat(str(result.get("checked_date")))
+        generated_at = datetime.fromisoformat(str(result.get("snapshot_generated_at")).replace("Z", "+00:00"))
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=503, detail="Atomic inventory snapshot timestamp metadata is invalid.") from exc
+    if generated_at.tzinfo is None:
+        raise HTTPException(status_code=503, detail="Atomic inventory snapshot timestamp must be timezone-aware.")
+    if result.get("purchase_recommendations_eligible") is not False or result.get("production_eligible") is not False:
+        raise HTTPException(status_code=503, detail="Atomic inventory snapshot attempted to enable a blocked production or procurement gate.")
+    if not isinstance(result.get("warnings"), list):
+        raise HTTPException(status_code=503, detail="Atomic inventory snapshot warnings are invalid.")
+
     snapshot_hash = result.get("snapshot_hash")
     snapshot_version = result.get("snapshot_version")
     records = result.get("records")
@@ -1322,6 +1334,11 @@ async def fetch_inventory_stock_snapshot(
             raise HTTPException(status_code=503, detail="Inventory snapshot record values are invalid.") from exc
         if not math.isfinite(stock) or stock < 0:
             raise HTTPException(status_code=503, detail="Inventory snapshot stock balance is invalid.")
+        expected_availability = "IN_STOCK" if stock > 1e-9 else "OUT_OF_STOCK"
+        if checked_date != snapshot_date or record.get("availability_status") != expected_availability:
+            raise HTTPException(status_code=503, detail="Inventory snapshot date or availability status does not reconcile.")
+        if record.get("procurement_settings_status") != "MISSING":
+            raise HTTPException(status_code=503, detail="Procurement settings were not reviewed; the snapshot cannot enable purchasing.")
         if ingredient_id in normalized_variants and variant_id != normalized_variants[ingredient_id]:
             raise HTTPException(status_code=503, detail="Inventory snapshot returned a different variant than requested.")
         lot_balances = record.get("lot_balances")
@@ -1349,8 +1366,6 @@ async def fetch_inventory_stock_snapshot(
         if abs(lot_total - stock) > 0.000001:
             raise HTTPException(status_code=503, detail="Inventory snapshot stock does not reconcile to verified lot balances.")
 
-    result["purchase_recommendations_eligible"] = False
-    result["production_eligible"] = False
     return result
 
 
