@@ -8,7 +8,7 @@ import unicodedata
 from datetime import date
 from dataclasses import asdict, replace
 from typing import Any
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from uuid import UUID
 
 import scipy
@@ -68,6 +68,8 @@ from .engine_v163_adapter import (
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
+from adineh_v163 import indian_river
+from adineh_v163.breeder_specs import BreederSpecError, BreederSpecResolver
 from .nasem2026_preview import (
     preview_table14_1,
     preview_table14_2,
@@ -80,6 +82,7 @@ from .schemas import (
     MultiScenarioFormulationRequest,
     ManualWorkbenchRequest,
     RequirementResolutionRequest,
+    NativeStrainCataloguePreviewRequest,
     SyncBatchRequest,
     WorkspaceCreateRequest,
     CoaMetadataRequest,
@@ -651,6 +654,166 @@ async def list_source_profiles_for_review(
         })
     return {"profiles": visible, "can_review": await is_platform_source_reviewer(principal.user_id)}
 
+
+
+@app.post("/v1/strain-catalogue/preview", tags=["requirements"])
+async def preview_native_strain_catalogue(
+    payload: NativeStrainCataloguePreviewRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Read-only native breeder source preview. This route never feeds a solver."""
+    if principal.role not in {"owner", "nutritionist"}:
+        raise HTTPException(status_code=403, detail="Only owner or nutritionist may inspect native breeder source previews.")
+
+    if payload.strain_profile_id == "INDIAN_RIVER":
+        try:
+            profile_code = indian_river.resolve_profile(
+                payload.target_market_weight_kg,
+                profile_code=payload.profile_code,
+                profile_kind=payload.profile_kind,
+            )
+            phase = indian_river.resolve_phase(profile_code, payload.age_day)
+            all_rows = indian_river.nutrient_rows(profile_code, phase["phase"])
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "INDIAN_RIVER_SOURCE_SCOPE_INVALID", "message": str(exc)},
+            ) from exc
+
+        requested = set(payload.nutrient_ids)
+        selected_rows = [row for row in all_rows if not requested or row["nutrient_code"] in requested]
+        found = {row["nutrient_code"] for row in selected_rows}
+        missing = sorted(requested - found)
+        gate = indian_river.release_guard(
+            profile_code,
+            payload.target_market_weight_kg,
+            payload.age_day,
+            approved_additional_finisher=False,
+        )
+        is_all_plant = profile_code == "IR_ALL_PLANT_1_7_TO_3_5KG"
+        source_id = "IR_NUTR_2022_AP" if is_all_plant else "IR_NUTR_2022_STD"
+        source_url = (
+            "https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf"
+            if is_all_plant else
+            "https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf"
+        )
+        return {
+            "status": "BLOCKED_SOURCE_QA" if gate["status"] == "BLOCKED" else "SOURCE_CATALOGUE_PREVIEW_ONLY",
+            "strain_profile_id": "INDIAN_RIVER",
+            "profile_code": profile_code,
+            "profile_kind": payload.profile_kind,
+            "target_market_weight_kg": payload.target_market_weight_kg,
+            "age_day": payload.age_day,
+            "phase": phase,
+            "nutrient_rows": selected_rows,
+            "missing_nutrients": missing,
+            "source": {
+                "source_id": source_id,
+                "source_version": "2022",
+                "source_hash": "0f33bf7eaf07863e7ff1ca72a34577a0bf71f3573371010c9cddb33e1c400910",
+                "hash_scope": "normalized_extract",
+                "source_locator": source_url,
+                "supporting_guidance_version": "2025",
+            },
+            "source_metadata": indian_river.metadata(),
+            "release_gate": gate,
+            "warnings": [
+                "Published values are source references, not default hard constraints; formulation policy and professional approval are still required.",
+                "Added micronutrients are added amounts, not total natural plus supplemented feed content.",
+                "The numeric specification is version 2022; 2025 supplement/handbook documents are separate supporting guidance.",
+            ],
+            "preview_only": True,
+            "solver_eligible": False,
+            "production_eligible": False,
+            "proxy_applied": False,
+        }
+
+    data_path = (
+        Path(__file__).resolve().parents[2]
+        / "vendor/adineh_v163/package/core_engine/data/breeder_nutrition_specs.csv"
+    )
+    try:
+        resolver = BreederSpecResolver(data_path)
+    except (OSError, BreederSpecError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ARIAN_SOURCE_CATALOGUE_UNAVAILABLE", "message": "The version-locked Arian source catalogue could not be loaded."},
+        ) from exc
+
+    age_rows = [
+        row for row in resolver.rows
+        if row["strain_product_id"] == "ARIAN_BROILER"
+        and row["market_weight_class"] == "NOT_SPECIFIED"
+        and row["source_version"] == "1399"
+        and str(row.get("age_min_day", "")).isdigit()
+        and int(row["age_min_day"]) <= payload.age_day
+        and (
+            not str(row.get("age_max_day", "")).strip()
+            or (str(row["age_max_day"]).isdigit() and payload.age_day <= int(row["age_max_day"]))
+        )
+        and (payload.source_table is None or row.get("source_table") == payload.source_table)
+    ]
+    requested = set(payload.nutrient_ids)
+    if requested:
+        age_rows = [row for row in age_rows if row["nutrient_id"] in requested]
+
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in age_rows:
+        grouped.setdefault(row["nutrient_id"], []).append(row)
+
+    ambiguous = {
+        nutrient: sorted({str(row.get("source_table", "")) for row in rows})
+        for nutrient, rows in grouped.items()
+        if len(rows) > 1
+    }
+    missing = sorted(requested - set(grouped))
+    selected_rows = []
+    for nutrient, rows in sorted(grouped.items()):
+        if len(rows) != 1:
+            continue
+        row = dict(rows[0])
+        try:
+            parsed = resolver.parse_numeric_value(row["value"])
+        except BreederSpecError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "ARIAN_SOURCE_VALUE_INVALID", "nutrient_id": nutrient},
+            ) from exc
+        row["parsed_value"] = list(parsed) if isinstance(parsed, tuple) else parsed
+        selected_rows.append(row)
+
+    status = "BLOCKED_AMBIGUOUS_SOURCE" if ambiguous else (
+        "BLOCKED_MISSING_SOURCE_ROWS" if missing else "SOURCE_CATALOGUE_PREVIEW_ONLY"
+    )
+    return {
+        "status": status,
+        "strain_profile_id": "ARIAN_BROILER",
+        "age_day": payload.age_day,
+        "sex_basis": "NOT_SPECIFIED",
+        "market_weight_class": "NOT_SPECIFIED",
+        "source_table_filter": payload.source_table,
+        "nutrient_rows": selected_rows,
+        "ambiguous_nutrients": ambiguous,
+        "missing_nutrients": missing,
+        "source": {
+            "source_id": "ARIAN_BROILER_GUIDE_1399",
+            "source_version": "1399",
+            "source_hash": "ad7986dcaad758a978c1ac1caf21b4e8676fb38d699fab746bb25f3606bfbbdd",
+            "hash_scope": "source_document",
+            "source_locator": "User-supplied Arian Broiler Rearing Guide 1399, printed pages 44-47, Tables 15-18.",
+        },
+        "warnings": [
+            "Arian energy is ME_UNSPECIFIED; do not relabel it as AME or AMEn.",
+            "Arian digestible amino acids are DIGESTIBLE_UNSPECIFIED; do not relabel them as SID.",
+            "Arian Table 16 ratios are references to digestible lysine and are not automatic solver constraints.",
+            "Arian sex basis and market-weight class are not specified in the source; no sex or weight proxy is inferred.",
+            "Arian values are native Arian source data; no Ross 308 proxy is applied.",
+        ],
+        "preview_only": True,
+        "solver_eligible": False,
+        "production_eligible": False,
+        "proxy_applied": False,
+    }
 
 @app.post("/v1/requirements/resolve", tags=["requirements"])
 async def resolve_requirement_set(
