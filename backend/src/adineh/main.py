@@ -664,8 +664,7 @@ async def resolve_requirement_set(
         # resolver, and independent LP/validator gates as seeded profiles are met.
         pending_profiles = {
             "ROSS_BROILER_2022": "The Ross 2022 numeric guide is generic Ross broiler guidance; it is not an exact Ross 308 or Ross 308 AP product-specific profile. A separately named generic source profile and explicit scope review are required.",
-            "ROSS_308": "Ross 308 growth research and generic Ross nutrition data do not establish an exact Ross 308-specific numeric nutrition profile in the operational approval registry.",
-            "ROSS_308_AP": "The seeded Ross 2022 guide is generic Ross broiler guidance, not a separately validated Ross 308 AP-specific nutrition profile. No automatic product alias is allowed.",
+                        "ROSS_308_AP": "The seeded Ross 2022 guide is generic Ross broiler guidance, not a separately validated Ross 308 AP-specific nutrition profile. No automatic product alias is allowed.",
             "ARBOR_ACRES_BROILER_2022": "The Arbor Acres 2022 guide is a generic Arbor Acres broiler profile; its exact mapping to the Arbor Acres Plus product identity must be reviewed before operational use.",
             "ARBOR_ACRES_PLUS": "The current Arbor Acres source record is generic Arbor Acres guidance; exact Arbor Acres Plus product mapping is not approved.",
             "INDIAN_RIVER": "Indian River source tables are present in the v1.6.3 package, but their independent profile/phase adapter is not yet connected to the operational requirement resolver and approval registry.",
