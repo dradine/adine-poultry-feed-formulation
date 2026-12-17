@@ -583,3 +583,11 @@ Documentation:
 6. Human approval before any solver adapter or operational eligibility change.
 
 Do not merge the draft PR as a production release or enable these profiles in the solver until the above gates are closed.
+
+
+## Row-level provenance continuation
+
+- Updated database profile fetch to embed the requirement row's source version via its explicit foreign key.
+- RequirementDecision now prefers row-specific source ID, version, hash, approval and license; missing metadata for an explicit FK fails closed. Legacy fixtures without a row FK retain profile provenance.
+- Added backend/tests/test_requirement_row_provenance.py. CI for head cf0230d0 is pending/in progress; do not mark it passed until verified.
+- Remaining: verify PostgREST embedding against the actual schema, verify CI, propagate row identity into persisted source manifests where applicable, and independently review release gates. No live migrations or production activation performed.
