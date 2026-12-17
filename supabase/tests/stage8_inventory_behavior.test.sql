@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(37);
 
 select ok(
  position('order by l.expiry_date' in lower(pg_get_functiondef(
@@ -15,6 +15,21 @@ select ok(position('iv.is_active = true' in lower(pg_get_functiondef(
 select ok(position('for share of iv' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
 ))) > 0,'batch consumption holds a shared lock on the approved variant during transition');
+select ok(to_regprocedure('public.adineh_get_inventory_stock_snapshot(uuid,uuid,uuid,text[],jsonb)') is not null,
+ 'atomic stock snapshot RPC exists');
+select ok((select p.provolatile='s' and p.prosecdef and p.proconfig @> array['search_path=pg_catalog']
+ from pg_proc p where p.oid='public.adineh_get_inventory_stock_snapshot(uuid,uuid,uuid,text[],jsonb)'::regprocedure),
+ 'atomic stock snapshot is STABLE SECURITY DEFINER with pinned search_path');
+select ok(has_function_privilege('service_role',
+ 'public.adineh_get_inventory_stock_snapshot(uuid,uuid,uuid,text[],jsonb)','EXECUTE'),
+ 'service role can execute atomic stock snapshot RPC');
+select ok(not has_function_privilege('authenticated',
+ 'public.adineh_get_inventory_stock_snapshot(uuid,uuid,uuid,text[],jsonb)','EXECUTE'),
+ 'authenticated cannot execute privileged stock snapshot RPC');
+select ok(not has_function_privilege('anon',
+ 'public.adineh_get_inventory_stock_snapshot(uuid,uuid,uuid,text[],jsonb)','EXECUTE'),
+ 'anon cannot execute privileged stock snapshot RPC');
+
 
 -- Transaction-local fixtures: no persistent tenant, user, lot or stock data.
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -155,8 +170,24 @@ select public.adineh_reserve_inventory_fefo_batch(
  current_setting('test.stage8_site')::uuid,'STAGE8_TEST_ING',current_setting('test.stage8_variant')::uuid,
  12,'30000000-0000-4000-8000-000000000011','fixture',null,null
 );
-select set_config('test.stage8_batch',
- (select batch_id::text from public.inventory_reservation_batches where tenant_id=current_setting('test.stage8_tenant')::uuid and operation_id='30000000-0000-4000-8000-000000000011'),true);
+select set_config('test.stage8_snapshot',
+ public.adineh_get_inventory_stock_snapshot(
+  current_setting('test.stage8_tenant')::uuid,
+  current_setting('test.stage8_owner')::uuid,
+  current_setting('test.stage8_site')::uuid,
+  array['STAGE8_TEST_ING'],
+  jsonb_build_object('STAGE8_TEST_ING',current_setting('test.stage8_variant'))
+ )::text,true);
+select is((current_setting('test.stage8_snapshot')::jsonb #>> '{records,STAGE8_TEST_ING,stock_kg}')::numeric,4::numeric,
+ 'atomic snapshot subtracts the active FEFO reservation from physical stock');
+select is(current_setting('test.stage8_snapshot')::jsonb #>> '{records,STAGE8_TEST_ING,snapshot_hash}',
+ current_setting('test.stage8_snapshot')::jsonb ->> 'snapshot_hash',
+ 'atomic snapshot record hash matches top-level snapshot hash');
+select is((current_setting('test.stage8_snapshot')::jsonb #>> '{records,STAGE8_TEST_ING,snapshot_version}')::bigint,
+ (current_setting('test.stage8_snapshot')::jsonb ->> 'snapshot_version')::bigint,
+ 'atomic snapshot record version matches top-level snapshot version');
+select is(jsonb_array_length(current_setting('test.stage8_snapshot')::jsonb #> '{records,STAGE8_TEST_ING,lot_balances}'),2,
+ 'atomic snapshot returns both FEFO-ordered verified lot balances');
 
 select is((select count(*)::int from public.inventory_reservations where batch_id=current_setting('test.stage8_batch')::uuid),2,'FEFO allocates a multi-lot reservation batch');
 select is((select sum(quantity_kg) from public.inventory_reservations where batch_id=current_setting('test.stage8_batch')::uuid),12::numeric,'multi-lot allocations reconcile exactly to requested quantity');
@@ -228,11 +259,19 @@ select is((public.adineh_transition_inventory_reservation_batch(
  current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000016','consume',current_setting('test.stage8_consume_time')::timestamptz)->>'idempotent_replay'),'true','consume retry is idempotent');
 
 select throws_ok(
- $$select public.adineh_reserve_inventory_fefo_batch(
+ $select public.adineh_reserve_inventory_fefo_batch(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_other_user')::uuid,
  current_setting('test.stage8_site')::uuid,'STAGE8_TEST_ING',current_setting('test.stage8_variant')::uuid,
- 1,'30000000-0000-4000-8000-000000000017','fixture',null,null)$$,
+ 1,'30000000-0000-4000-8000-000000000017','fixture',null,null)$,
  '42501', null, 'cross-tenant actor cannot reserve another tenant stock');
+select throws_ok(
+ $select public.adineh_get_inventory_stock_snapshot(
+ current_setting('test.stage8_tenant')::uuid,
+ current_setting('test.stage8_other_user')::uuid,
+ current_setting('test.stage8_site')::uuid,
+ array['STAGE8_TEST_ING'],
+ jsonb_build_object('STAGE8_TEST_ING',current_setting('test.stage8_variant')))$,
+ '42501', null, 'cross-tenant actor cannot read another tenant stock snapshot');
 
 select * from finish();
 rollback;
