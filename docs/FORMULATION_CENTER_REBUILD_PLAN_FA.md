@@ -158,3 +158,26 @@ I. بازبینی علمی، امنیتی، موبایل/offline و release gate
 - Vendor v1.6.3: package manifest، runtime compile، unit tests، ingredient bank و API image build.
 
 تا پایان این اجراها، هیچ ادعای PASS نهایی ثبت نمی‌شود.
+
+
+## ۱۳. تکمیل فازهای پرورش بر اساس کاتالوگ‌های رسمی
+
+بازبینی منابع رسمی نشان داد که فازهای خوراک و مرزهای سنی را نباید در کل سویه‌ها یکسان hard-code کرد:
+
+- **Ross 308 Nutrition Specifications 2022:** جدول ۱ برای بازار حداکثر ۲ کیلوگرم، Starter روز ۰–۱۰، Grower روز ۱۱–۲۴ و Finisher از روز ۲۵ تا بازار را تعریف می‌کند. جدول ۲ برای وزن هدف ۲ تا ۳٫۵ کیلوگرم Finisher 1 و Finisher 2 جدا دارد؛ جدول ۳ برای وزن بالاتر از ۳٫۵ کیلوگرم Finisher 3 را نیز تفکیک می‌کند. سند، تفاوت هدف بازار، جنسیت و شرایط تولید را بخشی از انتخاب برنامه می‌داند.
+- **Cobb500 Performance & Nutrition Supplement 2022:** برای بازار متوسط/درشت، Starter روز ۰–۱۲، Grower 1 روز ۱۳–۲۸، Grower 2 روز ۲۹–۳۹، Finisher 1 روز ۴۰–۴۹ و Finisher 2 پس از روز ۵۰ تعریف شده است. برای بازار کوچک، دوره‌ها متفاوت‌اند: Starter روز ۰–۸، Grower 1 روز ۹–۱۸، Grower 2 روز ۱۹–۲۸ و Finisher پس از روز ۲۹.
+- **Hubbard Efficiency Plus Broiler Guide 2022:** توصیه‌ها بر مبنای g/kg به ازای ۱۰۰۰ kcal ME گزارش شده‌اند. برای وزن کشتار ۱٫۸–۲٫۲ کیلوگرم، Starter روز ۰–۱۰، Grower روز ۱۰–۲۲ و Finisher از روز ۲۲ تعریف شده؛ برای وزن ۲٫۲–۳ کیلوگرم، Finisher 1 روز ۲۲–۳۸ و Finisher 2 از روز ۳۸ به بعد جدا می‌شود.
+- **Indian River Broiler Management Handbook 2025** موجود در Personal Library: Starter حداقل ۱۰ روز، Grower معمولاً ۱۰–۱۴ روز و Finisher عموماً پس از ۲۵ روز توصیف شده است. Pre-Starter فقط به‌عنوان گزینه تغذیه‌ای متراکم در شرایط افت وزن ۷ روزه مطرح می‌شود؛ جدول عمومی و مستقل نیازهای Pre-Starter ارائه نشده است.
+
+نتیجه محصولی:
+- انتخاب فاز به‌صورت گزینه‌های مستقل Starter، Grower، Grower 1/2، Finisher و Finisher 1/2/3 در UI قابل انتخاب است.
+- Pre-Starter قابل انتخاب است اما فقط با profile منبع‌دار و تأییدشده برای همان strain/sex/age/market فعال می‌شود.
+- روزهای fed از نام فاز حدس زده نمی‌شوند؛ resolver باید همان profile و دامنه سنی را پیدا کند. اگر پوشش وجود ندارد، fail-closed.
+- برای Hubbard باید واحدهای g/kg per 1000 kcal ME و نسبت‌ها با انرژی حفظ شوند؛ تبدیل ضمنی به g/kg جیره ممنوع است.
+- این منابع برای ساخت/بازبینی profile و mapping هستند؛ تا زمان ingest، بازبینی منبع، ثبت locator/version/hash و approval، اعداد آن‌ها به‌صورت خودکار وارد دیتابیس عملیاتی نمی‌شوند.
+
+منابع رسمی:
+- Ross: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf
+- Cobb: https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf
+- Hubbard: https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf
+- Indian River Handbook: Personal Library file `Aviagen-IR-Broiler-Handbook-EN.pdf`
