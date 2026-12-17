@@ -62,6 +62,7 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
         "backend/src/adineh/schemas.py",
         "backend/tests/test_stage8_**.py",
         "backend/scripts/stage8_inventory_race_test.sh",
+        "backend/scripts/stage8_local_backup_restore_test.sh",
         "backend/tests/test_ci_workflow_contract.py",
         "backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv",
         "backend/src/adineh_v163/stock_projection.py",
@@ -81,4 +82,6 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
     assert "supabase test db" in str(workflow["jobs"]["local-supabase"]["steps"])
     assert "stage8_inventory_race_test.sh" in str(workflow["jobs"]["local-supabase"]["steps"])
     assert "bash -n backend/scripts/stage8_inventory_race_test.sh" in str(workflow["jobs"]["local-supabase"]["steps"])
+    assert "bash -n backend/scripts/stage8_local_backup_restore_test.sh" in str(workflow["jobs"]["local-supabase"]["steps"])
+    assert "stage8_local_backup_restore_test.sh" in str(workflow["jobs"]["local-supabase"]["steps"])
     assert "Install PostgreSQL client" in str(workflow["jobs"]["local-supabase"]["steps"])
