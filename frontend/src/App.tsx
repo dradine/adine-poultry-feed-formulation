@@ -195,6 +195,18 @@ export default function App() {
   const [totalBudget, setTotalBudget] = useState("");
   const [batchSizeKg, setBatchSizeKg] = useState("5000");
   const [unavailableIngredientIds, setUnavailableIngredientIds] = useState<string[]>([]);
+  const [lastFormulationRequest, setLastFormulationRequest] = useState<Record<string, any> | null>(null);
+  const [workbenchBaseInclusions, setWorkbenchBaseInclusions] = useState<Record<string, number> | null>(null);
+  const [workbenchBaseLabel, setWorkbenchBaseLabel] = useState("");
+  const [workbenchRemoveIds, setWorkbenchRemoveIds] = useState<string[]>([]);
+  const [workbenchAddIds, setWorkbenchAddIds] = useState<string[]>([]);
+  const [workbenchReplaceMap, setWorkbenchReplaceMap] = useState<Record<string, string>>({});
+  const [workbenchBounds, setWorkbenchBounds] = useState<Record<string, { min: string; max: string }>>({});
+  const [workbenchLockedInputs, setWorkbenchLockedInputs] = useState<Record<string, string>>({});
+  const [workbenchReason, setWorkbenchReason] = useState("");
+  const [workbenchLoading, setWorkbenchLoading] = useState(false);
+  const [workbenchMessage, setWorkbenchMessage] = useState("");
+  const [workbenchResult, setWorkbenchResult] = useState<Record<string, any> | null>(null);
   const [draftMessage, setDraftMessage] = useState("");
   const localScopeId = workspace?.tenantId ?? "local-only";
   const candidateLotRows = useMemo(() => {
