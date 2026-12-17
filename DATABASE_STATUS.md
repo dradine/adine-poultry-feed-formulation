@@ -231,3 +231,32 @@ A live privilege audit found that `authenticated` still had direct INSERT privil
 The frontend now exposes an explicit v1.6.3 Preview action routed to `/v1/rations/formulate/v1.6.3-preview`. The legacy formulation route remains the default and is not removed. Unit tests cover endpoint selection. The new head CI is pending; do not mark this UI change validated until that run completes successfully.
 
 Live migration history: 80 records. Public RLS: 36/36. Security/Health Advisors: no findings. Performance Advisor: 50 unused-index INFO notices; retain indexes. Operational data and approval blockers remain unchanged: zero tenant memberships/lots/assays/prices/policies and zero approved requirement profiles/source versions.
+
+
+---
+
+## Latest live database verification — 2026-12-17 13:09 UTC
+
+This section supersedes earlier live counts/statuses in this file.
+
+- Supabase project `rizjpwmyvxvtbyzcnnvr`, PostgreSQL 17.12, ACTIVE_HEALTHY.
+- Live migrations: 95; latest `20261217114708_stage8_atomic_stock_snapshot_record_hash`.
+- Public tables: 43; RLS enabled 43/43; RLS-disabled public tables: 0.
+- Stage 8 live tables: `ingredient_variants`, `inventory_reservation_batches`, `inventory_reservation_batch_events` are present.
+- Stage 8 live RPCs: atomic stock snapshot, FEFO reservation batch, and reservation-batch transition are present.
+- Security Advisor: no findings. Health Advisor: no findings.
+- Performance Advisor: four unindexed-FK INFO findings (ingredient_lots→ingredient_variants, ingredient_variants→ingredient_catalog, inventory_reservation_batches→inventory_sites, inventory_reservation_batches→ingredient_variants) and 42 unused-index INFO notices.
+- Branch migration `20261217131000_stage8_fk_covering_indexes.sql` covers the four FK findings and passes clean local migration replay/pgTAP, but is not yet applied to live.
+- Ingredient catalogue: 65 entries; ingredient profiles: 91 partial, 40 missing, 2 ambiguous_variant, 0 complete.
+- Source versions: 55, all Draft; requirement profiles: 14, all Draft; approved source/requirement profiles: 0.
+- Operational records: tenants=0, memberships=0, variants=0, lots=0, inventory sites=0, movements=0, reservations=0, reservation batches=0, ingredient-use policies=0, approved lot analyses=0, lot prices=0.
+- No live data was written during this read-only verification.
+
+## Stage 8 CI verification — 2026-12-17
+
+On code HEAD `3aa6454831e77b3857db17e94f469bb0ca925c31`:
+- Root CI push `50064137803` and PR `50064149787`: SUCCESS; backend 946, frontend 64, Playwright 2.
+- Vendor push `50064137797`: SUCCESS; 946 runtime tests + 5 isolated vendor tests; manifest 275 root / 199 core.
+- Stage 8 DB push `50064137823` and PR `50064149814`: SUCCESS; pgTAP 122/122, independent-session reservation/consumption race, and local application-schema backup/restore round-trip all passed.
+
+The local restore drill is not a live Supabase backup/restore. Do not treat it as permission to apply the remaining live migration. Keep `production_eligible=false` until real source/requirement approvals, tenant/lot/COA/assay/price data, two-tenant acceptance, device tests, deployment and human scientific sign-off are complete.
