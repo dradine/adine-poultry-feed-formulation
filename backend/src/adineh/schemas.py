@@ -150,9 +150,9 @@ class RationAnalysisRequest(StrictModel):
                     self.profile_provenance.source_version != self.proxy_declaration.source_version):
                 raise ValueError("Arian profile provenance must match proxy source version/hash")
         elif self.profile_provenance.evidence_class not in {
-            "breeder_recommendation", "NASEM_minimum", "literature_prior", "synthetic"
+            "breeder_recommendation", "NASEM_minimum", "literature_prior", "synthetic", "user_entered"
         }:
-            raise ValueError("Profile provenance must identify an approved source class")
+            raise ValueError("Profile provenance must identify a source class or an explicitly user-entered preview context")
         if self.strain_profile_id != "ARIAN" and self.proxy_declaration is not None:
             raise ValueError("Proxy declaration is only valid for Arian profile")
         allowed_requirement_classes = (
