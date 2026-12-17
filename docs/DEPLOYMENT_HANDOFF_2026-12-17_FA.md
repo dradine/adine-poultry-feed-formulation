@@ -44,7 +44,7 @@
 **Backend**
 - `SUPABASE_PUBLISHABLE_KEY`: کلید public/publishable پروژه Supabase.
 - `SUPABASE_SERVICE_ROLE_KEY`: secret فقط سمت سرور، از Supabase Dashboard؛ هرگز در مرورگر، GitHub یا چت قرار نگیرد.
-- `CORS_ORIGINS`: ابتدا پس از ساخته شدن Static Site، origin دقیق آن مانند `https://<static-site>.onrender.com` را وارد کنید.
+- `CORS_ORIGINS`: اگر Render در اولین sync این مقدار را قبل از تخصیص URL می‌خواهد، موقتاً `http://localhost:5173` وارد کنید؛ بلافاصله پس از ساخته شدن Static Site، این مقدار را در Environment سرویس Backend به origin دقیق آن مانند `https://<static-site>.onrender.com` تغییر دهید و Backend را redeploy کنید.
 
 **Frontend**
 - `VITE_SUPABASE_ANON_KEY`: می‌تواند همان کلید public/publishable با پیشوند `sb_publishable_` باشد؛ این کلید عمومی است و نباید service-role باشد.
