@@ -855,6 +855,7 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [x] مهاجرت رجیستری و داده‌های مرجع: ۶۳۵ requirement value (۱۳۲ آرین + ۵۰۳ Indian River)، ۴۰۱ added supplement spec و ۱۸۰ ردیف نسبت SID-to-lysine؛ تمام مقادیر `reference_only` و تمام پروفایل‌ها `draft`.
 - [x] افزودن شناسه‌های مواد مغذی و نسبت‌های اختصاصی آرین و Indian River؛ افزودن مبنای `as_reported` و سیستم‌های نامشخص بدون فعال‌کردن solver.
 - [x] افزودن `requirement_values.source_version_id` برای provenance ردیفی و ثبت نسخه مستقل `AA_Ratios.csv`؛ ردیف‌های نسبت با منبع دقیق خود لینک شده‌اند.
+- [x] اجباری‌کردن `source_version_id` با trigger ارث‌بری از پروفایل برای درج‌های آینده؛ حفظ نسخه صریح ردیف‌های دارای extract مستقل و آزمون درج trigger.
 - [x] آزمون migration روی Supabase محلی تمیز، pgTAP، race test و backup/restore.
 
 ### شواهد CI
