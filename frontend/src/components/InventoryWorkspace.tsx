@@ -36,6 +36,8 @@ type Props = {
   apiBaseUrl: string;
   tenantId: string;
   accessToken: string;
+  candidateInclusions?: Record<string, number> | null;
+  candidateOffline?: boolean;
 };
 
 function errorMessage(body: unknown, fallback: string): string {
@@ -49,7 +51,7 @@ function errorMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
-export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props) {
+export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken, candidateInclusions = null, candidateOffline = false }: Props) {
   const tenantIdentityRef = useRef(tenantId);
   const tenantEpochRef = useRef(0);
   if (tenantIdentityRef.current !== tenantId) {
@@ -97,6 +99,21 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
   const [bindingLicenseStatus, setBindingLicenseStatus] = useState("unknown");
   const [bindingOperationId, setBindingOperationId] = useState("");
   const [savingLifecycle, setSavingLifecycle] = useState(false);
+  const [projectionSiteId, setProjectionSiteId] = useState("");
+  const [projectionDailyProductionKg, setProjectionDailyProductionKg] = useState("");
+  const [projectionHorizonDays, setProjectionHorizonDays] = useState("14");
+  const [projectionVariantIds, setProjectionVariantIds] = useState<Record<string, string>>({});
+  const [projectionResult, setProjectionResult] = useState<Record<string, any> | null>(null);
+  const [projectionLoading, setProjectionLoading] = useState(false);
+  const [projectionError, setProjectionError] = useState("");
+  const candidateIngredientIds = Object.keys(candidateInclusions ?? {}).sort();
+  const approvedVariantsFor = (ingredientId: string) => variants.filter((item) =>
+    item.ingredient_id === ingredientId && item.approval_status === "approved" && item.is_active
+  );
+  const projectionVariantsReady = candidateIngredientIds.length > 0 && candidateIngredientIds.every((ingredientId) => {
+    const matches = approvedVariantsFor(ingredientId);
+    return matches.length === 1 || (matches.length > 1 && Boolean(projectionVariantIds[ingredientId]));
+  });
 
   const load = useCallback(async () => {
     if (!apiBaseUrl.trim() || !tenantId.trim() || !accessToken.trim()) {
@@ -343,6 +360,76 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     finally { if (actionEpoch === tenantEpochRef.current) setSavingLifecycle(false); }
   }, [bindingEvidenceClass, bindingLicenseStatus, bindingLocator, bindingLotId, bindingOperationId, bindingSourceHash, bindingSourceId, bindingSourceVersion, bindingVariantId, load, postInventoryAction]);
 
+  const runStockProjection = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const actionEpoch = tenantEpochRef.current;
+    const dailyProduction = Number(projectionDailyProductionKg);
+    const horizon = Number(projectionHorizonDays);
+    if (!projectionSiteId || !candidateInclusions || !candidateIngredientIds.length) {
+      setProjectionError("ابتدا یک Candidate معتبر و محل انبار فعال انتخاب کنید.");
+      return;
+    }
+    if (!Number.isFinite(dailyProduction) || dailyProduction <= 0 || !Number.isInteger(horizon) || horizon < 1 || horizon > 365) {
+      setProjectionError("تولید روزانه باید مثبت و افق محاسبه بین ۱ تا ۳۶۵ روز باشد.");
+      return;
+    }
+    const inclusionTotal = Object.values(candidateInclusions).reduce((sum, value) => sum + Number(value), 0);
+    if (!Number.isFinite(inclusionTotal) || Math.abs(inclusionTotal - 1) > 1e-6) {
+      setProjectionError("جمع درصدهای ورود Candidate دقیقاً با موازنه جرمی ۱۰۰٪ منطبق نیست؛ ابتدا Candidate را دوباره اعتبارسنجی کنید.");
+      return;
+    }
+    if (!projectionVariantsReady) {
+      setProjectionError("برای هر ماده باید دقیقاً یک واریانت فعال و تأییدشده وجود داشته باشد؛ واریانت‌های چندگانه را صریحاً انتخاب کنید.");
+      return;
+    }
+    setProjectionLoading(true);
+    setProjectionError("");
+    setProjectionResult(null);
+    let base = apiBaseUrl;
+    while (base.endsWith("/")) base = base.slice(0, -1);
+    try {
+      const variantIds: Record<string, string> = {};
+      for (const ingredientId of candidateIngredientIds) {
+        const matches = approvedVariantsFor(ingredientId);
+        if (matches.length > 1) variantIds[ingredientId] = projectionVariantIds[ingredientId];
+      }
+      const response = await fetch(`${base}/v1/inventory/stock-projection`, {
+        method: "POST",
+        headers: tenantAuthHeaders(accessToken, tenantId, { json: true }),
+        body: JSON.stringify({
+          site_id: projectionSiteId,
+          variant_ids: variantIds,
+          formula_inclusions: { candidate: candidateInclusions },
+          daily_feed_production_kg: { candidate: dailyProduction },
+          horizon_days: horizon
+        })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (actionEpoch !== tenantEpochRef.current) return;
+      if (!response.ok) throw new Error(errorMessage(body, "محاسبه پوشش موجودی انجام نشد."));
+      if (body?.status !== "STOCK_PROJECTION_READY" || body?.projection_mode !== "VERIFIED_STOCK_COVERAGE_ONLY" || !body?.projections) {
+        throw new Error("پاسخ محاسبه موجودی معتبر نیست؛ نتیجه برای استفاده عملیاتی پذیرفته نشد.");
+      }
+      setProjectionResult(body as Record<string, any>);
+    } catch (cause) {
+      if (actionEpoch === tenantEpochRef.current) setProjectionError(cause instanceof Error ? cause.message : "خطای نامشخص در محاسبه پوشش موجودی.");
+    } finally {
+      if (actionEpoch === tenantEpochRef.current) setProjectionLoading(false);
+    }
+  }, [accessToken, apiBaseUrl, approvedVariantsFor, candidateIngredientIds, candidateInclusions, projectionDailyProductionKg, projectionHorizonDays, projectionSiteId, projectionVariantIds, projectionVariantsReady, tenantId]);
+
+  useEffect(() => {
+    if (!projectionSiteId && sites.length > 0) {
+      setProjectionSiteId(sites.find((site) => site.status === "active")?.site_id ?? sites[0].site_id);
+    }
+  }, [projectionSiteId, sites]);
+
+  useEffect(() => {
+    setProjectionResult(null);
+    setProjectionError("");
+    setProjectionVariantIds({});
+  }, [candidateInclusions]);
+
   useEffect(() => {
     setLoading(false);
     setSavingSite(false);
@@ -382,6 +469,13 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
     setBindingEvidenceClass("COA");
     setBindingLicenseStatus("unknown");
     setBindingOperationId("");
+    setProjectionSiteId("");
+    setProjectionDailyProductionKg("");
+    setProjectionHorizonDays("14");
+    setProjectionVariantIds({});
+    setProjectionResult(null);
+    setProjectionLoading(false);
+    setProjectionError("");
   }, [tenantId]);
 
   return (
@@ -472,6 +566,44 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken }: Props)
               {variants.length === 0 ? <p className="muted-note">واریانتی برای این فضای کاری ثبت نشده است.</p> : <div className="table-wrap"><table><thead><tr><th>شناسه ماده</th><th>کد واریانت</th><th>نام واریانت</th><th>وضعیت</th></tr></thead><tbody>{variants.map((variant) => <tr key={variant.variant_id}><td dir="ltr">{variant.ingredient_id}</td><td dir="ltr">{variant.variant_code}</td><td>{variant.variant_name}</td><td>{variant.approval_status === "approved" && variant.is_active ? "تأییدشده و فعال" : variant.approval_status === "approved" ? "تأییدشده؛ غیرفعال" : variant.approval_status === "draft" ? "پیش‌نویس" : variant.approval_status}</td></tr>)}</tbody></table></div>}
             </section>
           </div>
+          <section className="panel nested-panel stock-projection-panel">
+            <div className="panel-heading"><div><h3>برآورد پوشش موجودی برای Candidate اخیر</h3><p>محاسبه بر پایه snapshot اتمیک دفترکل، واریانت تأییدشده و رزروهای فعال؛ بدون پیشنهاد خرید ساختگی.</p></div><span className="panel-icon"><Boxes size={18} /></span></div>
+            {!candidateIngredientIds.length ? (
+              <p className="muted-note">ابتدا در بخش فرمولاسیون یک Candidate محاسبه و اعتبارسنجی کنید؛ درصدهای ورود همان Candidate در این بخش استفاده می‌شوند.</p>
+            ) : (
+              <form className="inventory-site-form" onSubmit={(event) => void runStockProjection(event)}>
+                {candidateOffline && <div className="blocked-state" role="status"><span className="blocked-icon"><AlertTriangle size={18} /></span><div><strong>Candidate محلی / آفلاین است</strong><p>نتیجه پوشش موجودی صرفاً برآورد اطلاعاتی است و تأیید سرور یا مجوز تولید محسوب نمی‌شود.</p></div></div>}
+                <div className="form-grid">
+                  <label>محل انبار<select value={projectionSiteId} onChange={(event) => setProjectionSiteId(event.target.value)} required><option value="">انتخاب محل انبار</option>{sites.filter((site) => site.status === "active").map((site) => <option key={site.site_id} value={site.site_id}>{site.site_name} · {site.site_code}</option>)}</select></label>
+                  <label>تولید روزانه خوراک (کیلوگرم)<input type="number" min="0.01" step="0.01" value={projectionDailyProductionKg} onChange={(event) => setProjectionDailyProductionKg(event.target.value)} required placeholder="مثلاً ۱۲۰۰۰" /></label>
+                  <label>افق بررسی (روز)<input type="number" min="1" max="365" step="1" value={projectionHorizonDays} onChange={(event) => setProjectionHorizonDays(event.target.value)} required /></label>
+                </div>
+                {candidateIngredientIds.map((ingredientId) => {
+                  const matches = approvedVariantsFor(ingredientId);
+                  if (matches.length <= 1) return <p className="muted-note" key={ingredientId} dir="ltr">{ingredientId}: {matches.length === 1 ? `واریانت تأییدشده: ${matches[0].variant_code}` : "واریانت فعال و تأییدشده موجود نیست."}</p>;
+                  return <label key={ingredientId}>واریانت ماده {ingredientId}<select value={projectionVariantIds[ingredientId] ?? ""} onChange={(event) => setProjectionVariantIds((current) => ({ ...current, [ingredientId]: event.target.value }))} required><option value="">انتخاب دقیق واریانت</option>{matches.map((item) => <option key={item.variant_id} value={item.variant_id}>{item.variant_code} · {item.variant_name}</option>)}</select></label>;
+                })}
+                <div className="panel-footer">
+                  <span className="muted-note">فقط پوشش موجودی و روز احتمالی اتمام محاسبه می‌شود؛ خرید و تولید همچنان مسدودند.</span>
+                  <button className="primary-button" type="submit" disabled={projectionLoading || !projectionSiteId || !projectionDailyProductionKg || !projectionVariantsReady || !apiBaseUrl || !tenantId || !accessToken}>{projectionLoading ? "در حال محاسبه..." : "محاسبه پوشش موجودی"}</button>
+                </div>
+              </form>
+            )}
+            {projectionError && <div className="blocked-state" role="alert"><span className="blocked-icon"><AlertTriangle size={18} /></span><div><strong>محاسبه پوشش موجودی انجام نشد</strong><p>{projectionError}</p></div></div>}
+            {projectionResult && (
+              <div className="candidate-result">
+                <div className="draft-section-heading"><strong>نتیجه پوشش موجودی</strong><span dir="ltr">{String(projectionResult.snapshot_hash ?? "").slice(0, 12)}</span></div>
+                {Object.entries(projectionResult.projections as Record<string, Record<string, any>>).map(([ingredientId, row]) => (
+                  <div className="candidate-result-row" key={ingredientId}>
+                    <span><strong dir="ltr">{ingredientId}</strong><small>موجودی قابل استفاده: {Number(row.available_stock_kg).toLocaleString("fa-IR", { maximumFractionDigits: 2 })} کیلوگرم · مصرف روزانه: {Number(row.daily_consumption_kg).toLocaleString("fa-IR", { maximumFractionDigits: 2 })} کیلوگرم</small><small>پوشش: {row.days_of_cover == null ? "بدون مصرف روزانه" : `${Number(row.days_of_cover).toLocaleString("fa-IR", { maximumFractionDigits: 2 })} روز`}</small></span>
+                    <strong>{row.status === "OUT_OF_STOCK" ? "فاقد موجودی" : row.status === "STOCKOUT_WITHIN_HORIZON" ? `اتمام در روز ${row.projected_stockout_day}` : "پوشش کافی در افق بررسی"}</strong>
+                  </div>
+                ))}
+                <p className="muted-note">خرید پیشنهادی: غیرفعال؛ تنظیمات زمان تأمین، ذخیره ایمنی، حداقل سفارش، بسته‌بندی و قیمت تأییدشده تأمین‌کننده ثبت نشده‌اند.</p>
+                <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>این خروجی مجوز تولید نیست.</strong><p>production_eligible=false · purchase_recommendations_eligible=false</p></div></div>
+              </div>
+            )}
+          </section>
           {inventoryWarnings.length > 0 && <div className="blocked-state" role="status"><span className="blocked-icon"><AlertTriangle size={18} /></span><div><strong>بخشی از اطلاعات انبار در دسترس نیست</strong>{inventoryWarnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
           <div className="inline-message"><ShieldCheck size={17} />رزرو، مصرف و پیشنهاد خرید تا تأیید مهاجرت دیتابیس زنده، تطبیق دفترکل و آزمون عملیاتی همچنان غیرفعال‌اند. ثبت واریانت، بازبینی و اتصال lot فقط از مسیرهای کنترل‌شده API انجام می‌شود.</div>
         </>
