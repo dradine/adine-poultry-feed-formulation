@@ -129,8 +129,8 @@
 - Backup/restore round-trip محلی: موفق.
 
 CIهای اصلی این snapshot:
-- Adineh CI push: `50152844225`
-- Vendor v1.6.3: `50152844173`
+- Adineh CI push: `50154386138`
+- Vendor v1.6.3: `50154385913`
 - Stage 8 local Supabase: `50154957085`
 
 ## کارهای باز و معیار عبور به عملیات
