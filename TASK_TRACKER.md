@@ -652,3 +652,45 @@ The latest PR-head workflows have now completed; this supersedes the earlier not
 This is automated software/database CI evidence only. It does **not** close the outstanding Stage 8 operational gates: PostgreSQL multi-session race proof; operational Multi-Blend/Robust APIs with immutable validated snapshots and stale-snapshot rejection; procurement evidence/logic; complete mixing-sheet actual-weight workflow; inventory UI E2E; and live-database migration reconciliation/approval. The CI's local clean reset is not a live Supabase deployment.
 
 **Decision unchanged: Stage 8 IN PROGRESS / NOT PASS. Stage 9 blocked. production_eligible=false.**
+
+
+---
+
+## ممیزی سراسری و برنامهٔ تکمیل انتشار — ۲۰۲۶-۱۲-۱۷
+
+**منبع حقیقت جدید:** `backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md`، الحاقیهٔ ۱۳:۳۱ UTC. وضعیت‌های قدیمی‌تر همین فایل که با الحاقیه تعارض دارند، تاریخی‌اند و ملاک ادامه نیستند.
+
+### گیت‌های خودکار روی HEAD کد `3aa6454831e77b3857db17e94f469bb0ca925c31`
+- [x] Root CI push و PR: SUCCESS؛ Backend 946، Vitest 64، Playwright 2.
+- [x] Vendor v1.6.3: SUCCESS؛ 946 runtime + 5 isolated tests؛ manifest 275 root / 199 core.
+- [x] Clean local Supabase migration replay و pgTAP: 122/122 PASS.
+- [x] دو session مستقل PostgreSQL برای FEFO reservation و batch consumption: PASS.
+- [x] Local application-schema backup/restore round-trip: PASS؛ data counts، migration history و atomic stock snapshot RPC تطبیق شدند.
+- [x] چهار FK covering index به migration شاخه اضافه و برایشان pgTAP assertion اضافه شد.
+- [ ] اجرای migration index روی Supabase زنده، فقط بعد از live backup/restore proof.
+
+### یافته‌های زنده که انتشار را مسدود می‌کنند
+- [ ] اجرای backup/export واقعی پروژه Free و restore مستقل روی PostgreSQL 17؛ local CI جایگزین این مدرک نیست.
+- [ ] اعمال کنترل‌شده migration `20261217131000_stage8_fk_covering_indexes` روی live پس از گیت backup و بازبینی Performance Advisor.
+- [ ] ۶۵ مادهٔ کاتالوگ: ۹۱ partial، ۴۰ missing، ۲ ambiguous و صفر complete.
+- [ ] ۵۵ source version و ۱۴ requirement profile همگی Draft؛ هیچ مورد approved وجود ندارد.
+- [ ] صفر ingredient-use policy، tenant، membership، variant، lot، site، movement، reservation، batch، approved assay و lot price واقعی.
+- [ ] دو tenant واقعی و آزمون cross-tenant، RLS، API، Storage، idempotency و offline conflict.
+- [ ] operational procurement و Multi-Blend/Robust بر پایهٔ دادهٔ server-side تأییدشده؛ preview synthetic فعلی مجوز تولید نیست.
+- [ ] actual weighing، operator sign-off، variance و reconciliation اتمیک تولید با inventory ledger.
+- [ ] تست میدانی iOS/Safari و Android روی دو دستگاه و شبکه ناپایدار.
+- [ ] پیکربندی و استقرار frontend/backend با secrets امن؛ public URL واقعی هنوز وجود ندارد.
+- [ ] بازبینی علمی، کارخانه خوراک، مقررات ایران و امضای متخصص قبل از release.
+
+### ترتیب اجرا
+1. live backup و restore proof؛
+2. live FK index migration و Advisor recheck؛
+3. دو tenant و security acceptance؛
+4. source/requirement/profile/use-policy approval؛
+5. lot/COA/assay/price واقعی؛
+6. operational procurement + Multi-Blend + Robust؛
+7. mixing/actual-weight reconciliation؛
+8. device/offline E2E؛
+9. deployment و sign-off علمی/میدانی.
+
+**Gate:** `production_eligible=false`؛ PR #4 Draft؛ Stage 9 شروع نشود تا گیت‌های بالا بسته شوند.
