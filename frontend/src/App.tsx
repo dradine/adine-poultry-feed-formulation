@@ -818,12 +818,20 @@ export default function App() {
         .map(([id, value]) => [id, Number(value) / 100])
     );
     const maxCost = targetPricePerKg.trim() ? Number(targetPricePerKg) : undefined;
+    const totalBudgetValue = totalBudget.trim() ? Number(totalBudget) : undefined;
     const batchSize = batchSizeKg.trim() ? Number(batchSizeKg) : undefined;
     if ((maxCost !== undefined && (!Number.isFinite(maxCost) || maxCost <= 0))
-      || (batchSize !== undefined && (!Number.isFinite(batchSize) || batchSize <= 0))) {
-      setWorkbenchMessage("سقف قیمت و وزن بچ باید مقادیر مثبت باشند.");
+      || (totalBudgetValue !== undefined && (!Number.isFinite(totalBudgetValue) || totalBudgetValue <= 0))
+      || (batchSize !== undefined && (!Number.isFinite(batchSize) || batchSize <= 0))
+      || (totalBudgetValue !== undefined && batchSize === undefined)) {
+      setWorkbenchMessage("سقف قیمت و بودجه باید مثبت باشند؛ برای بودجه کل، وزن بچ نیز باید مثبت و مشخص باشد.");
       return;
     }
+    const priceOverrides = Object.fromEntries(
+      Object.entries(workbenchPriceOverrides)
+        .filter(([id, value]) => workbenchActiveIds.includes(id) && value.trim())
+        .map(([id, value]) => [id, Number(value)])
+    );
     const requestPayload = {
       ...lastFormulationRequest,
       base_inclusions: workbenchBaseInclusions,
@@ -833,8 +841,10 @@ export default function App() {
       ingredient_bounds: bounds,
       locked_inclusions: locks,
       forced_inclusion_minimums: {},
+      manual_price_overrides: priceOverrides,
       change_reason: workbenchReason.trim(),
       max_cost_per_kg: maxCost,
+      total_budget: totalBudgetValue,
       batch_size_kg: batchSize,
     };
     setWorkbenchLoading(true);
