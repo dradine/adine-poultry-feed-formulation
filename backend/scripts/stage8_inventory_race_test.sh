@@ -40,7 +40,7 @@ SELECT variant_id AS race_variant_id
 FROM public.ingredient_variants
 WHERE tenant_id='20000000-0000-4000-8000-000000000101'
   AND ingredient_id='STAGE8_RACE_TEST_ING' AND variant_code='RACE_STD'
-\\gset
+\gset
 
 SELECT public.adineh_update_ingredient_variant_draft(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101',
@@ -51,13 +51,13 @@ SELECT public.adineh_update_ingredient_variant_draft(
 
 SELECT public.adineh_assign_ingredient_variant_reviewer(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101',
- ':race_variant_id','10000000-0000-4000-8000-000000000102',
+ :'race_variant_id','10000000-0000-4000-8000-000000000102',
  '30000000-0000-4000-8000-000000000104','Independent race-fixture review.'
 );
 
 SELECT public.adineh_review_ingredient_variant(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000102',
- ':race_variant_id','30000000-0000-4000-8000-000000000105',
+ :'race_variant_id','30000000-0000-4000-8000-000000000105',
  'approve','Independent reviewer approved race fixture.'
 );
 
