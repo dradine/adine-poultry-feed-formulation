@@ -49,7 +49,7 @@ def test_inventory_lot_list_is_tenant_scoped_and_stable_fefo_ordered(monkeypatch
         "variant_id": "variant-1",
         "deleted_at": None,
     }
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: FakeClient(FakeResponse(payload=[tenant_lot]), calls))
 
     rows = asyncio.run(database.fetch_inventory_lots(
@@ -65,12 +65,12 @@ def test_inventory_lot_list_is_tenant_scoped_and_stable_fefo_ordered(monkeypatch
     assert params["order"] == "expiry_date.asc.nullslast,received_date.asc.nullslast,lot_id.asc"
     assert params["limit"] == "50"
     assert "variant_id" in params["select"]
-    assert headers["apikey"] == "service-key"
+    assert headers["apikey"] == "sb_secret_unit_test_key"
 
 
 def test_inventory_lot_list_fails_closed_when_live_variant_migration_is_missing(monkeypatch):
     calls = []
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(
         database.httpx,
         "AsyncClient",
@@ -90,7 +90,7 @@ def test_inventory_lot_list_fails_closed_when_live_variant_migration_is_missing(
 
 def test_inventory_lot_list_rejects_cross_tenant_response(monkeypatch):
     calls = []
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(
         database.httpx,
         "AsyncClient",
@@ -143,7 +143,7 @@ def test_inventory_lot_list_route_uses_authenticated_tenant(monkeypatch):
 
 def test_variant_registry_list_returns_explicit_migration_gate(monkeypatch):
     calls = []
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(
         database.httpx,
         "AsyncClient",
