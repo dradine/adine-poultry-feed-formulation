@@ -45,6 +45,7 @@ class RequirementDecision:
     source_version_approval_status: str
     strain_profile_approval_status: str
     license_status: str
+    source_version_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -114,6 +115,25 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         value = row.get("upper_value")
     if value is None:
         raise ValueError("A requirement row needs at least one lower, target, or upper value")
+    # A row-specific version takes precedence over the profile version.
+    # Never silently substitute the profile source for an unresolved explicit FK.
+    row_version_id = row.get("source_version_id")
+    row_version = row.get("source_versions") or {}
+    if row_version_id is not None:
+        row_source = row_version.get("source_documents") or {}
+        if not all((row_version.get("version_label"), row_version.get("sha256"), row_source.get("source_id"))):
+            raise ValueError("Explicit requirement source version metadata is incomplete")
+        source_id = row_source["source_id"]
+        source_version = row_version["version_label"]
+        source_hash = row_version["sha256"]
+        source_approval = row_version.get("approval_status", "unknown")
+        license_status = row_source.get("license_status", "unknown")
+    else:
+        source_id = profile["source_id"]
+        source_version = profile["source_version"]
+        source_hash = profile["source_hash"]
+        source_approval = profile.get("source_version_approval_status", "draft")
+        license_status = profile.get("license_status", "unknown")
     return RequirementDecision(
         nutrient_id=str(row["nutrient_id"]),
         value=float(value),
@@ -122,9 +142,9 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         digestibility_system=str(row.get("digestibility_system") or "not_applicable"),
         energy_system=row.get("energy_system"),
         evidence_class=str(profile["evidence_class"]),
-        source_id=str(profile["source_id"]),
-        source_version=str(profile["source_version"]),
-        source_hash=str(profile["source_hash"]),
+        source_id=str(source_id),
+        source_version=str(source_version),
+        source_hash=str(source_hash),
         source_locator=str(row["source_locator"]),
         profile_id=str(profile["requirement_profile_id"]),
         explanation=str(profile.get("policy_label") or profile["evidence_class"]),
@@ -137,9 +157,10 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         ratio_denominator_unit=row.get("ratio_denominator_unit"),
         coverage_status=str((profile.get("scope") or {}).get("coverage_status", "partial")),
         approval_status=str(profile.get("approval_status", "draft")),
-        source_version_approval_status=str(profile.get("source_version_approval_status", "draft")),
+        source_version_approval_status=str(source_approval),
         strain_profile_approval_status=str(profile.get("strain_profile_approval_status", "draft")),
-        license_status=str(profile.get("license_status", "unknown")),
+        license_status=str(license_status),
+        source_version_id=str(row_version_id) if row_version_id is not None else None,
     )
 
 
