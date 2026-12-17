@@ -114,3 +114,41 @@ Static Site رایگان از CDN سرو می‌شود. برای بهره‌بر
 3. هیچ URL فرضی نسازد؛ فقط URL واقعی Render پس از deploy را ثبت کند.
 4. پس از اینکه مالک توانست حساب بسازد و وارد شود، آزمون tenant/auth را با دو حساب واقعی اجرا کند.
 5. سپس طبق TASK_TRACKER گیت‌های علمی، مواد اولیه، قیمت/COA/Lot، procurement، manufacturing، دستگاه واقعی و release را ادامه دهد.
+
+
+---
+
+## Latest execution record — ۲۰۲۶-۱۲-۱۷، ۱۴:۲۵ UTC
+
+### Code and CI
+- Code HEAD verified: `bdd62384a0f4a83f714ee5f635bd18b9a8dc2f4b`.
+- Root CI push `50074483906`: SUCCESS.
+- Root CI PR `50074496315`: SUCCESS.
+- Vendor push `50074670662`: SUCCESS.
+- Stage 8 DB PR `50074496280`: SUCCESS.
+- Backend: **946 passed**.
+- Frontend/Vitest: **64 passed in 8 files**.
+- Playwright: **2 passed** (HiGHS WASM worker and offline PWA reload).
+- PWA precache: 8 assets verified; HiGHS WASM smoke passed.
+- Production API Docker image build passed.
+- Vendor isolated runtime workflow passed.
+- Stage 8 DB workflow passed: clean local migrations, race test (exactly one 7 kg reservation and one consumption movement under concurrent contenders), and local backup/restore reconciliation.
+- CI validated the Render YAML and Supabase Local TOML. The Supabase CLI accepted the local signup setting and redirects.
+- GitHub Actions runners were pinned to Ubuntu 24.04 after the ubuntu-latest image hit an unrelated Microsoft apt repository HTTP 403. The pinned runner completed successfully.
+
+### Signup UX improvement
+- `signUp` now returns whether Supabase issued a session.
+- If email confirmation is required, the UI shows an informational success/status message rather than displaying a successful registration request as a red error.
+- The message is intentionally generic so the UI does not reveal whether an email address already has an account.
+- This change was included in the passing Frontend CI above.
+
+### Warnings retained for maintenance
+- Node 20 deprecation notices from GitHub Actions dependencies.
+- Legacy Node `punycode` and `url.parse()` deprecation notices.
+- pip root-install warnings inside the Docker build.
+- These did not fail the current tests; schedule dependency/action cleanup separately.
+
+### Current PR
+- PR #4 remains open, Draft, mergeable, and unmerged.
+- Snapshot: 683 commits, 472 changed files. Do not merge as one large change without scope/review planning.
+- No Render resources have been created, no deployment URL exists, and no secret values were added to Git.
