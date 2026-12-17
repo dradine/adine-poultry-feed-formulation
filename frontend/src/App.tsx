@@ -610,7 +610,17 @@ export default function App() {
       })
     });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) { setRequirementPreview({ status: "BLOCKED", detail: body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.", decisions: [] }); return; }
+    if (!response.ok) {
+      const detail = typeof body.detail === "string" ? body.detail : body.detail?.message ?? JSON.stringify(body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.");
+      setRequirementPreview({
+        status: "BLOCKED",
+        detail,
+        error_code: body.detail?.code ?? body.code ?? "REQUIREMENT_RESOLUTION_FAILED",
+        production_eligible: false,
+        decisions: [],
+      });
+      return;
+    }
     const savedAt = new Date().toISOString();
     setRequirementPreview({ ...body, offline_cached_at: savedAt });
     if (requirementCacheKey) {
