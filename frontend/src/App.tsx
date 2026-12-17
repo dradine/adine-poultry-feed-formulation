@@ -170,7 +170,7 @@ export default function App() {
   const [syncMessage, setSyncMessage] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
   const [draftName, setDraftName] = useState("جیره جدید");
-  const [draftStrain, setDraftStrain] = useState("ROSS_308_AP");
+  const [draftStrain, setDraftStrain] = useState("COBB500");
   const [draftAge, setDraftAge] = useState("21");
   const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
   const [draftPhase, setDraftPhase] = useState("grower");
@@ -1540,7 +1540,7 @@ export default function App() {
                 <button type="button" className={formulationMode === "build" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("build"); setManualAnalysisResult(null); setManualAnalysisMessage(""); }}>ساخت جیره جدید</button>
               </div>
               <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند و فقط تأمین مواد مغذی و هزینه بررسی می‌شود؛ هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
-              {["INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "HUBBARD_EDGE"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "COBB700" ? "مشخصات Cobb 700 در کاتالوگ نسخه‌دار موجود است؛ رکوردهای منبع و تأیید در پایگاه عملیاتی هنوز متصل نشده‌اند." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
+              {["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "HUBBARD_EDGE"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت جیره مسدود است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت جیره مسدود می‌ماند." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "COBB700" ? "مشخصات Cobb 700 در کاتالوگ نسخه‌دار موجود است؛ رکوردهای منبع و تأیید در پایگاه عملیاتی هنوز متصل نشده‌اند." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
               <form onSubmit={handleSaveFormulaDraft}>
                 <div className="form-grid">
                   <label>نام پیش‌نویس<input value={draftName} onChange={(event) => setDraftName(event.target.value)} maxLength={120} required /></label>
@@ -1552,18 +1552,21 @@ export default function App() {
                     setManualAnalysisResult(null);
                     setManualAnalysisMessage("");
                   }}>
-                    <optgroup label="پروفایل‌های متصل به بانک نیازهای تغذیه‌ای">
-                      <option value="ROSS_308_AP">Ross 308 AP</option>
-                      <option value="ARBOR_ACRES_PLUS">Arbor Acres Plus</option>
+                    <optgroup label="پروفایل‌های دارای منبع مستقل و اتصال به resolver">
                       <option value="COBB500">Cobb 500</option>
                       <option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus</option>
                     </optgroup>
-                    <optgroup label="لاین‌های مهم با داده منبع‌دار؛ اتصال عملیاتی نیازمند تکمیل">
+                    <optgroup label="منبع عددی موجود؛ تطبیق دقیق محصول یا اتصال عملیاتی نیازمند تکمیل">
+                      <option value="ROSS_BROILER_2022">Ross Broiler عمومی 2022 (نه پروفایل اختصاصی 308/AP)</option>
+                      <option value="ROSS_308">Ross 308</option>
+                      <option value="ROSS_308_AP">Ross 308 AP</option>
+                      <option value="ARBOR_ACRES_BROILER_2022">Arbor Acres عمومی 2022</option>
+                      <option value="ARBOR_ACRES_PLUS">Arbor Acres Plus</option>
                       <option value="INDIAN_RIVER">Indian River (Lohmann Indian River)</option>
                       <option value="ARIAN_BROILER">آرین گوشتی (پروفایل مستقل ۱۳۹۹)</option>
                       <option value="COBB700">Cobb 700</option>
                     </optgroup>
-                    <optgroup label="لاین‌های ثبت‌شده؛ پروفایل عددی مستقل هنوز تأیید/متصل نشده">
+                    <optgroup label="لاین‌های ثبت‌شده؛ پروفایل عددی مستقل هنوز تأیید نشده">
                       <option value="ROSS_708">Ross 708</option>
                       <option value="COBB800">Cobb 800</option>
                       <option value="HUBBARD_EDGE">Hubbard EDGE</option>
