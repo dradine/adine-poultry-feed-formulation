@@ -776,3 +776,13 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] signup/confirmation/sign-in/workspace creation و two-tenant E2E روی URL عمومی اجرا شود.
 
 آخرین شواهد و دستورالعمل کامل: `docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md`.
+
+
+## Render connected deployment check — 2026-12-17
+- [x] Render workspace connection verified; no existing services found.
+- [x] Blueprint created for branch integration/v1.6.3-engine (ID: exs-dchvjmetlv9c7394m490); remote render.yaml was read successfully.
+- [ ] Initial plan blocked by Render error need_payment_info on both free services. No services/deploys/URLs created; no paid resources approved.
+- [ ] Owner to inspect Render Billing/account verification and any spend-limit controls before deciding whether to add payment details. Do not incur charges or upgrade without explicit approval.
+- [x] Latest CI on docs HEAD 0122d6ad176a526c724569acb91488f89ca7b31b: root push, root PR, vendor push, Stage 8 DB PR all SUCCESS (runs 50075236697, 50075252594, 50075236429, 50075252677).
+- [ ] After account verification blocker is resolved: rerun plan, review proposed resources, obtain approval, set secrets directly in Render, deploy, and execute URL/Auth/tenant E2E checks.
+- Deployment handoff: docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md.
