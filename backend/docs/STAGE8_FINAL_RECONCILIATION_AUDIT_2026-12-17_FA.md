@@ -317,3 +317,11 @@ HEAD در زمان ثبت این بخش: e51ea566ad480f91503beeaeabd0c1f0a717142
 - آزمون Vitest برای نمایش guarded panel افزوده شد.
 
 این UI فقط از API اتمیک server-side استفاده می‌کند؛ موجودی یا واریانت از client به‌عنوان منبع حقیقت پذیرفته نمی‌شود.
+
+
+### افزودن آزمون مستقل هم‌زمانی و Restore Drill محلی — در انتظار CI
+دو harness به workflow اختصاصی Stage 8 اضافه شدند:
+- `backend/scripts/stage8_inventory_race_test.sh`: دو session مستقل PostgreSQL هم‌زمان برای رزرو ۷ کیلوگرم از موجودی ۱۰ کیلوگرمی و سپس دو مصرف هم‌زمان یک batch؛ انتظار دقیقاً یک رزرو موفق، یک مصرف موفق، مانده رزرو ۷ کیلوگرم و دقیقاً یک movement مصرف است. خطای contender بازنده باید SQLSTATE مورد انتظار 23514 باشد.
+- `backend/scripts/stage8_local_backup_restore_test.sh`: pg_dump/pg_restore از دیتابیس محلی در یک database مستقل؛ تطبیق شمار داده‌های علمی، دفترکل، migration history و وجود RPC اتمیک پس از Restore.
+
+Workflow اکنون هر دو script را syntax-check و اجرا می‌کند. این harnessها هنوز PASS محسوب نمی‌شوند تا CI نهایی روی HEAD تکمیل و لاگ‌ها بررسی شوند. Restore Drill محلی نیز جایگزین backup/restore واقعی پروژه زنده نیست.
