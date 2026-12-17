@@ -980,15 +980,22 @@ async def resolve_requirement_set(
         decision_payloads = []
         for item in result.decisions:
             decision = asdict(item)
-            decision["value_redacted"] = not source_gates_passed
-            if not source_gates_passed:
+            decision["value_redacted"] = not source_gates_passed and not payload.include_research_preview_values
+            if not source_gates_passed and not payload.include_research_preview_values:
                 for numeric_field in ("value", "lower_value", "target_value", "upper_value"):
                     decision[numeric_field] = None
             decision_payloads.append(decision)
+        research_values_included = bool(payload.include_research_preview_values)
+        if research_values_included:
+            warnings.append(
+                "اعداد نیازهای منبع پیش‌نویس/درحال‌بررسی فقط برای پیش‌نمایش پژوهشی آشکار شده‌اند؛ این مقادیر تأییدشده یا مجاز برای تولید نیستند."
+            )
         return {
             "status": resolved_status,
             "preview_only": True,
             "source_gates_passed": source_gates_passed,
+            "research_preview_values_included": research_values_included,
+            "production_eligible": False if research_values_included else source_gates_passed,
             "server_enforced_inclusion_policy": True,
             "ingredient_use_policies": ingredient_use_policies,
             "requested_strain_profile_id": payload.strain_profile_id,
