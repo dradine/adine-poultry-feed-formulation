@@ -910,7 +910,7 @@ async def resolve_requirement_set(
             "COBB800": "No exact, source-versioned Cobb 800 broiler nutrition specification is currently approved in the operational registry.",
             "HUBBARD_EDGE": "No exact, source-versioned Hubbard EDGE broiler nutrition specification is currently approved in the operational registry.",
         }
-        if payload.strain_profile_id in pending_profiles:
+        if payload.strain_profile_id in pending_profiles and not payload.include_research_preview_values:
             raise HTTPException(
                 status_code=409,
                 detail={
@@ -964,6 +964,8 @@ async def resolve_requirement_set(
         warnings = list(result.warnings)
         if proxy_warning:
             warnings.append(proxy_warning)
+        if payload.strain_profile_id in pending_profiles and payload.include_research_preview_values:
+            warnings.append(pending_profiles[payload.strain_profile_id])
         preview_pending = any(d.approval_status != "approved" or d.source_version_approval_status != "approved" or d.strain_profile_approval_status != "approved" for d in result.decisions)
         incomplete_coverage = any(d.coverage_status != "complete" for d in result.decisions)
         resolved_status = result.status
