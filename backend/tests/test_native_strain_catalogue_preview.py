@@ -101,7 +101,7 @@ def test_arian_native_preview_resolves_table15_and_table17_by_distinct_nutrient(
         json={
             "strain_profile_id": "ARIAN_BROILER",
             "age_day": 36,
-            "nutrient_ids": ["DIG_LYS"],
+            "nutrient_ids": ["DIG_LYS", "CRUDE_PROTEIN"],
         },
     )
     assert response.status_code == 200
