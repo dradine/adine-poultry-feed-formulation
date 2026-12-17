@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from adineh.engine import formulate
+from adineh.engine import analyze, formulate
 from adineh.schemas import (
     FormulationRequest,
+    RationAnalysisRequest,
     Ingredient,
     NutrientRequirement,
     NutrientValue,
@@ -139,3 +140,58 @@ def test_manual_scenario_prices_are_synthetic_and_not_operational_records():
     assert all(item.provenance.evidence_class == "synthetic" for item in request.ingredients)
     assert all(item.cost_provenance.evidence_class == "synthetic" for item in request.ingredients)
     assert request.requirement_policy == "synthetic"
+
+
+def test_exact_manual_ration_analysis_preserves_inclusions_and_reports_cost():
+    formulation = _scenario("starter")
+    candidate = formulate(formulation)
+    exact_inclusions = candidate["rounded_inclusions"]
+    request = RationAnalysisRequest(
+        strain_profile_id=formulation.strain_profile_id,
+        profile_version=formulation.profile_version,
+        profile_provenance=formulation.profile_provenance,
+        phase_code=formulation.phase_code,
+        age_day=formulation.age_day,
+        sex_basis=formulation.sex_basis,
+        requirement_policy="synthetic",
+        inclusions=exact_inclusions,
+        ingredients=formulation.ingredients,
+        requirements=formulation.requirements,
+    )
+    result = analyze(request)
+    assert result["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+    assert result["inclusions"] == exact_inclusions
+    assert result["mass_balance"] == pytest.approx(1.0, abs=1e-8)
+    expected_cost = sum(
+        exact_inclusions[item.ingredient_id] * item.cost_per_kg
+        for item in formulation.ingredients
+    )
+    assert result["cost_per_kg_as_fed"] == pytest.approx(expected_cost)
+    assert result["currency"] == "IRR"
+    assert len(result["cost_contributions"]) == len(formulation.ingredients)
+
+
+def test_exact_manual_ration_analysis_rejects_mass_imbalance_without_normalizing():
+    formulation = _scenario("starter")
+    candidate = formulate(formulation)
+    exact_inclusions = candidate["rounded_inclusions"]
+    ingredients = [
+        item.model_copy(update={"min_inclusion": 0.0, "max_inclusion": 1.0})
+        for item in formulation.ingredients
+    ]
+    first_id = next(iter(exact_inclusions))
+    exact_inclusions[first_id] += 0.01
+    request = RationAnalysisRequest(
+        strain_profile_id=formulation.strain_profile_id,
+        profile_version=formulation.profile_version,
+        profile_provenance=formulation.profile_provenance,
+        phase_code=formulation.phase_code,
+        age_day=formulation.age_day,
+        sex_basis=formulation.sex_basis,
+        requirement_policy="synthetic",
+        inclusions=exact_inclusions,
+        ingredients=ingredients,
+        requirements=formulation.requirements,
+    )
+    with pytest.raises(Exception, match="Mass balance must equal 1.0"):
+        analyze(request)
