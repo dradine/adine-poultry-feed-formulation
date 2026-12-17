@@ -606,3 +606,8 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - Next: reconcile Indian River and Arian native source tables and units, including unresolved energy conversion and day-52 gap; retain reference-only status until independent review. Implement exact source-scope mapping for other strains only where evidence supports it. Do not invent missing values or enable proxy silently.
 - Next: run CI on each changed head, verify API/UI and free deployment configuration; record actual run IDs and failures here. No paid resources. Live Supabase migrations and production activation require verified environment and release gates.
 - User authorizes independent routine implementation and testing; do not ask for routine decisions. Ask only for genuinely missing external evidence or actions requiring the user's credentials/approval. Update this file after each meaningful checkpoint with commit, tests, blockers and next steps.
+
+## Numeric requirement bounds checkpoint — 2026-12-18
+- Commit 2ae50b9 rejects nonfinite, negative and inverted requirement bounds during decision construction.
+- Commit ae08ea2 adds six regression cases in backend/tests/test_requirement_numeric_bounds.py. CI for this head has not yet been observed; do not claim tests passed.
+- Next: verify CI, trace resolved source_version_id into persisted provenance, and add round-trip tests. Production remains NO-GO; no live deployment changes made.
