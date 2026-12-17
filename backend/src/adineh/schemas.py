@@ -545,6 +545,31 @@ class RequirementResolutionRequest(StrictModel):
     required_nutrients: list[str] = Field(min_length=1, max_length=100)
 
 
+class NativeStrainCataloguePreviewRequest(StrictModel):
+    """Owner-only source catalogue preview; never a solver/production input."""
+    strain_profile_id: Literal["INDIAN_RIVER", "ARIAN_BROILER"]
+    age_day: int = Field(ge=0, le=70)
+    target_market_weight_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    profile_code: str | None = Field(default=None, max_length=80)
+    profile_kind: Literal["standard_corn_wheat_soy", "all_plant_protein_based"] = "standard_corn_wheat_soy"
+    source_table: str | None = Field(default=None, max_length=20)
+    nutrient_ids: list[str] = Field(default_factory=list, max_length=80)
+
+    @model_validator(mode="after")
+    def validate_catalogue_preview_scope(self):
+        if self.strain_profile_id == "INDIAN_RIVER" and self.target_market_weight_kg is None:
+            raise ValueError("Indian River preview requires target_market_weight_kg")
+        if self.strain_profile_id == "ARIAN_BROILER" and self.profile_code is not None:
+            raise ValueError("profile_code applies only to Indian River")
+        if self.strain_profile_id == "INDIAN_RIVER" and self.source_table is not None:
+            raise ValueError("source_table applies only to Arian")
+        if self.source_table is not None and self.source_table not in {"15", "16", "17", "18"}:
+            raise ValueError("Arian source_table must be one of 15, 16, 17 or 18")
+        if len(set(self.nutrient_ids)) != len(self.nutrient_ids):
+            raise ValueError("nutrient_ids must be unique")
+        return self
+
+
 class SyncOperationRequest(StrictModel):
     operation_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
     entity_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
