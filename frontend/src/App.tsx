@@ -1672,6 +1672,112 @@ export default function App() {
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
                       </div>
                     )}
+                    {workbenchBaseInclusions && (
+                      <div className="candidate-result">
+                        <div className="draft-section-heading"><strong>کارگاه ویرایش دستی جیره (Manual Workbench)</strong><span>نسخه پایه: {workbenchBaseLabel}</span></div>
+                        <p className="muted-note">نسخه پایه تغییر نمی‌کند. حذف، افزودن، جایگزینی، قفل درصد و تغییر حداقل/حداکثر به‌صورت یک اجرای جدید و با audit log ثبت می‌شود.</p>
+                        <strong>مواد موجود در فرمول پایه</strong>
+                        {workbenchBaseIds.map((ingredientId) => {
+                          const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
+                          const currentReplacement = workbenchReplaceMap[ingredientId] ?? "";
+                          const otherTargets = workbenchReplacementTargets.filter((id) => id !== currentReplacement);
+                          const replacementOptions = selectedCandidateLots.filter((item) =>
+                            !workbenchBaseIds.includes(item.ingredientId)
+                            && !unavailableIngredientIds.includes(item.ingredientId)
+                            && !workbenchAddIds.includes(item.ingredientId)
+                            && !otherTargets.includes(item.ingredientId)
+                          );
+                          return (
+                            <div className="source-decision" key={ingredientId}>
+                              <strong>{lot?.ingredientName ?? ingredientId}</strong>
+                              <small>درصد پایه: {(Number(workbenchBaseInclusions[ingredientId]) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</small>
+                              <label className="candidate-lot-row">
+                                <input type="checkbox" checked={workbenchRemoveIds.includes(ingredientId)} disabled={Boolean(currentReplacement)} onChange={(event) => {
+                                  setWorkbenchRemoveIds((current) => event.target.checked ? [...current, ingredientId] : current.filter((id) => id !== ingredientId));
+                                  setWorkbenchResult(null); setWorkbenchMessage("");
+                                }} />
+                                <span className="candidate-lot-main"><strong>حذف این ماده از فرمول</strong></span>
+                              </label>
+                              <label>جایگزینی با
+                                <select value={currentReplacement} disabled={workbenchRemoveIds.includes(ingredientId)} onChange={(event) => {
+                                  setWorkbenchReplaceMap((current) => {
+                                    const next = { ...current };
+                                    if (event.target.value) next[ingredientId] = event.target.value;
+                                    else delete next[ingredientId];
+                                    return next;
+                                  });
+                                  setWorkbenchResult(null); setWorkbenchMessage("");
+                                }}>
+                                  <option value="">بدون جایگزینی</option>
+                                  {replacementOptions.map((item) => <option key={item.ingredientId} value={item.ingredientId}>{item.ingredientName}</option>)}
+                                </select>
+                              </label>
+                            </div>
+                          );
+                        })}
+                        <strong>افزودن ماده جدید</strong>
+                        {selectedCandidateLots.filter((lot) => !workbenchBaseIds.includes(lot.ingredientId) && !unavailableIngredientIds.includes(lot.ingredientId)).map((lot) => (
+                          <label className="candidate-lot-row" key={lot.ingredientId}>
+                            <input type="checkbox" checked={workbenchAddIds.includes(lot.ingredientId)} disabled={workbenchReplacementTargets.includes(lot.ingredientId)} onChange={(event) => {
+                              setWorkbenchAddIds((current) => event.target.checked ? [...current, lot.ingredientId] : current.filter((id) => id !== lot.ingredientId));
+                              setWorkbenchResult(null); setWorkbenchMessage("");
+                            }} />
+                            <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>افزودن به مجموعه مواد قابل استفاده برای حل مجدد</small></span>
+                          </label>
+                        ))}
+                        <strong>قیدهای ورود مواد فعال</strong>
+                        {workbenchActiveIds.map((ingredientId) => {
+                          const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
+                          const bounds = workbenchBounds[ingredientId] ?? { min: "", max: "" };
+                          return (
+                            <div className="source-decision" key={ingredientId}>
+                              <strong>{lot?.ingredientName ?? ingredientId}</strong>
+                              <div className="form-grid">
+                                <label>حداقل ورود (%)
+                                  <input type="number" min="0" max="100" step="0.000001" value={bounds.min} onChange={(event) => {
+                                    setWorkbenchBounds((current) => ({ ...current, [ingredientId]: { ...(current[ingredientId] ?? { min: "", max: "" }), min: event.target.value } }));
+                                    setWorkbenchResult(null); setWorkbenchMessage("");
+                                  }} />
+                                </label>
+                                <label>حداکثر ورود (%)
+                                  <input type="number" min="0" max="100" step="0.000001" value={bounds.max} onChange={(event) => {
+                                    setWorkbenchBounds((current) => ({ ...current, [ingredientId]: { ...(current[ingredientId] ?? { min: "", max: "" }), max: event.target.value } }));
+                                    setWorkbenchResult(null); setWorkbenchMessage("");
+                                  }} />
+                                </label>
+                                <label>قفل درصد ورود (%)
+                                  <input type="number" min="0" max="100" step="0.000001" value={workbenchLockedInputs[ingredientId] ?? ""} onChange={(event) => {
+                                    setWorkbenchLockedInputs((current) => ({ ...current, [ingredientId]: event.target.value }));
+                                    setWorkbenchResult(null); setWorkbenchMessage("");
+                                  }} />
+                                </label>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        <label>دلیل اصلاح متخصص
+                          <textarea rows={2} value={workbenchReason} onChange={(event) => { setWorkbenchReason(event.target.value); setWorkbenchResult(null); setWorkbenchMessage(""); }} placeholder="مثلاً حذف ماده ناموجود و جایگزینی بر اساس آنالیز lot تأییدشده" />
+                        </label>
+                        {workbenchBoundsInvalid && <p className="field-error">برای هر ماده‌ای که حد ورود تغییر می‌کند، حداقل و حداکثر معتبر وارد کنید.</p>}
+                        {workbenchLocksInvalid && <p className="field-error">درصد قفل‌شده باید بین صفر تا ۱۰۰ باشد.</p>}
+                        <button type="button" className="primary-button" disabled={!workbenchCanRun || workbenchLoading} onClick={() => void handleReoptimizeWorkbench()}>{workbenchLoading ? "در حال بازبهینه‌سازی..." : "بازبهینه‌سازی کل جیره"}</button>
+                        {workbenchMessage && <div className="inline-message"><Beaker size={17} />{workbenchMessage}</div>}
+                        {workbenchResult && (
+                          <div className="source-preview">
+                            <div className="draft-section-heading"><strong>نتیجه نسخه جدید Workbench</strong><span>{workbenchResult.status}</span></div>
+                            {workbenchResult.cost_per_kg !== undefined && <p>هزینه هر کیلو: <strong>{Number(workbenchResult.cost_per_kg).toLocaleString("fa-IR")} {workbenchResult.cost_currency ?? selectedCurrencies[0]}</strong></p>}
+                            {workbenchResult.batch_cost !== undefined && <p>هزینه کل بچ: <strong>{Number(workbenchResult.batch_cost).toLocaleString("fa-IR")} {workbenchResult.cost_currency ?? selectedCurrencies[0]}</strong></p>}
+                            {Object.entries(workbenchResult.inclusion_fraction ?? {}).map(([ingredientId, fraction]) => {
+                              const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
+                              return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</strong></div>;
+                            })}
+                            {(workbenchResult.workbench_audit_log ?? []).map((event: Record<string, any>, index: number) => <small key={index}>ثبت تغییر: {event.action} · {event.ingredient_id ?? ""}</small>)}
+                            {(workbenchResult.workbench_warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
+                            <p className="muted-note">نسخه پایه و نسخه جدید جداگانه در سوابق ثبت می‌شوند؛ این Candidate مجوز تولید نیست.</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                     </>}
                   </section>
                 )}
