@@ -18,16 +18,20 @@ trap cleanup EXIT
 # Snapshot application schemas plus the Auth/extension dependencies required by their policies and functions.
 # Externally managed Storage/Realtime service schemas are deliberately outside this app restore drill.
 docker exec "${DB_CONTAINER}" pg_dump -U postgres --format=custom --no-owner --no-acl \
-  --schema=public --schema=private --schema=supabase_migrations --schema=auth --schema=extensions \
+  --schema=public --schema=private --schema=supabase_migrations --schema=auth \
   -d postgres > "${BACKUP_FILE}"
 docker exec "${DB_CONTAINER}" createdb -U postgres "${RESTORE_DB}"
 # A bare createdb initializes public by default; remove that empty schema so pg_restore can recreate it from the archive.
 docker exec "${DB_CONTAINER}" psql -U postgres -d "${RESTORE_DB}" -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE;"
+# PostgreSQL extensions are not reliably reconstructed by a schema-filtered pg_dump.
+# Reinstall the exact Supabase-local extension set needed by app constraints/functions.
+docker exec "${DB_CONTAINER}" psql -U postgres -d "${RESTORE_DB}" -v ON_ERROR_STOP=1 -c \
+  "CREATE SCHEMA IF NOT EXISTS extensions; CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions; CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions; CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\" WITH SCHEMA extensions; CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA extensions;"
 # Supabase-managed Storage is an external service schema and is not provisioned in a bare scratch database.
 # Exclude only that externally managed schema; restore all application and migration objects.
 # The destination is a newly created empty database; --clean would try to drop policies
 # before their tables exist and is therefore incorrect for this restore drill.
-docker exec -i "${DB_CONTAINER}" pg_restore -U postgres --single-transaction --exit-on-error --no-owner --no-acl --exclude-schema=storage -d "${RESTORE_DB}" < "${BACKUP_FILE}"
+docker exec -i "${DB_CONTAINER}" pg_restore -U postgres --single-transaction --exit-on-error --no-owner --no-acl --exclude-schema=storage --exclude-schema=extensions -d "${RESTORE_DB}" < "${BACKUP_FILE}"
 
 EXPECTED="$(docker exec "${DB_CONTAINER}" psql -U postgres -d postgres -Atq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM public.ingredient_catalog)||':'||(SELECT count(*) FROM public.requirement_values)||':'||(SELECT count(*) FROM public.added_supplement_specs)||':'||(SELECT count(*) FROM public.inventory_sites)||':'||(SELECT count(*) FROM public.inventory_movements)||':'||(SELECT count(*) FROM public.inventory_reservations)||':'||(SELECT count(*) FROM public.inventory_reservation_batches)||':'||(SELECT count(*) FROM supabase_migrations.schema_migrations)")"
 RESTORED="$(docker exec "${DB_CONTAINER}" psql -U postgres -d "${RESTORE_DB}" -Atq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM public.ingredient_catalog)||':'||(SELECT count(*) FROM public.requirement_values)||':'||(SELECT count(*) FROM public.added_supplement_specs)||':'||(SELECT count(*) FROM public.inventory_sites)||':'||(SELECT count(*) FROM public.inventory_movements)||':'||(SELECT count(*) FROM public.inventory_reservations)||':'||(SELECT count(*) FROM public.inventory_reservation_batches)||':'||(SELECT count(*) FROM supabase_migrations.schema_migrations)")"
