@@ -605,7 +605,7 @@ export function InventoryWorkspace({ apiBaseUrl, tenantId, accessToken, candidat
             )}
           </section>
           {inventoryWarnings.length > 0 && <div className="blocked-state" role="status"><span className="blocked-icon"><AlertTriangle size={18} /></span><div><strong>بخشی از اطلاعات انبار در دسترس نیست</strong>{inventoryWarnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
-          <div className="inline-message"><ShieldCheck size={17} />رزرو، مصرف و پیشنهاد خرید تا تأیید مهاجرت دیتابیس زنده، تطبیق دفترکل و آزمون عملیاتی همچنان غیرفعال‌اند. ثبت واریانت، بازبینی و اتصال lot فقط از مسیرهای کنترل‌شده API انجام می‌شود.</div>
+          <div className="inline-message"><ShieldCheck size={17} />این صفحه هنوز رابط ثبت رزرو و مصرف تولیدی ندارد. پیشنهاد خرید تا ثبت و تأیید lead time، ذخیره ایمنی، MOQ، اندازه بسته و قیمت معتبر تأمین‌کننده مسدود است؛ هیچ خروجی پوشش موجودی مجوز تولید نیست. ثبت واریانت، بازبینی و اتصال lot فقط از مسیرهای کنترل‌شده API انجام می‌شود.</div>
         </>
       )}
     </section>
