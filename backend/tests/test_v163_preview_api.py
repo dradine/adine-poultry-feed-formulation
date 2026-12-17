@@ -127,3 +127,26 @@ def test_v163_preview_maps_adapter_failures_to_safe_http_errors(monkeypatch):
 
 def test_v163_preview_route_is_in_openapi():
     assert "/v1/rations/formulate/v1.6.3-preview" in app.openapi()["paths"]
+
+
+def test_catalogue_strains_without_operational_profiles_fail_closed(monkeypatch):
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: _principal())
+    client = TestClient(app)
+    for strain in ("INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "HUBBARD_EDGE"):
+        response = client.post(
+            "/v1/requirements/resolve",
+            json={
+                "strain_profile_id": strain,
+                "sex_basis": "as_hatched",
+                "age_day": 10,
+                "target_market_weight_g": 2800,
+                "required_nutrients": ["AMEn", "SID_LYS"],
+            },
+        )
+        assert response.status_code == 409
+        detail = response.json()["detail"]
+        assert detail["code"] == "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED"
+        assert detail["strain_profile_id"] == strain
+        assert detail["production_eligible"] is False
+        assert detail["proxy_applied"] is False
+        assert detail["message"]
