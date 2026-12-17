@@ -393,3 +393,11 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - v1.6.3 integration/vendor workflow run 70: **SUCCESS** — active-app tests 820 passed; isolated/vendor tests 5 passed; runtime compile, manifests, ingredient bank/vendor SQL validation and Docker build passed.
 - The four synthetic ration tests now verify that raw LP solutions pass, while 5-decimal rounded solutions that cross constraints are safely withheld. This is a validated fail-closed behavior, not a released feeding formula.
 - CI green confirms automated software checks for this tested head only. Production remains NO-GO pending approved source/requirement/policy data, real lot/COA/assays/prices, operational tenant records, UI/API end-to-end, multi-tenant/offline/device tests, feed-mill validation and scientific/farm review.
+
+
+## رابط اجرای تحلیل و ساخت جیره — ۲۰۲۶-۱۲-۱۸
+- Commit `2310bbb2cb8cf73f0f6095cea4aa14a51805dbe1` در شاخه `integration/v1.6.3-engine`.
+- دکمه اصلی «اجرای تحلیل جیره موجود» / «تولید جیره با حل‌گر پژوهشی» دیگر به‌دلیل آماده‌نبودن داده‌ها مخفی/غیرفعال نمی‌شود؛ فقط هنگام اجرای همان عملیات غیرفعال است.
+- کنترل‌های علمی و داده‌ای در handler و API حفظ شده‌اند. فشردن دکمه با داده ناقص باید پیام علت توقف را نشان دهد؛ این تغییر هیچ مقدار تغذیه‌ای، قیمت، منبع یا وضعیت تأیید را جعل یا دور نمی‌زند.
+- توضیح کنار دکمه با پیش‌نیازهای هر عملیات بازنویسی شد.
+- این commit فقط اصلاح رابط کاربری است؛ هنوز CI و deploy روی این SHA تأیید نشده‌اند. تولید عملیاتی همچنان منوط به عبور داده‌ها و منابع از گیت‌های علمی/امنیتی است.
