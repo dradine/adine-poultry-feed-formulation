@@ -66,7 +66,7 @@ class Ingredient(StrictModel):
         if self.min_inclusion > self.max_inclusion:
             raise ValueError("min_inclusion cannot exceed max_inclusion")
         if self.provenance.evidence_class not in {
-            "COA", "laboratory", "literature_prior", "synthetic"
+            "COA", "laboratory", "literature_prior", "synthetic", "user_entered"
         }:
             raise ValueError("Ingredient provenance must describe composition evidence")
         if self.cost_provenance.evidence_class not in {"price_quote", "user_entered", "synthetic"}:
