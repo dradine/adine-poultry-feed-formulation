@@ -15,14 +15,10 @@ select ok(position('iv.is_active = true' in lower(pg_get_functiondef(
 select ok(position('for share of iv' in lower(pg_get_functiondef(
  'public.adineh_transition_inventory_reservation_batch(uuid,uuid,uuid,uuid,text,timestamptz)'::regprocedure
 ))) > 0,'batch consumption holds a shared lock on the approved variant during transition');
-select ok(has_index('public','ingredient_lots','ingredient_lots_tenant_variant_ingredient_fk_idx'),
- 'ingredient lot variant foreign key has a child-side covering index');
-select ok(has_index('public','ingredient_variants','ingredient_variants_ingredient_id_fk_idx'),
- 'ingredient variant catalogue foreign key has a child-side covering index');
-select ok(has_index('public','inventory_reservation_batches','inventory_reservation_batches_tenant_site_fk_idx'),
- 'reservation batch site foreign key has a child-side covering index');
-select ok(has_index('public','inventory_reservation_batches','inventory_reservation_batches_tenant_variant_ingredient_fk_idx'),
- 'reservation batch variant foreign key has a child-side covering index');
+select has_index('public','ingredient_lots','ingredient_lots_tenant_variant_ingredient_fk_idx','ingredient lot variant foreign key has a child-side covering index');
+select has_index('public','ingredient_variants','ingredient_variants_ingredient_id_fk_idx','ingredient variant catalogue foreign key has a child-side covering index');
+select has_index('public','inventory_reservation_batches','inventory_reservation_batches_tenant_site_fk_idx','reservation batch site foreign key has a child-side covering index');
+select has_index('public','inventory_reservation_batches','inventory_reservation_batches_tenant_variant_ingredient_fk_idx','reservation batch variant foreign key has a child-side covering index');
 select ok(to_regprocedure('public.adineh_get_inventory_stock_snapshot(uuid,uuid,uuid,text[],jsonb)') is not null,
  'atomic stock snapshot RPC exists');
 select ok((select p.provolatile='s' and p.prosecdef and p.proconfig @> array['search_path=pg_catalog']
