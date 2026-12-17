@@ -4,7 +4,7 @@
 
 برای انتشار اولیه، معماری فعلی حفظ می‌شود و هیچ بازنویسی موتور یا انتقال منطق علمی انجام نمی‌شود:
 
-- **Frontend:** Railway Website به‌صورت Static؛ خروجی موجود Vite در `frontend/dist`، بدون container و بدون هزینهٔ runtime.
+- **Frontend:** Railway service عادی با Railpack؛ خروجی Vite در `frontend/dist` به‌صورت static file serving. این resource در deploy فعلی Website/CDN بدون container نیست و از اعتبار مصرف منابع استفاده می‌کند.
 - **Backend:** Railway Service با Dockerfile موجود `backend/Dockerfile`؛ همان FastAPI، Python 3.11، NumPy/SciPy و موتورهای فعلی اجرا می‌شوند.
 - **Database/Auth/Storage:** همان پروژهٔ Supabase Free موجود؛ هیچ دیتابیس جدید یا مهاجرت پلتفرمی ایجاد نمی‌شود.
 - **Offline solver:** همان HiGHS WebAssembly در مرورگر؛ کد solver دست‌نخورده می‌ماند.
@@ -63,10 +63,10 @@ Cloudflare مستندات پشتیبانی FastAPI و Python Workers را دار
 
 - Repository: همان مخزن و branch بالا.
 - Root directory: `/frontend`
-- Build command: `npm ci --no-audit --no-fund && npm run build`
+- Build command نهایی: `npm run build`؛ Railpack مرحلهٔ نصب dependencyها را جداگانه انجام می‌دهد. اجرای دوبارهٔ `npm ci` در build step با cache-mounted `node_modules` می‌تواند EBUSY ایجاد کند.
 - Output directory: `dist`
 - SPA fallback: `index.html`
-- Website type: Static
+- نوع resource در deploy فعلی: service عادی Railpack (نه Railway Website/CDN).
 
 متغیرهای build:
 - `VITE_SUPABASE_URL=https://rizjpwmyvxvtbyzcnnvr.supabase.co`
@@ -107,7 +107,19 @@ Cloudflare مستندات پشتیبانی FastAPI و Python Workers را دار
 
 - بررسی کد، Dockerfile، Vite build، Supabase project و مستندات رسمی انجام شد.
 - در مخزن، `frontend/wrangler.toml` از قبل وجود دارد؛ Cloudflare Pages configuration حفظ می‌شود.
-- اتصال Railway هنوز از طریق اتصال حساب تأیید نشده است؛ هیچ service یا deploy در Railway ایجاد نشده.
-- این سند هیچ تغییری در کد برنامه، موتور علمی، migrationها یا دادهٔ زنده ایجاد نمی‌کند.
+- اتصال Railway تأیید و پروژه ساخته شده است؛ هر دو سرویس Frontend و API در production با deployment موفق و domain فعال هستند.
+- برای استقرار اولیه فقط تنظیمات میزبان و متغیرهای عمومی تغییر کرده‌اند؛ هیچ تغییر در موتور علمی، migrationها یا دادهٔ زنده ایجاد نشده است.
 - PR #4 همچنان Draft و unmerged است.
 - `production_eligible=false` حفظ می‌شود؛ Stage 9 شروع نمی‌شود.
+
+
+## وضعیت اجرای واقعی — ۲۰۲۶-۱۲-۱۷ (به‌روزرسانی)
+
+- Railway project `afae9922-0f41-439d-80d8-25cc52f574c0`، environment `production`.
+- API: `https://adineh-api-production.up.railway.app` — deployment `697c53be-83d1-4f20-8744-bd78828a7826` SUCCESS، service online.
+- Frontend: `https://adineh-frontend-production.up.railway.app` — deployment `96795b75-eb8b-4e41-9028-71147d2d63dd` SUCCESS، service online.
+- هر دو service از branch `integration/v1.6.3-engine` و در منطقهٔ `ams` اجرا می‌شوند. Frontend در حال حاضر generic Railpack service است، نه Website resource بدون container؛ این تفاوت برای مصرف اعتبار مهم است.
+- Workspace فعلاً Trial است: اعتبار یک‌باره $5، usage=$0، currentBill=$0، بدون paid plan و بدون invoice. Free plan پس از Trial $5 اعتبار ماهانه و بدون کارت دارد؛ سرویس‌های container پس از idle می‌خوابند و با اتمام اعتبار متوقف می‌شوند. هیچ upgrade پولی مجاز نیست.
+- `SUPABASE_SERVICE_ROLE_KEY` هنوز تنظیم نشده است. تا افزودن آن به‌صورت secret در Railway API Variables، عملیات privileged دیتابیس از Backend قابل استفاده نیست. این مقدار نباید در chat/GitHub/Frontend قرار گیرد.
+- Frontend envها و API URL و CORS تنظیم شده‌اند. هیچ Supabase migration، seed، tenant یا دادهٔ عملیاتی در live تغییر نکرد.
+- URLها فعلاً deployment-online هستند، نه محصول عملیاتی تأییدشده: Auth، tenant isolation دو حساب، Storage، offline sync و golden formulation هنوز نیاز به E2E دارند. `production_eligible=false` باقی می‌ماند.
