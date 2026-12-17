@@ -147,7 +147,7 @@ def test_stock_snapshot_accepts_explicit_approved_variant(monkeypatch):
 
 def test_stock_snapshot_rejects_reservations_exceeding_physical_balance(monkeypatch):
     payloads = _payloads(reservations=[
-        {"reservation_id": "r1", "tenant_id": TENANT, "site_id": SITE, "lot_id": LOT_A, "quantity_kg": 9, "status": "reserved", "expires_at": None},
+        {"reservation_id": "99999999-9999-4999-8999-999999999991", "tenant_id": TENANT, "site_id": SITE, "lot_id": LOT_A, "quantity_kg": 9, "status": "reserved", "expires_at": None},
     ])
     _patch_client(monkeypatch, payloads)
     with pytest.raises(HTTPException) as error:
