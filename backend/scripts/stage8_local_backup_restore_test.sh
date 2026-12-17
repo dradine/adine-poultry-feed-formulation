@@ -21,6 +21,8 @@ docker exec "${DB_CONTAINER}" pg_dump -U postgres --format=custom --no-owner --n
   --schema=public --schema=private --schema=supabase_migrations --schema=auth --schema=extensions \
   -d postgres > "${BACKUP_FILE}"
 docker exec "${DB_CONTAINER}" createdb -U postgres "${RESTORE_DB}"
+# A bare createdb initializes public by default; remove that empty schema so pg_restore can recreate it from the archive.
+docker exec "${DB_CONTAINER}" psql -U postgres -d "${RESTORE_DB}" -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE;"
 # Supabase-managed Storage is an external service schema and is not provisioned in a bare scratch database.
 # Exclude only that externally managed schema; restore all application and migration objects.
 # The destination is a newly created empty database; --clean would try to drop policies
