@@ -853,7 +853,6 @@ def test_lot_assay_sync_requires_explicit_laboratory_identity():
 
 
 def test_multi_scenario_endpoint_uses_server_resolved_inputs_and_persists_candidate_run(monkeypatch):
-    import asyncio
     import adineh.engine_v163_adapter as adapter
     import adineh_v163.multi_scenario as multi_scenario
 
