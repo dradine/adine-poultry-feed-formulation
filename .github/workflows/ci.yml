@@ -43,8 +43,19 @@ jobs:
           assert auth["enable_signup"] is True, "Local signup must be enabled for auth QA"
           assert auth["site_url"] == "http://localhost:5173"
           assert "http://127.0.0.1:5173" in auth["additional_redirect_urls"]
-          print("Render blueprint and local Auth redirect configuration: PASS")
+          wrangler = tomllib.loads(Path("frontend/wrangler.toml").read_text(encoding="utf-8"))
+          assert wrangler["name"] == "adineh-broiler-feed-formulation"
+          assert wrangler["pages_build_output_dir"] == "./dist"
+          print("Render blueprint, Cloudflare Pages, and local Auth configuration: PASS")
           PY
+
+      - name: Set up Deno for Supabase Edge Function validation
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Supabase workspace onboarding function
+        run: deno check supabase/functions/create-workspace/index.ts
 
       - name: Checkout pinned v0.8/v0.9 archive source revision
         uses: actions/checkout@v5
