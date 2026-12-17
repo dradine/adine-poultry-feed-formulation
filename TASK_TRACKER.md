@@ -814,3 +814,18 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] Full FastAPI migration is not complete. Python/SciPy v1.6.3 engine, requirement resolver, provenance, sync, inventory, and related routes must be ported with parity tests before online formulation can be enabled.
 - [ ] Until full API parity, do not claim online sync/formulation/inventory production readiness; Candidate generation requires verified requirement preview and eligible real ingredient lots.
 - Detailed architecture and deployment steps: docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md.
+
+
+## Current-state reconciliation — 2026-12-17 (supersedes stale deployment snapshots)
+
+- [x] Latest audited commit `9d1151a5a9fa39fef563ab35174f52113b4d3faa`: Root push `50112411309`, Root PR `50112426138`, Vendor `50112411413`, Stage 8 DB PR `50112426089` all SUCCESS.
+- [x] Current live infrastructure snapshot is recorded in `backend/docs/STAGE8_RUNTIME_RECHECK_2026-12-17_FA.md`: Railway API/Frontend deployments online; Supabase 95 migrations, 43/43 public tables with RLS, 0 operational tenant/lot/COA/assay/price/policy/formula records.
+- [x] Railway is the currently deployed host. The earlier Render/Cloudflare sections above are historical attempts and do not describe the current deployment. Do not follow the older line that says the owner must connect Cloudflare before any frontend URL exists.
+- [x] Full conformance review added: `backend/docs/FINAL_PROJECT_CONFORMANCE_AUDIT_2026-12-17_FA.md`.
+- [ ] Live backup/export plus independent restore proof remains open; local CI restore is not a live-project restore.
+- [ ] Apply `20261217131000_stage8_fk_covering_indexes.sql` only after the live backup/restore gate; four FK index findings remain.
+- [ ] Two real/authorized tenant accounts and end-to-end cross-tenant/auth/sync tests remain open.
+- [ ] Scientific source/requirement approval and ingredient-use-policy authoring/review remain open; preserve validated NASEM values and do not activate draft/partial profiles.
+- [ ] The normal UI action still uses the legacy formulation route; v1.6.3 is exposed as a separate Preview action. Do not switch the default until golden-fixture parity is demonstrated.
+- [ ] Multi-Blend/Robust remain synthetic development previews; operational procurement and actual-weighing/mixing reconciliation UI are incomplete.
+- **Decision:** Stage 8 operational acceptance NOT PASS; keep PR #4 Draft, `production_eligible=false`, and Stage 9 blocked.
