@@ -1542,6 +1542,8 @@ export default function App() {
               apiBaseUrl={apiBaseUrl ?? ""}
               tenantId={workspace?.tenantId ?? ""}
               accessToken={session?.access_token ?? ""}
+              candidateInclusions={candidateResult?.inclusions ?? null}
+              candidateOffline={candidateResult?.offline === true}
             />
           )}
           {page === "settings" && (
