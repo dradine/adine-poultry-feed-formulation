@@ -103,15 +103,19 @@ def release_guard(profile_code: str, target_weight_kg: float, age_day: int,
             issues.append("STARTER_EXTENSION_TRANSITION_REQUIRES_REVIEW")
     if (target_weight_kg>2.5 or age_day>42) and profile_code in {"IR_STD_2_0_TO_3_5KG","IR_ALL_PLANT_1_7_TO_3_5KG"} and not approved_additional_finisher:
         issues.append("ADDITIONAL_FINISHER_REVIEW_REQUIRED")
-    ratio=ratio_reference_guard(age_day)
+    ratio=ratio_reference_guard(age_day, profile_code)
     if ratio["status"]=="BLOCKED": issues.append(ratio["reason"])
     if ratio["status"]=="REVIEW_REQUIRED": issues.append("TABLE2_FINISHER2_RATIO_SPLIT_REQUIRES_REVIEW")
     if profile_code=="IR_STD_2_0_TO_3_5KG" and phase.get("phase")=="FINISHER_2": issues.append("TABLE2_FINISHER2_ENERGY_SOURCE_CONFLICT")
     if profile_code=="IR_STD_GT_3_5KG" and phase.get("phase")!="FINISHER_3" and age_day>=52: issues.append("TABLE3_PHASE_MAPPING_CONFLICT")
     return {"status":"BLOCKED" if issues else "REVIEW_REQUIRED","phase":phase,"issues":issues,"production_approval":False}
 
-def ratio_reference_guard(age_day: int):
+def ratio_reference_guard(age_day: int, profile_code: str = "IR_STANDARD"):
     if isinstance(age_day,bool) or not isinstance(age_day,int) or age_day<0: raise ValueError("age_day must be non-negative integer")
+    if profile_code == "IR_ALL_PLANT_1_7_TO_3_5KG":
+        return {"status":"REFERENCE_ONLY","reason":"ALL_PLANT_HAS_ITS_OWN_FIVE_PHASE_IDEAL_AA_RATIO_SCHEDULE"}
+    if profile_code not in {"IR_STANDARD", "IR_STD_LE_2KG", "IR_STD_2_0_TO_3_5KG", "IR_STD_GT_3_5KG"}:
+        raise ValueError("unknown Indian River ratio profile")
     if age_day==52: return {"status":"BLOCKED","reason":"STANDARD_IDEAL_AA_RATIO_DAY_52_GAP"}
     if age_day>52: return {"status":"REVIEW_REQUIRED","reason":"TABLE2_FINISHER2_RATIO_SPLIT_REQUIRES_REVIEW"}
     return {"status":"REFERENCE_ONLY","reason":"IDEAL_AA_RATIO_IS_NOT_DEFAULT_HARD_MINIMUM"}
