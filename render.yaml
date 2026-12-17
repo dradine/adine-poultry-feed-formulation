@@ -23,3 +23,23 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
+  - type: web
+    runtime: static
+    name: adineh-feed-formulation-web
+    plan: free
+    region: frankfurt
+    branch: integration/v1.6.3-engine
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: off
+    envVars:
+      - key: VITE_SUPABASE_URL
+        value: https://rizjpwmyvxvtbyzcnnvr.supabase.co
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_API_BASE_URL
+        fromService:
+          name: adineh-feed-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
