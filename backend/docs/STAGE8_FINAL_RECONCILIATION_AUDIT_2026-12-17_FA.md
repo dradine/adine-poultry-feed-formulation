@@ -393,6 +393,15 @@ Workflow اکنون هر دو script را syntax-check و اجرا می‌کند
 - بدون tenant واقعی، approved requirement/source/use-policy، lot-specific COA/assay/price و backend/frontend deployment، استفادهٔ تولیدی از جیره مجاز نیست.
 - `production_eligible=false` باقی بماند. PR #4 Draft بماند. Stage 9 آغاز نشود.
 
+### ممیزی پوشش UI در برابر API
+
+- UI فعلی هفت بخش اصلی دارد: dashboard، formulation، ingredient bank، requirement profiles، reports، inventory و settings.
+- `InventoryWorkspace` به API موجودی و stock-projection متصل است و نمایش پوشش موجودی را تا بارگذاری معتبر inventory محدود می‌کند.
+- APIهای `/v1/multi-blend/scenario` و `/v1/robust-formulation/scenario` در backend وجود دارند، اما در `frontend/src/App.tsx` و اجزای فعلی، flow یا درخواست frontend برای آن‌ها پیدا نشد.
+- APIهای ساخت/صف بازبینی/تأیید `ingredient-use-policy` در backend وجود دارند، اما UI فعلی فقط policyهای تأییدشده را مصرف می‌کند؛ صفحهٔ ساخت و بازبینی این policyها در frontend وجود ندارد.
+- مسیر end-to-end برای purchase order، supplier quotation/lead-time و mixing/actual-weighing در UI فعلی دیده نشد؛ این‌ها باید به‌عنوان قابلیت‌های تکمیل‌نشده در فازهای بعدی ساخته شوند، نه اینکه API موجودی به‌تنهایی به‌عنوان procurement یا manufacturing تلقی شود.
+- صفحهٔ بازبینی requirement/source موجود است، اما فعال‌سازی آن منوط به platform reviewer مجاز و شواهد منبع/مجوز است.
+
 ### برنامهٔ اجرای باقی‌مانده به ترتیب وابستگی
 
 1. **Live backup/restore proof:** اجرای runbook در محیط مالک با DB password، ذخیرهٔ dump و SHA-256 خارج از Git، restore روی PostgreSQL 17 جداگانه، مقایسهٔ schema/RLS/RPC/ACL/data. CI local جایگزین این گیت نیست.
