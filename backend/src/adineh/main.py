@@ -391,15 +391,6 @@ async def inventory_stock_projection(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     tenant_id, _actor_user_id = _require_inventory_operator(principal)
-    today = date.today()
-    if payload.as_of_date is not None and payload.as_of_date != today:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "HISTORICAL_STOCK_PROJECTION_UNSUPPORTED",
-                "message": "Inventory projection currently uses the live ledger snapshot; historical reservation state is not reconstructed.",
-            },
-        )
     ingredient_ids = sorted({
         ingredient_id
         for formula in payload.formula_inclusions.values()
@@ -411,6 +402,15 @@ async def inventory_stock_projection(
         ingredient_ids=ingredient_ids,
         variant_ids={key: str(value) for key, value in payload.variant_ids.items()},
     )
+    snapshot_date = date.fromisoformat(snapshot["checked_date"])
+    if payload.as_of_date is not None and payload.as_of_date != snapshot_date:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "HISTORICAL_STOCK_PROJECTION_UNSUPPORTED",
+                "message": "Inventory projection currently uses the live site-local ledger snapshot; historical reservation state is not reconstructed.",
+            },
+        )
     daily_consumption: dict[str, float] = {ingredient_id: 0.0 for ingredient_id in ingredient_ids}
     for formula_id, inclusion in payload.formula_inclusions.items():
         daily_production = float(payload.daily_feed_production_kg[formula_id])
@@ -448,7 +448,7 @@ async def inventory_stock_projection(
         **snapshot,
         "status": "STOCK_PROJECTION_READY",
         "projection_mode": "VERIFIED_STOCK_COVERAGE_ONLY",
-        "as_of_date": today.isoformat(),
+        "as_of_date": snapshot_date.isoformat(),
         "horizon_days": payload.horizon_days,
         "target_cover_days": payload.target_cover_days or payload.horizon_days,
         "daily_consumption_kg": daily_consumption,
