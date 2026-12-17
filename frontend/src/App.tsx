@@ -191,6 +191,10 @@ export default function App() {
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [manualAnalysisResult, setManualAnalysisResult] = useState<Record<string, any> | null>(null);
+  const [targetPricePerKg, setTargetPricePerKg] = useState("");
+  const [totalBudget, setTotalBudget] = useState("");
+  const [batchSizeKg, setBatchSizeKg] = useState("5000");
+  const [unavailableIngredientIds, setUnavailableIngredientIds] = useState<string[]>([]);
   const [draftMessage, setDraftMessage] = useState("");
   const localScopeId = workspace?.tenantId ?? "local-only";
   const candidateLotRows = useMemo(() => {
@@ -698,13 +702,13 @@ export default function App() {
     }
   }
 
-  async function handleRunCandidate(engine: "legacy" | "v163" = "legacy") {
+  async function handleRunCandidate(engine: "legacy" | "v163" | "multi" = "legacy") {
     if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
       setCandidateMessage("گیت تأیید علمی منبع، سیاست مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
       return;
     }
-    if (engine === "v163" && !candidateCanRun) {
-      setCandidateMessage("پیش‌نمایش v1.6.3 فقط با اتصال آنلاین، نشست معتبر و عبور کامل از گیت‌های منبع/محموله اجرا می‌شود.");
+    if (engine !== "legacy" && !candidateCanRun) {
+      setCandidateMessage("موتور v1.6.3 فقط با اتصال آنلاین، نشست معتبر و عبور کامل از گیت‌های منبع/محموله اجرا می‌شود.");
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
@@ -772,6 +776,10 @@ export default function App() {
       return;
     }
     const isOnlineRun = Boolean(online && apiBaseUrl && session?.access_token);
+    if (engine === "multi" && !isOnlineRun) {
+      setCandidateMessage("ساخت چندسناریویی فقط با قیمت‌ها و آنالیزهای معتبر سمت سرور و اتصال آنلاین مجاز است.");
+      return;
+    }
     if (!isOnlineRun) {
       if (decisions.some((decision) => !["as_fed", "dry_matter"].includes(decision.basis))) {
         setCandidateMessage("این پروفایل مبنایی دارد که حل‌گر آفلاین فعلی پشتیبانی نمی‌کند؛ برای محاسبه به API آنلاین متصل شوید.");
@@ -924,10 +932,31 @@ export default function App() {
     setCandidateMessage("");
     setCandidateResult(null);
     try {
-      const response = await fetch(apiBaseUrl + formulationEndpoint(engine), {
+      const targetPriceValue = targetPricePerKg.trim() ? Number(targetPricePerKg) : undefined;
+      const totalBudgetValue = totalBudget.trim() ? Number(totalBudget) : undefined;
+      const batchSizeValue = batchSizeKg.trim() ? Number(batchSizeKg) : undefined;
+      if (engine === "multi" && (
+        (targetPriceValue !== undefined && (!Number.isFinite(targetPriceValue) || targetPriceValue <= 0))
+        || (totalBudgetValue !== undefined && (!Number.isFinite(totalBudgetValue) || totalBudgetValue <= 0))
+        || (totalBudgetValue !== undefined && (batchSizeValue === undefined || !Number.isFinite(batchSizeValue) || batchSizeValue <= 0))
+      )) {
+        setCandidateMessage("سقف قیمت و بودجه باید مثبت باشند؛ برای بودجه کل، وزن بچ نیز باید مثبت و مشخص باشد.");
+        return;
+      }
+      const requestPayload = engine === "multi" ? {
+        ...payload,
+        target_price_per_kg: targetPriceValue,
+        total_budget: totalBudgetValue,
+        batch_size_kg: totalBudgetValue !== undefined ? batchSizeValue : undefined,
+        balanced_max_price_premium_pct: 5,
+        diversified_max_price_premium_pct: 5,
+        unavailable_ingredient_ids: unavailableIngredientIds.filter((id) => selectedCandidateLots.some((lot) => lot.ingredientId === id)),
+      } : payload;
+      const endpoint = engine === "multi" ? "/v1/rations/formulate/multi-scenario" : formulationEndpoint(engine);
+      const response = await fetch(apiBaseUrl + endpoint, {
         method: "POST",
         headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
-        body: JSON.stringify(payload)
+        body: JSON.stringify(requestPayload)
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -936,7 +965,7 @@ export default function App() {
       }
       setCandidateResult(body);
       setCandidateMessage(body.persistence?.persisted
-        ? "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست."
+        ? (engine === "multi" ? "سناریوهای جیره محاسبه و با snapshot ورودی، خروجی و منشأ داده ثبت شدند؛ هنوز تأیید تولید نیست." : "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست.")
         : "محاسبه برگشت، اما ذخیره پایدار تأیید نشد؛ این خروجی را برای تولید استفاده نکنید.");
     } catch (error) {
       setCandidateMessage(error instanceof Error ? error.message : "ارتباط با موتور محاسباتی ناموفق بود.");
@@ -1398,6 +1427,30 @@ export default function App() {
                       </div>
                     )}
                     {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
+                    {formulationMode === "build" && selectedCandidateLots.length > 0 && (
+                      <div className="draft-section">
+                        <div className="draft-section-heading"><strong>هدف اقتصادی و دسترسی مواد</strong><span>اختیاری</span></div>
+                        <div className="form-grid">
+                          <label>سقف قیمت هر کیلو ({selectedCurrencies[0] ?? "واحد پول"})
+                            <input type="number" min="0" step="any" value={targetPricePerKg} onChange={(event) => setTargetPricePerKg(event.target.value)} placeholder="بدون سقف قیمت" />
+                          </label>
+                          <label>بودجه کل بچ ({selectedCurrencies[0] ?? "واحد پول"})
+                            <input type="number" min="0" step="any" value={totalBudget} onChange={(event) => setTotalBudget(event.target.value)} placeholder="اختیاری" />
+                          </label>
+                          <label>وزن بچ (کیلوگرم)
+                            <input type="number" min="0" step="any" value={batchSizeKg} onChange={(event) => setBatchSizeKg(event.target.value)} />
+                          </label>
+                        </div>
+                        <p className="muted-note">سقف قیمت و بودجه، قید سخت هستند. اگر با حفظ نیازهای تغذیه‌ای قابل دستیابی نباشند، موتور وضعیت عدم امکان را گزارش می‌کند و استاندارد را کاهش نمی‌دهد.</p>
+                        <strong>مواد ناموجود در این سناریو</strong>
+                        {selectedCandidateLots.map((lot) => (
+                          <label className="candidate-lot-row" key={lot.id}>
+                            <input type="checkbox" checked={unavailableIngredientIds.includes(lot.ingredientId)} onChange={(event) => setUnavailableIngredientIds((current) => event.target.checked ? [...new Set([...current, lot.ingredientId])] : current.filter((id) => id !== lot.ingredientId))} />
+                            <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>در صورت انتخاب، این ماده از کل مسئله حذف و تمام جیره دوباره بهینه‌سازی می‌شود.</small></span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
                     {formulationMode === "analyze" && selectedCandidateLots.length > 0 && (
                       <div className="candidate-result">
                         <div className="draft-section-heading"><strong>درصدهای فرمول موجود</strong><span>جمع الزامی: ۱۰۰٪</span></div>
@@ -1436,19 +1489,33 @@ export default function App() {
                     {formulationMode === "build" && <>
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
-                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "اجرای موتور فقط با حداقل دو ماده اولیه متمایز ممکن است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-                      <button type="button" className="primary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>{candidateLoading ? "در حال محاسبه..." : online && apiBaseUrl && session?.access_token ? "اجرای بهینه‌سازی آنلاین" : "محاسبه آفلاین Candidate"}</button>
-                      <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش موتور v1.6.3</button>
+                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
+                      <button type="button" className="primary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("multi")}>{candidateLoading ? "در حال محاسبه..." : "ساخت و مقایسه چند سناریوی جیره"}</button>
+                      <button type="button" className="secondary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>حل‌گر Legacy</button>
+                      <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش تک‌جیره v1.6.3</button>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
                         <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
                         {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
-                        {Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
+                        {Array.isArray(candidateResult.alternatives) ? candidateResult.alternatives.map((option: Record<string, any>) => (
+                          <div className="source-decision" key={option.label}>
+                            <strong>{option.label === "ECONOMIC_LEAST_COST" ? "جیره اقتصادی" : option.label.startsWith("BALANCED") ? "جیره متعادل / تنوع تأمین" : "جیره حرفه‌ای"}</strong>
+                            <span className={["VALIDATED", "VALIDATED_SCENARIO"].includes(option.status) ? "status-tag success" : "status-tag warn"}>{option.status}</span>
+                            {option.cost_per_kg !== null && option.cost_per_kg !== undefined && <small>هزینه هر کیلو: {Number(option.cost_per_kg).toLocaleString("fa-IR")} {option.cost_currency ?? candidateResult.price_currency}</small>}
+                            {option.batch_cost !== null && option.batch_cost !== undefined && <small>هزینه بچ: {Number(option.batch_cost).toLocaleString("fa-IR")} {option.cost_currency ?? candidateResult.price_currency}</small>}
+                            {option.message && <small>{option.message}</small>}
+                            {Object.entries(option.inclusion_fraction ?? {}).map(([ingredientId, fraction]) => {
+                              const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
+                              return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
+                            })}
+                            {(option.warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
+                          </div>
+                        )) : Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
-                        <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>
+                        {!Array.isArray(candidateResult.alternatives) && <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>}
                         {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
                       </div>
