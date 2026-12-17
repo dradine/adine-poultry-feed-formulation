@@ -1558,6 +1558,20 @@ async def reoptimize_manual_workbench(
                 "message": getattr(solver_result, "message", None),
                 "objective_cost_per_kg": getattr(solver_result, "objective_cost_per_kg", None),
             }
+            if result.get("status") not in {"OPTIMAL", "OPTIMAL_SCENARIO"}:
+                try:
+                    from adineh_v163.infeasibility import diagnose_infeasibility
+                    result["infeasibility_diagnostic"] = diagnose_infeasibility(
+                        workbench["ingredients"],
+                        workbench["constraints"],
+                        ratio_constraints=workbench["ratio_constraints"],
+                        max_cost_per_kg=payload.max_cost_per_kg,
+                    )
+                except Exception as diagnostic_error:
+                    result["infeasibility_diagnostic"] = {
+                        "status": "DIAGNOSTIC_UNAVAILABLE",
+                        "message": str(diagnostic_error),
+                    }
         result["base_formula_analysis"] = base_analysis
         result["base_inclusions"] = payload.base_inclusions
         result["workbench_audit_log"] = result.get("audit_log", workbench["audit_log"])
