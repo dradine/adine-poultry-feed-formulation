@@ -4,7 +4,7 @@ from pglast import parse_sql
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "supabase" / "migrations" / "20261216170000_stage8_variant_registry_atomic_fefo.sql"
+MIGRATION = ROOT / "supabase" / "migrations" / "20261217113203_stage8_variant_registry_atomic_fefo.sql"
 
 
 def test_variant_registry_and_atomic_fefo_migration_parses():
