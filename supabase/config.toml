@@ -27,3 +27,6 @@ sql_paths = [
   "./seeds/20261204_breeder_profiles.sql",
   "./seeds/20261204_nasem_scoped_profiles.sql",
 ]
+
+[functions.create-workspace]
+verify_jwt = true
