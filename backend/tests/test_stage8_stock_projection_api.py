@@ -78,11 +78,11 @@ def _payloads(*, variants=None, lots=None, movements=None, reservations=None):
             },
         ],
         "inventory_movements": movements if movements is not None else [
-            {"movement_id": "m1", "tenant_id": TENANT, "site_id": SITE, "lot_id": LOT_A, "movement_type": "receipt", "quantity_kg": 8},
-            {"movement_id": "m2", "tenant_id": TENANT, "site_id": SITE, "lot_id": LOT_B, "movement_type": "receipt", "quantity_kg": 8},
+            {"movement_id": "88888888-8888-4888-8888-888888888881", "tenant_id": TENANT, "site_id": SITE, "lot_id": LOT_A, "movement_type": "receipt", "quantity_kg": 8},
+            {"movement_id": "88888888-8888-4888-8888-888888888882", "tenant_id": TENANT, "site_id": SITE, "lot_id": LOT_B, "movement_type": "receipt", "quantity_kg": 8},
         ],
         "inventory_reservations": reservations if reservations is not None else [
-            {"reservation_id": "r1", "tenant_id": TENANT, "site_id": SITE, "lot_id": LOT_A, "quantity_kg": 2, "status": "reserved", "expires_at": None},
+            {"reservation_id": "99999999-9999-4999-8999-999999999991", "tenant_id": TENANT, "site_id": SITE, "lot_id": LOT_A, "quantity_kg": 2, "status": "reserved", "expires_at": None},
         ],
     }
 
