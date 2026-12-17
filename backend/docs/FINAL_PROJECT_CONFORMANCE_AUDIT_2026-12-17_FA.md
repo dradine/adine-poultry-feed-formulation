@@ -190,3 +190,28 @@
 
 - External web fetch from this environment cannot reach the Railway health URL, and no post-change user POST has yet been observed. Therefore the root cause is identified and routing is corrected, but successful end-to-end workspace creation must be confirmed by one retry in the app.
 - If the retry still fails, inspect the new HTTP status and API log for `/v1/workspaces`. At that point the request should reach FastAPI; any Supabase RPC or JWT error will appear as an application response rather than an upstream connection refusal.
+
+
+## Incident addendum — workspace creation 503 / Supabase opaque secret key header — 2026-12-17
+
+### Evidence and root cause
+
+- After the Railway API domain target was corrected to port 8080, the user's POST requests reached FastAPI and `/v1/workspaces` invoked `adineh_create_tenant`.
+- Railway API logs recorded Supabase PostgREST returning HTTP 401 for `POST /rest/v1/rpc/adineh_create_tenant`; the backend correctly surfaced this dependency failure as HTTP 503.
+- `backend/src/adineh/database.py::_admin_headers()` sent the configured key in both `apikey` and `Authorization: Bearer` headers.
+- Supabase's modern opaque `sb_secret_...` API keys are not JWTs and must be sent only in the `apikey` header. Sending the same opaque key as a Bearer JWT causes authentication rejection. Legacy JWT-based `service_role` keys continue to use both headers.
+- The live Railway secret value is sealed/redacted from this integration, so its exact value/prefix was not read. The code now safely supports both documented formats and rejects publishable/unknown key formats without logging the key.
+
+### Corrective action and deployment
+
+- Updated `_admin_headers()` to send modern `sb_secret_...` keys only as `apikey`; legacy JWT keys retain `apikey` plus `Authorization: Bearer`.
+- Added fail-closed rejection for unknown/publishable key formats. No key was copied into source control, logs, or this report.
+- Commit: `83f884c7ce5d18b2d46349a08cfb8146bbe515d9` (`fix(supabase): support opaque secret API keys`).
+- Railway API deployment `ca818e7e-1cc7-451e-91f7-8ee860bb0e32` completed SUCCESS. Runtime logs confirm Uvicorn listening on `0.0.0.0:8080` and Railway `/health` check succeeded with HTTP 200.
+- No database migration, RLS policy, tenant data, or secret value was changed.
+
+### Remaining verification
+
+- The API is deployed and healthy, but a successful authenticated `POST /v1/workspaces` has not yet been observed after this fix. The owner must retry workspace creation in the app; then inspect the resulting request and verify tenant/membership creation before declaring the workflow fixed.
+- If 503 persists, inspect the new Supabase response. A 401 would then suggest the configured key itself is wrong, disabled, from another project, or not a valid secret/service-role key; do not expose the key in chat or logs.
+- The fix preserves RLS and the existing server-side tenant authorization model; do not replace the server key with a publishable key or weaken policies.
