@@ -53,7 +53,7 @@ def principal() -> TenantPrincipal:
 
 def payload() -> RequirementResolutionRequest:
     return RequirementResolutionRequest(
-        strain_profile_id="ROSS_308",
+        strain_profile_id="COBB500",
         sex_basis="as_hatched",
         age_day=14,
         required_nutrients=["CP"],
