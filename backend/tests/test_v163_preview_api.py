@@ -149,4 +149,10 @@ def test_catalogue_strains_without_operational_profiles_fail_closed(monkeypatch)
         assert detail["strain_profile_id"] == strain
         assert detail["production_eligible"] is False
         assert detail["proxy_applied"] is False
+        expected_catalogue_status = (
+            "SOURCE_BACKED_PENDING_OPERATIONAL_CONNECTION"
+            if strain in {"INDIAN_RIVER", "ARIAN_BROILER", "COBB700"}
+            else "NO_EXACT_APPROVED_NUMERIC_PROFILE"
+        )
+        assert detail["catalogue_status"] == expected_catalogue_status
         assert detail["message"]
