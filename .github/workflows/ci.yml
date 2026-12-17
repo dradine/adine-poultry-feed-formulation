@@ -26,7 +26,7 @@ concurrency:
 jobs:
   archive-integrity:
     name: Archive and scientific asset integrity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout current revision
         uses: actions/checkout@v5
@@ -360,7 +360,7 @@ jobs:
   backend:
     name: Backend tests and API image
     needs: archive-integrity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -431,7 +431,7 @@ jobs:
       - archive-integrity
       - backend
       - frontend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
@@ -484,7 +484,7 @@ jobs:
   frontend:
     name: Frontend, PWA and offline browser tests
     needs: archive-integrity
-    # Pin a stable runner: ubuntu-latest moved to resolute and Playwright's apt
+    # Pin a stable runner: ubuntu-24.04 moved to resolute and Playwright's apt
     # dependency setup currently fails on the Microsoft feed with HTTP 403.
     runs-on: ubuntu-24.04
     steps:
