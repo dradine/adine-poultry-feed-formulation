@@ -336,8 +336,9 @@ class InventoryStockProjectionRequest(StrictModel):
                 or not math.isfinite(float(value)) or value <= 0
             ):
                 raise ValueError("Daily feed production must be finite and positive for every formula")
-        if self.as_of_date is not None and self.as_of_date > datetime.now(timezone.utc).date():
-            raise ValueError("Stock projection date cannot be in the future")
+        # The authoritative date is the inventory site's timezone, validated after
+        # the atomic snapshot returns; UTC-date validation here would reject some
+        # legitimate local dates near midnight for sites east of UTC.
         return self
 
 
