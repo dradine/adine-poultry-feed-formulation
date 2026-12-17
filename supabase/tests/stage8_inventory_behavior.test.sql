@@ -170,6 +170,8 @@ select public.adineh_reserve_inventory_fefo_batch(
  current_setting('test.stage8_site')::uuid,'STAGE8_TEST_ING',current_setting('test.stage8_variant')::uuid,
  12,'30000000-0000-4000-8000-000000000011','fixture',null,null
 );
+select set_config('test.stage8_batch',
+ (select batch_id::text from public.inventory_reservation_batches where tenant_id=current_setting('test.stage8_tenant')::uuid and operation_id='30000000-0000-4000-8000-000000000011'),true);
 select set_config('test.stage8_snapshot',
  public.adineh_get_inventory_stock_snapshot(
   current_setting('test.stage8_tenant')::uuid,
