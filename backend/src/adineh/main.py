@@ -390,7 +390,7 @@ async def inventory_stock_projection(
     payload: InventoryStockProjectionRequest,
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
-    tenant_id, _actor_user_id = _require_inventory_operator(principal)
+    tenant_id, actor_user_id = _require_inventory_operator(principal)
     ingredient_ids = sorted({
         ingredient_id
         for formula in payload.formula_inclusions.values()
@@ -398,6 +398,7 @@ async def inventory_stock_projection(
     })
     snapshot = await fetch_inventory_stock_snapshot(
         tenant_id=tenant_id,
+        actor_user_id=actor_user_id,
         site_id=str(payload.site_id),
         ingredient_ids=ingredient_ids,
         variant_ids={key: str(value) for key, value in payload.variant_ids.items()},
