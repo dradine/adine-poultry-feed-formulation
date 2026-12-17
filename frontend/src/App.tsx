@@ -303,6 +303,15 @@ export default function App() {
     setManualAnalysisMessage("");
     setManualInclusionInputs({});
     setUnavailableIngredientIds([]);
+    setLastFormulationRequest(null);
+    setWorkbenchBaseInclusions(null);
+    setWorkbenchRemoveIds([]);
+    setWorkbenchAddIds([]);
+    setWorkbenchReplaceMap({});
+    setWorkbenchBounds({});
+    setWorkbenchLockedInputs({});
+    setWorkbenchResult(null);
+    setWorkbenchMessage("");
   }, [localScopeId]);
 
   useEffect(() => {
@@ -314,6 +323,15 @@ export default function App() {
     setManualAnalysisMessage("");
     setManualInclusionInputs({});
     setUnavailableIngredientIds([]);
+    setLastFormulationRequest(null);
+    setWorkbenchBaseInclusions(null);
+    setWorkbenchRemoveIds([]);
+    setWorkbenchAddIds([]);
+    setWorkbenchReplaceMap({});
+    setWorkbenchBounds({});
+    setWorkbenchLockedInputs({});
+    setWorkbenchResult(null);
+    setWorkbenchMessage("");
   }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
   useEffect(() => {
     setCandidateResult(null);
