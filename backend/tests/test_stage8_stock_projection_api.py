@@ -181,6 +181,7 @@ def test_stock_projection_route_returns_coverage_but_never_invents_purchase_sett
             "status": "STOCK_SNAPSHOT_VERIFIED",
             "tenant_id": TENANT,
             "site_id": SITE,
+            "checked_date": date.today().isoformat(),
             "snapshot_hash": "a" * 64,
             "snapshot_version": 1,
             "records": {
