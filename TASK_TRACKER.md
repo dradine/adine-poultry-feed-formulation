@@ -716,3 +716,47 @@ This is automated software/database CI evidence only. It does **not** close the 
 - Stage 8 DB آخرین PR run `50065450205`: SUCCESS؛ pgTAP **122/122**، دو-session race و local application-schema restore PASS. آخرین DB push run `50064137823` نیز SUCCESS.
 - PR #4 همچنان Draft/open/mergeable/unmerged؛ اکنون ۶۶۲ commit و ۴۶۵ فایل. merge نشود تا scope/review و انتشار مستقل برنامه‌ریزی شود.
 - این CI نهایی مستندات را تأیید می‌کند، نه گیت‌های عملیاتی live. production remains NO-GO و `production_eligible=false`.
+
+
+---
+
+## مسیر جدید Preview، ثبت‌نام و تحویل به چت بعدی — ۲۰۲۶-۱۲-۱۷
+
+**سند مرجع الزامی برای ادامه:** `docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md`.
+
+### وضعیت فعلی
+- [x] فرم ورود و ثبت‌نام فارسی از قبل در `frontend/src/AuthGate.tsx` پیاده‌سازی شده است.
+- [x] `frontend/src/lib/auth.tsx` شامل `signInWithPassword` و `signUp` و مدیریت Session است.
+- [x] صفحه ساخت/انتخاب Workspace وجود دارد؛ ایجاد Workspace به `POST /v1/workspaces` و Backend نیاز دارد.
+- [x] Supabase Local config برای signup و redirectهای localhost:5173 فعال شد؛ این تغییر Hosted Supabase Auth را تغییر نمی‌دهد.
+- [x] Dockerfile برای PORT پویا در Render اصلاح شد.
+- [x] `render.yaml` دو سرویس Preview تعریف می‌کند: FastAPI backend و static Vite/PWA frontend، هر دو Free و Frankfurt؛ auto deploy خاموش است.
+- [x] CI parse کردن Render YAML و Supabase TOML را انجام می‌دهد.
+- [ ] **ساخت واقعی سرویس‌ها و دریافت URL**؛ Render/GitHub provider connection و secretها هنوز از سوی مالک متصل/وارد نشده‌اند.
+- [ ] Hosted Supabase Auth: Site URL، redirect allow-list، Email provider و signup enablement پس از دریافت URL واقعی تنظیم و تأیید شود.
+- [ ] CORS دقیق Backend با origin واقعی frontend تنظیم شود.
+- [ ] signup، email confirmation، sign-in، workspace creation و session restore روی URL واقعی E2E شود.
+
+### متغیرهای محیطی و امنیت
+- Frontend: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (مجاز به publishable key)، `VITE_API_BASE_URL`.
+- Backend: `APP_ENV=production`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` فقط در سرور، `CORS_ORIGINS`.
+- `SUPABASE_JWT_SECRET` فقط در صورت نیاز توکن HS256؛ برای signing keyهای asymmetric لازم نیست.
+- هیچ secret در Git، frontend build، Issue، PR یا چت قرار نگیرد.
+
+### نکته هزینه/استفاده
+- Render Free backend فقط Preview است: بعد از ۱۵ دقیقه inactivity می‌خوابد و cold start دارد؛ Render آن را برای production توصیه نمی‌کند.
+- برای کار تجاری، Vercel Hobby به‌دلیل شرط non-commercial انتخاب نشد. هیچ پلن پولی بدون تأیید صریح مالک انتخاب نشود.
+- پس از deploy اولیه، URL واقعی frontend و backend را در handoff و deployment status ثبت کنید؛ URL حدسی ممنوع.
+
+### ادامه مراحل کلی
+پس از بسته‌شدن Preview/Auth:
+1. دو حساب واقعی و دو Tenant، RLS/API/Storage cross-tenant و offline conflict.
+2. Live backup/restore proof و rollout ایندکس FK.
+3. approval منابع و نیازمندی‌ها و تکمیل پروفایل مواد.
+4. COA/assay/lot/price واقعی.
+5. Procurement و Multi-Blend/Robust عملیاتی.
+6. Mixing/actual weighing/operator sign-off/reconciliation.
+7. iOS/Android field E2E.
+8. deployment production-grade و تأیید علمی/کارخانه/مقررات.
+
+**Release gate:** `production_eligible=false`؛ PR #4 Draft بماند؛ Stage 9/release انجام نشود تا گیت‌های واقعی بسته شوند.
