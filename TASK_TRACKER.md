@@ -707,3 +707,12 @@ This is automated software/database CI evidence only. It does **not** close the 
 - PR #4 هنوز Draft و ۶۶۰ commit/۴۶۵ فایل است؛ ادغام یک‌مرحله‌ای توصیه نمی‌شود.
 - همچنان `production_eligible=false`؛ live backup/restore، live FK index rollout، evidence approvals، tenant E2E، UI/procurement/manufacturing، دستگاه واقعی و deployment gates بازند.
 - جزئیات و شواهد: `backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md`.
+
+
+### Final CI closeout — ۲۰۲۶-۱۲-۱۷، ۱۳:۴۹ UTC
+- Documentation HEAD آزموده‌شده: `865e5ac20580c63b84b001691d0eca9b3c72016d`.
+- Root CI push `50067468871`: SUCCESS؛ Backend **946 passed**؛ Vitest **64 passed** در ۸ فایل؛ Playwright **2 passed**؛ PWA precache هشت asset و HiGHS WASM smoke PASS؛ OpenAPI export، Compose validation و production API image build موفق.
+- Vendor CI push `50067468824`: SUCCESS؛ runtime **946 passed**، isolated bank **5 passed**، هفت migration vendored static validation، ۲۷۵-file manifest و transfer package PASS.
+- Stage 8 DB آخرین PR run `50065450205`: SUCCESS؛ pgTAP **122/122**، دو-session race و local application-schema restore PASS. آخرین DB push run `50064137823` نیز SUCCESS.
+- PR #4 همچنان Draft/open/mergeable/unmerged؛ اکنون ۶۶۲ commit و ۴۶۵ فایل. merge نشود تا scope/review و انتشار مستقل برنامه‌ریزی شود.
+- این CI نهایی مستندات را تأیید می‌کند، نه گیت‌های عملیاتی live. production remains NO-GO و `production_eligible=false`.
