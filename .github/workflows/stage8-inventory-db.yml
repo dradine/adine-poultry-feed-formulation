@@ -15,6 +15,7 @@ on:
       - "backend/src/adineh/schemas.py"
       - "backend/tests/test_stage8_**.py"
       - "backend/scripts/stage8_inventory_race_test.sh"
+      - "backend/scripts/stage8_local_backup_restore_test.sh"
       - "backend/tests/test_ci_workflow_contract.py"
       - "backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv"
       - "backend/src/adineh_v163/stock_projection.py"
@@ -37,6 +38,7 @@ on:
       - "backend/src/adineh/schemas.py"
       - "backend/tests/test_stage8_**.py"
       - "backend/scripts/stage8_inventory_race_test.sh"
+      - "backend/scripts/stage8_local_backup_restore_test.sh"
       - "backend/tests/test_ci_workflow_contract.py"
       - "backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv"
       - "backend/src/adineh_v163/stock_projection.py"
@@ -78,6 +80,10 @@ jobs:
         run: |
           eval "$(supabase status -o env)"
           bash backend/scripts/stage8_inventory_race_test.sh "$DB_URL"
+      - name: Validate local backup/restore harness syntax
+        run: bash -n backend/scripts/stage8_local_backup_restore_test.sh
+      - name: Run local PostgreSQL backup/restore round-trip
+        run: bash backend/scripts/stage8_local_backup_restore_test.sh
       - name: Stop local Supabase services
         if: always() && steps.supabase_setup.outcome == 'success'
         run: supabase stop --no-backup
