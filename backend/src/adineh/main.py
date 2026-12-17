@@ -939,8 +939,8 @@ async def resolve_requirement_set(
             allow_nasem_fallback=payload.allow_nasem_fallback,
             proxy_acknowledged=payload.proxy_acknowledged,
             digestibility_preference=payload.digestibility_preference or (
-                "SID" if payload.strain_profile_id in {"ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"}
-                else "digestible" if payload.strain_profile_id in {"COBB500", "HUBBARD_EFFICIENCY_PLUS"}
+                "SID" if payload.strain_profile_id in {"ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS", "INDIAN_RIVER"}
+                else "digestible" if payload.strain_profile_id in {"COBB500", "COBB_800", "HUBBARD_EFFICIENCY_PLUS"}
                 else None
             ),
         )
