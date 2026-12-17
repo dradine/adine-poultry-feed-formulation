@@ -354,3 +354,7 @@ Latest recorded CI at head e51ea566ad480f91503beeaeabd0c1f0a7171422:
 - Final CI and independent scientific/operational review.
 
 Stage 8 remains IN PROGRESS — NOT PASS; production_eligible=false; Stage 9 blocked.
+
+
+### UI stock-coverage panel added
+InventoryWorkspace now receives the latest Candidate inclusion map from App.tsx and exposes a guarded coverage form: active site selection, daily feed production, horizon, explicit variant choice when multiple approved variants exist, and per-ingredient stock/daily-use/days-cover/stockout-day output. Offline Candidate is visibly labeled. No procurement recommendation or production release is enabled. Vitest coverage was added for the panel's presence and guard copy.
