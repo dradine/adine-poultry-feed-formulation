@@ -1297,7 +1297,7 @@ async def fetch_inventory_stock_snapshot(
             raise HTTPException(status_code=409, detail={"code": "INVENTORY_SITE_NOT_VERIFIED", "production_eligible": False})
         try:
             site_today = now_utc.astimezone(ZoneInfo(site_rows[0]["timezone"])).date()
-        except (KeyError, ValueError, ZoneInfoNotFoundError) as exc:
+        except (KeyError, TypeError, ValueError, ZoneInfoNotFoundError) as exc:
             raise HTTPException(status_code=409, detail={"code": "INVENTORY_SITE_TIMEZONE_INVALID"}) from exc
 
         variant_response = await client.get(
@@ -1318,6 +1318,14 @@ async def fetch_inventory_stock_snapshot(
                 raise HTTPException(status_code=409, detail={"code": "LIVE_DATABASE_VARIANT_MIGRATION_REQUIRED", "production_eligible": False})
             raise HTTPException(status_code=503, detail="Approved ingredient variants could not be loaded.")
         variant_rows = require_complete(variant_response, variant_response.json(), "ingredient_variants")
+        variant_identity_values = []
+        for row in variant_rows:
+            try:
+                variant_identity_values.append(str(UUID(row["variant_id"])))
+            except (KeyError, ValueError, TypeError, AttributeError) as exc:
+                raise HTTPException(status_code=503, detail="Ingredient variant identity is invalid.") from exc
+        if len(variant_identity_values) != len(set(variant_identity_values)):
+            raise HTTPException(status_code=503, detail="Ingredient variant response contains duplicate identities.")
 
         selected: dict[str, str] = {}
         for ingredient_id in ingredient_ids:
@@ -1343,7 +1351,7 @@ async def fetch_inventory_stock_snapshot(
                         "production_eligible": False,
                     },
                 )
-            selected[ingredient_id] = str(matches[0]["variant_id"])
+            selected[ingredient_id] = str(UUID(matches[0]["variant_id"]))
 
         in_variants = "in.(" + ",".join(sorted(set(selected.values()))) + ")"
         lot_response = await client.get(
@@ -1393,6 +1401,14 @@ async def fetch_inventory_stock_snapshot(
             if movement_response.status_code >= 400:
                 raise HTTPException(status_code=503, detail="Inventory movements could not be loaded.")
             movement_rows = require_complete(movement_response, movement_response.json(), "inventory_movements")
+            movement_ids = []
+            for row in movement_rows:
+                try:
+                    movement_ids.append(str(UUID(row["movement_id"])))
+                except (KeyError, ValueError, TypeError, AttributeError) as exc:
+                    raise HTTPException(status_code=503, detail="Inventory movement identity is invalid.") from exc
+            if len(movement_ids) != len(set(movement_ids)):
+                raise HTTPException(status_code=503, detail="Inventory movement response contains duplicate identities.")
             reservation_response = await client.get(
                 f"{url}/rest/v1/inventory_reservations",
                 params={
@@ -1409,6 +1425,14 @@ async def fetch_inventory_stock_snapshot(
             if reservation_response.status_code >= 400:
                 raise HTTPException(status_code=503, detail="Active inventory reservations could not be loaded.")
             reservation_rows = require_complete(reservation_response, reservation_response.json(), "inventory_reservations")
+            reservation_ids = []
+            for row in reservation_rows:
+                try:
+                    reservation_ids.append(str(UUID(row["reservation_id"])))
+                except (KeyError, ValueError, TypeError, AttributeError) as exc:
+                    raise HTTPException(status_code=503, detail="Inventory reservation identity is invalid.") from exc
+            if len(reservation_ids) != len(set(reservation_ids)):
+                raise HTTPException(status_code=503, detail="Inventory reservation response contains duplicate identities.")
 
     inbound_types = {"receipt", "adjustment_in", "return"}
     outbound_types = {"adjustment_out", "consumption"}
