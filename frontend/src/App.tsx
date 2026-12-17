@@ -758,6 +758,12 @@ export default function App() {
         return;
       }
       setManualAnalysisResult(body);
+      const workbenchRequest = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== "inclusions"));
+      setLastFormulationRequest({
+        ...workbenchRequest,
+        currency: selectedCurrencies[0],
+        decimals: Number(draftDecimals),
+      });
       setManualAnalysisMessage(body.persistence?.persisted
         ? "تحلیل با حفظ دقیق درصدهای ورودی انجام و در سوابق ثبت شد؛ هیچ تغییری در فرمول اعمال نشده است."
         : "تحلیل دریافت شد اما ثبت پایدار آن تأیید نشد؛ نتیجه فقط برای بررسی است.");
@@ -1633,6 +1639,11 @@ export default function App() {
                             {(manualAnalysisResult.ingredient_use_policy_assessment ?? []).map((item: Record<string, any>) => (
                               <small key={item.ingredient_id}>سیاست مصرف {item.ingredient_id}: {item.status === "OUTSIDE_POLICY" ? "خارج از محدوده مجاز مستند" : item.status === "NO_APPROVED_POLICY" ? "سیاست تأییدشده موجود نیست" : item.status === "AMBIGUOUS_POLICY" ? "سیاست مبهم است" : "در محدوده سیاست تأییدشده"}</small>
                             ))}
+                            <button type="button" className="secondary-button" disabled={!manualAnalysisResult.inclusions} onClick={() => {
+                              setCandidateResult(null);
+                              selectWorkbenchBase(manualAnalysisResult.inclusions, "فرمول دستی تحلیل‌شده");
+                              setFormulationMode("build");
+                            }}>انتقال همین فرمول به کارگاه ویرایش و بازبهینه‌سازی</button>
                             <p className="muted-note">این گزارش فقط تحلیل فرمول ورودی است؛ تأیید تولید یا تضمین عملکرد فارم محسوب نمی‌شود.</p>
                           </div>
                         )}
