@@ -254,12 +254,30 @@ export default function App() {
     requirementPreview?.source_gates_passed && sourceSnapshotFresh && workspace?.tenantId && session?.user.id
     && requirementPreview?.server_enforced_inclusion_policy === true
     && hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies)
-    && draftStrain !== "ARIAN" && selectedCandidateLots.length >= 2
+    && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain) && selectedCandidateLots.length >= 2
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
     && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
     && selectedCurrencies.length === 1
   );
   const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
+  const candidateReadinessBlockers = [
+    ...(!workspace?.tenantId || !session?.user.id ? ["نشست معتبر و فضای کاری فعال لازم است."] : []),
+    ...(!requirementPreview ? ["ابتدا منبع نیازمندی‌های سویه، جنس و سن را بررسی کنید."] : []),
+    ...(requirementPreview && !requirementPreview.source_gates_passed ? ["منبع نیازمندی یا پوشش کامل مواد مغذی هنوز از گیت علمی عبور نکرده است."] : []),
+    ...(requirementPreview && !sourceSnapshotFresh ? ["نسخه منبع تازه نیست؛ snapshot نیازمندی‌ها را دوباره بررسی کنید."] : []),
+    ...(requirementPreview?.server_enforced_inclusion_policy !== true ? ["سیاست مصرف نسخه‌دار و تأییدشده مواد اولیه در resolver حاضر نیست."] : []),
+    ...(!hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies) ? ["برای یک یا چند ماده، سیاست حداقل/حداکثر مصرف با منبع و تأیید معتبر وجود ندارد."] : []),
+    ...(["ARIAN", "ARIAN_BROILER"].includes(draftStrain) ? ["پروفایل آرین هنوز به resolver عملیاتی و رجیستری تأییدشده این مسیر متصل نیست؛ پروفایل جایگزین اعمال نمی‌شود."] : []),
+    ...(selectedCandidateLots.length < 2 ? ["حداقل دو محموله واقعی از دو ماده اولیه متمایز لازم است."] : []),
+    ...(selectedCandidateLots.length !== new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size ? ["برای هر ماده اولیه فقط یک محموله یکتا انتخاب کنید."] : []),
+    ...selectedCandidateLots.flatMap((lot) => {
+      const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+      return reason ? [`${lot.ingredientName}: ${reason}`] : [];
+    }),
+    ...(selectedCurrencies.length !== 1 ? ["واحد پول تمام قیمت‌های انتخاب‌شده باید یکسان باشد."] : []),
+    ...selectedCandidateLots.flatMap((lot) => lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
+      ? [`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`] : []),
+  ];
   const researchPreviewCanRun = Boolean(
     online && apiBaseUrl && session?.access_token && workspace?.tenantId
     && selectedCandidateLots.length >= 2
@@ -941,11 +959,13 @@ export default function App() {
 
   async function handleRunCandidate(engine: "legacy" | "v163" | "multi" | "research" = "legacy") {
     if (engine !== "research" && (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id)) {
-      setCandidateMessage("گیت تأیید علمی منبع، سیاست مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
+      setCandidateMessage("ساخت Candidate عملیاتی متوقف شد: " + (candidateReadinessBlockers.length
+        ? candidateReadinessBlockers.join("؛ ")
+        : "گیت‌های علمی و عملیاتی هنوز کامل نیستند."));
       return;
     }
     if (engine !== "legacy" && engine !== "research" && !candidateCanRun) {
-      setCandidateMessage("موتور v1.6.3 فقط با اتصال آنلاین، نشست معتبر و عبور کامل از گیت‌های منبع/محموله اجرا می‌شود.");
+      setCandidateMessage("برای اجرای موتور آنلاین v1.6.3 اتصال اینترنت و API لازم است؛ Candidate آفلاین جایگزین اجرای آنلاین و بازاعتبارسنجی قیمت/منبع نیست.");
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
@@ -962,6 +982,9 @@ export default function App() {
       }
       if (decisions.some((item) => item.value_redacted || (item.lower_value == null && item.target_value == null && item.upper_value == null))) {
         blockers.push("یک یا چند نیازمندی عددی پنهان یا فاقد حد معتبر است؛ با این داده حل‌گر اجرا نمی‌شود.");
+      }
+      if (["ARIAN", "ARIAN_BROILER"].includes(draftStrain)) {
+        blockers.push("پروفایل آرین هنوز به resolver عملیاتی این مسیر متصل نیست؛ تا تکمیل نگاشت و تأیید مستقل، خروجی برای آرین ساخته نمی‌شود.");
       }
       if (selectedCandidateLots.length < 2) {
         blockers.push("حداقل دو محموله واقعی و متمایز لازم است؛ در حال حاضر محموله کافی در فضای کاری انتخاب نشده است.");
@@ -1937,10 +1960,10 @@ export default function App() {
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                     <div className="panel-footer">
                       <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-                      <button type="button" className="primary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("multi")}>{candidateLoading ? "در حال محاسبه..." : "ساخت و مقایسه چند سناریوی جیره"}</button>
-                      <button type="button" className="secondary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>حل‌گر Legacy</button>
-                      <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش تک‌جیره v1.6.3</button>
-                      <button type="button" className="secondary-button" disabled={!researchPreviewCanRun || candidateLoading} onClick={() => void handleRunCandidate("research")}>پیش‌نمایش پژوهشی با داده‌های واردشده</button>
+                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("multi")}>{candidateLoading ? "در حال محاسبه..." : "ساخت و مقایسه چند سناریوی جیره"}</button>
+                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("legacy")}>حل‌گر Legacy</button>
+                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش تک‌جیره v1.6.3</button>
+                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("research")}>پیش‌نمایش پژوهشی با داده‌های واردشده</button>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
