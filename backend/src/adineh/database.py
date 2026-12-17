@@ -10,6 +10,7 @@ from datetime import date, datetime, timezone
 from typing import Any
 from uuid import UUID
 from urllib.parse import quote
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 from fastapi import HTTPException
@@ -1229,9 +1230,8 @@ async def fetch_inventory_stock_snapshot(
 ) -> dict[str, Any]:
     """Build a tenant/site/variant-bound stock snapshot from the immutable inventory ledger.
 
-    This endpoint reports verified available stock only. It deliberately does not
-    fabricate lead time, safety stock, MOQ, pack size or supplier price data.
-    Procurement recommendations remain blocked until those settings are reviewed.
+    Only verified, COA-approved, non-expired lots are counted. The function never
+    fabricates supplier lead time, safety stock, MOQ, pack size or supplier pricing.
     """
     tenant = str(UUID(tenant_id))
     site = str(UUID(site_id))
@@ -1253,10 +1253,29 @@ async def fetch_inventory_stock_snapshot(
         raise HTTPException(status_code=422, detail="Every selected ingredient variant must be a valid UUID.") from exc
 
     url, key = _admin_config()
-    headers = _admin_headers(key)
-    today = datetime.now(timezone.utc).date()
-    now_text = datetime.now(timezone.utc).isoformat()
+    headers = {**_admin_headers(key), "Prefer": "count=exact"}
+    now_utc = datetime.now(timezone.utc)
+    now_text = now_utc.isoformat()
     in_ingredients = "in.(" + ",".join(ingredient_ids) + ")"
+
+    def require_complete(response: Any, rows: Any, label: str) -> list[dict[str, Any]]:
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise HTTPException(status_code=503, detail=f"{label} response is invalid.")
+        content_range = getattr(response, "headers", {}).get("content-range")
+        if isinstance(content_range, str) and "/" in content_range:
+            total_text = content_range.rsplit("/", 1)[1]
+            if total_text.isdigit() and int(total_text) > len(rows):
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "code": "INVENTORY_SNAPSHOT_PAGE_TRUNCATED",
+                        "table": label,
+                        "returned_rows": len(rows),
+                        "total_rows": int(total_text),
+                        "production_eligible": False,
+                    },
+                )
+        return rows
 
     async with httpx.AsyncClient(timeout=25.0) as client:
         site_response = await client.get(
@@ -1273,9 +1292,13 @@ async def fetch_inventory_stock_snapshot(
         )
         if site_response.status_code >= 400:
             raise HTTPException(status_code=503, detail="Inventory site could not be verified.")
-        site_rows = site_response.json()
-        if not isinstance(site_rows, list) or len(site_rows) != 1 or site_rows[0].get("tenant_id") != tenant:
+        site_rows = require_complete(site_response, site_response.json(), "inventory_sites")
+        if len(site_rows) != 1 or site_rows[0].get("tenant_id") != tenant:
             raise HTTPException(status_code=409, detail={"code": "INVENTORY_SITE_NOT_VERIFIED", "production_eligible": False})
+        try:
+            site_today = now_utc.astimezone(ZoneInfo(site_rows[0]["timezone"])).date()
+        except (KeyError, ValueError, ZoneInfoNotFoundError) as exc:
+            raise HTTPException(status_code=409, detail={"code": "INVENTORY_SITE_TIMEZONE_INVALID"}) from exc
 
         variant_response = await client.get(
             f"{url}/rest/v1/ingredient_variants",
@@ -1294,16 +1317,13 @@ async def fetch_inventory_stock_snapshot(
             if "ingredient_variants" in body and ("does not exist" in body or "schema cache" in body):
                 raise HTTPException(status_code=409, detail={"code": "LIVE_DATABASE_VARIANT_MIGRATION_REQUIRED", "production_eligible": False})
             raise HTTPException(status_code=503, detail="Approved ingredient variants could not be loaded.")
-        variant_rows = variant_response.json()
-        if not isinstance(variant_rows, list):
-            raise HTTPException(status_code=503, detail="Ingredient variant response is invalid.")
+        variant_rows = require_complete(variant_response, variant_response.json(), "ingredient_variants")
 
         selected: dict[str, str] = {}
         for ingredient_id in ingredient_ids:
             matches = [
                 row for row in variant_rows
-                if isinstance(row, dict)
-                and row.get("tenant_id") == tenant
+                if row.get("tenant_id") == tenant
                 and row.get("ingredient_id") == ingredient_id
                 and row.get("approval_status") == "approved"
                 and row.get("is_active") is True
@@ -1343,10 +1363,13 @@ async def fetch_inventory_stock_snapshot(
         )
         if lot_response.status_code >= 400:
             raise HTTPException(status_code=503, detail="Verified ingredient lots could not be loaded.")
-        lot_rows = lot_response.json()
-        if not isinstance(lot_rows, list):
-            raise HTTPException(status_code=503, detail="Ingredient lot response is invalid.")
-        lot_ids = [str(row.get("lot_id")) for row in lot_rows if isinstance(row, dict)]
+        lot_rows = require_complete(lot_response, lot_response.json(), "ingredient_lots")
+        lot_ids = []
+        for row in lot_rows:
+            try:
+                lot_ids.append(str(UUID(row["lot_id"])))
+            except (KeyError, ValueError, TypeError, AttributeError) as exc:
+                raise HTTPException(status_code=503, detail="Inventory lot identity is invalid.") from exc
         if len(lot_ids) != len(set(lot_ids)):
             raise HTTPException(status_code=503, detail="Inventory lot snapshot contains duplicate lot identities.")
 
@@ -1361,6 +1384,7 @@ async def fetch_inventory_stock_snapshot(
                     "tenant_id": f"eq.{tenant}",
                     "site_id": f"eq.{site}",
                     "lot_id": in_lots,
+                    "occurred_at": f"lte.{now_text}",
                     "order": "occurred_at.asc,movement_id.asc",
                     "limit": "10000",
                 },
@@ -1368,7 +1392,7 @@ async def fetch_inventory_stock_snapshot(
             )
             if movement_response.status_code >= 400:
                 raise HTTPException(status_code=503, detail="Inventory movements could not be loaded.")
-            movement_rows = movement_response.json()
+            movement_rows = require_complete(movement_response, movement_response.json(), "inventory_movements")
             reservation_response = await client.get(
                 f"{url}/rest/v1/inventory_reservations",
                 params={
@@ -1384,9 +1408,7 @@ async def fetch_inventory_stock_snapshot(
             )
             if reservation_response.status_code >= 400:
                 raise HTTPException(status_code=503, detail="Active inventory reservations could not be loaded.")
-            reservation_rows = reservation_response.json()
-            if not isinstance(movement_rows, list) or not isinstance(reservation_rows, list):
-                raise HTTPException(status_code=503, detail="Inventory ledger response is invalid.")
+            reservation_rows = require_complete(reservation_response, reservation_response.json(), "inventory_reservations")
 
     inbound_types = {"receipt", "adjustment_in", "return"}
     outbound_types = {"adjustment_out", "consumption"}
@@ -1437,7 +1459,7 @@ async def fetch_inventory_stock_snapshot(
                 status_code=409,
                 detail={"code": "LOT_DATE_EVIDENCE_REQUIRED", "lot_id": lot_id, "production_eligible": False},
             ) from exc
-        if received > today or expires < received:
+        if received > site_today or expires < received:
             raise HTTPException(status_code=409, detail={"code": "LOT_DATE_EVIDENCE_INVALID", "lot_id": lot_id})
         physical = on_hand.get(lot_id, 0.0)
         active_reserved = reserved.get(lot_id, 0.0)
@@ -1446,7 +1468,11 @@ async def fetch_inventory_stock_snapshot(
                 status_code=409,
                 detail={"code": "INVENTORY_LEDGER_INCONSISTENT", "lot_id": lot_id, "production_eligible": False},
             )
-        available = 0.0 if expires < today else max(physical - active_reserved, 0.0)
+        if expires < site_today:
+            if active_reserved > 1e-6:
+                raise HTTPException(status_code=409, detail={"code": "EXPIRED_LOT_HAS_ACTIVE_RESERVATION", "lot_id": lot_id})
+            continue
+        available = max(physical - active_reserved, 0.0)
         lots_by_ingredient[lot["ingredient_id"]].append({
             "lot_id": lot_id,
             "variant_id": selected[lot["ingredient_id"]],
@@ -1459,14 +1485,16 @@ async def fetch_inventory_stock_snapshot(
     snapshot_material: dict[str, Any] = {
         "tenant_id": tenant,
         "site_id": site,
-        "checked_date": today.isoformat(),
+        "checked_date": site_today.isoformat(),
         "variant_ids": selected,
         "lot_balances": lots_by_ingredient,
+        "movements": movement_rows,
+        "active_reservations": reservation_rows,
     }
     snapshot_hash = hashlib.sha256(
         json.dumps(snapshot_material, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     ).hexdigest()
-    snapshot_version = int(datetime.now(timezone.utc).timestamp())
+    snapshot_version = int(now_utc.timestamp() * 1000)
     records: dict[str, dict[str, Any]] = {}
     for ingredient_id in ingredient_ids:
         lot_balances = lots_by_ingredient[ingredient_id]
@@ -1476,7 +1504,7 @@ async def fetch_inventory_stock_snapshot(
             "site_id": site,
             "variant_id": selected[ingredient_id],
             "stock_kg": stock,
-            "checked_date": today.isoformat(),
+            "checked_date": site_today.isoformat(),
             "availability_status": "IN_STOCK" if stock > 1e-9 else "OUT_OF_STOCK",
             "snapshot_verified": True,
             "snapshot_hash": snapshot_hash,
@@ -1488,7 +1516,8 @@ async def fetch_inventory_stock_snapshot(
         "status": "STOCK_SNAPSHOT_VERIFIED",
         "tenant_id": tenant,
         "site_id": site,
-        "checked_date": today.isoformat(),
+        "checked_date": site_today.isoformat(),
+        "snapshot_generated_at": now_text,
         "snapshot_hash": snapshot_hash,
         "snapshot_version": snapshot_version,
         "records": records,
