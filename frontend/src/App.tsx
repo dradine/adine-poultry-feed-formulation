@@ -1739,7 +1739,7 @@ export default function App() {
                 {requirementPreview?.decisions?.length > 0 && (
                   <section className="candidate-launch-panel">
                     <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
-                    <p className="muted-note">فقط محموله همگام‌شده و تأییدشده، COA پذیرفته‌شده، قیمت معتبر و آنالیز تأییدشده با واحد و مبنای دقیق وارد موتور می‌شود.</p>
+                    <p className="muted-note">در مسیر عملیاتی فقط محموله و آنالیز تأییدشده پذیرفته می‌شود؛ برای پیش‌نمایش پژوهشی می‌توانید محموله دارای قیمت و آنالیز واردشده را نیز انتخاب کنید. وضعیت تأیید هر مورد جداگانه نمایش داده می‌شود.</p>
                     {candidateLotRows.length === 0 ? <EmptyState icon={Boxes} title="محموله‌ای ثبت نشده" text="ابتدا مواد اولیه و محموله‌های واقعی را در بانک مواد اولیه ثبت کنید." /> : (
                       <div className="candidate-lot-list">
                         {candidateLotRows.map(({ lot, reason }) => {
@@ -1748,7 +1748,7 @@ export default function App() {
                           const blockingReason = formulationMode === "analyze"
                             ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [])
                             : reason;
-                          const disabled = Boolean(blockingReason) || duplicate || !requirementPreview?.source_gates_passed;
+                          const disabled = duplicate;
                           return <label className="candidate-lot-row" key={lot.id}>
                             <input type="checkbox" checked={selected} disabled={disabled && !selected}
                               onChange={(event) => {
