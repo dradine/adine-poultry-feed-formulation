@@ -300,3 +300,7 @@ td strong { color: #263f31; }
 .candidate-result-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #edf1ed; font-size: 12px; }
 .candidate-result-row strong { direction: ltr; }
 .candidate-result > small { display: block; margin-top: 10px; color: #718078; }
+
+
+/* Auth signup confirmation is an informational success state, not an error. */
+.gate-success { color: #286044; background: #edf6ee; border: 1px solid #d5e8d8; padding: 10px 12px; border-radius: 9px; font-size: 10px; line-height: 1.8; }
