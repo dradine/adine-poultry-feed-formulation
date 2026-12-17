@@ -468,3 +468,69 @@ Workflow اکنون هر دو script را syntax-check و اجرا می‌کند
 ### گیت انتشار
 
 Stage 8 خودکار روی HEAD فوق PASS است؛ **Stage 8 عملیاتی/انتشار نهایی هنوز PASS نیست** تا live backup/restore proof، rollout ایندکس‌های FK پس از backup، دادهٔ علمی/عملیاتی تأییدشده، دو-tenant E2E، UI تکمیل‌شدهٔ policy/procurement/manufacturing، تست واقعی دستگاه‌ها و deployment امن انجام شود. `production_eligible=false` و PR #4 Draft باقی بمانند.
+
+
+---
+
+## الحاقیه بازبینی مستقیم Supabase و CI — ۲۰۲۶-۱۲-۱۷، ۱۵:۵۳ UTC
+
+این الحاقیه بر پایه خواندن مستقیم پروژه Supabase متصل و اجرای SQL صرفاً خواندنی تهیه شده است. در این بازبینی هیچ DDL، migration، seed، write، deploy یا تغییر داده انجام نشد. در صورت تعارض با snapshotهای زمانی قبلی همین سند، این الحاقیه برای وضعیت زنده در زمان ثبت ملاک است.
+
+### وضعیت زنده پایگاه داده
+
+- پروژه: `rizjpwmyvxvtbyzcnnvr`، طرح Free، PostgreSQL `17.12.0.002`، وضعیت `ACTIVE_HEALTHY`.
+- تاریخچه زنده شامل ۹۵ migration است و آخرین نسخه ثبت‌شده `20261217114708_stage8_atomic_stock_snapshot_record_hash` است.
+- برخلاف snapshot قدیمی‌تر ابتدای این گزارش، جداول `ingredient_variants`، `ingredient_variant_events`، `inventory_reservation_batches` و `inventory_reservation_batch_events` اکنون در live وجود دارند؛ RPCهای lifecycle و stock snapshot نیز در migrationهای زنده ثبت شده‌اند.
+- تمام ۴۳ جدول public دارای RLS هستند؛ ۴ جدول علاوه بر آن FORCE ROW LEVEL SECURITY دارند.
+- Migration افزایشی `20261217131000_stage8_fk_covering_indexes` در شاخه توسعه موجود است اما هنوز در تاریخچه live ثبت نشده و چهار ایندکس آن در کاتالوگ زنده وجود ندارند.
+
+### شمارش داده زنده
+
+| جدول/دامنه | رکورد |
+|---|---:|
+| ingredient_catalog | ۶۵ |
+| source_documents | ۵۰ |
+| source_versions | ۵۵ |
+| requirement_profiles | ۱۴ |
+| requirement_values | ۱٬۴۴۰ |
+| ingredient_reference_profiles | ۱۳۳ |
+| added_supplement_specs | ۴۸۹ |
+| strain_profiles | ۸ |
+| tenants / tenant_memberships | ۰ / ۰ |
+| ingredient_variants / variant events | ۰ / ۰ |
+| ingredient_lots / lot prices / analyses | ۰ / ۰ / ۰ |
+| inventory_sites / movements / reservations / batches | ۰ / ۰ / ۰ / ۰ |
+| ingredient_use_policies / reviews | ۰ / ۰ |
+| formula candidates / engine runs | ۰ / ۰ |
+
+داده‌های مرجع و کاتالوگ در دیتابیس وجود دارند، اما پروفایل‌های مرجع به‌معنی داده تأییدشده برای تولید نیستند. هیچ tenant، lot، COA، assay، قیمت محموله یا policy تأییدشده عملیاتی وجود ندارد؛ بنابراین موتور باید همچنان fail-closed بماند.
+
+### Advisorهای زنده
+
+- Security Advisor: بدون finding.
+- Health Advisor: بدون finding.
+- Performance Advisor: چهار هشدار `unindexed_foreign_keys` برای روابط variant/lot/batch و ۴۰ هشدار اطلاعاتی `unused_index`.
+- چهار ایندکس پوشاننده در migration شاخه تعریف شده‌اند. هشدارهای unused index به‌تنهایی دلیل حذف ایندکس نیستند؛ حذف فقط با query-plan و شواهد بار واقعی مجاز است.
+
+### شواهد CI روی کد فعلی
+
+- Root CI push run `50086555163`: SUCCESS؛ jobهای Backend و Frontend/PWA و integrity موفق.
+- Vendor v1.6.3 run `50086554922`: SUCCESS.
+- DB workflow موفق قبلی شامل pgTAP برابر ۱۲۲/۱۲۲، آزمون race با دو session مستقل و local backup/restore round-trip است. این آزمون محلی است و جای export و restore مستقل از live را نمی‌گیرد.
+- کد/CI سبز، به‌تنهایی اثبات اعتبار علمی پروفایل‌ها، رفتار دو tenant واقعی یا آمادگی تولید نیست.
+
+### انتشار و محدودیت اجرایی
+
+- فایل `frontend/wrangler.toml` مسیر خروجی `dist` را برای Cloudflare Pages تعریف می‌کند؛ اما workflow انتشار و URL عمومی تأییدشده وجود ندارد.
+- فرانت‌اند برای قابلیت‌های آنلاین به `VITE_API_BASE_URL` نیاز دارد و Backend فعال FastAPI/Python است. انتشار صرفاً static در GitHub Pages یا Cloudflare Pages، API پایتون را اجرا نمی‌کند.
+- تا تعیین میزبان رایگان سازگار برای Backend و تأمین امن متغیرهای محیطی، URL برنامه نباید به‌عنوان نسخه عملیاتی اعلام شود.
+
+### تصمیم و ادامه کار
+
+1. مالک باید اسکریپت `scripts/stage8/backup-live-supabase.sh` را در محیط محلی مجاز اجرا کند؛ رمز دیتابیس نباید در چت یا GitHub قرار گیرد. سپس restore drill مستقل طبق runbook باید موفق شود.
+2. پس از ارائه شواهد export/restore، migration چهار ایندکس با کنترل و تطبیق migration history اعمال و Advisor دوباره بررسی شود.
+3. داده واقعی و تأییدشده و دو حساب/tenant مجاز برای E2E لازم است؛ ساخت داده آزمایشی در live ممنوع است.
+4. تکمیل UI/API مربوط به policy review، Multi-Blend/Robust عملیاتی، procurement و mixing باید با حفظ قراردادهای علمی و provenance انجام شود.
+5. انتشار فقط وقتی انجام شود که Frontend و Backend هر دو روی میزبان رایگان سازگار، با secrets امن و URL واقعی آزمون‌شده باشند.
+
+**وضعیت نهایی بدون تغییر:** `production_eligible=false`؛ PR #4 Draft و unmerged؛ Stage 9 آغاز نشود.
