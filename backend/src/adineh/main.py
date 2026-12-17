@@ -658,6 +658,25 @@ async def resolve_requirement_set(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
+        pending_profiles = {
+            "INDIAN_RIVER": "Indian River source tables are present in the v1.6.3 package, but their independent profile/phase adapter is not yet connected to the operational requirement resolver and approval registry.",
+            "ARIAN_BROILER": "Arian 1399 numeric tables are present in the v1.6.3 catalogue, but the native Arian profile is not yet connected to the operational requirement resolver. No Ross proxy is applied.",
+            "COBB700": "Cobb 700 source specifications are present in the v1.6.3 catalogue, but the exact source-version profile is not yet loaded into the operational approval registry.",
+            "ROSS_708": "No exact, source-versioned Ross 708 broiler nutrition specification is currently approved in the operational registry.",
+            "COBB800": "No exact, source-versioned Cobb 800 broiler nutrition specification is currently approved in the operational registry.",
+            "HUBBARD_EDGE": "No exact, source-versioned Hubbard EDGE broiler nutrition specification is currently approved in the operational registry.",
+        }
+        if payload.strain_profile_id in pending_profiles:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED",
+                    "message": pending_profiles[payload.strain_profile_id],
+                    "strain_profile_id": payload.strain_profile_id,
+                    "production_eligible": False,
+                    "proxy_applied": False,
+                },
+            )
         context = RequirementContext(
             strain_profile_id=payload.strain_profile_id,
             sex_basis=payload.sex_basis,
