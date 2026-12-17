@@ -927,6 +927,9 @@ def test_manual_workbench_endpoint_records_exact_base_and_reoptimization_audit(m
     }
     payload["remove_ingredient_ids"] = [ingredient_ids[-1]]
     payload["change_reason"] = "حذف ماده ناموجود و بازبهینه‌سازی کل فرمول"
+    payload["manual_price_overrides"] = {ingredient_ids[0]: 450}
+    payload["max_cost_per_kg"] = 600
+    payload["total_budget"] = 2500000
     payload["batch_size_kg"] = 5000
 
     async def resolve(_payload, _tenant_id):
@@ -940,6 +943,7 @@ def test_manual_workbench_endpoint_records_exact_base_and_reoptimization_audit(m
         assert kwargs["remove_ingredient_ids"] == [ingredient_ids[-1]]
         assert kwargs["requested_run_mode"] == "SCENARIO"
         assert kwargs["authorized_expert_override"] is True
+        assert kwargs["ingredient_overrides"] == {ingredient_ids[0]: {"cost_per_kg": 450}}
         return {
             "status": "DRAFT_READY",
             "ingredients": base_ingredients[:-1],
@@ -949,6 +953,7 @@ def test_manual_workbench_endpoint_records_exact_base_and_reoptimization_audit(m
 
     def optimize(workbench, **kwargs):
         assert workbench["status"] == "DRAFT_READY"
+        assert kwargs["max_cost_per_kg"] == 500
         return {
             "status": "OPTIMIZED_MANUAL_DRAFT",
             "inclusion_fraction": {ingredient_ids[0]: 1.0},
