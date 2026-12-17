@@ -2172,6 +2172,94 @@ export default function App() {
                   })()}
                 </section>
               )}
+              {workspace && ["owner", "nutritionist"].includes(workspace.role) && (
+                <section className="panel nested-panel">
+                  <div className="panel-heading">
+                    <div><h3>کاتالوگ مستقل آرین و Indian River</h3><p>بازخوانی نسخه‌دار جداول اصلی؛ این پیش‌نمایش به حل‌گر جیره متصل نیست.</p></div>
+                    <span className="status-tag pending">پیش‌نمایش علمی · غیرعملیاتی</span>
+                  </div>
+                  <div className="form-grid">
+                    <label>سویه
+                      <select value={nativeStrainId} onChange={(event) => {
+                        const next = event.target.value as "INDIAN_RIVER" | "ARIAN_BROILER";
+                        setNativeStrainId(next);
+                        setNativeStrainPreview(null);
+                        setNativeStrainPreviewError("");
+                      }}>
+                        <option value="INDIAN_RIVER">Indian River</option>
+                        <option value="ARIAN_BROILER">آرین ۱۳۹۹</option>
+                      </select>
+                    </label>
+                    <label>سن (روز)
+                      <input type="number" min="0" max="70" step="1" value={nativeStrainAge} onChange={(event) => setNativeStrainAge(event.target.value)} />
+                    </label>
+                    {nativeStrainId === "INDIAN_RIVER" ? <>
+                      <label>وزن هدف (کیلوگرم)
+                        <input type="number" min="0.1" max="8" step="0.01" value={nativeStrainWeightKg} onChange={(event) => setNativeStrainWeightKg(event.target.value)} />
+                      </label>
+                      <label>پروفایل / کلاس منبع
+                        <select value={nativeStrainProfileCode} onChange={(event) => setNativeStrainProfileCode(event.target.value)}>
+                          <option value="IR_STD_LE_2KG">استاندارد · تا ۲ کیلوگرم</option>
+                          <option value="IR_STD_2_0_TO_3_5KG">استاندارد · ۲ تا ۳٫۵ کیلوگرم</option>
+                          <option value="IR_STD_GT_3_5KG">استاندارد · بیش از ۳٫۵ کیلوگرم</option>
+                          <option value="IR_ALL_PLANT_1_7_TO_3_5KG">تماماً گیاهی · ۱٫۷ تا ۳٫۵ کیلوگرم</option>
+                        </select>
+                      </label>
+                    </> : (
+                      <label>جدول آرین
+                        <select value={nativeArianSourceTable} onChange={(event) => setNativeArianSourceTable(event.target.value)}>
+                          <option value="">همه جداول قابل‌اعمال</option>
+                          <option value="15">جدول ۱۵ · انرژی و لیزین قابل‌هضم</option>
+                          <option value="16">جدول ۱۶ · نسبت‌های اسیدآمینه</option>
+                          <option value="17">جدول ۱۷ · پروتئین و اسیدهای آمینه</option>
+                          <option value="18">جدول ۱۸ · افزودنی مرحله‌ای</option>
+                          <option value="19">جدول ۱۹ · پرمیکس تک‌مرحله‌ای جایگزین</option>
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                  <div className="panel-footer">
+                    <span className="muted-note">منبع خام با مبنا و سیستم خودش نمایش داده می‌شود؛ هیچ تبدیل یا پروکسی خودکاری اعمال نمی‌شود.</span>
+                    <button className="primary-button" type="button" onClick={() => void handleLoadNativeStrainPreview()} disabled={!online || !session?.access_token || !workspace.tenantId || nativeStrainPreviewLoading}>
+                      {nativeStrainPreviewLoading ? "در حال دریافت…" : "دریافت جداول منبع"}
+                    </button>
+                  </div>
+                  {nativeStrainPreviewError && <div className="inline-message error-message">{nativeStrainPreviewError}</div>}
+                  {nativeStrainPreview && (() => {
+                    const source = nativeStrainPreview.source ?? {};
+                    const rows = Array.isArray(nativeStrainPreview.nutrient_rows) ? nativeStrainPreview.nutrient_rows : [];
+                    const ratioRows = Array.isArray(nativeStrainPreview.ideal_aa_ratio_reference) ? nativeStrainPreview.ideal_aa_ratio_reference : [];
+                    const valueText = (row: Record<string, any>) => {
+                      const value = row.parsed_value ?? row.value ?? "—";
+                      return Array.isArray(value) ? value.join("–") : String(value);
+                    };
+                    return <div className="candidate-result">
+                      <div className="candidate-result-row"><span>وضعیت کاتالوگ</span><strong>{String(nativeStrainPreview.status ?? "—")}</strong></div>
+                      <div className="candidate-result-row"><span>منبع / نسخه</span><strong>{String(source.source_id ?? "—")} · {String(source.source_version ?? "—")}</strong></div>
+                      <div className="candidate-result-row"><span>مرحله</span><strong>{String(nativeStrainPreview.phase?.phase ?? nativeStrainPreview.premix_mode ?? "مرجع مستقل")}</strong></div>
+                      <div className="candidate-result-row"><span>تعداد رکوردهای منبع</span><strong>{rows.length.toLocaleString("fa-IR")}</strong></div>
+                      {source.source_locator && <p className="muted-note">محل منبع: {String(source.source_locator)}</p>}
+                      {nativeStrainPreview.release_gate?.issues?.length > 0 && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>گیت‌های باز منبع</strong><p>{nativeStrainPreview.release_gate.issues.map((item: string) => String(item)).join(" · ")}</p></div></div>}
+                      {Object.keys(nativeStrainPreview.ambiguous_nutrients ?? {}).length > 0 && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>انتخاب جدول لازم است</strong><p>{Object.entries(nativeStrainPreview.ambiguous_nutrients as Record<string, string[]>).map(([id, tables]) => id + ": جدول " + tables.join(" / ")).join(" · ")}</p></div></div>}
+                      {ratioRows.length > 0 && <div className="analysis-review-list">
+                        <div className="draft-section-heading"><strong>نسبت‌های ایده‌آل اسیدهای آمینه · مرجع مستقل</strong><span>{ratioRows.length.toLocaleString("fa-IR")} ردیف</span></div>
+                        {ratioRows.map((row: Record<string, any>) => <div className="analysis-review-row" key={String(row.amino_acid_code) + String(row.phase)}><strong>{String(row.amino_acid_code)}</strong><span>{String(row.ratio_percent_of_SID_lysine)}٪ لیزین SID</span><small>{String(row.phase)} · {String(row.source_id)}</small></div>)}
+                      </div>}
+                      {rows.length > 0 && <div className="table-wrap"><table><thead><tr><th>شاخص</th><th>مقدار منبع</th><th>واحد</th><th>جدول / فاز</th><th>سیستم / وضعیت</th></tr></thead><tbody>
+                        {rows.map((row: Record<string, any>, index: number) => <tr key={String(row.nutrient_code ?? row.nutrient_id) + String(row.source_table ?? row.phase_code ?? row.phase) + index}>
+                          <td>{String(row.nutrient_code ?? row.nutrient_id ?? "—")}</td>
+                          <td>{valueText(row)}</td>
+                          <td>{String(row.unit ?? "—")}</td>
+                          <td>{String(row.source_table ? "جدول " + row.source_table : row.phase_code ?? row.phase ?? "—")}</td>
+                          <td>{String(row.digestibility_system ?? row.energy_system ?? row.record_status ?? row.constraint_type ?? row.application_scope ?? "مرجع")}</td>
+                        </tr>)}
+                      </tbody></table></div>}
+                      {Array.isArray(nativeStrainPreview.warnings) && nativeStrainPreview.warnings.map((warning: string, index: number) => <p className="muted-note" key={index}>{warning}</p>)}
+                      <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>محدودیت استفاده</strong><p>این داده‌ها فقط برای بررسی علمی و تطبیق منبع هستند؛ solver_eligible=false و production_eligible=false باقی می‌مانند.</p></div></div>
+                    </div>;
+                  })()}
+                </section>
+              )}
               <div className="panel-heading"><div><h3>رجیستری استانداردها و منابع</h3><p>هر نیاز تغذیه‌ای با منبع، نسخه، دامنه و مبنای تغذیه‌ای مستقل نگهداری می‌شود.</p></div><span className="panel-icon"><BookOpen size={18} /></span></div>
               {profileReviewMessage && <div className="inline-message"><ShieldCheck size={17} />{profileReviewMessage}</div>}
               {workspace?.role === "owner" && !sourceReviewAllowed && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>دسترسی بازبینی منبع سراسری</strong><p>تأیید علمی منابع سراسری فقط برای حسابی فعال است که به‌طور رسمی در فهرست Platform Source Reviewer ثبت شده باشد؛ مالک Workspace به‌تنهایی این اختیار را ندارد.</p></div></div>}
