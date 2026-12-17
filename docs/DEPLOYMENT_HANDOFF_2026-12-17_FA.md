@@ -1,0 +1,116 @@
+# بسته تحویل استقرار و ثبت‌نام — ۲۰۲۶-۱۲-۱۷
+
+این سند نقطه شروع قطعی چت بعدی برای رساندن نسخه Preview به دست مالک و ادامه ممیزی است. وضعیت را از روی فایل‌ها و commitهای واقعی بررسی کنید؛ URL را حدس نزنید.
+
+## 1) وضعیت واقعی URL
+
+- **آدرس عمومی Frontend هنوز ایجاد نشده است.**
+- **آدرس عمومی Backend هنوز ایجاد نشده است.**
+- Supabase API URL پروژه: `https://rizjpwmyvxvtbyzcnnvr.supabase.co`؛ این آدرس اپلیکیشن وب نیست.
+- Supabase project ref: `rizjpwmyvxvtbyzcnnvr`، region `eu-central-2`، status در آخرین بررسی `ACTIVE_HEALTHY`.
+- هیچ deploy روی Render/Vercel/Cloudflare انجام نشده و هیچ hosting resource در این مرحله ساخته نشده است.
+
+## 2) قابلیت ثبت‌نام و ورود در کد موجود است
+
+کد UI احراز هویت از قبل پیاده‌سازی شده؛ مانع فعلی، نبود deployment و environment configuration است، نه نبود صفحه ورود.
+
+- `frontend/src/AuthGate.tsx`: فرم فارسی ورود و ثبت‌نام، حداقل طول رمز ۸، صفحه ساخت/انتخاب Workspace.
+- `frontend/src/lib/auth.tsx`: `signInWithPassword`، `signUp`، مدیریت session، عضویت Workspace و خروج.
+- پس از ثبت‌نام با تأیید ایمیل فعال، پیام انتظار تأیید ایمیل نمایش داده می‌شود؛ بعد از تأیید، کاربر وارد می‌شود.
+- پس از ورود، اگر عضویت فعال نداشته باشد، UI ساخت فضای کاری را نشان می‌دهد.
+- ساخت Workspace از `POST /v1/workspaces` انجام می‌شود و به Backend فعال با `SUPABASE_SERVICE_ROLE_KEY` سمت سرور نیاز دارد.
+- هیچ فرم یا مسیر ثبت‌نامی برای ساخت Tenant نباید از مرورگر مستقیماً به service-role دسترسی داشته باشد؛ کلید فقط در Backend می‌ماند.
+
+## 3) تغییرات ثبت‌شده برای Preview
+
+- `supabase/config.toml`: برای Supabase Local، `enable_signup=true` و Site URL/redirectهای `localhost:5173` تنظیم شدند. این فایل **تنظیمات Supabase Local** است و تنظیمات Auth پروژه Hosted را تغییر نداده است.
+- `backend/Dockerfile`: API اکنون از متغیر `PORT` پلتفرم میزبانی استفاده می‌کند و healthcheck همان port را بررسی می‌کند.
+- `render.yaml`: دو سرویس Preview رایگان در Frankfurt تعریف شده‌اند:
+  1. `adineh-feed-api`: Docker/FastAPI، health path `/health`، free plan.
+  2. `adineh-feed-formulation-web`: static Vite/PWA، build `npm ci && npm run build`، publish `dist`، free plan.
+- در سرویس static، `VITE_API_BASE_URL` از متغیر `RENDER_EXTERNAL_URL` سرویس API خوانده می‌شود.
+- `autoDeployTrigger: off` است؛ deployment تا زمان ورود secretها و اقدام دستی شروع نمی‌شود.
+- CI اکنون YAML Blueprint و TOML تنظیمات محلی Auth را parse و اعتبارسنجی می‌کند.
+- Vercel Hobby برای این کاربرد حرفه‌ای انتخاب نشد، چون شرایط رسمی آن استفاده شخصی/غیرتجاری را محدود می‌کند.
+
+## 4) کارهای لازم برای ساخت URL
+
+### 4.1 اتصال Render و GitHub
+
+مالک باید حساب Render را به GitHub repo `dradine/adine-poultry-feed-formulation` متصل کند و Blueprint را از فایل ریشه `render.yaml` با branch `integration/v1.6.3-engine` بسازد.
+
+در ساخت Blueprint، مقدارهای زیر خواسته می‌شوند؛ هیچ‌کدام را در Git commit نکنید:
+
+**Backend**
+- `SUPABASE_PUBLISHABLE_KEY`: کلید public/publishable پروژه Supabase.
+- `SUPABASE_SERVICE_ROLE_KEY`: secret فقط سمت سرور، از Supabase Dashboard؛ هرگز در مرورگر، GitHub یا چت قرار نگیرد.
+- `CORS_ORIGINS`: ابتدا پس از ساخته شدن Static Site، origin دقیق آن مانند `https://<static-site>.onrender.com` را وارد کنید.
+
+**Frontend**
+- `VITE_SUPABASE_ANON_KEY`: می‌تواند همان کلید public/publishable با پیشوند `sb_publishable_` باشد؛ این کلید عمومی است و نباید service-role باشد.
+
+`SUPABASE_URL` و `VITE_SUPABASE_URL` در Blueprint به URL همین پروژه تنظیم شده‌اند. `SUPABASE_JWT_SECRET` فقط اگر access tokenهای پروژه با HS256 امضا می‌شوند لازم است؛ در آن حالت از Dashboard مقدار را در secret env var سمت Backend تنظیم کنید. اگر signing key الگوریتم asymmetric مثل ES256/RS256 دارد، این متغیر لازم نیست.
+
+پس از sync کردن Blueprint:
+1. ابتدا Backend را deploy کنید و `https://<api-service>.onrender.com/health` را بررسی کنید.
+2. Static Site را deploy کنید.
+3. origin واقعی Static Site را در `CORS_ORIGINS` Backend ثبت و Backend را redeploy کنید.
+4. در Static Site بررسی کنید `VITE_API_BASE_URL` به URL عمومی API اشاره کند؛ سپس اگر لازم بود redeploy کنید.
+5. هرگز `SUPABASE_SERVICE_ROLE_KEY` را در envهای Frontend قرار ندهید.
+
+### 4.2 تنظیم Hosted Supabase Auth پس از دریافت URL واقعی
+
+در Supabase Dashboard پروژه `rizjpwmyvxvtbyzcnnvr`:
+
+- Authentication → URL Configuration:
+  - Site URL = origin دقیق Static Site.
+  - Redirect URLs = همان origin دقیق؛ wildcard فقط برای previewهای کنترل‌شده و در صورت نیاز.
+- Authentication → Providers → Email:
+  - Email provider فعال باشد.
+  - Signups مجاز باشد.
+  - Email confirmation را برای حساب‌های واقعی روشن نگه دارید.
+- بعد از deploy، signup واقعی با ایمیل مالک، دریافت/کلیک تأیید ایمیل و ورود مجدد تست شود.
+- تنظیمات Hosted Auth در این مرحله هنوز از طریق ابزار بررسی یا تغییر داده نشده‌اند؛ `enable_signup=true` در فایل محلی جایگزین تنظیم Hosted نیست.
+- اگر ایمیل تأیید ارسال نمی‌شود، تنظیمات SMTP/Email provider و محدودیت ارسال پروژه بررسی شود؛ تأیید ایمیل را صرفاً برای عبور از تست خاموش نکنید.
+
+## 5) محدودیت Preview رایگان
+
+Render Free web services بعد از ۱۵ دقیقه بدون ترافیک spin down می‌شوند و درخواست بعدی معمولاً حدود یک دقیقه زمان بیدارشدن دارد. خود Render استفاده از Free web services برای اپلیکیشن تولیدی را توصیه نمی‌کند. بنابراین این پیکربندی فقط برای **Preview و آزمون اولیه ثبت‌نام/ورود** است، نه تعهد دسترس‌پذیری تولیدی.
+
+Static Site رایگان از CDN سرو می‌شود. برای بهره‌برداری تجاری پایدار، پس از QA باید گزینه میزبانی Backend با منابع، پشتیبان‌گیری، SLA و محدودیت هزینه روشن انتخاب شود. هیچ هزینه‌ای بدون تأیید صریح مالک پذیرفته نشود.
+
+## 6) آزمون پذیرش بعد از deploy
+
+- [ ] Frontend URL با HTTPS باز می‌شود و manifest/service worker/WASM با status مناسب بارگذاری می‌شوند.
+- [ ] Backend `GET /health` پاسخ سالم می‌دهد.
+- [ ] `/openapi.json` در دسترس است و endpointها درست ثبت شده‌اند.
+- [ ] صفحه ورود/ثبت‌نام فارسی دیده می‌شود.
+- [ ] ثبت‌نام با ایمیل واقعی انجام می‌شود و پیام تأیید قابل دریافت است.
+- [ ] لینک تأیید به Frontend واقعی برمی‌گردد؛ redirect localhost یا origin نامعتبر رخ نمی‌دهد.
+- [ ] ورود با رمز صحیح موفق و رمز اشتباه رد می‌شود.
+- [ ] ایجاد Workspace از API موفق است؛ membership با نقش owner ثبت می‌شود.
+- [ ] پس از refresh، session و Workspace بازیابی می‌شوند.
+- [ ] `GET /v1/session/context` و sync snapshot با Tenant واقعی کار می‌کنند.
+- [ ] دو حساب/دو Tenant و cross-tenant access denial تست می‌شوند.
+- [ ] sign out، password reset، session expiry و offline restart بررسی می‌شوند.
+- [ ] iOS Safari و Android واقعی تست می‌شوند.
+
+**تا زمان عبور از این چک‌لیست، ثبت‌نام/ورود را فقط QA بدانید و `production_eligible=false` باقی بماند.**
+
+## 7) آخرین وضعیت CI و نقطه ادامه
+
+آخرین commit قبل از این سند: `8ff6d69b1b0f81c660e8adeda932bfb9c08f98a7`؛ CI جدید باید پس از commitهای deployment دوباره بررسی شود. PR #4 در آخرین snapshot قبلی open/Draft و unmerged بود. پیش از هر merge، وضعیت جدید PR و workflowها را دوباره بخوانید.
+
+مراجع:
+- `TASK_TRACKER.md`
+- `docs/DEPLOYMENT_STATUS_2026-12-10.md` (بخش latest status را بخوانید؛ بخش اولیه تاریخی است)
+- `backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md`
+- `backend/docs/STAGE8_BACKUP_RESTORE_RUNBOOK_2026-12-17_FA.md`
+
+## 8) اولویت چت بعدی
+
+1. ابتدا آخرین branch HEAD، PR #4 و تمام CIهای push/PR را بخواند.
+2. فایل حاضر را کامل بخواند و از گام 4.1 استقرار Preview را ادامه دهد.
+3. هیچ URL فرضی نسازد؛ فقط URL واقعی Render پس از deploy را ثبت کند.
+4. پس از اینکه مالک توانست حساب بسازد و وارد شود، آزمون tenant/auth را با دو حساب واقعی اجرا کند.
+5. سپس طبق TASK_TRACKER گیت‌های علمی، مواد اولیه، قیمت/COA/Lot، procurement، manufacturing، دستگاه واقعی و release را ادامه دهد.
