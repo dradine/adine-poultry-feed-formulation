@@ -528,3 +528,19 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - v1.6.3 integration/vendor workflow run 70: **SUCCESS** — active-app tests 820 passed; isolated/vendor tests 5 passed; runtime compile, manifests, ingredient bank/vendor SQL validation and Docker build passed.
 - The four synthetic ration tests now verify that raw LP solutions pass, while 5-decimal rounded solutions that cross constraints are safely withheld. This is a validated fail-closed behavior, not a released feeding formula.
 - CI green confirms automated software checks for this tested head only. Production remains NO-GO pending approved source/requirement/policy data, real lot/COA/assays/prices, operational tenant records, UI/API end-to-end, multi-tenant/offline/device tests, feed-mill validation and scientific/farm review.
+
+
+## Active work continuation — 2026-12-17 (broiler strain coverage)
+
+- Active branch: `integration/v1.6.3-engine`.
+- Current commit at this handoff update: `c600bc573bbe6837aa045fbb508b43e633e5f1f4`.
+- Detailed strain research and integration gates: `docs/validation/STRAIN_COVERAGE_ROADMAP_2026-12-17_FA.md`.
+- Frontend strain selector now distinguishes operationally connected profiles (Ross 308 AP, Arbor Acres Plus, Cobb 500, Hubbard Efficiency Plus), source-backed but not yet operationally connected profiles (Indian River, native Arian 1399, Cobb 700), and registered lines lacking an exact approved nutrition profile (Ross 708, Cobb 800, Hubbard EDGE).
+- Removed the misleading Arian => Ross 308 proxy from the formulation selector. Arian is shown as its own identity. The legacy `ARIAN` proxy path remains a separate explicit opt-in API contract; do not silently reuse it for `ARIAN_BROILER`.
+- Requirement API now returns HTTP 409 with `STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED` for Indian River, Arian native, Cobb 700, Ross 708, Cobb 800 and Hubbard EDGE. This is intentionally fail-closed; no NASEM fallback or cross-strain proxy is allowed.
+- Frontend now renders structured API block reasons as readable text.
+- Added regression test `test_catalogue_strains_without_operational_profiles_fail_closed` in `backend/tests/test_v163_preview_api.py`.
+- Public sources reviewed: Aviagen Ross/Arbor Acres/Indian River official nutrition guides; Iranian studies reporting Ross 308, Cobb 500, Arbor Acres, Hubbard, Lohmann and Arian in Iranian commercial use; USDA APHIS portfolio overview.
+- CI for commit `c600bc573bbe6837aa045fbb508b43e633e5f1f4` was queued/running at handoff; check GitHub Actions before any merge.
+- Important: selector expansion is not operational strain integration. Indian River has a local 4-profile/17-phase adapter and 629 nutrient records, but the project's own integration note says it is not yet a full operational LP/API/DB connection. Arian 1399 has 208 extracted source rows in the local catalogue but is not seeded into the operational approval registry. Cobb 700 is similarly source-backed in the local package but not seeded. Keep all three blocked until source/version/hash, approval, resolver, unit/system semantics, and LP/validator tests are complete.
+- Production remains NO-GO; all outputs remain candidate-only.
