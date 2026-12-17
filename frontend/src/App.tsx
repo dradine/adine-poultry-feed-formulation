@@ -937,17 +937,28 @@ export default function App() {
         && source?.source_id === firstDecision.source_id
         && version?.version_label === firstDecision.source_version;
     });
-    if (!profileVersionMatch?.strain?.version_label || !profileVersionMatch.version?.sha256 || !profileVersionMatch.source?.source_id) {
+    const matchedProfileVersion = Boolean(
+      profileVersionMatch?.strain?.version_label
+      && profileVersionMatch.version?.sha256
+      && profileVersionMatch.source?.source_id
+    );
+    if (!matchedProfileVersion && (engine !== "research" || draftStrain === "ARIAN")) {
       setCandidateMessage("نسخه و منبع پروفایل سویه با منبع انتخاب‌شده تطبیق ندارد؛ اجرای محاسبه متوقف شد.");
       return;
     }
-    const profileVersionRow = profileVersionMatch.strain;
-    const provenance = {
-      source_id: profileVersionMatch.source.source_id,
-      source_version: profileVersionMatch.version.version_label,
-      source_hash: profileVersionMatch.version.sha256,
-      locator: profileVersionMatch.version.locator ?? firstDecision.source_locator,
+    const profileVersionRow = profileVersionMatch?.strain ?? { version_label: "USER_SELECTED_PREVIEW" };
+    const provenance = matchedProfileVersion ? {
+      source_id: profileVersionMatch!.source.source_id,
+      source_version: profileVersionMatch!.version.version_label,
+      source_hash: profileVersionMatch!.version.sha256,
+      locator: profileVersionMatch!.version.locator ?? firstDecision.source_locator,
       evidence_class: draftStrain === "ARIAN" ? "owner_proxy" : firstDecision.evidence_class,
+    } : {
+      source_id: "USER_SELECTED_STRAIN_CONTEXT",
+      source_version: "user-selected-preview-v1",
+      source_hash: "0".repeat(64),
+      locator: "User-selected strain context; breeder profile approval is not asserted.",
+      evidence_class: "user_entered",
     };
     const requirements = decisions.map((decision) => ({
       nutrient_id: decision.nutrient_id,
