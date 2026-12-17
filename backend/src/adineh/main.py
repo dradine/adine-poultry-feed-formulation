@@ -658,6 +658,10 @@ async def resolve_requirement_set(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     try:
+        # Keep catalogue identity separate from exact product identity. Generic
+        # breeder tables must never silently become Ross 308/AP or Arbor Acres Plus.
+        # Source-backed local adapters remain non-runnable until the same approval,
+        # resolver, and independent LP/validator gates as seeded profiles are met.
         pending_profiles = {
             "ROSS_BROILER_2022": "The Ross 2022 numeric guide is generic Ross broiler guidance; it is not an exact Ross 308 or Ross 308 AP product-specific profile. A separately named generic source profile and explicit scope review are required.",
             "ROSS_308": "Ross 308 growth research and generic Ross nutrition data do not establish an exact Ross 308-specific numeric nutrition profile in the operational approval registry.",
