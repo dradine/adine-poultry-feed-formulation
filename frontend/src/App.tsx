@@ -1530,11 +1530,34 @@ export default function App() {
                 <button type="button" className={formulationMode === "build" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("build"); setManualAnalysisResult(null); setManualAnalysisMessage(""); }}>ساخت جیره جدید</button>
               </div>
               <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند و فقط تأمین مواد مغذی و هزینه بررسی می‌شود؛ هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
+              {["INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "HUBBARD_EDGE"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "COBB700" ? "مشخصات Cobb 700 در کاتالوگ نسخه‌دار موجود است؛ رکوردهای منبع و تأیید در پایگاه عملیاتی هنوز متصل نشده‌اند." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
               <form onSubmit={handleSaveFormulaDraft}>
                 <div className="form-grid">
                   <label>نام پیش‌نویس<input value={draftName} onChange={(event) => setDraftName(event.target.value)} maxLength={120} required /></label>
-                  <label>سویه / لاین<select value={draftStrain} onChange={(event) => setDraftStrain(event.target.value)}>
-                    <option value="ROSS_308">Ross 308</option><option value="ROSS_308_AP">Ross 308 AP</option><option value="COBB500">Cobb 500</option><option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus</option><option value="ARBOR_ACRES_PLUS">Arbor Acres Plus</option><option value="ARIAN">آرین (Proxy صریح Ross 308)</option>
+                  <label>سویه / لاین<select value={draftStrain} onChange={(event) => {
+                    setDraftStrain(event.target.value);
+                    setRequirementPreview(null);
+                    setCandidateResult(null);
+                    setCandidateMessage("");
+                    setManualAnalysisResult(null);
+                    setManualAnalysisMessage("");
+                  }}>
+                    <optgroup label="پروفایل‌های متصل به بانک نیازهای تغذیه‌ای">
+                      <option value="ROSS_308_AP">Ross 308 AP</option>
+                      <option value="ARBOR_ACRES_PLUS">Arbor Acres Plus</option>
+                      <option value="COBB500">Cobb 500</option>
+                      <option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus</option>
+                    </optgroup>
+                    <optgroup label="لاین‌های مهم با داده منبع‌دار؛ اتصال عملیاتی نیازمند تکمیل">
+                      <option value="INDIAN_RIVER">Indian River (Lohmann Indian River)</option>
+                      <option value="ARIAN_BROILER">آرین گوشتی (پروفایل مستقل ۱۳۹۹)</option>
+                      <option value="COBB700">Cobb 700</option>
+                    </optgroup>
+                    <optgroup label="لاین‌های ثبت‌شده؛ پروفایل عددی مستقل هنوز تأیید/متصل نشده">
+                      <option value="ROSS_708">Ross 708</option>
+                      <option value="COBB800">Cobb 800</option>
+                      <option value="HUBBARD_EDGE">Hubbard EDGE</option>
+                    </optgroup>
                   </select></label>
                   <label>سن گله (روز)<input type="number" min="1" max="70" value={draftAge} onChange={(event) => setDraftAge(event.target.value)} required /></label>
                   <label>جنسیت<select value={draftSex} onChange={(event) => setDraftSex(event.target.value as typeof draftSex)}><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">As-hatched</option></select></label>
