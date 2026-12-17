@@ -175,10 +175,9 @@ def prepare_manual_workbench(
         updated = replace(old, **dict(changes))
         # A manually edited nutrient matrix is never represented as a same-lot approved COA.
         if "cost_per_kg" in changes:
-            updated = replace(
-                updated, source_id="USER_MANUAL_PRICE_OVERRIDE", source_version="manual-v1",
-                source_locator=f"manual-workbench/price/{ingredient_id}",
-            )
+            # Price provenance is recorded in the immutable workbench input/audit event.
+            # Do not overwrite source_id: it continues to identify the nutrient matrix.
+            warnings.append(f"{ingredient_id}:MANUAL_PRICE_OVERRIDE_SCENARIO_ONLY")
         if "nutrients_per_kg" in changes or "nutrient_metadata" in changes:
             updated = replace(
                 updated, matrix_status="MANUAL_SCENARIO",
@@ -189,9 +188,17 @@ def prepare_manual_workbench(
             warnings.append(f"{ingredient_id}:MANUAL_NUTRIENT_MATRIX_REQUIRES_SCENARIO_REVIEW")
         working[ingredient_id] = updated
         scenario_required = True
-        events.append({"action": "EDIT_INGREDIENT", "ingredient_id": ingredient_id,
-                       "fields": sorted(changes),
-                       "reason": _reason_for(f"ingredient:{ingredient_id}", reasons)})
+        edit_event = {
+            "action": "EDIT_INGREDIENT",
+            "ingredient_id": ingredient_id,
+            "fields": sorted(changes),
+            "reason": _reason_for(f"ingredient:{ingredient_id}", reasons),
+        }
+        if "cost_per_kg" in changes:
+            edit_event["old_cost_per_kg"] = old.cost_per_kg
+            edit_event["new_cost_per_kg"] = updated.cost_per_kg
+            edit_event["cost_currency"] = updated.cost_currency
+        events.append(edit_event)
 
     for ingredient_id, bounds in ingredient_bounds.items():
         if ingredient_id not in working or not isinstance(bounds, (tuple, list)) or len(bounds) != 2:
