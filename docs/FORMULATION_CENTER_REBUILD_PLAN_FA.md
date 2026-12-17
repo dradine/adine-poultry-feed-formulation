@@ -1,0 +1,130 @@
+# بازسازی مرکز فرمولاسیون آدینه — نقشه اجرایی و تحویل بین‌جلسه‌ای
+
+تاریخ: ۱۴۰۵/۰۹/۲۶ (۲۰۲۶-۱۲-۱۷)
+دامنه: فقط جوجه گوشتی (Broiler)
+شاخه کاری: `feature/formulation-center-workbench-2026-12-17`
+PR کاری: #8 — Draft، ادغام‌نشده
+مرجع کد: شاخه `integration/v1.6.3-engine` در زمان شروع
+
+## ۱. هدف محصول
+
+مرکز فرمولاسیون باید دو مسیر مستقل و قابل تشخیص داشته باشد:
+
+1. **تحلیل جیره موجود (Analyze Existing Formula):** کاربر مواد و درصدهای واقعی جیره را وارد می‌کند؛ موتور فقط آنالیز می‌کند و هیچ تغییری در درصدها نمی‌دهد.
+2. **ساخت جیره جدید (Build New Formula):** کاربر سویه، جنس، سن، وزن هدف، فاز، استاندارد، قیمت/بودجه، مواد مجاز و موجودی را تعیین می‌کند؛ موتور یک یا چند Candidate تولید می‌کند.
+
+هر دو مسیر از رجیستری منابع، نیازمندی‌های سویه، ماتریس مواد اولیه، قیمت، منشأ داده و اعتبارسنج مستقل استفاده می‌کنند، اما قرارداد عملیاتی آن‌ها یکی نیست.
+
+## ۲. اصول غیرقابل مذاکره
+
+- دامنه فعلی فقط جوجه گوشتی است.
+- NASEM 2026 نسخه کاری ثبت‌شده در مخزن، مرجع اصلی در جای خالی استاندارد اختصاصی سویه است.
+- توصیه رسمی Ross/Cobb/Hubbard/Arbor Acres در دامنه دقیق خودش بر fallback عمومی اولویت دارد؛ تعمیم بین سویه/جنس/سن ممنوع است.
+- Analyze Exact Formula نباید درصدها را نرمال، اصلاح یا بهینه کند.
+- Re-optimize تنها عملیاتی است که اجازه تغییر درصدها را دارد.
+- هر مقدار ماده مغذی باید unit، basis، digestibility/energy system و provenance معتبر داشته باشد.
+- ماتریس محموله و قیمت از سرور و lot tenant-scoped حل می‌شود؛ داده client مرجع علمی یا قیمت نهایی نیست.
+- سیاست مصرف ماده در تحلیل جیره موجود گزارش می‌شود، اما تحلیل را با تغییر فرمول متوقف یا اصلاح نمی‌کند؛ خروج از محدوده باید آشکار گزارش شود.
+- Candidate، حتی با اعتبارسنج موفق، مجوز تولید/تغذیه نیست؛ `production_eligible=false` حفظ می‌شود.
+- هیچ پلن پولی، ارتقای پولی یا migration روی Supabase زنده بدون گیت و تأیید جداگانه انجام نمی‌شود.
+
+## ۳. قرارداد مسیر تحلیل جیره موجود
+
+API موجود: `POST /v1/rations/analyze`
+مدل ورودی: `RationAnalysisRequest`
+موتور: `adineh.engine.analyze`
+
+ورودی اصلی:
+- مشخصات سویه/پروفایل و نسخه منبع
+- سن، جنس، فاز و وزن هدف/فعلی
+- شناسه lot هر ماده
+- inclusion fraction برای تمام مواد؛ مجموع باید 1.0 باشد
+- requirement rows با provenance و metadata کامل
+
+مرز اعتماد:
+- API احراز هویت tenant و نقش owner/nutritionist را الزام می‌کند.
+- `resolve_request_requirements` ماتریس آنالیز تأییدشده و قیمت معتبر lot را از backend می‌گیرد.
+- داده آزمایشگاهی و قیمت ارسالی از کلاینت به‌عنوان منبع معتبر پذیرفته نمی‌شود.
+- inclusionهای تحلیل‌شده ثابت می‌مانند؛ عدم تعادل جرمی رد می‌شود و auto-normalization ممنوع است.
+- هزینه هر کیلو و سهم هزینه هر ماده با یک واحد پول مشترک گزارش می‌شود.
+- وضعیت سیاست مصرف هر ماده به صورت WITHIN_POLICY / OUTSIDE_POLICY / NO_APPROVED_POLICY / AMBIGUOUS_POLICY گزارش می‌شود؛ خروج از policy به‌صورت هشدار است و مقدار واردشده تغییر نمی‌کند.
+
+محدودیت‌های فعلی این مسیر:
+- برای گزارش هزینه، lot باید قیمت معتبر و جاری داشته باشد.
+- برای ماتریس، lot و COA و cohort آنالیز باید تأیید شده باشد.
+- UI در حال حاضر برای آرین از Proxy استفاده نمی‌کند؛ تا زمانی که قرارداد proxy کامل و صریح نشده، آن را مسدود نگه می‌دارد.
+- این تحلیل هنوز همه گزارش‌های مشتق‌شده مثل سهم هر ماده در هر nutrient، margin نسبت به حد پایین/بالا، و گزارش اختلاف با استانداردهای چندگانه را در UI نمایش نمی‌دهد.
+
+## ۴. قرارداد مسیر ساخت جیره جدید
+
+مسیر نهایی باید از موتور v1.6.3 استفاده کند، اما تغییر default از Legacy فقط بعد از parity/golden tests مجاز است.
+
+سناریوهای مورد انتظار:
+- Economic Least-Cost: کمترین قیمت با حفظ قیود سخت تغذیه‌ای و ingredient-use policy.
+- Balanced: هدف تغذیه‌ای/کیفی مشخص و مستند؛ نه صرفاً گران‌تر.
+- Premium/Professional: کیفیت مواد با شاخص‌های معتبر و سقف قیمت/افزایش هزینه صریح.
+- User Budget: سقف هزینه هر کیلو یا کل بچ؛ اگر infeasible باشد، پاسخ infeasible، نه تضعیف پنهان نیازهای پرنده.
+- Availability-aware: حذف ماده ناموجود و حل مجدد کل جیره؛ جایگزینی یک‌به‌یک یا kilogram-for-kilogram ممنوع.
+
+خروجی هر Candidate باید شامل ترکیب، هزینه، nutrient supply، margin، محدودیت‌های فعال، هشدارها، provenance، نسخه solver و نتیجه independent validation باشد.
+
+## ۵. Manual Workbench
+
+عملیات مستقل:
+- Analyze Exact Formula: فرمول ثابت، فقط تحلیل.
+- Re-optimize Formula: حل مجدد با قیود معتبر.
+- Add/Remove/Replace Ingredient: تغییر مجموعه مواد و حل مجدد.
+- Lock Inclusion / Force Ingredient / Set Min-Max: با reason، نقش و audit event.
+- Manual matrix/price override: فقط SCENARIO تا زمان بازبینی.
+- Infeasibility diagnosis: تشخیص تعارض بدون relax خودکار قید.
+- مقایسه نسخه اصلی و نسخه ویرایش‌شده، بدون overwrite کردن draft قبلی.
+
+## ۶. ترتیب اجرای اصلاحات
+
+A. مرکز فرمولاسیون دو مسیره و اتصال کامل Analyze Existing Formula.
+B. آزمون API، exact inclusion preservation، قیمت و policy assessment؛ رفع هر شکست CI.
+C. اتصال ساخت جیره به v1.6.3 پس از parity عددی و golden fixtures.
+D. Multi-Scenario اقتصادی/متعادل/حرفه‌ای با داده واقعی server-side.
+E. Manual Workbench و re-optimize، lock، remove/replace و infeasibility.
+F. گزارش کامل nutrient/margin/cost/price sensitivity.
+G. Multi-Blend، Robust، Procurement، Stock Projection و Mixing Sheet به داده‌های نسخه‌دار و عملیاتی.
+H. اعتبارسنجی ماتریس‌های سویه/جنس/سن/فاز، کاتالوگ‌های breeder، آزمون گرد کردن و تست end-to-end.
+I. بازبینی علمی، امنیتی، موبایل/offline و release gate؛ Stage 9 تا بسته‌شدن گیت‌های Stage 8 آغاز نشود.
+
+## ۷. تغییرات این tranche
+
+- UI صفحه فرمولاسیون دارای انتخاب روشن بین «تحلیل جیره موجود» و «ساخت جیره جدید» شده است.
+- مسیر تحلیل دستی به `/v1/rations/analyze` متصل شده و درصدهای کاربر را بدون normalization ارسال می‌کند.
+- کنترل جمع درصدها در UI و موتور انجام می‌شود.
+- گزارش هزینه هر کیلو و breakdown هزینه مواد در موتور تحلیل اضافه شده است.
+- گزارش policy مصرف ماده به خروجی تحلیل اضافه شده و deviation بدون تغییر inclusion نمایش داده می‌شود.
+- endpoint تحلیل به owner/nutritionist محدود شده است.
+- آزمون‌های regression برای حفظ inclusion، هزینه و mass-balance اضافه شده‌اند.
+- effectهای تغییر سویه/سن/جنس/فاز/وزن، نتیجه و درصدهای تحلیل قبلی را پاک می‌کنند تا داده کهنه نمایش داده نشود.
+- CI و Stage 8 database workflow برای شاخه‌های feature/integration توسعه‌ای قابل اجرا شده‌اند.
+
+## ۸. گیت‌های باز
+
+- CI کامل PR #8 هنوز باید PASS شود؛ وضعیت هر run باید از GitHub Actions خوانده شود.
+- UI تحلیل هنوز باید در مرورگر/Playwright از نظر RTL، ورود درصدها، جمع ۱۰۰٪، پیام خطا و خروجی واقعی بررسی شود.
+- گزارش تحلیل باید به تفکیک مواد مغذی و cost contributions کامل‌تر شود.
+- مسیر ساخت جیره هنوز Legacy پیش‌فرض دارد و v1.6.3 فقط preview است؛ این وضعیت تا parity تغییر نمی‌کند.
+- API چندسناریویی و robust فعلی در محیط production به‌دلیل ورودی synthetic/client-side مسدود است؛ اتصال server-side و snapshot-based هنوز انجام نشده است.
+- جایگزینی مواد و Manual Workbench هنوز در UI کامل نیست.
+- داده عملیاتی lot/COA/price/tenant و release approval همچنان شرط استفاده عملیاتی است.
+
+## ۹. منابع canonical داخل مخزن
+
+- `NASEM2026_user_provided_working_copy.pdf`
+- `Adineh_RnD_Continuity_v0_8_DOWNLOAD_2.7z`
+- `Adineh_Developer_Handoff_v0_8_DOWNLOAD_2.7z`
+- `Adineh_Internal_Research_Engine_v1_1_Final.zip`
+- `backend/vendor/adineh_v163/package/core_engine/docs/USER_WORKFLOW_V1_6_FA.md`
+- `backend/vendor/adineh_v163/package/core_engine/docs/API_CONTRACT_V1_6_FA.md`
+- `backend/vendor/adineh_v163/package/core_engine/docs/MULTI_SCENARIO_FORMULATION_SPEC_FA.md`
+- `backend/vendor/adineh_v163/package/core_engine/docs/MANUAL_WORKBENCH_AND_EXPERT_OVERRIDE_FA.md`
+- `backend/vendor/adineh_v163/package/core_engine/docs/AVAILABILITY_AND_SUBSTITUTION_FA.md`
+
+## ۱۰. تداوم کار
+
+هر جلسه بعدی ابتدا این سند، PR #8، آخرین commit شاخه و GitHub Actions را بررسی کند. از بازگشت به معماری قدیمی، شروع مجدد از صفر، ادغام عجولانه با main، یا ادعای تکمیل بدون CI و تست سرتاسری خودداری شود.
