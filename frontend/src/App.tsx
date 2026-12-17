@@ -794,16 +794,21 @@ export default function App() {
     const addIds = workbenchAddIds.filter((id) => !replacementTargets.includes(id));
     const bounds = Object.fromEntries(
       Object.entries(workbenchBounds)
-        .filter(([, value]) => value.min.trim() && value.max.trim())
+        .filter(([id, value]) => workbenchActiveIds.includes(id) && value.min.trim() && value.max.trim())
         .map(([id, value]) => [id, [Number(value.min) / 100, Number(value.max) / 100]])
     );
     const locks = Object.fromEntries(
       Object.entries(workbenchLockedInputs)
-        .filter(([, value]) => value.trim())
+        .filter(([id, value]) => workbenchActiveIds.includes(id) && value.trim())
         .map(([id, value]) => [id, Number(value) / 100])
     );
     const maxCost = targetPricePerKg.trim() ? Number(targetPricePerKg) : undefined;
     const batchSize = batchSizeKg.trim() ? Number(batchSizeKg) : undefined;
+    if ((maxCost !== undefined && (!Number.isFinite(maxCost) || maxCost <= 0))
+      || (batchSize !== undefined && (!Number.isFinite(batchSize) || batchSize <= 0))) {
+      setWorkbenchMessage("سقف قیمت و وزن بچ باید مقادیر مثبت باشند.");
+      return;
+    }
     const requestPayload = {
       ...lastFormulationRequest,
       base_inclusions: workbenchBaseInclusions,
