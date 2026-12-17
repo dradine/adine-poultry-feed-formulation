@@ -75,7 +75,7 @@ def test_ross308_iranian_published_diets_market_cost_and_mixing_scenario():
         base_cost = sum(inclusion_pct[key] / Decimal("100") * prices[key] for key in inclusion_pct)
         low_cost = sum(inclusion_pct[key] / Decimal("100") * lows[key] for key in inclusion_pct)
         high_cost = sum(inclusion_pct[key] / Decimal("100") * highs[key] for key in inclusion_pct)
-        assert base_cost == pytest.approx(float(expected_cost), abs=0.01)
+        assert float(base_cost) == pytest.approx(float(expected_cost), abs=0.01)
         assert low_cost < base_cost < high_cost
 
         sheet = build_mixing_sheet(
