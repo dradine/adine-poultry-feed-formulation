@@ -269,3 +269,38 @@ Migrationهای بعدی شاخه در live اعمال نشده‌اند. Securi
 **نتیجه تطبیق manifest:** فایل‌های local GitHub = 93، نسخه‌های remote Supabase = 93، missing remote = 0، unapplied local = 0، name mismatch = 0. بنابراین migration-history drift کاملاً برطرف شد.
 
 HEAD پس از بازیابی: 1c25c5860907387ee715b2a2007c1dc25a82097f. اجرای clean local Supabase reset و Root/Vendor CI روی این HEAD در حال اجراست؛ نتیجه نهایی باید پس از پایان ثبت شود.
+
+
+### تکمیل snapshot اتمیک موجودی و اتصال API — ۲۰۲۶-۱۲-۱۷
+دو migration افزایشی جدید اعمال و در GitHub با نسخه زنده ثبت شدند:
+- 20261217114510_stage8_atomic_stock_snapshot
+- 20261217114708_stage8_atomic_stock_snapshot_record_hash
+
+RPC جدید public.adineh_get_inventory_stock_snapshot به‌صورت STABLE / SECURITY DEFINER با search_path محدود pg_catalog ایجاد شد و فقط postgres/service_role اجازه اجرا دارند. تابع در یک statement/MVCC snapshot واحد، عضویت کاربر، سایت فعال و timezone، واریانت فعال و مستقل‌تأییدشده، محموله verified با COA approved، تاریخ دریافت/انقضا، گردش ورود/خروج، رزروهای فعال و مانده FEFO را محاسبه می‌کند. مانده منفی، رزرو بیش از موجودی، تاریخ نامعتبر، محموله منقضی دارای رزرو و انتخاب واریانت مبهم را رد می‌کند. hash و version هم در سطح کل snapshot و هر رکورد ماده برمی‌گردد.
+
+Backend اکنون از همین RPC اتمیک استفاده می‌کند و هویت tenant/actor/site، hash، version، UUID واریانت، تاریخ، ترتیب FEFO و تطبیق جمع lot balance با stock_kg را مستقل اعتبارسنجی می‌کند. API پوشش موجودی و روز احتمالی اتمام را محاسبه می‌کند؛ اما خرید پیشنهادی و production release همچنان false هستند، چون lead time، safety stock، MOQ، pack size و قیمت تأییدشده تأمین‌کننده هنوز داده عملیاتی ندارند.
+
+### آزمون مستقیم RPC اتمیک روی Supabase زنده
+در یک تراکنش fixture و ROLLBACK:
+- variant با reviewer مستقل تأیید شد.
+- lot با COA تأییدشده و binding مستند ایجاد شد.
+- رسید ۸ کیلوگرمی و رزرو فعال ۲ کیلوگرمی ثبت شد.
+- RPC اتمیک موجودی ۶ کیلوگرم را بازگرداند.
+- variant_id، snapshot_hash و snapshot_version در سطح رکورد با مقدار بالادستی تطبیق داشتند.
+- تراکنش ROLLBACK شد؛ پس از آن tenant/site/variant/lot/movement/reservation/batch همگی صفر باقی ماندند.
+
+### وضعیت زنده پس از آخرین migration
+- Security Advisor: بدون finding.
+- Health Advisor: بدون finding.
+- RPC snapshot: STABLE، SECURITY DEFINER، ACL فقط postgres/service_role.
+- داده علمی حفظ شده: 489 added_supplement_specs و 1440 requirement_values.
+- migration manifest: local=95 و remote=95؛ missing/unapplied/name mismatch همگی صفر.
+
+### وضعیت CI
+HEAD در زمان ثبت این بخش: e51ea566ad480f91503beeaeabd0c1f0a7171422.
+- DB run 50045570700: در حال اجرا.
+- Root run 50045570659: در حال اجرا.
+- Vendor run 50045570685: pending.
+تا زمان دریافت لاگ نهایی، این runها PASS محسوب نمی‌شوند.
+
+**Stage 8 همچنان IN PROGRESS — NOT PASS؛ production_eligible=false.**
