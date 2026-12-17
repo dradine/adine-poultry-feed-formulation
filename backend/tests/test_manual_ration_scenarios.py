@@ -271,7 +271,7 @@ def test_manual_workbench_request_rejects_mass_imbalance_and_missing_reason():
     with pytest.raises(Exception, match="mass balance must equal 1.0"):
         ManualWorkbenchRequest.model_validate({
             **payload,
-            "base_inclusions": {ingredient_id: 0.1 for ingredient_id in ingredient_ids},
+            "base_inclusions": {ingredient_id: 0.5 / len(ingredient_ids) for ingredient_id in ingredient_ids},
             "remove_ingredient_ids": [ingredient_ids[-1]],
             "change_reason": "Test edit",
         })
