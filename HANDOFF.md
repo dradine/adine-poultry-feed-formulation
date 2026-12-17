@@ -595,3 +595,14 @@ Do not merge the draft PR as a production release or enable these profiles in th
 ### CI verification — 2026-12-18
 - Head 6c69f446: Adineh CI 50157356131, Stage 8 50157356262 and vendor 50157344906 completed successfully.
 - These checks do not establish live deployment or scientific approval. Native profiles remain reference-only.
+
+
+## Continuation checkpoint — 2026-12-18
+
+- Branch: `integration/v1.6.3-engine`; draft PR 4. Do not treat this branch as production.
+- Commit `e6d25bcc7e8774bfcde3e3b21508bae154788529` preserves evidence class and license status in the source-manifest deduplication key.
+- Commit `32b9d3a3d74354e8c80dca4d1833bd5276becd94` adds regression tests for distinct evidence/license/locator entries and exact duplicates. GitHub Actions push: Adineh CI and vendor workflow SUCCESS for this commit. The previous commit's root CI was cancelled; the later run succeeded.
+- Next: trace resolved requirement decisions into actual analysis/formulation persistence, ensuring row-specific source version IDs and locators survive round-trip without accepting client-supplied provenance as authoritative. Add integration tests for mixed source versions and missing explicit FK metadata. Check actual schema and database migration tests before changing contracts.
+- Next: reconcile Indian River and Arian native source tables and units, including unresolved energy conversion and day-52 gap; retain reference-only status until independent review. Implement exact source-scope mapping for other strains only where evidence supports it. Do not invent missing values or enable proxy silently.
+- Next: run CI on each changed head, verify API/UI and free deployment configuration; record actual run IDs and failures here. No paid resources. Live Supabase migrations and production activation require verified environment and release gates.
+- User authorizes independent routine implementation and testing; do not ask for routine decisions. Ask only for genuinely missing external evidence or actions requiring the user's credentials/approval. Update this file after each meaningful checkpoint with commit, tests, blockers and next steps.
