@@ -272,13 +272,13 @@ export default function App() {
     || Object.values(workbenchBounds).some((bounds) => bounds.min.trim() || bounds.max.trim())
     || Object.values(workbenchLockedInputs).some((value) => value.trim())
   );
-  const workbenchBoundsInvalid = Object.values(workbenchBounds).some((bounds) => {
-    if (!bounds.min.trim() && !bounds.max.trim()) return false;
+  const workbenchBoundsInvalid = Object.entries(workbenchBounds).some(([id, bounds]) => {
+    if (!workbenchActiveIds.includes(id) || (!bounds.min.trim() && !bounds.max.trim())) return false;
     const min = Number(bounds.min), max = Number(bounds.max);
     return !bounds.min.trim() || !bounds.max.trim() || !Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max > 100 || min > max;
   });
-  const workbenchLocksInvalid = Object.values(workbenchLockedInputs).some((value) => {
-    if (!value.trim()) return false;
+  const workbenchLocksInvalid = Object.entries(workbenchLockedInputs).some(([id, value]) => {
+    if (!workbenchActiveIds.includes(id) || !value.trim()) return false;
     const amount = Number(value);
     return !Number.isFinite(amount) || amount < 0 || amount > 100;
   });
