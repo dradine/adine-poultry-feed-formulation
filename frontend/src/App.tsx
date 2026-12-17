@@ -610,7 +610,7 @@ export default function App() {
       method: "POST",
       headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
       body: JSON.stringify({
-        strain_profile_id: draftStrain, sex_basis: draftSex, age_day: ageDay,
+        strain_profile_id: draftStrain === "COBB800" ? "COBB_800" : draftStrain, sex_basis: draftSex, age_day: ageDay,
         target_market_weight_g: targetWeight,
         market_class: draftStrain === "COBB500" ? draftMarketClass : null,
         live_weight_g: liveWeight, early_developing: earlyDeveloping,
@@ -748,7 +748,7 @@ export default function App() {
       : draftDigestibilityPreference;
     const liveWeight = draftLiveWeight.trim() ? Number(draftLiveWeight) : null;
     const payload = {
-      strain_profile_id: draftStrain,
+      strain_profile_id: draftStrain === "COBB800" ? "COBB_800" : draftStrain,
       profile_version: profileVersionMatch.strain.version_label,
       profile_provenance: profileProvenance,
       phase_code: draftPhase.toUpperCase(),
@@ -934,7 +934,7 @@ export default function App() {
       const scopedStrains = Array.isArray(row?.scope?.strain_profile_ids)
         ? row.scope.strain_profile_ids
         : [strain?.strain_profile_id];
-      const resolvedStrain = draftStrain === "ARIAN" ? "ROSS_308" : draftStrain;
+      const resolvedStrain = draftStrain === "ARIAN" ? "ROSS_308" : draftStrain === "COBB800" ? "COBB_800" : draftStrain;
       return scopedStrains.includes(resolvedStrain)
         && source?.source_id === firstDecision.source_id
         && version?.version_label === firstDecision.source_version;
