@@ -152,3 +152,32 @@ Static Site رایگان از CDN سرو می‌شود. برای بهره‌بر
 - PR #4 remains open, Draft, mergeable, and unmerged.
 - Snapshot: 683 commits, 472 changed files. Do not merge as one large change without scope/review planning.
 - No Render resources have been created, no deployment URL exists, and no secret values were added to Git.
+
+
+## اجرای Render متصل — نتیجه واقعی ۲۰۲۶-۱۲-۱۷، ۱۴:۵۵ UTC
+
+- [x] اتصال Render MCP فعال و workspace تأیید شد: My Workspace.
+- [x] در فهرست سرویس‌ها، هیچ سرویس قبلی وجود نداشت؛ بنابراین نام یا URL موجودی بازنویسی نشد.
+- [x] Blueprint با نام Adineh Broiler Feed Formulation ساخته شد: ID exs-dchvjmetlv9c7394m490، repo dradine/adine-poultry-feed-formulation، branch integration/v1.6.3-engine، path render.yaml، autoSync=true، existingResources=create_new.
+- [x] Render فایل remote render.yaml را خواند. ساختار شامل دو سرویس Free در Frankfurt است: API با Docker و health path /health، و Static Site با Vite.
+- [ ] **اولین Blueprint plan با خطای need_payment_info متوقف شد**؛ خطا برای هر دو سرویس گزارش شد. این خطا ناشی از کد یا YAML نیست؛ Render در این workspace پیش از ساخت منابع، اطلاعات پرداخت/تأیید حساب می‌خواهد.
+- [x] هیچ سرویس، deploy یا URL عمومی ساخته نشده و هیچ منبع پولی/پلن پولی انتخاب یا تأیید نشده است. Blueprint فعلاً بدون resources و در وضعیت created است.
+- [ ] مالک باید در Render Dashboard، بخش Billing/Account verification پیام دقیق را بررسی کند. اگر Render روش پرداخت می‌خواهد، پیش از افزودن آن شرایط مصرف و spend limit را بررسی کند؛ افزودن کارت می‌تواند امکان هزینهٔ مصرف مازاد را فعال کند. برای حفظ سیاست بدون هزینه، هیچ پرداخت یا ارتقای پلنی بدون موافقت صریح انجام نشود. در صورت نخواستن افزودن روش پرداخت، از Render Support درباره راه جایگزین تأیید حساب سؤال شود.
+- [ ] پس از رفع مانع حساب، plan دوباره اجرا و تغییرات پیشنهادی قبل از approve به مالک نمایش داده شود. مقادیر SUPABASE_SERVICE_ROLE_KEY و سایر secrets فقط مستقیم در Render Dashboard وارد شوند، نه در چت یا Git.
+
+### CI روی آخرین مستندات شاخه
+- HEAD مستندات بررسی‌شده: 0122d6ad176a526c724569acb91488f89ca7b31b.
+- Root CI push 50075236697: SUCCESS.
+- Root CI PR 50075252594: SUCCESS.
+- Vendor push 50075236429: SUCCESS.
+- Stage 8 DB PR 50075252677: SUCCESS.
+- این چهار workflow روی HEAD فوق کامل شده‌اند؛ این مدرک CI است، نه مجوز production یا تأیید علمی/میدانی.
+
+### ادامه دقیق
+1. مالک در Render Dashboard بررسی کند چرا این workspace برای ساخت سرویس Free به payment information نیاز دارد؛ قبل از افزودن کارت، spend limit و ریسک overage را بررسی کند.
+2. بعد از رفع مانع، plan را دوباره اجرا و diff منابع را بازبینی کن؛ فقط پس از تأیید مالک approve کن.
+3. secrets را مستقیم در Render وارد کن؛ هرگز از مالک نخواه در چت ارسال کند.
+4. deploy را تا وضعیت live دنبال کن؛ /health، /openapi.json، Frontend، CORS و Auth را بررسی کن.
+5. URLهای واقعی و نتایج signup/confirmation/sign-in/workspace creation/two-tenant را ثبت کن.
+
+**وضعیت نهایی این نوبت: Render متصل است اما deploy متوقف بر need_payment_info؛ public URL وجود ندارد؛ هیچ هزینه یا منبعی ایجاد نشده است.**
