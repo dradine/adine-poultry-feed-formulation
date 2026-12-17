@@ -694,3 +694,16 @@ This is automated software/database CI evidence only. It does **not** close the 
 9. deployment و sign-off علمی/میدانی.
 
 **Gate:** `production_eligible=false`؛ PR #4 Draft؛ Stage 9 شروع نشود تا گیت‌های بالا بسته شوند.
+
+
+### به‌روزرسانی قطعی پس از بازبینی ۲۰۲۶-۱۲-۱۷، ۱۳:۴۰ UTC
+- HEAD: `e6c6b5cf7afa6940b7fd012910bbf48f49038661`؛ آخرین مستندات ممیزی در commit بعدی `f331068fd0e9f6141fbb8587121b80b21f6a5a49`.
+- Root push/PR و Vendor push روی HEAD فوق SUCCESS؛ Backend 946، Frontend 64، Playwright 2، Vendor runtime 946 + isolated 5.
+- Stage 8 DB push قبلی و PR جدید SUCCESS؛ pgTAP 122/122، race test و local restore PASS.
+- بررسی کد امنیت: production JWT validation و active tenant membership check وجود دارد؛ بااین‌حال دو-tenant E2E هنوز به علت صفر بودن tenant/member واقعی اجرا نشده است.
+- UI gap: ingredient-use-policy author/review UI، Multi-Blend/Robust production workflow، procurement واقعی، mixing-sheet/actual weighing/operator sign-off کامل نیستند.
+- سناریوی جیرهٔ Ross 308 مقاله‌ای فقط cost/mass-balance/weighing را بررسی می‌کند؛ AME و Total AA مقاله را نباید با ME-WPSA و SID مشخصات Ross مقایسه کرد. قیمت‌ها pending و solver-ineligible هستند.
+- هشدارهای نگهداری: Node 20 deprecation، `punycode`/`url.parse()` و pip root warning.
+- PR #4 هنوز Draft و ۶۶۰ commit/۴۶۵ فایل است؛ ادغام یک‌مرحله‌ای توصیه نمی‌شود.
+- همچنان `production_eligible=false`؛ live backup/restore، live FK index rollout، evidence approvals، tenant E2E، UI/procurement/manufacturing، دستگاه واقعی و deployment gates بازند.
+- جزئیات و شواهد: `backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md`.
