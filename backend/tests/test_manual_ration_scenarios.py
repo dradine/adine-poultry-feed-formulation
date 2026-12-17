@@ -7,6 +7,7 @@ from adineh.schemas import (
     FormulationRequest,
     RationAnalysisRequest,
     MultiScenarioFormulationRequest,
+    ManualWorkbenchRequest,
     Ingredient,
     NutrientRequirement,
     NutrientValue,
@@ -249,3 +250,46 @@ def test_multi_scenario_request_rejects_synthetic_requirements():
     formulation = _scenario("starter")
     with pytest.raises(Exception, match="requires source-resolved requirements"):
         MultiScenarioFormulationRequest.model_validate(formulation.model_dump(mode="python"))
+
+
+
+def test_manual_workbench_request_requires_exact_base_mass_and_reasoned_edit():
+    payload = _multi_scenario_schema_payload()
+    ingredient_ids = [item.ingredient_id for item in payload["ingredients"]]
+    request = ManualWorkbenchRequest.model_validate({
+        **payload,
+        "base_inclusions": {ingredient_id: 1.0 / len(ingredient_ids) for ingredient_id in ingredient_ids},
+        "remove_ingredient_ids": [ingredient_ids[-1]],
+        "change_reason": "Remove unavailable ingredient and re-optimize",
+    })
+    assert request.remove_ingredient_ids == [ingredient_ids[-1]]
+
+
+def test_manual_workbench_request_rejects_mass_imbalance_and_missing_reason():
+    payload = _multi_scenario_schema_payload()
+    ingredient_ids = [item.ingredient_id for item in payload["ingredients"]]
+    with pytest.raises(Exception, match="mass balance must equal 1.0"):
+        ManualWorkbenchRequest.model_validate({
+            **payload,
+            "base_inclusions": {ingredient_id: 0.1 for ingredient_id in ingredient_ids},
+            "remove_ingredient_ids": [ingredient_ids[-1]],
+            "change_reason": "Test edit",
+        })
+    with pytest.raises(Exception, match="change_reason"):
+        ManualWorkbenchRequest.model_validate({
+            **payload,
+            "base_inclusions": {ingredient_id: 1.0 / len(ingredient_ids) for ingredient_id in ingredient_ids},
+            "remove_ingredient_ids": [ingredient_ids[-1]],
+        })
+
+
+def test_manual_workbench_request_rejects_addition_of_an_existing_base_ingredient():
+    payload = _multi_scenario_schema_payload()
+    ingredient_ids = [item.ingredient_id for item in payload["ingredients"]]
+    with pytest.raises(Exception, match="cannot also be listed as additions"):
+        ManualWorkbenchRequest.model_validate({
+            **payload,
+            "base_inclusions": {ingredient_id: 1.0 / len(ingredient_ids) for ingredient_id in ingredient_ids},
+            "add_ingredient_ids": [ingredient_ids[0]],
+            "change_reason": "Test edit",
+        })
