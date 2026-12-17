@@ -194,3 +194,61 @@ Migrationهای بعدی شاخه در live اعمال نشده‌اند. Securi
 7. live rollout فقط پس از backup/restore proof و بررسی migration drift؛ در نبود این مدرک هیچ DDL زنده انجام نشود.
 
 **تصمیم:** Stage 8 همچنان **IN PROGRESS — NOT PASS** و `production_eligible=false` است. Stage 9 شروع نشود.
+
+
+---
+
+## بازبینی اجرایی زنده پس از مهاجرت‌های مرحله ۸ — ۲۰۲۶-۱۲-۱۷
+
+### مهاجرت‌های زنده
+با مجوز صریح مالک پروژه، پنج مهاجرت افزایشی از همین شاخه روی پروژه Supabase متصل اعمال شدند. فایل‌های GitHub با نسخه‌های ثبت‌شده در تاریخچه زنده هم‌تراز شدند تا migration drift ناشی از timestamp خودکار ابزار باقی نماند.
+
+| نسخه زنده | نام |
+|---|---|
+| 20261217113156 | stage8_inventory_ledger_fefo |
+| 20261217113203 | stage8_variant_registry_atomic_fefo |
+| 20261217113208 | stage8_atomic_batch_lifecycle |
+| 20261217113213 | stage8_variant_registry_workflow |
+| 20261217113217 | stage8_batch_consume_variant_gate |
+
+هیچ جدول یا ستونی حذف نشد. دو RPC موجودی/مصرف با نسخه‌های سخت‌گیرانه‌تر جایگزین شدند. مهاجرت‌ها داده‌های موجود در کاتالوگ علمی را تغییر ندادند.
+
+### آزمون تراکنشی مستقیم روی Supabase زنده
+یک fixture کامل در یک تراکنش اجرا و در انتها ROLLBACK شد. نتیجه پیش از rollback:
+- ایجاد site و variant موفق.
+- جلوگیری از self-approval و تأیید توسط reviewer مستقل موفق.
+- ثبت COA، تأیید lot و اتصال evidence-backed به variant موفق.
+- ثبت دو رسید ۸ کیلوگرمی موفق.
+- رزرو FEFO مقدار ۱۲ کیلوگرم از دو lot موفق و جمع تخصیص دقیقاً ۱۲ کیلوگرم بود.
+- retry رزرو idempotent بود.
+- درخواست بیش از موجودی رد شد.
+- مصرف batch هر دو رزرو را به‌صورت اتمیک مصرف و دو movement ثبت کرد.
+- retry مصرف idempotent بود.
+- تلاش کاربر tenant دیگر رد شد.
+
+پس از ROLLBACK، شمار رکوردهای عملیاتی tenant/site/lot/movement/reservation/variant/batch/event همگی صفر باقی ماندند. داده‌های علمی موجود نیز باقی ماندند: added_supplement_specs=489 و requirement_values=1440.
+
+### وضعیت امنیت و Advisor بعد از migration
+- Security Advisor: بدون finding.
+- Health Advisor: بدون finding.
+- RLS و FORCE RLS روی چهار جدول جدید فعال است.
+- ACL هفت RPC حساس بررسی شد؛ فقط postgres و service_role مجازند.
+- هشدارهای ۴۳ unused-index از نوع INFO هستند و حذف نشدند.
+
+### CI پس از هم‌ترازی migrationها
+روی HEAD 26c081ea84ef90da99ec60b0aff4f0a6502c2537:
+- DB workflow run 50043302288: در حال اجرا هنگام ثبت این گزارش.
+- Root CI run 50043301919: pending هنگام ثبت.
+- Vendor run 50043302082: در حال اجرا هنگام ثبت.
+نتیجه نهایی باید پس از پایان هر سه run به این سند افزوده شود.
+
+### گیت‌های باقی‌مانده — هنوز Stage 8 PASS نیست
+1. پشتیبان منطقی و Restore Drill مستقل هنوز اثبات نشده است.
+2. تست race با دو اتصال مستقل PostgreSQL هنوز اجرا نشده؛ تست تراکنشی فوق تک‌اتصالی است.
+3. tenant/site/lot واقعی وجود ندارد؛ workflow واقعی کاربر و فارم هنوز E2E نشده است.
+4. adapter عملیاتی stock snapshot و تنظیمات تأمین/lead time/min-order/pack-size هنوز کامل نیست.
+5. APIهای operational Multi-Blend و Robust و UI متصل به داده server-side هنوز کامل نیستند.
+6. ثبت actual weigh و reconciliation با دفتر انبار هنوز workflow محصولی کامل ندارد.
+7. بازبینی علمی و عملیاتی مستقل و CI نهایی روی آخرین SHA لازم است.
+
+**تصمیم:** migration parity و مسیرهای اصلی RPC اکنون روی دیتابیس زنده آماده و با fixture تراکنشی آزموده شده‌اند؛ اما Stage 8 همچنان IN PROGRESS — NOT PASS و production_eligible=false است. Stage 9 شروع نشود.
