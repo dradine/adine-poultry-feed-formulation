@@ -295,6 +295,9 @@ class InventoryBatchTransitionRequest(StrictModel):
 
 class InventoryStockProjectionRequest(StrictModel):
     site_id: UUID = Field(strict=False)
+    # Optional exact variant choice per ingredient. If omitted, the API only
+    # auto-selects when exactly one active approved variant exists.
+    variant_ids: dict[str, UUID] = Field(default_factory=dict)
     formula_inclusions: dict[str, dict[str, float]] = Field(min_length=1)
     daily_feed_production_kg: dict[str, float] = Field(min_length=1)
     horizon_days: int = Field(default=14, ge=1, le=365)
@@ -306,6 +309,7 @@ class InventoryStockProjectionRequest(StrictModel):
     def validate_projection_inputs(self):
         if set(self.formula_inclusions) != set(self.daily_feed_production_kg):
             raise ValueError("Formula inclusion and daily production keys must match exactly")
+        used_ingredients: set[str] = set()
         for formula_id, inclusion in self.formula_inclusions.items():
             if not formula_id or not inclusion:
                 raise ValueError("Every production formula must include at least one ingredient")
@@ -318,6 +322,9 @@ class InventoryStockProjectionRequest(StrictModel):
                 raise ValueError("Ingredient inclusion fractions must be finite values between 0 and 1")
             if abs(sum(values) - 1.0) > 1e-6:
                 raise ValueError("Each production formula must have an inclusion mass balance of 1.0")
+            used_ingredients.update(inclusion)
+        if set(self.variant_ids) - used_ingredients:
+            raise ValueError("Variant selections may only reference ingredients used by the production plan")
         for value in self.daily_feed_production_kg.values():
             if (
                 not isinstance(value, (int, float)) or isinstance(value, bool)
