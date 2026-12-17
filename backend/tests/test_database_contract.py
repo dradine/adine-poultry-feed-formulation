@@ -162,7 +162,7 @@ def test_v1_1_lot_snapshot_reads_only_tenant_scoped_verified_source_rows(monkeyp
                 }])
             raise AssertionError(url)
 
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
     result = asyncio.run(fetch_v1_1_lot_matrix_snapshot(tenant_id="tenant-1", lot_id="lot-1"))
     assert result["cost_per_kg"] == 12500
@@ -213,7 +213,7 @@ def test_v1_1_lot_snapshot_rejects_missing_or_ambiguous_prices(monkeypatch):
         def __init__(self, ambiguous):
             self.ambiguous = ambiguous
 
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client(False))
     with pytest.raises(HTTPException) as missing:
         asyncio.run(fetch_v1_1_lot_matrix_snapshot(tenant_id="tenant-1", lot_id="lot-1"))
@@ -302,7 +302,7 @@ def test_lot_price_history_is_tenant_and_lot_scoped(monkeypatch):
             calls.append((url, params, headers))
             return Response()
 
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
     rows = asyncio.run(fetch_ingredient_lot_price_history(
         tenant_id="11111111-1111-4111-8111-111111111111",
