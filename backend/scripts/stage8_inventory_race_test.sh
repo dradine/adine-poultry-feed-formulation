@@ -29,6 +29,11 @@ SELECT public.adineh_create_inventory_site(
  'RACE_TEST','Stage 8 race test store','30000000-0000-4000-8000-000000000101','UTC'
 );
 
+SELECT site_id AS race_site_id
+FROM public.inventory_sites
+WHERE tenant_id='20000000-0000-4000-8000-000000000101' AND site_code='RACE_TEST'
+\\gset
+
 SELECT public.adineh_create_ingredient_variant(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101',
  '30000000-0000-4000-8000-000000000102','STAGE8_RACE_TEST_ING','RACE_STD','Stage 8 race test variant',
@@ -81,21 +86,22 @@ SELECT public.adineh_bind_ingredient_lot_variant(
 );
 SELECT public.adineh_record_inventory_movement(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101',
- '30000000-0000-4000-8000-000000000101','40000000-0000-4000-8000-000000000101',
+  :'race_site_id','40000000-0000-4000-8000-000000000101',
  'receipt',10,'30000000-0000-4000-8000-000000000107','race_test',null,'10 kg race fixture receipt',now()
 );
 SQL
 
+SITE_ID="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT site_id FROM public.inventory_sites WHERE tenant_id='20000000-0000-4000-8000-000000000101' AND site_code='RACE_TEST'")"
 VARIANT_ID="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT variant_id FROM public.ingredient_variants WHERE tenant_id='20000000-0000-4000-8000-000000000101' AND ingredient_id='STAGE8_RACE_TEST_ING' AND variant_code='RACE_STD'")"
-if [[ -z "${VARIANT_ID}" ]]; then
+if [[ -z "${SITE_ID}" || -z "${VARIANT_ID}" ]]; then
   echo "Race fixture variant was not created." >&2
   exit 1
 fi
 
 RESERVE_1="30000000-0000-4000-8000-000000000108"
 RESERVE_2="30000000-0000-4000-8000-000000000109"
-RESERVE_SQL_1="SELECT pg_sleep(0.5); SELECT public.adineh_reserve_inventory_fefo_batch('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000101','STAGE8_RACE_TEST_ING','${VARIANT_ID}',7,'${RESERVE_1}','race_test',NULL,NULL);"
-RESERVE_SQL_2="SELECT pg_sleep(0.5); SELECT public.adineh_reserve_inventory_fefo_batch('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000101','STAGE8_RACE_TEST_ING','${VARIANT_ID}',7,'${RESERVE_2}','race_test',NULL,NULL);"
+RESERVE_SQL_1="SELECT pg_sleep(0.5); SELECT public.adineh_reserve_inventory_fefo_batch('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','${SITE_ID}','STAGE8_RACE_TEST_ING','${VARIANT_ID}',7,'${RESERVE_1}','race_test',NULL,NULL);"
+RESERVE_SQL_2="SELECT pg_sleep(0.5); SELECT public.adineh_reserve_inventory_fefo_batch('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','${SITE_ID}','STAGE8_RACE_TEST_ING','${VARIANT_ID}',7,'${RESERVE_2}','race_test',NULL,NULL);"
 
 set +e
 psql "${DB_URL}" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "${RESERVE_SQL_1}" >/tmp/stage8-reserve-1.log 2>&1 &
