@@ -616,3 +616,10 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - 430b716 adds optional source_version_id to SourceProvenance; 934c01b includes it in manifest deduplication; 90338b0 adds regression test. CI not yet observed for this head.
 - Still required: server-side authoritative resolution and propagation into persisted records; schema support alone does not establish a trusted round trip. Test against database and API before release.
 - Remaining priorities: scientific source reconciliation and approvals; operational strain adapters and independent LP validation; real lot/price data; offline and UI/API acceptance; free hosting configuration and live verification. No production activation or live migrations performed.
+
+
+## Requirement bounds continuation — 2026-12-18
+- Commit 27e3cfb validates target values against declared lower and upper bounds in the requirement decision constructor.
+- Commit 7f512976 adds five parameterized regression cases for out-of-range and inclusive boundary targets.
+- Push workflows 50164594348 (Adineh CI) and 50164594373 (vendor) were queued/pending when checked; no passing result yet observed.
+- Still open: trace server-resolved decisions through persisted formulation snapshots and test round trips; reconcile native strain sources and units, independent LP validation, real-lot data and free deployment acceptance. No operational activation or live migration performed.
