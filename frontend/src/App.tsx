@@ -260,6 +260,14 @@ export default function App() {
     && selectedCurrencies.length === 1
   );
   const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
+  const researchPreviewCanRun = Boolean(
+    online && apiBaseUrl && session?.access_token && workspace?.tenantId
+    && selectedCandidateLots.length >= 2
+    && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
+    && selectedCurrencies.length === 1
+    && selectedCandidateLots.every((lot) => lot.pricePerKg !== null && Number.isFinite(lot.pricePerKg) && lot.pricePerKg > 0)
+    && (requirementPreview?.decisions?.length ?? 0) > 0
+  );
   const manualAnalysisCanRun = Boolean(
     requirementPreview?.source_gates_passed && sourceSnapshotFresh
     && workspace?.tenantId && session?.access_token && online && apiBaseUrl
@@ -892,12 +900,12 @@ export default function App() {
     }
   }
 
-  async function handleRunCandidate(engine: "legacy" | "v163" | "multi" = "legacy") {
-    if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
+  async function handleRunCandidate(engine: "legacy" | "v163" | "multi" | "research" = "legacy") {
+    if (engine !== "research" && (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id)) {
       setCandidateMessage("گیت تأیید علمی منبع، سیاست مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
       return;
     }
-    if (engine !== "legacy" && !candidateCanRun) {
+    if (engine !== "legacy" && engine !== "research" && !candidateCanRun) {
       setCandidateMessage("موتور v1.6.3 فقط با اتصال آنلاین، نشست معتبر و عبور کامل از گیت‌های منبع/محموله اجرا می‌شود.");
       return;
     }
@@ -966,6 +974,10 @@ export default function App() {
       return;
     }
     const isOnlineRun = Boolean(online && apiBaseUrl && session?.access_token);
+    if (engine === "research" && !isOnlineRun) {
+      setCandidateMessage("پیش‌نمایش پژوهشی به اتصال آنلاین و نشست معتبر نیاز دارد.");
+      return;
+    }
     if (engine === "multi" && !isOnlineRun) {
       setCandidateMessage("ساخت چندسناریویی فقط با قیمت‌ها و آنالیزهای معتبر سمت سرور و اتصال آنلاین مجاز است.");
       return;
@@ -1101,19 +1113,70 @@ export default function App() {
       early_developing: earlyDeveloping,
       digestibility_preference: digestibilityPreference,
       requirement_policy: "auto",
-      ingredients: selectedCandidateLots.map((lot) => ({
-        ingredient_id: lot.ingredientId,
-        lot_id: lot.id,
-        canonical_name: lot.ingredientName,
-        nutrients: {},
-        cost_per_kg: lot.pricePerKg!,
-        cost_currency: lot.currency,
-        cost_basis: "per_kg_as_fed",
-        min_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.minInclusion,
-        max_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.maxInclusion,
-        provenance: serverComposition,
-        cost_provenance: serverPrice
-      })),
+      ingredients: selectedCandidateLots.map((lot) => {
+        if (engine !== "research") {
+          return {
+            ingredient_id: lot.ingredientId,
+            lot_id: lot.id,
+            canonical_name: lot.ingredientName,
+            nutrients: {},
+            cost_per_kg: lot.pricePerKg!,
+            cost_currency: lot.currency,
+            cost_basis: "per_kg_as_fed",
+            min_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.minInclusion,
+            max_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.maxInclusion,
+            provenance: serverComposition,
+            cost_provenance: serverPrice
+          };
+        }
+        const nutrients: Record<string, any> = {};
+        const rows = analysisRecords
+          .filter((item) => item.lotId === lot.id && !["rejected", "superseded"].includes(item.reviewStatus))
+          .sort((a, b) => b.sampleDate.localeCompare(a.sampleDate) || b.createdAt.localeCompare(a.createdAt));
+        for (const item of rows) {
+          if (nutrients[item.nutrientId]) continue;
+          nutrients[item.nutrientId] = {
+            value: item.value,
+            unit: item.unit,
+            basis: item.basis,
+            digestibility_system: item.digestibilitySystem,
+            energy_system: item.energySystem ?? null,
+            provenance: {
+              source_id: "USER_ENTERED_LOT_ANALYSIS",
+              source_version: `local-entry-${item.version}`,
+              source_hash: "0".repeat(64),
+              locator: `lot:${lot.id}/analysis:${item.id}`,
+              evidence_class: "user_entered",
+              license_status: "unknown"
+            }
+          };
+        }
+        const manualProvenance = {
+          source_id: "USER_ENTERED_RESEARCH_PREVIEW",
+          source_version: "manual-matrix-v1",
+          source_hash: "0".repeat(64),
+          locator: `lot:${lot.id}/manual-matrix`,
+          evidence_class: "user_entered",
+          license_status: "unknown"
+        };
+        return {
+          ingredient_id: lot.ingredientId,
+          lot_id: lot.id,
+          canonical_name: lot.ingredientName,
+          nutrients,
+          cost_per_kg: lot.pricePerKg!,
+          cost_currency: lot.currency,
+          cost_basis: "per_kg_as_fed",
+          min_inclusion: 0,
+          max_inclusion: 1,
+          provenance: manualProvenance,
+          cost_provenance: {
+            ...manualProvenance,
+            source_id: "USER_ENTERED_PRICE",
+            locator: `lot:${lot.id}/price`
+          }
+        };
+      }),
       requirements,
       currency: selectedCurrencies[0],
       decimals: Number(draftDecimals)
@@ -1145,7 +1208,9 @@ export default function App() {
         diversified_max_price_premium_pct: balancedPremiumValue,
         unavailable_ingredient_ids: unavailableIngredientIds.filter((id) => selectedCandidateLots.some((lot) => lot.ingredientId === id)),
       } : payload;
-      const endpoint = engine === "multi" ? "/v1/rations/formulate/multi-scenario" : formulationEndpoint(engine);
+      const endpoint = engine === "research"
+        ? "/v1/rations/formulate/research-preview"
+        : engine === "multi" ? "/v1/rations/formulate/multi-scenario" : formulationEndpoint(engine);
       const response = await fetch(apiBaseUrl + endpoint, {
         method: "POST",
         headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
@@ -1161,9 +1226,11 @@ export default function App() {
       setWorkbenchBaseInclusions(null);
       setWorkbenchResult(null);
       setWorkbenchMessage("");
-      setCandidateMessage(body.persistence?.persisted
-        ? (engine === "multi" ? "سناریوهای جیره محاسبه و با snapshot ورودی، خروجی و منشأ داده ثبت شدند؛ هنوز تأیید تولید نیست." : "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست.")
-        : "محاسبه برگشت، اما ذخیره پایدار تأیید نشد؛ این خروجی را برای تولید استفاده نکنید.");
+      setCandidateMessage(engine === "research"
+        ? "پیش‌نمایش پژوهشی محاسبه شد؛ داده‌های واردشده/غیرتأییدشده در آن قابل استفاده‌اند، اما خروجی به‌هیچ‌وجه مجوز تولید یا مصرف فارم نیست."
+        : body.persistence?.persisted
+          ? (engine === "multi" ? "سناریوهای جیره محاسبه و با snapshot ورودی، خروجی و منشأ داده ثبت شدند؛ هنوز تأیید تولید نیست." : "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست.")
+          : "محاسبه برگشت، اما ذخیره پایدار تأیید نشد؛ این خروجی را برای تولید استفاده نکنید.");
     } catch (error) {
       setCandidateMessage(error instanceof Error ? error.message : "ارتباط با موتور محاسباتی ناموفق بود.");
     } finally {
