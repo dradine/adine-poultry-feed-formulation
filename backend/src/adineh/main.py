@@ -1684,6 +1684,19 @@ async def formulate_ration_research_preview(
             raise HTTPException(status_code=422, detail="Arian research preview requires an explicit acknowledged Ross 308 proxy.")
         resolved_strain = "ROSS_308" if is_arian_proxy else payload.strain_profile_id
         profile_rows = await fetch_requirement_profiles(include_draft=True)
+        matching_profile_rows = [
+            row for row in profile_rows
+            if resolved_strain in (row.get("scope") or {}).get("strain_profile_ids", [row.get("strain_profile_id")])
+            and row.get("strain_profile_version_label") == payload.profile_version
+            and row.get("source_id") == payload.profile_provenance.source_id
+            and row.get("source_version") == payload.profile_provenance.source_version
+            and str(row.get("source_hash", "")).lower() == payload.profile_provenance.source_hash.lower()
+        ]
+        if not matching_profile_rows or (
+            not is_arian_proxy
+            and payload.profile_provenance.evidence_class not in {row["evidence_class"] for row in matching_profile_rows}
+        ):
+            raise HTTPException(status_code=422, detail={"code": "RESEARCH_PROFILE_PROVENANCE_MISMATCH"})
         context = RequirementContext(
             strain_profile_id=resolved_strain,
             sex_basis=payload.sex_basis,
