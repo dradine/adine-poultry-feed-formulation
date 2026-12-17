@@ -89,7 +89,7 @@ def _snapshot(*, stock=14.0, lots=None):
 
 def _patch_rpc(monkeypatch, response):
     calls = []
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: FakeClient(FakeResponse(response), calls))
     return calls
 
@@ -116,7 +116,7 @@ def test_stock_snapshot_uses_one_atomic_tenant_scoped_rpc(monkeypatch):
         "p_ingredient_ids": ["MAIZE_GRAIN"],
         "p_variant_ids": {"MAIZE_GRAIN": VARIANT},
     }
-    assert headers["apikey"] == "service-key"
+    assert headers["apikey"] == "sb_secret_unit_test_key"
 
 
 def test_stock_snapshot_maps_missing_or_ambiguous_variant_to_conflict(monkeypatch):
@@ -142,7 +142,7 @@ def test_stock_snapshot_maps_membership_and_input_errors(monkeypatch):
         async def post(self, url, *, json, headers):
             return FakeResponse({"code": "42501", "message": "not a tenant member"}, status_code=403)
 
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: ErrorClient(None, []))
     with pytest.raises(HTTPException) as error:
         asyncio.run(database.fetch_inventory_stock_snapshot(
