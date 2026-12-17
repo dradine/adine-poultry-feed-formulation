@@ -1833,6 +1833,7 @@ export default function App() {
                       <button type="button" className="primary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("multi")}>{candidateLoading ? "در حال محاسبه..." : "ساخت و مقایسه چند سناریوی جیره"}</button>
                       <button type="button" className="secondary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>حل‌گر Legacy</button>
                       <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش تک‌جیره v1.6.3</button>
+                      <button type="button" className="secondary-button" disabled={!researchPreviewCanRun || candidateLoading} onClick={() => void handleRunCandidate("research")}>پیش‌نمایش پژوهشی با داده‌های واردشده</button>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
