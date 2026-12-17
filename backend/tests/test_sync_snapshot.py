@@ -75,7 +75,7 @@ def test_cloud_snapshot_reads_all_sync_entities_with_tenant_filters(monkeypatch)
             return FakeResponse([])
 
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
-    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test-key")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_unit_test_key")
     monkeypatch.setattr(database_module.httpx, "AsyncClient", lambda **kwargs: FakeAsyncClient())
 
     snapshot = asyncio.run(database_module.fetch_workspace_sync_snapshot(tenant_id=tenant_id))
