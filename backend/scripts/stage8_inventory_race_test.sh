@@ -32,7 +32,7 @@ SELECT public.adineh_create_inventory_site(
 SELECT site_id AS race_site_id
 FROM public.inventory_sites
 WHERE tenant_id='20000000-0000-4000-8000-000000000101' AND site_code='RACE_TEST'
-\\gset
+\gset
 
 SELECT public.adineh_create_ingredient_variant(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101',
