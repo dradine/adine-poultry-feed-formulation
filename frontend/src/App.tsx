@@ -810,6 +810,10 @@ export default function App() {
       })),
       requirements,
     };
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+      setManualAnalysisMessage("اتصال آنلاین، نشست معتبر و فضای کاری انتخاب‌شده لازم است.");
+      return;
+    }
     setManualAnalysisLoading(true);
     setManualAnalysisMessage("");
     setManualAnalysisResult(null);
