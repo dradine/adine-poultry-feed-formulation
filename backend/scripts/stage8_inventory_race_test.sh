@@ -36,22 +36,28 @@ SELECT public.adineh_create_ingredient_variant(
  '{"source_id":"stage8-race-fixture","source_version":"1","source_hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","locator":"fixture/race","evidence_class":"laboratory","license_status":"unknown"}'::jsonb
 );
 
+SELECT variant_id AS race_variant_id
+FROM public.ingredient_variants
+WHERE tenant_id='20000000-0000-4000-8000-000000000101'
+  AND ingredient_id='STAGE8_RACE_TEST_ING' AND variant_code='RACE_STD'
+\\gset
+
 SELECT public.adineh_update_ingredient_variant_draft(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101',
- '30000000-0000-4000-8000-000000000102','30000000-0000-4000-8000-000000000103',
+ :'race_variant_id','30000000-0000-4000-8000-000000000103',
  'Stage 8 race test variant v2','{"dry_matter_pct":88.5}'::jsonb,
  '{"source_id":"stage8-race-fixture","source_version":"2","source_hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","locator":"fixture/race-v2","evidence_class":"laboratory","license_status":"unknown"}'::jsonb
 );
 
 SELECT public.adineh_assign_ingredient_variant_reviewer(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101',
- '30000000-0000-4000-8000-000000000102','10000000-0000-4000-8000-000000000102',
+ ':race_variant_id','10000000-0000-4000-8000-000000000102',
  '30000000-0000-4000-8000-000000000104','Independent race-fixture review.'
 );
 
 SELECT public.adineh_review_ingredient_variant(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000102',
- '30000000-0000-4000-8000-000000000102','30000000-0000-4000-8000-000000000105',
+ ':race_variant_id','30000000-0000-4000-8000-000000000105',
  'approve','Independent reviewer approved race fixture.'
 );
 
@@ -69,7 +75,7 @@ SELECT public.adineh_review_lot_coa('20000000-0000-4000-8000-000000000101','1000
 SELECT public.adineh_review_ingredient_lot('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','40000000-0000-4000-8000-000000000101','verified','Race fixture lot verified.');
 SELECT public.adineh_bind_ingredient_lot_variant(
  '20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101',
- '40000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000102',
+ '40000000-0000-4000-8000-000000000101',:'race_variant_id',
  '30000000-0000-4000-8000-000000000106',
  '{"source_id":"stage8-race-coa","source_version":"1","source_hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","locator":"coa/race","evidence_class":"COA","license_status":"unknown"}'::jsonb
 );
@@ -80,10 +86,16 @@ SELECT public.adineh_record_inventory_movement(
 );
 SQL
 
+VARIANT_ID="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT variant_id FROM public.ingredient_variants WHERE tenant_id='20000000-0000-4000-8000-000000000101' AND ingredient_id='STAGE8_RACE_TEST_ING' AND variant_code='RACE_STD'")"
+if [[ -z "${VARIANT_ID}" ]]; then
+  echo "Race fixture variant was not created." >&2
+  exit 1
+fi
+
 RESERVE_1="30000000-0000-4000-8000-000000000108"
 RESERVE_2="30000000-0000-4000-8000-000000000109"
-RESERVE_SQL_1="SELECT pg_sleep(0.5); SELECT public.adineh_reserve_inventory_fefo_batch('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000101','STAGE8_RACE_TEST_ING','30000000-0000-4000-8000-000000000102',7,'${RESERVE_1}','race_test',NULL,NULL);"
-RESERVE_SQL_2="SELECT pg_sleep(0.5); SELECT public.adineh_reserve_inventory_fefo_batch('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000101','STAGE8_RACE_TEST_ING','30000000-0000-4000-8000-000000000102',7,'${RESERVE_2}','race_test',NULL,NULL);"
+RESERVE_SQL_1="SELECT pg_sleep(0.5); SELECT public.adineh_reserve_inventory_fefo_batch('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000101','STAGE8_RACE_TEST_ING','${VARIANT_ID}',7,'${RESERVE_1}','race_test',NULL,NULL);"
+RESERVE_SQL_2="SELECT pg_sleep(0.5); SELECT public.adineh_reserve_inventory_fefo_batch('20000000-0000-4000-8000-000000000101','10000000-0000-4000-8000-000000000101','30000000-0000-4000-8000-000000000101','STAGE8_RACE_TEST_ING','${VARIANT_ID}',7,'${RESERVE_2}','race_test',NULL,NULL);"
 
 set +e
 psql "${DB_URL}" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "${RESERVE_SQL_1}" >/tmp/stage8-reserve-1.log 2>&1 &
