@@ -88,12 +88,14 @@ def test_indian_river_all_plant_does_not_inherit_standard_day52_ratio_gap(monkey
     )
     assert response.status_code == 200
     data = response.json()
+    assert data["profile_code"] == "IR_ALL_PLANT_1_7_TO_3_5KG"
+    assert data["profile_kind"] == "all_plant_protein_based"
     assert data["phase"]["phase"] == "FINISHER_2"
     assert "STANDARD_IDEAL_AA_RATIO_DAY_52_GAP" not in data["release_gate"]["issues"]
     assert "ADDITIONAL_FINISHER_REVIEW_REQUIRED" in data["release_gate"]["issues"]
 
 
-def test_arian_native_preview_requires_explicit_table_for_overlapping_digestible_lysine(monkeypatch):
+def test_arian_native_preview_resolves_table15_and_table17_by_distinct_nutrient(monkeypatch):
     response = _client(monkeypatch).post(
         "/v1/strain-catalogue/preview",
         json={
@@ -104,8 +106,12 @@ def test_arian_native_preview_requires_explicit_table_for_overlapping_digestible
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["status"] == "BLOCKED_AMBIGUOUS_SOURCE"
-    assert data["ambiguous_nutrients"]["DIG_LYS"] == ["15", "17"]
+    assert data["status"] == "SOURCE_CATALOGUE_PREVIEW_ONLY"
+    lysine = next(row for row in data["nutrient_rows"] if row["nutrient_id"] == "DIG_LYS")
+    protein = next(row for row in data["nutrient_rows"] if row["nutrient_id"] == "CRUDE_PROTEIN")
+    assert lysine["source_table"] == "15"
+    assert protein["source_table"] == "17"
+    assert data["ambiguous_nutrients"] == {}
     assert data["proxy_applied"] is False
     assert data["production_eligible"] is False
 
