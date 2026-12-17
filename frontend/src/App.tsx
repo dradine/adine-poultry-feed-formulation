@@ -1062,7 +1062,7 @@ export default function App() {
         setCandidateResult(offlineBody);
         const savedAt = new Date().toISOString();
         await localDb.settings.put({
-          key: `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`,
+          key: `latestOfflineCandidate:${workspace?.tenantId ?? "local-only"}:${session?.user.id ?? "local-only"}`,
           value: { contextKey: candidateContextKey, result: offlineBody, savedAt }
         });
         setCandidateMessage(offlineResult.roundedValidation.valid ? "Candidate آفلاین پس از گرد کردن هم معتبر است و فقط در حافظه همین فضای کاری ذخیره شد؛ پیش از استفاده عملی آنلاین بازاعتبارسنجی شود." : "پس از گرد کردن، محدودیت‌ها نقض می‌شوند؛ دقت بیشتر یا بازتنظیم جیره لازم است. خروجی فقط محلی ذخیره شد.");
