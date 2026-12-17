@@ -1672,6 +1672,62 @@ async def formulate_ration_research_preview(
         allowed_requirement_classes = {"breeder_recommendation", "NASEM_minimum"} if payload.requirement_policy == "auto" else {payload.requirement_policy}
         if any(item.provenance.evidence_class not in allowed_requirement_classes for item in payload.requirements):
             raise HTTPException(status_code=422, detail="Requirement provenance does not match the selected policy.")
+
+        # Independently re-resolve every requested nutrient against versioned database
+        # rows (including draft/reviewed rows) so a client cannot submit invented targets.
+        is_arian_proxy = payload.strain_profile_id == "ARIAN"
+        if is_arian_proxy and (
+            payload.proxy_declaration is None
+            or not payload.proxy_declaration.user_acknowledgement
+            or payload.profile_provenance.evidence_class != "owner_proxy"
+        ):
+            raise HTTPException(status_code=422, detail="Arian research preview requires an explicit acknowledged Ross 308 proxy.")
+        resolved_strain = "ROSS_308" if is_arian_proxy else payload.strain_profile_id
+        profile_rows = await fetch_requirement_profiles(include_draft=True)
+        context = RequirementContext(
+            strain_profile_id=resolved_strain,
+            sex_basis=payload.sex_basis,
+            age_day=payload.age_day,
+            target_market_weight_g=payload.target_market_weight_g,
+            live_weight_g=payload.live_weight_g,
+            market_class=payload.market_class,
+            early_developing=payload.early_developing,
+            allow_nasem_fallback=payload.requirement_policy in {"auto", "NASEM_minimum"} and not is_arian_proxy,
+            proxy_acknowledged=not is_arian_proxy or bool(payload.proxy_declaration and payload.proxy_declaration.user_acknowledgement),
+            digestibility_preference=payload.digestibility_preference or (
+                "SID" if resolved_strain in {"ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"}
+                else "digestible" if resolved_strain in {"COBB500", "HUBBARD_EFFICIENCY_PLUS"}
+                else None
+            ),
+        )
+        resolved_requirements = resolve_requirements(
+            context=context,
+            required_nutrients=sorted({item.nutrient_id for item in payload.requirements}),
+            breeder_profiles=[row for row in profile_rows if row["evidence_class"] == "breeder_recommendation"],
+            nasem_profiles=[] if is_arian_proxy else [row for row in profile_rows if row["evidence_class"] == "NASEM_minimum"],
+        )
+        resolved_by_nutrient = {item.nutrient_id: item for item in resolved_requirements.decisions}
+        for item in payload.requirements:
+            decision = resolved_by_nutrient.get(item.nutrient_id)
+            if decision is None:
+                raise HTTPException(status_code=422, detail={"code": "RESEARCH_REQUIREMENT_NOT_RESOLVED", "nutrient_id": item.nutrient_id})
+            expected_lower = decision.lower_value if decision.lower_value is not None else decision.target_value
+            expected_upper = decision.upper_value if decision.upper_value is not None else decision.target_value
+            exact_fields = {
+                "unit": (item.unit, decision.unit),
+                "basis": (item.basis, decision.basis),
+                "digestibility_system": (item.digestibility_system, decision.digestibility_system),
+                "energy_system": (item.energy_system, decision.energy_system),
+                "source_id": (item.provenance.source_id, decision.source_id),
+                "source_version": (item.provenance.source_version, decision.source_version),
+                "source_hash": (item.provenance.source_hash, decision.source_hash),
+                "evidence_class": (item.provenance.evidence_class, decision.evidence_class),
+            }
+            if any(actual != expected for actual, expected in exact_fields.values()):
+                raise HTTPException(status_code=422, detail={"code": "RESEARCH_REQUIREMENT_PROVENANCE_MISMATCH", "nutrient_id": item.nutrient_id})
+            if item.lower != expected_lower or item.upper != expected_upper:
+                raise HTTPException(status_code=422, detail={"code": "RESEARCH_REQUIREMENT_VALUE_MISMATCH", "nutrient_id": item.nutrient_id})
+
         # Replace client placeholder hashes with server-computed digests of the exact
         # user-entered composition and price records before validation/persistence.
         hashed_ingredients = []
