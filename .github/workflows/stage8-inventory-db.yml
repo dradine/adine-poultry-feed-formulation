@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/v1.6.3-engine
+      - integration/**
     paths:
       - "supabase/**"
       - ".github/workflows/stage8-inventory-db.yml"
@@ -27,6 +28,8 @@ on:
   pull_request:
     branches:
       - feature/v0.10-foundation
+      - feature/**
+      - integration/**
     paths:
       - "supabase/**"
       - ".github/workflows/stage8-inventory-db.yml"
