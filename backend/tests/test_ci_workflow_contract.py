@@ -62,6 +62,7 @@ def test_stage8_database_workflow_covers_inventory_backend_and_engine_changes():
         "backend/src/adineh/schemas.py",
         "backend/tests/test_stage8_**.py",
         "backend/tests/test_ci_workflow_contract.py",
+        "backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv",
         "backend/src/adineh_v163/stock_projection.py",
         "backend/src/adineh_v163/procurement.py",
         "backend/src/adineh_v163/mixing_sheet.py",
