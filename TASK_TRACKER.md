@@ -852,8 +852,9 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [x] جداسازی نسبت‌های ایده‌آل اسیدآمینه استاندارد از برنامه تماماً گیاهی؛ ۴۵ ردیف در پنج فاز و ۹ نسبت در هر فاز.
 - [x] حفظ blocker تعارض انرژی Finisher 2 و شکاف روز ۵۲ پروفایل استاندارد.
 - [x] رابط پیش‌نمایش در صفحه استانداردها و منابع.
-- [x] مهاجرت رجیستری و داده‌های مرجع: ۴۵۵ requirement value و ۴۰۱ added supplement spec؛ تمام مقادیر `reference_only` و تمام پروفایل‌ها `draft`.
-- [x] افزودن شناسه‌های مواد مغذی و نسبت‌های اختصاصی آرین؛ افزودن مبنای `as_reported` و سیستم‌های نامشخص بدون فعال‌کردن solver.
+- [x] مهاجرت رجیستری و داده‌های مرجع: ۶۳۵ requirement value (۱۳۲ آرین + ۵۰۳ Indian River)، ۴۰۱ added supplement spec و ۱۸۰ ردیف نسبت SID-to-lysine؛ تمام مقادیر `reference_only` و تمام پروفایل‌ها `draft`.
+- [x] افزودن شناسه‌های مواد مغذی و نسبت‌های اختصاصی آرین و Indian River؛ افزودن مبنای `as_reported` و سیستم‌های نامشخص بدون فعال‌کردن solver.
+- [x] افزودن `requirement_values.source_version_id` برای provenance ردیفی و ثبت نسخه مستقل `AA_Ratios.csv`؛ ردیف‌های نسبت با منبع دقیق خود لینک شده‌اند.
 - [x] آزمون migration روی Supabase محلی تمیز، pgTAP، race test و backup/restore.
 
 ### شواهد CI
