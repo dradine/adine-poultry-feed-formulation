@@ -261,18 +261,18 @@ select is((public.adineh_transition_inventory_reservation_batch(
  current_setting('test.stage8_batch2')::uuid,'30000000-0000-4000-8000-000000000016','consume',current_setting('test.stage8_consume_time')::timestamptz)->>'idempotent_replay'),'true','consume retry is idempotent');
 
 select throws_ok(
- $select public.adineh_reserve_inventory_fefo_batch(
+ $$select public.adineh_reserve_inventory_fefo_batch(
  current_setting('test.stage8_tenant')::uuid,current_setting('test.stage8_other_user')::uuid,
  current_setting('test.stage8_site')::uuid,'STAGE8_TEST_ING',current_setting('test.stage8_variant')::uuid,
- 1,'30000000-0000-4000-8000-000000000017','fixture',null,null)$,
+ 1,'30000000-0000-4000-8000-000000000017','fixture',null,null)$$,
  '42501', null, 'cross-tenant actor cannot reserve another tenant stock');
 select throws_ok(
- $select public.adineh_get_inventory_stock_snapshot(
+ $$select public.adineh_get_inventory_stock_snapshot(
  current_setting('test.stage8_tenant')::uuid,
  current_setting('test.stage8_other_user')::uuid,
  current_setting('test.stage8_site')::uuid,
  array['STAGE8_TEST_ING'],
- jsonb_build_object('STAGE8_TEST_ING',current_setting('test.stage8_variant')))$,
+ jsonb_build_object('STAGE8_TEST_ING',current_setting('test.stage8_variant')))$$,
  '42501', null, 'cross-tenant actor cannot read another tenant stock snapshot');
 
 select * from finish();
