@@ -219,6 +219,31 @@ class FormulationRequest(StrictModel):
         return self
 
 
+class MultiScenarioFormulationRequest(FormulationRequest):
+    target_price_per_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    total_budget: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    batch_size_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    balanced_max_price_premium_pct: float | None = Field(default=5.0, ge=0, allow_inf_nan=False)
+    premium_max_price_premium_pct: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    diversified_max_price_premium_pct: float | None = Field(default=5.0, ge=0, allow_inf_nan=False)
+    unavailable_ingredient_ids: list[str] = Field(default_factory=list)
+    as_of_date: date | None = None
+
+    @model_validator(mode="after")
+    def validate_multi_scenario_inputs(self):
+        if self.total_budget is not None and self.batch_size_kg is None:
+            raise ValueError("batch_size_kg is required when total_budget is supplied")
+        if len(set(self.unavailable_ingredient_ids)) != len(self.unavailable_ingredient_ids):
+            raise ValueError("unavailable_ingredient_ids must be unique")
+        selected = {item.ingredient_id for item in self.ingredients}
+        unknown = set(self.unavailable_ingredient_ids) - selected
+        if unknown:
+            raise ValueError(f"Unavailable ingredient IDs must be selected ingredients: {sorted(unknown)}")
+        if self.requirement_policy == "synthetic":
+            raise ValueError("Multi-scenario formulation requires source-resolved requirements and approved lots; synthetic scenarios use the isolated development endpoint.")
+        return self
+
+
 class FeedMillSiteCreateRequest(StrictModel):
     site_code: str = Field(min_length=1, max_length=32, pattern=r"^[A-Z0-9_-]{1,32}$")
     site_name: str = Field(min_length=2, max_length=120)
