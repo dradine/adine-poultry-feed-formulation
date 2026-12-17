@@ -272,6 +272,8 @@ class ManualWorkbenchRequest(FormulationRequest):
             raise ValueError("remove_ingredient_ids must be unique")
         if set(self.add_ingredient_ids) - ingredient_ids:
             raise ValueError("all added ingredient IDs must have selected server-resolvable lots")
+        if set(self.add_ingredient_ids) & base_ids:
+            raise ValueError("base ingredients cannot also be listed as additions")
         if set(self.remove_ingredient_ids) - base_ids:
             raise ValueError("only base formula ingredients can be removed")
         replacement_sources = set(self.replace_ingredient_ids)
@@ -303,8 +305,11 @@ class ManualWorkbenchRequest(FormulationRequest):
         ):
             if set(mapping) - final_ids:
                 raise ValueError(f"{mapping_name} references an ingredient that will not be active")
-            if any(not math.isfinite(value) or value < 0 or value > 1 for value in mapping.values()):
-                raise ValueError(f"{mapping_name} values must be finite fractions in [0,1]")
+            if any(
+                not math.isfinite(value) or value < (1e-12 if mapping_name == "forced_inclusion_minimums" else 0) or value > 1
+                for value in mapping.values()
+            ):
+                raise ValueError(f"{mapping_name} values must be finite fractions in the allowed range")
         if not (
             self.add_ingredient_ids or self.remove_ingredient_ids or self.replace_ingredient_ids
             or self.ingredient_bounds or self.locked_inclusions or self.forced_inclusion_minimums
