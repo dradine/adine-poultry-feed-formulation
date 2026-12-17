@@ -141,7 +141,7 @@ BEGIN
     VALUES
       (v_ir_profile_version,v_ir_std_source,'breeder_recommendation','Indian River 2022 standard — target >3.5 kg — reference only','draft',
        '{"catalogue_key":"IR_STD_GT_3_5KG","strain_profile_id":"INDIAN_RIVER","profile_code":"IR_STD_GT_3_5KG","profile_kind":"standard_corn_wheat_soy","sex_basis":"as_hatched","age_day_min":0,"age_day_max":56,"target_live_weight_min_kg":3.5,"target_live_weight_max_kg":null,"target_min_inclusive":false,"target_max_inclusive":false,"energy_system":"AMEn","amino_acid_basis":"SID","available_phosphorus_system":"CLASSICAL_AVAILABLE","constraint_policy":"reference_only","production_eligible":false,"supporting_guidance_source_ids":["AVIAGEN_IR_POCKET_GUIDE_2025"]}'::jsonb,
-       3500,NULL,'IR_STD_GT_3_5KG',10,'2022 numeric specification; standard day-52 AA-ratio gap remains blocked. Additional finisher review applies to older/heavier birds. Values are reference-only.');
+       3500.001,NULL,'IR_STD_GT_3_5KG',10,'2022 numeric specification; standard day-52 AA-ratio gap remains blocked. Additional finisher review applies to older/heavier birds. Values are reference-only.');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM public.requirement_profiles WHERE profile_version_id=v_ir_profile_version AND scope->>'catalogue_key'='IR_ALL_PLANT_1_7_TO_3_5KG') THEN
