@@ -99,15 +99,20 @@ if ! { [[ "${RC_1}" -eq 0 && "${RC_2}" -ne 0 ]] || [[ "${RC_1}" -ne 0 && "${RC_2
   echo "Expected exactly one successful reservation race contender." >&2
   exit 1
 fi
+if [[ "${RC_1}" -ne 0 ]]; then
+  grep -q "23514" /tmp/stage8-reserve-1.log
+else
+  grep -q "23514" /tmp/stage8-reserve-2.log
+fi
 
 BATCH_ID="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT batch_id FROM public.inventory_reservation_batches WHERE tenant_id='20000000-0000-4000-8000-000000000101' AND operation_id IN ('${RESERVE_1}','${RESERVE_2}')")"
 if [[ -z "${BATCH_ID}" ]]; then
   echo "No successful reservation batch was persisted." >&2
   exit 1
 fi
-RESERVED_KG="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT coalesce(sum(quantity_kg),0) FROM public.inventory_reservations WHERE batch_id='${BATCH_ID}' AND status='reserved'")"
-if [[ "${RESERVED_KG}" != "7" ]]; then
-  echo "Race over-reserved stock: expected 7 kg, got ${RESERVED_KG} kg." >&2
+RESERVED_OK="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT coalesce(sum(quantity_kg),0)=7::numeric FROM public.inventory_reservations WHERE batch_id='${BATCH_ID}' AND status='reserved'")"
+if [[ "${RESERVED_OK}" != "t" ]]; then
+  echo "Race over-reserved stock; expected exactly 7 kg." >&2
   exit 1
 fi
 
@@ -129,6 +134,11 @@ if ! { [[ "${RC_1}" -eq 0 && "${RC_2}" -ne 0 ]] || [[ "${RC_1}" -ne 0 && "${RC_2
   cat /tmp/stage8-consume-1.log /tmp/stage8-consume-2.log
   echo "Expected exactly one successful consume race contender." >&2
   exit 1
+fi
+if [[ "${RC_1}" -ne 0 ]]; then
+  grep -q "23514" /tmp/stage8-consume-1.log
+else
+  grep -q "23514" /tmp/stage8-consume-2.log
 fi
 
 CONSUMED_RESERVATIONS="$(psql "${DB_URL}" -Atq -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.inventory_reservations WHERE batch_id='${BATCH_ID}' AND status='consumed'")"
