@@ -960,7 +960,7 @@ def test_manual_workbench_endpoint_records_exact_base_and_reoptimization_audit(m
 
     monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
     monkeypatch.setattr(main_module, "_v163_runtime", lambda: (None, object, object, object, object, None, None))
-    monkeypatch.setattr(main_module, "_v163_build_ingredients", lambda *_args: [object() for _ in ingredient_ids])
+    monkeypatch.setattr(main_module, "_v163_build_ingredients", lambda *_args: [SimpleNamespace(ingredient_id=ingredient_id) for ingredient_id in ingredient_ids])
     monkeypatch.setattr(main_module, "_v163_build_constraints", lambda *_args: ([object()], []))
     monkeypatch.setattr(adapter, "_validate_active_metadata", lambda _payload: None)
     monkeypatch.setattr(manual_workbench, "analyze_manual_formula", lambda *_args, **_kwargs: {"status": "NON_COMPLIANT"})
