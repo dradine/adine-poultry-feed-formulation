@@ -1773,15 +1773,33 @@ export default function App() {
               <section className="candidate-launch-panel" aria-label="اجرای تحلیل یا تولید جیره">
                 <div className="draft-section-heading"><strong>اجرای عملیات</strong><span>{formulationMode === "analyze" ? "تحلیل فرمول ثابت" : "تولید جیره جدید"}</span></div>
                 <div className="form-grid">
-                  <button type="button" className="primary-button" disabled={formulationMode === "analyze" ? manualAnalysisLoading : candidateLoading}
-                    aria-label={formulationMode === "analyze" ? "اجرای تحلیل جیره موجود" : "تولید جیره با حل‌گر پژوهشی"}
-                    onClick={() => formulationMode === "analyze" ? void handleAnalyzeManualFormula() : void handleRunCandidate("research")}>
-                    {formulationMode === "analyze" ? (manualAnalysisLoading ? "در حال تحلیل..." : "اجرای تحلیل جیره موجود") : (candidateLoading ? "در حال تولید..." : "تولید جیره با حل‌گر پژوهشی")}
-                  </button>
+                  {formulationMode === "analyze" ? (
+                    <button type="button" className="primary-button" disabled={manualAnalysisLoading}
+                      aria-label="اجرای تحلیل جیره موجود"
+                      onClick={() => void handleAnalyzeManualFormula()}>
+                      {manualAnalysisLoading ? "در حال تحلیل..." : "اجرای تحلیل جیره موجود"}
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="primary-button" disabled={candidateLoading}
+                        aria-label="ساخت جیره عملیاتی و مقایسه سناریوها"
+                        onClick={() => void handleRunCandidate("multi")}>
+                        {candidateLoading ? "در حال محاسبه..." : "ساخت جیره عملیاتی و مقایسه سناریوها"}
+                      </button>
+                      <button type="button" className="secondary-button" disabled={candidateLoading}
+                        aria-label="پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید"
+                        onClick={() => void handleRunCandidate("research")}>
+                        پیش‌نمایش پژوهشی (غیرقابل استفاده برای تولید)
+                      </button>
+                    </>
+                  )}
                 </div>
+                {formulationMode === "build" && candidateReadinessBlockers.length > 0 && (
+                  <p className="field-error">پیش‌نیازهای باقی‌مانده برای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</p>
+                )}
                 <p className="muted-note">{formulationMode === "analyze"
-                  ? manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "دکمه تحلیل در دسترس است؛ برای دریافت نتیجه معتبر، منبع نیاز تازه، محموله تأییدشده، آنالیز هم‌مبنا و درصد ورود هر ماده لازم است. با فشردن دکمه، علت دقیق توقف نمایش داده می‌شود."
-                  : researchPreviewCanRun ? "ورودی‌ها آماده‌اند؛ خروجی به‌صورت پیش‌نمایش پژوهشی و غیرمجاز برای تولید محاسبه می‌شود." : "دکمه ساخت جیره در دسترس است؛ برای محاسبه، منبع نیاز معتبر، حداقل دو ماده متمایز، قیمت مثبت هم‌ارز و ترکیب تغذیه‌ای دارای منشأ لازم است. با فشردن دکمه، علت دقیق توقف نمایش داده می‌شود."}</p>
+                  ? manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "دکمه تحلیل در دسترس است؛ منبع نیاز، محموله واقعی، آنالیز هم‌مبنا و درصد ورود هر ماده باید معتبر باشند. با فشردن دکمه، علت دقیق توقف نمایش داده می‌شود."
+                  : researchPreviewCanRun ? "پیش‌نمایش پژوهشی آماده اجراست؛ نتیجه فقط Candidate پژوهشی است و مجوز تولید یا تغذیه نیست." : "ساخت عملیاتی فقط با منبع و پروفایل تأییدشده، سیاست مصرف مستند، محموله و آنالیز هم‌مبنا، قیمت معتبر و عبور از اعتبارسنج مستقل انجام می‌شود. پیش‌نمایش پژوهشی مسیر جداگانه‌ای دارد."}</p>
               </section>
               <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند و فقط تأمین مواد مغذی و هزینه بررسی می‌شود؛ هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
               {["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "HUBBARD_EDGE"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت جیره مسدود است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت جیره مسدود می‌ماند." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "COBB700" ? "مشخصات Cobb 700 در کاتالوگ نسخه‌دار موجود است؛ رکوردهای منبع و تأیید در پایگاه عملیاتی هنوز متصل نشده‌اند." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
@@ -1958,13 +1976,13 @@ export default function App() {
                     )}
                     {formulationMode === "build" && <>
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
-                     {candidateReadinessBlockers.length > 0 && <div className="inline-message"><Beaker size={17} /><span>پیش‌نیازهای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</span></div>}
+
                     <div className="panel-footer">
                       <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("multi")}>{candidateLoading ? "در حال محاسبه..." : "ساخت و مقایسه چند سناریوی جیره"}</button>
+
                       <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("legacy")}>حل‌گر Legacy</button>
                       <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش تک‌جیره v1.6.3</button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("research")}>پیش‌نمایش پژوهشی با داده‌های واردشده</button>
+
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
