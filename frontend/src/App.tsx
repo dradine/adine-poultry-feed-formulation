@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
-import { fetchV11LotMatrixPreview, formulationEndpoint, tenantAuthHeaders } from "./lib/api";
+import { fetchNativeStrainCataloguePreview, fetchV11LotMatrixPreview, formulationEndpoint, tenantAuthHeaders } from "./lib/api";
 import { downloadIngredientCoa, pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
 import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
@@ -154,6 +154,14 @@ export default function App() {
   const [nasemPreview, setNasemPreview] = useState<Record<string, any> | null>(null);
   const [nasemPreviewLoading, setNasemPreviewLoading] = useState(false);
   const [nasemPreviewError, setNasemPreviewError] = useState("");
+  const [nativeStrainId, setNativeStrainId] = useState<"INDIAN_RIVER" | "ARIAN_BROILER">("INDIAN_RIVER");
+  const [nativeStrainAge, setNativeStrainAge] = useState("21");
+  const [nativeStrainWeightKg, setNativeStrainWeightKg] = useState("2.5");
+  const [nativeStrainProfileCode, setNativeStrainProfileCode] = useState("IR_STD_2_0_TO_3_5KG");
+  const [nativeArianSourceTable, setNativeArianSourceTable] = useState("");
+  const [nativeStrainPreview, setNativeStrainPreview] = useState<Record<string, any> | null>(null);
+  const [nativeStrainPreviewLoading, setNativeStrainPreviewLoading] = useState(false);
+  const [nativeStrainPreviewError, setNativeStrainPreviewError] = useState("");
   const [v11MatrixStrain, setV11MatrixStrain] = useState("ARIAN_BROILER");
   const [v11MatrixPreview, setV11MatrixPreview] = useState<Record<string, any> | null>(null);
   const [v11MatrixPreviewLotId, setV11MatrixPreviewLotId] = useState("");
@@ -1225,6 +1233,45 @@ export default function App() {
       setNasemPreviewError(error instanceof Error ? error.message : "خطا در دریافت پیش‌نمایش NASEM 2026.");
     } finally {
       setNasemPreviewLoading(false);
+    }
+  }
+
+  async function handleLoadNativeStrainPreview() {
+    if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId || !["owner", "nutritionist"].includes(workspace.role)) {
+      setNativeStrainPreviewError("پیش‌نمایش منبع فقط برای مالک یا متخصص تغذیه در فضای کاری احراز‌شده و متصل فعال است.");
+      return;
+    }
+    const ageDay = Number(nativeStrainAge);
+    if (!Number.isInteger(ageDay) || ageDay < 0 || ageDay > 70) {
+      setNativeStrainPreviewError("سن باید عدد صحیح بین صفر تا ۷۰ روز باشد.");
+      return;
+    }
+    setNativeStrainPreviewLoading(true);
+    setNativeStrainPreviewError("");
+    setNativeStrainPreview(null);
+    try {
+      const request = nativeStrainId === "INDIAN_RIVER"
+        ? {
+            strain_profile_id: "INDIAN_RIVER" as const,
+            age_day: ageDay,
+            target_market_weight_kg: Number(nativeStrainWeightKg),
+            profile_code: nativeStrainProfileCode,
+            profile_kind: nativeStrainProfileCode === "IR_ALL_PLANT_1_7_TO_3_5KG"
+              ? "all_plant_protein_based" as const : "standard_corn_wheat_soy" as const,
+          }
+        : {
+            strain_profile_id: "ARIAN_BROILER" as const,
+            age_day: ageDay,
+            ...(nativeArianSourceTable ? { source_table: nativeArianSourceTable as "15" | "16" | "17" | "18" | "19" } : {}),
+          };
+      const result = await fetchNativeStrainCataloguePreview(
+        apiBaseUrl, session.access_token, workspace.tenantId, request
+      );
+      setNativeStrainPreview(result as Record<string, any>);
+    } catch (error) {
+      setNativeStrainPreviewError(error instanceof Error ? error.message : "خطا در دریافت کاتالوگ سویه.");
+    } finally {
+      setNativeStrainPreviewLoading(false);
     }
   }
 
