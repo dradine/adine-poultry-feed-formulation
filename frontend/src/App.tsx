@@ -1109,7 +1109,8 @@ export default function App() {
       if (engine === "multi" && (
         (targetPriceValue !== undefined && (!Number.isFinite(targetPriceValue) || targetPriceValue <= 0))
         || (totalBudgetValue !== undefined && (!Number.isFinite(totalBudgetValue) || totalBudgetValue <= 0))
-        || (totalBudgetValue !== undefined && (batchSizeValue === undefined || !Number.isFinite(batchSizeValue) || batchSizeValue <= 0))
+        || (batchSizeValue !== undefined && (!Number.isFinite(batchSizeValue) || batchSizeValue <= 0))
+        || (totalBudgetValue !== undefined && batchSizeValue === undefined)
       )) {
         setCandidateMessage("سقف قیمت و بودجه باید مثبت باشند؛ برای بودجه کل، وزن بچ نیز باید مثبت و مشخص باشد.");
         return;
@@ -1118,7 +1119,7 @@ export default function App() {
         ...payload,
         target_price_per_kg: targetPriceValue,
         total_budget: totalBudgetValue,
-        batch_size_kg: totalBudgetValue !== undefined ? batchSizeValue : undefined,
+        batch_size_kg: batchSizeValue,
         balanced_max_price_premium_pct: 5,
         diversified_max_price_premium_pct: 5,
         unavailable_ingredient_ids: unavailableIngredientIds.filter((id) => selectedCandidateLots.some((lot) => lot.ingredientId === id)),
@@ -1685,7 +1686,7 @@ export default function App() {
                           <div className="source-decision" key={option.label}>
                             <strong>{option.label === "ECONOMIC_LEAST_COST" ? "جیره اقتصادی" : option.label === "BALANCED_SUPPLY_DIVERSIFIED" ? "جیره متعادل با تنوع تأمین" : option.label === "BALANCED_COST_QUALITY" ? "جیره متعادل با شاخص کیفیت" : option.label === "BALANCED_HIGHER_SPEC" ? "جیره متعادل با پروفایل سطح بالاتر" : option.label === "PREMIUM_HIGHER_SPEC" ? "جیره حرفه‌ای با پروفایل سطح بالاتر" : "جیره حرفه‌ای با شاخص کیفیت"}</strong>
                             <span className={["VALIDATED", "VALIDATED_SCENARIO"].includes(option.status) ? "status-tag success" : "status-tag warn"}>{option.status}</span>
-                            {option.cost_per_kg !== null && option.cost_per_kg !== undefined && <small>هزینه هر کیلو: {Number(option.cost_per_kg).toLocaleString("fa-IR")} {option.cost_currency ?? candidateResult.price_currency}</small>}
+                            {option.cost_per_kg !== null && option.cost_per_kg !== undefined && <small>هزینه هر کیلو: {Number(option.cost_per_kg).toLocaleString("fa-IR")} {option.cost_currency ?? selectedCurrencies[0]}</small>}
                             {option.batch_cost !== null && option.batch_cost !== undefined && <small>هزینه بچ: {Number(option.batch_cost).toLocaleString("fa-IR")} {option.cost_currency ?? candidateResult.price_currency}</small>}
                             {option.message && <small>{option.message}</small>}
                             {Object.entries(option.nutrient_totals ?? {}).map(([nutrientId, supply]) => {
