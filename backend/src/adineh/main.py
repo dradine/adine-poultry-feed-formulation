@@ -1395,6 +1395,7 @@ def _source_manifest(request: Any) -> list[dict[str, Any]]:
             str(item.get("locator", "")),
             str(item.get("evidence_class", "")),
             str(item.get("license_status", "unknown")),
+            str(item.get("source_version_id") or ""),
         )
         sources[key] = item
 
