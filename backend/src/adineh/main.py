@@ -659,6 +659,11 @@ async def resolve_requirement_set(
 ):
     try:
         pending_profiles = {
+            "ROSS_BROILER_2022": "The Ross 2022 numeric guide is generic Ross broiler guidance; it is not an exact Ross 308 or Ross 308 AP product-specific profile. A separately named generic source profile and explicit scope review are required.",
+            "ROSS_308": "Ross 308 growth research and generic Ross nutrition data do not establish an exact Ross 308-specific numeric nutrition profile in the operational approval registry.",
+            "ROSS_308_AP": "The seeded Ross 2022 guide is generic Ross broiler guidance, not a separately validated Ross 308 AP-specific nutrition profile. No automatic product alias is allowed.",
+            "ARBOR_ACRES_BROILER_2022": "The Arbor Acres 2022 guide is a generic Arbor Acres broiler profile; its exact mapping to the Arbor Acres Plus product identity must be reviewed before operational use.",
+            "ARBOR_ACRES_PLUS": "The current Arbor Acres source record is generic Arbor Acres guidance; exact Arbor Acres Plus product mapping is not approved.",
             "INDIAN_RIVER": "Indian River source tables are present in the v1.6.3 package, but their independent profile/phase adapter is not yet connected to the operational requirement resolver and approval registry.",
             "ARIAN_BROILER": "Arian 1399 numeric tables are present in the v1.6.3 catalogue, but the native Arian profile is not yet connected to the operational requirement resolver. No Ross proxy is applied.",
             "COBB700": "Cobb 700 source specifications are present in the v1.6.3 catalogue, but the exact source-version profile is not yet loaded into the operational approval registry.",
@@ -676,6 +681,8 @@ async def resolve_requirement_set(
                     "catalogue_status": (
                         "SOURCE_BACKED_PENDING_OPERATIONAL_CONNECTION"
                         if payload.strain_profile_id in {"INDIAN_RIVER", "ARIAN_BROILER", "COBB700"}
+                        else "GENERIC_SOURCE_EXACT_PRODUCT_MAPPING_PENDING"
+                        if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"}
                         else "NO_EXACT_APPROVED_NUMERIC_PROFILE"
                     ),
                     "production_eligible": False,
