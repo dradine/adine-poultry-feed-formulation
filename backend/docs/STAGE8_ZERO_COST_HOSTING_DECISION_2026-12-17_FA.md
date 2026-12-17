@@ -59,7 +59,7 @@ Cloudflare مستندات پشتیبانی FastAPI و Python Workers را دار
 - `CORS_ORIGINS=https://<frontend-domain>`
 - `SUPABASE_JWT_SECRET`: فقط اگر الگوریتم واقعی JWT پروژه HS256 باشد؛ در صورت استفاده از ES256/RS256، backend از JWKS استفاده می‌کند و secret نباید بی‌دلیل اضافه شود.
 
-### 2. Frontend Website
+### 2. Frontend Service (static output)
 
 - Repository: همان مخزن و branch بالا.
 - Root directory: `/frontend`
