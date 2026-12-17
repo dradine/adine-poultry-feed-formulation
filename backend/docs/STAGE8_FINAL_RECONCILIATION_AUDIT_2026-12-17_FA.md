@@ -325,3 +325,84 @@ HEAD در زمان ثبت این بخش: e51ea566ad480f91503beeaeabd0c1f0a717142
 - `backend/scripts/stage8_local_backup_restore_test.sh`: pg_dump/pg_restore از دیتابیس محلی در یک database مستقل؛ تطبیق شمار داده‌های علمی، دفترکل، migration history و وجود RPC اتمیک پس از Restore.
 
 Workflow اکنون هر دو script را syntax-check و اجرا می‌کند. این harnessها هنوز PASS محسوب نمی‌شوند تا CI نهایی روی HEAD تکمیل و لاگ‌ها بررسی شوند. Restore Drill محلی نیز جایگزین backup/restore واقعی پروژه زنده نیست.
+
+
+---
+
+## الحاقیهٔ قطعی ممیزی و گیت‌های بعدی — ۲۰۲۶-۱۲-۱۷، ۱۳:۳۱ UTC
+
+این بخش جدیدترین وضعیت معتبر است و هر گزارش قدیمی‌تر در همین فایل را که با آن تعارض دارد، supersede می‌کند.
+
+### هویت و CI روی HEAD دقیق
+
+- HEAD شاخه: `3aa6454831e77b3857db17e94f469bb0ca925c31`
+- PR #4: باز، Draft، mergeable=true، merged=false؛ base=`feature/v0.10-foundation`.
+- PR شامل ۶۵۵ commit، ۴۶۵ فایل، ۶۹٬۲۶۱ addition و ۵۳ deletion است؛ ادغام خودکار/عجولانه مجاز نیست و بازبینی دامنهٔ PR قبل از merge لازم است.
+- Root push run `50064137803`: SUCCESS.
+- Root PR run `50064149787`: SUCCESS.
+- Vendor push run `50064137797`: SUCCESS.
+- Stage 8 DB push run `50064137823`: SUCCESS.
+- Stage 8 DB PR run `50064149814`: SUCCESS.
+
+### شواهد آزمون
+
+- Backend: **946 passed**.
+- Frontend/Vitest: **64 passed** در ۸ فایل.
+- Playwright: **2 passed** (offline PWA reload و HiGHS worker/WASM).
+- Vendor v1.6.3: **946 runtime tests + 5 isolated vendor tests passed**.
+- Vendor archive: SHA-256 `e76bbbff74d1514145f8260b1b83b50d1df1c005e7128961c0bded4bc2aa0743`؛ manifest برابر ۲۷۵ فایل root و ۱۹۹ فایل core؛ ۵۴ runtime modules و ۲۱ runtime tests.
+- pgTAP: **122/122 passed**.
+- دو session مستقل PostgreSQL: رزرو ۷ کیلوگرم و مصرف batch هم‌زمان؛ exactly-one winner و یک movement مصرف موفق.
+- Local backup/restore: PASS؛ schema/data منتخب اپلیکیشن، داده‌های مرجع، ledger counts، migration history و RPC اتمیک پس از restore تطبیق شدند.
+- Restore drill محلی عمداً schemaهای مدیریت‌شدهٔ Storage و Realtime را خارج از دامنه نگه می‌دارد و Auth/extension dependencies لازم را بازسازی می‌کند؛ این آزمون، backup کامل سرویس Supabase یا backup/restore پروژهٔ زنده نیست.
+
+### اصلاحات جدید در شاخه
+
+1. `backend/scripts/stage8_local_backup_restore_test.sh` اصلاح شد تا dump فقط schemaهای اپلیکیشن و Auth را شامل شود، مقصد scratch از schema پیش‌فرض خالی شود و PostgreSQL extensions لازم قبل از restore نصب شوند.
+2. migration افزایشی `20261217131000_stage8_fk_covering_indexes.sql` چهار index برای child-side FKهای variant/lot/batch اضافه می‌کند.
+3. چهار assertion مستقل pgTAP برای این indexها افزوده شد؛ migration و assertionها در clean local replay موفق‌اند.
+4. این migration هنوز روی Supabase زنده deploy نشده است.
+
+### Supabase زنده — read-only snapshot
+
+- Project: `rizjpwmyvxvtbyzcnnvr`، PostgreSQL 17.12، ACTIVE_HEALTHY.
+- Migration history زنده: ۹۵ نسخه؛ آخرین نسخه `20261217114708_stage8_atomic_stock_snapshot_record_hash`.
+- Public tables: ۴۳؛ RLS enabled: **43/43**؛ RLS disabled: صفر.
+- سه جدول variant/batch و سه RPC کلیدی stage 8 در live وجود دارند.
+- Security Advisor: بدون finding؛ Health Advisor: بدون finding.
+- Performance Advisor: چهار unindexed-FK INFO (همان چهار موردی که migration جدید پوشش می‌دهد) و ۴۲ unused-index INFO. ایندکس‌های unused بدون workload/query-plan evidence حذف نشوند.
+- چهار index جدید در live وجود ندارند تا زمان backup/restore proof و rollout کنترل‌شده؛ بنابراین migration local branch یک نسخه جلوتر از live است.
+
+### وضعیت دادهٔ علمی و عملیاتی زنده
+
+- Ingredient catalog: ۶۵ ماده.
+- Ingredient reference profiles: ۹۱ partial، ۴۰ missing، ۲ ambiguous_variant، **۰ complete**.
+- Source versions: ۵۵، همگی Draft؛ approved=0.
+- Requirement profiles: ۱۴، همگی Draft؛ approved=0.
+- Ingredient-use policies: صفر.
+- Tenants/memberships: صفر/صفر.
+- Ingredient variants/lots/sites/movements/reservations/batches: همگی صفر.
+- Approved lot analyses و lot prices: صفر.
+- هیچ دادهٔ واقعی tenant/lot/COA/assay/price برای end-to-end عملیاتی وجود ندارد.
+
+### وضعیت انتشار و اتصال سرویس‌ها
+
+- Root/Vendor/DB CI روی HEAD سبز است؛ این فقط صحت خودکار کد و آزمون‌های محلی را ثابت می‌کند.
+- هیچ public deployment URL معتبر یا deployment configuration کامل در مخزن ثبت نشده است.
+- Frontend برای اجرا به `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL` نیاز دارد؛ backend به secrets سمت سرور نیاز دارد.
+- بدون tenant واقعی، approved requirement/source/use-policy، lot-specific COA/assay/price و backend/frontend deployment، استفادهٔ تولیدی از جیره مجاز نیست.
+- `production_eligible=false` باقی بماند. PR #4 Draft بماند. Stage 9 آغاز نشود.
+
+### برنامهٔ اجرای باقی‌مانده به ترتیب وابستگی
+
+1. **Live backup/restore proof:** اجرای runbook در محیط مالک با DB password، ذخیرهٔ dump و SHA-256 خارج از Git، restore روی PostgreSQL 17 جداگانه، مقایسهٔ schema/RLS/RPC/ACL/data. CI local جایگزین این گیت نیست.
+2. **Live FK index rollout:** پس از گیت ۱، بازبینی migration `20261217131000_stage8_fk_covering_indexes.sql`، اعمال کنترل‌شده، سپس بررسی pg_indexes و Performance Advisor؛ انتظار حذف چهار unindexed-FK finding.
+3. **Tenant/auth acceptance:** ساخت دو حساب/tenant مجاز، membership واقعی، cross-tenant API/RLS/Storage probes، retry/idempotency/offline conflict و audit actor.
+4. **Scientific approval:** تعیین reviewer مجاز، تکمیل license/source approval و ۱۴ requirement profile؛ بازبینی ۱۳۳ پروفایل ماده (۰ کامل)، بدون مقدارسازی حدسی.
+5. **Operational ingredient evidence:** ثبت محصول/variant، COA، lot، آزمایشگاه، same-lot analyses، قیمت و effective dates واقعی؛ تأیید مستقل و supersession audit.
+6. **Procurement and scenario APIs:** اتصال supplier price, MOQ, pack size, lead time, safety stock, inbound quantities و immutable snapshots؛ تبدیل Multi-Blend/Robust از synthetic preview به server-derived operational APIs فقط بعد از evidence gates.
+7. **Manufacturing:** تکمیل mixing batch lifecycle شامل issued sheet، actual weighed amounts، operator sign-off، variance checks و atomic inventory reconciliation.
+8. **UI/PWA field acceptance:** E2E با دو tenant و داده واقعی؛ iOS Safari/Android واقعی، دو دستگاه، قطع/وصل شبکه، conflict resolution و COA retrieval.
+9. **Deployment and release:** انتخاب سرویس‌های رایگان پس از تأیید quota/region، تنظیم secrets امن، health/auth/sync smoke tests، ثبت URL واقعی، سپس بازبینی علمی، کارخانه خوراک، مقررات ایران و sign-off متخصص.
+
+**تصمیم نهایی این الحاقیه:** آزمون‌های خودکار Root/Vendor/DB و local restore/race گیت سبز دارند؛ اما Stage 8 و release کلی هنوز به‌علت live backup/restore، live FK index rollout، دادهٔ علمی/عملیاتی تأییدشده، tenant E2E و deployment واقعی قابل PASS نهایی نیستند.
