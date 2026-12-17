@@ -88,11 +88,20 @@ jobs:
           PYTHONPATH=src python -m compileall -q src/adineh_v163 tests/v1_6_3
           PYTHONPATH=src python -m pytest -q
 
-      - name: Validate source manifests, ingredient bank and vendor SQL
+      - name: Validate source manifests and vendor SQL
         working-directory: active-app/backend
         run: |
           python vendor/adineh_v163/package/core_engine/validate_bundle.py
           python vendor/adineh_v163/package/core_engine/scripts/validate_sql_static.py
+
+      - name: Run v1.6.3 core-engine scientific and regression suite
+        working-directory: active-app/backend
+        run: |
+          PYTHONPATH=vendor/adineh_v163/package/core_engine/src python -m pytest -q vendor/adineh_v163/package/core_engine/tests
+
+      - name: Run Iranian ingredient bank validation and tests
+        working-directory: active-app/backend
+        run: |
           PYTHONPATH=vendor/adineh_v163/package/iran_ingredient_bank python -m pytest -q vendor/adineh_v163/package/iran_ingredient_bank/tests
           python vendor/adineh_v163/package/iran_ingredient_bank/src/validate_bank.py
           python vendor/adineh_v163/package/validate_transfer_package.py
