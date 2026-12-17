@@ -534,3 +534,33 @@ Stage 8 خودکار روی HEAD فوق PASS است؛ **Stage 8 عملیاتی/�
 5. انتشار فقط وقتی انجام شود که Frontend و Backend هر دو روی میزبان رایگان سازگار، با secrets امن و URL واقعی آزمون‌شده باشند.
 
 **وضعیت نهایی بدون تغییر:** `production_eligible=false`؛ PR #4 Draft و unmerged؛ Stage 9 آغاز نشود.
+
+
+## ۱۰. استقرار واقعی Railway — ۲۰۲۶-۱۲-۱۷
+
+### پروژه و سرویس‌ها
+- Railway project: `afae9922-0f41-439d-80d8-25cc52f574c0` — `Adineh Broiler Feed Formulation`.
+- Environment: `production` (`ac4f520f-fb45-473b-be44-5b98a471d06c`).
+- Source هر دو سرویس: `dradine/adine-poultry-feed-formulation`، branch `integration/v1.6.3-engine`، commit `4afa629ab0f7735a4753cabd86954edccc399183`.
+- Backend service `Adineh API`، id `32221026-d016-4f18-9e65-cd24358d6b34`، root `/backend`، Dockerfile builder، healthcheck `/health`، deployment `697c53be-83d1-4f20-8744-bd78828a7826` = SUCCESS، service state = online، یک replica در `ams`.
+- Frontend service `Adineh Frontend`، id `3cd84d7d-208e-4e03-864a-e533e1aa37a8`، root `/frontend`، Railpack static output، deployment `96795b75-eb8b-4e41-9028-71147d2d63dd` = SUCCESS، service state = online، یک replica در `ams`.
+- Public domains: `https://adineh-api-production.up.railway.app` و `https://adineh-frontend-production.up.railway.app`.
+- Railway environment status در زمان ممیزی هر دو سرویس را `online`، هر کدام با یک replica running و بدون critical issue گزارش کرد. دامنه‌ها توسط Railway مدیریت می‌شوند. بررسی HTTP مستقل از مرورگر در این محیط ابزار ممکن نشد؛ وضعیت online/موفقیت deployment شاهد Railway است و نباید با E2E کامل محصول اشتباه گرفته شود.
+
+### تنظیمات اعمال‌شده
+- Backend: `APP_ENV=production`، `LOG_LEVEL=INFO`، `SUPABASE_URL`، `SUPABASE_PUBLISHABLE_KEY` و `CORS_ORIGINS=https://adineh-frontend-production.up.railway.app`.
+- Frontend: `VITE_SUPABASE_URL`، کلید عمومی `VITE_SUPABASE_ANON_KEY` (مقدار آن publishable key است)، `VITE_API_BASE_URL=https://adineh-api-production.up.railway.app`، `RAILPACK_STATIC_FILE_ROOT=dist` و `RAILPACK_SPA_OUTPUT_DIR=dist`.
+- Build command نهایی Frontend برابر `npm run build` است؛ نصب dependencyها به مرحلهٔ install خود Railpack واگذار شده تا اجرای دوبارهٔ `npm ci` در build step با cache-mounted `node_modules` تداخل نکند. `MISE_HTTP_TIMEOUT=120` برای تحمل تأخیر موقت دانلود Node ثبت شده است.
+- دو تلاش ابتدایی Frontend شکست خوردند: اول `npm error code EBUSY` و سپس timeout دانلود Node از `nodejs.org`. تنظیم build اصلاح شد و deployment نهایی SUCCESS شد. هیچ کد موتور، migration یا schema برای رفع این خطا تغییر نکرد.
+
+### وضعیت پلن و هزینه
+- قرائت زنده Railway: plan=`trial`، balance=$5، usage=$0، currentBill=$0، projectedBill=$0، invoice ندارد و workspace هیچ paid plan ندارد.
+- طبق مستند رسمی Railway، Free plan برابر $0، بدون کارت بانکی و دارای $5 اعتبار مصرف منابع در هر دوره است؛ سرویس‌های container در Free پس از ۵ تا ۱۰ دقیقه idle می‌خوابند و در صورت اتمام اعتبار تا دورهٔ بعد متوقف می‌شوند. Trial اعتبار یک‌بارهٔ $5 برای ۳۰ روز است؛ پس از آن باید روی Free بماند و به Hobby ارتقا داده نشود.
+- نکتهٔ مهم اصلاحی: Frontend در اتصال فعلی به‌صورت Railway generic service با Railpack static file serving ساخته شده، نه resource نوع Website/CDN بدون container. بنابراین هر دو سرویس container هستند و از اعتبار مصرف منابع استفاده می‌کنند؛ static Website واقعی فقط در صورت تبدیل از طریق Railway Website workflow قابل ادعاست. این تبدیل از ابزار متصل فعلی پشتیبانی نشد و بدون نیاز انجام نشده است.
+- هیچ پلن پولی، کارت، پرداخت یا upgrade انجام نشده است.
+
+### مانع امنیتی و گیت‌های باقیمانده
+- `SUPABASE_SERVICE_ROLE_KEY` در ابزارهای متصل قابل دریافت نبود و هنوز در Railway API Variables تنظیم نشده است. به همین علت endpointهای backend که به Supabase privileged client نیاز دارند تا افزودن secret کار نخواهند کرد. مالک باید secret/service-role key را مستقیماً در Railway → Adineh API → Variables وارد کند؛ هرگز در چت/GitHub/Frontend قرار نگیرد.
+- `SUPABASE_JWT_SECRET` فقط در صورتی لازم است که access-token واقعی از الگوریتم HS256 استفاده کند؛ اگر signing key الگوریتم ES256/RS256 باشد، کد از JWKS استفاده می‌کند و secret اضافه نشود.
+- Supabase زنده همچنان tenant و membership عملیاتی صفر دارد؛ هیچ user/tenant/lot/COA/assay یا دادهٔ ساختگی اضافه نشد. آزمون login، tenant isolation واقعی، Storage، sync/offline و golden formulation روی دو tenant هنوز انجام نشده است.
+- Railway deployment موفق به‌معنی عبور از دروازهٔ علمی/عملیاتی نیست. `production_eligible=false`، PR #4 Draft/unmerged و Stage 9 متوقف می‌ماند.
