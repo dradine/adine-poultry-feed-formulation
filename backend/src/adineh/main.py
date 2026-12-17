@@ -684,6 +684,8 @@ async def preview_native_strain_catalogue(
         selected_rows = [row for row in all_rows if not requested or row["nutrient_code"] in requested]
         found = {row["nutrient_code"] for row in selected_rows}
         missing = sorted(requested - found)
+        ratio_loader = getattr(indian_river, "ideal_aa_ratio_rows", None)
+        ratio_rows = ratio_loader(profile_code, payload.age_day) if callable(ratio_loader) else []
         gate = indian_river.release_guard(
             profile_code,
             payload.target_market_weight_kg,
@@ -718,6 +720,7 @@ async def preview_native_strain_catalogue(
             "age_day": payload.age_day,
             "phase": phase,
             "nutrient_rows": selected_rows,
+            "ideal_aa_ratio_reference": ratio_rows,
             "missing_nutrients": missing,
             "source": {
                 "source_id": source_id,
@@ -726,6 +729,8 @@ async def preview_native_strain_catalogue(
                 "hash_scope": "normalized_extract",
                 "source_locator": source_url,
                 "supporting_guidance_version": "2025",
+                "license_status": "unknown",
+                "approval_status": "draft",
             },
             "source_metadata": indian_river.metadata(),
             "release_gate": gate,
@@ -811,6 +816,8 @@ async def preview_native_strain_catalogue(
             "source_id": "ARIAN_BROILER_GUIDE_1399",
             "source_version": "1399",
             "source_hash": "ad7986dcaad758a978c1ac1caf21b4e8676fb38d699fab746bb25f3606bfbbdd",
+            "license_status": "unknown",
+            "approval_status": "draft",
             "hash_scope": "source_document",
             "source_locator": "User-supplied Arian Broiler Rearing Guide 1399, printed pages 44-47, Tables 15-18.",
         },
