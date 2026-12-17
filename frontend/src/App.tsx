@@ -1963,7 +1963,7 @@ export default function App() {
                             : !online || !apiBaseUrl || !session?.access_token
                               ? "ورودی‌ها آماده‌اند، اما اجرای موتور v1.6.3 به اتصال آنلاین و نشست معتبر نیاز دارد."
                               : "گیت‌های داده‌ای عبور کرده‌اند؛ از دکمه اجرای حل‌گر در بخش بالا استفاده کنید."}</p>
-                  {requirementPreview?.decisions?.length > 0 && <small>نیازمندی‌های متصل: {requirementPreview.decisions.length.toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview.decisions[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview.decisions[0]?.source_version ?? "نامشخص"}</small>}
+                  {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
                   {selectedCandidateLots.map((lot) => {
                     const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
                     return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
