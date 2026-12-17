@@ -557,7 +557,7 @@ Documentation:
 - Read-only native source preview endpoint: `POST /v1/strain-catalogue/preview`.
 - Frontend panel on Standards & Sources page for Arian 1399 and Indian River.
 - Arian native source tables 15–19; Table 19 remains a separate single-stage premix alternative. The 1.2 multiplier for days 1–14 is reported, not applied.
-- Indian River standard weight classes and separate all-plant program. All-plant has its own five-phase ideal-AA schedule (9 ratio rows); standard day-52 gap remains blocked.
+- Indian River standard weight classes and separate all-plant program. All-plant has its own five-phase ideal-AA schedule (45 rows total; 9 ratios per phase); the API returns the 9 rows for the selected age/phase. Standard day-52 gap remains blocked.
 - Finisher 2 energy conversion conflict remains blocked.
 - No proxy conversion: Arian ME and digestible-AA systems remain unspecified.
 - Supabase migration `20261217204000_native_arian_indian_river_reference_profiles.sql` registers source docs, versions, strain profiles, 455 requirement values and 401 added supplement specs.
