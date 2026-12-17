@@ -1647,6 +1647,91 @@ async def formulate_ration_v163_preview(
         raise HTTPException(status_code=500, detail="Internal v1.6.3 preview engine error") from exc
 
 
+@app.post("/v1/rations/formulate/research-preview", tags=["ration"])
+async def formulate_ration_research_preview(
+    payload: FormulationRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """User-entered/literature matrix LP preview. Never an operational or approved formula."""
+    tenant_id = _require_ration_operator(principal)
+    try:
+        if payload.requirement_policy == "synthetic":
+            raise HTTPException(status_code=422, detail="Synthetic requirements are not accepted in the production research-preview endpoint.")
+        if any(item.provenance.evidence_class not in {"user_entered", "literature_prior", "laboratory"} for item in payload.ingredients):
+            raise HTTPException(status_code=422, detail="Research preview requires explicitly labelled user-entered, literature-prior or laboratory ingredient composition.")
+        if any(item.cost_provenance.evidence_class not in {"user_entered", "price_quote"} for item in payload.ingredients):
+            raise HTTPException(status_code=422, detail="Research preview requires a positive user-entered or quoted price for every ingredient.")
+        allowed_requirement_classes = {"breeder_recommendation", "NASEM_minimum"} if payload.requirement_policy == "auto" else {payload.requirement_policy}
+        if any(item.provenance.evidence_class not in allowed_requirement_classes for item in payload.requirements):
+            raise HTTPException(status_code=422, detail="Requirement provenance does not match the selected policy.")
+        _validate_active_metadata(payload)
+        (
+            _formulation_error,
+            V163Ingredient,
+            NutrientConstraint,
+            NutrientMeta,
+            RatioConstraint,
+            solve_least_cost,
+            _validate_formula,
+        ) = _v163_runtime()
+        ingredients = _v163_build_ingredients(payload, "RESEARCH_PREVIEW", V163Ingredient, NutrientMeta)
+        constraints, ratios = _v163_build_constraints(payload, NutrientConstraint, RatioConstraint)
+        if not constraints and not ratios:
+            raise V163AdapterError("V163_NUTRIENT_CONSTRAINT_REQUIRED", "At least one absolute nutrient or explicit ratio constraint is required.")
+        try:
+            solved = solve_least_cost(
+                ingredients,
+                constraints,
+                ratio_constraints=ratios,
+                run_mode="SCENARIO",
+                objective_name="MIN_COST",
+            )
+        except _formulation_error as exc:
+            raise V163AdapterError("V163_RESEARCH_PREVIEW_INPUT_REJECTED", str(exc)) from exc
+        optimal = solved.status in {"OPTIMAL", "OPTIMAL_SCENARIO"} and solved.objective_cost_per_kg is not None
+        inclusions = {str(key): float(value) for key, value in solved.inclusion_fraction.items()} if optimal else {}
+        result = {
+            "result_class": "candidate_only",
+            "engine_id": "ration_lp_research_preview",
+            "engine_version": "1.6.3",
+            "status": "RESEARCH_PREVIEW_CANDIDATE" if optimal else "NO_RESEARCH_PREVIEW_CANDIDATE",
+            "solver_status": solved.status,
+            "solver_message": solved.message,
+            "run_mode": "RESEARCH_PREVIEW",
+            "preview_only": True,
+            "production_eligible": False,
+            "approval_required": True,
+            "candidate": inclusions if optimal else None,
+            "inclusions": inclusions,
+            "cost_per_kg_as_fed": float(solved.objective_cost_per_kg) if optimal else None,
+            "currency": payload.currency,
+            "mass_balance": float(sum(inclusions.values())) if optimal else None,
+            "nutrient_totals": dict(solved.nutrient_totals or {}) if optimal else {},
+            "warnings": [
+                "این خروجی صرفاً پیش‌نمایش پژوهشی است و مجوز تولید یا مصرف فارم نیست.",
+                "ترکیب مواد و قیمت‌ها از ورودی کاربر/منابع مرجع انتخاب‌شده آمده‌اند؛ تأیید محموله و سیاست مصرف مواد در این محاسبه اعمال نشده است.",
+                "پروفایل‌های نژاد و نیازهای تغذیه‌ای باید پیش از استفاده عملی با منبع معتبر و دامنه سنی/جنسی فارم تطبیق داده شوند.",
+                "کنترل کارخانه خوراک، پلت، یکنواختی اختلاط و اعتبارسنجی میدانی خارج از دامنه این حل‌گر است.",
+            ],
+            "source_snapshot_hash": request_snapshot_hash(payload),
+            "tenant_id": tenant_id,
+        }
+        return await _persist_response(
+            payload,
+            result,
+            principal,
+            engine_id="ration_lp_research_preview",
+            result_class="candidate_only",
+        )
+    except V163AdapterError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Research preview formulation failed safely")
+        raise HTTPException(status_code=503, detail="Research preview engine is unavailable.") from exc
+
+
 @app.post("/v1/rations/formulate/multi-scenario", tags=["ration"])
 async def formulate_multi_scenario(
     payload: MultiScenarioFormulationRequest,
