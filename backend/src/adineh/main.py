@@ -1225,6 +1225,7 @@ async def analyze_ration(
     payload: RationAnalysisRequest,
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
+    _require_ration_operator(principal)
     try:
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         result = analyze(payload)
