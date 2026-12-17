@@ -203,6 +203,7 @@ export default function App() {
   const [workbenchReplaceMap, setWorkbenchReplaceMap] = useState<Record<string, string>>({});
   const [workbenchBounds, setWorkbenchBounds] = useState<Record<string, { min: string; max: string }>>({});
   const [workbenchLockedInputs, setWorkbenchLockedInputs] = useState<Record<string, string>>({});
+  const [workbenchPriceOverrides, setWorkbenchPriceOverrides] = useState<Record<string, string>>({});
   const [workbenchReason, setWorkbenchReason] = useState("");
   const [workbenchLoading, setWorkbenchLoading] = useState(false);
   const [workbenchMessage, setWorkbenchMessage] = useState("");
@@ -271,6 +272,7 @@ export default function App() {
     workbenchRemoveIds.length || workbenchAddIds.length || workbenchReplacementSources.length
     || Object.entries(workbenchBounds).some(([id, bounds]) => workbenchActiveIds.includes(id) && (bounds.min.trim() || bounds.max.trim()))
     || Object.entries(workbenchLockedInputs).some(([id, value]) => workbenchActiveIds.includes(id) && value.trim())
+    || Object.entries(workbenchPriceOverrides).some(([id, value]) => workbenchActiveIds.includes(id) && value.trim())
   );
   const workbenchBoundsInvalid = Object.entries(workbenchBounds).some(([id, bounds]) => {
     if (!workbenchActiveIds.includes(id) || (!bounds.min.trim() && !bounds.max.trim())) return false;
@@ -282,6 +284,11 @@ export default function App() {
     const amount = Number(value);
     return !Number.isFinite(amount) || amount < 0 || amount > 100;
   });
+  const workbenchPricesInvalid = Object.entries(workbenchPriceOverrides).some(([id, value]) => {
+    if (!workbenchActiveIds.includes(id) || !value.trim()) return false;
+    const amount = Number(value);
+    return !Number.isFinite(amount) || amount <= 0;
+  });
   const workbenchCanRun = Boolean(
     lastFormulationRequest && workbenchBaseInclusions && workbenchBaseIds.length > 0
     && online && apiBaseUrl && session?.access_token && workspace?.tenantId
@@ -290,7 +297,7 @@ export default function App() {
     && workbenchActiveIds.length === new Set(workbenchActiveIds).size
     && workbenchActiveIds.every((id) => selectedCandidateLots.some((lot) => lot.ingredientId === id))
     && workbenchReplacementTargets.every((id) => !workbenchBaseIds.includes(id))
-    && !workbenchBoundsInvalid && !workbenchLocksInvalid
+    && !workbenchBoundsInvalid && !workbenchLocksInvalid && !workbenchPricesInvalid
     && selectedCurrencies.length === 1
   );
 
@@ -310,6 +317,7 @@ export default function App() {
     setWorkbenchReplaceMap({});
     setWorkbenchBounds({});
     setWorkbenchLockedInputs({});
+    setWorkbenchPriceOverrides({});
     setWorkbenchResult(null);
     setWorkbenchMessage("");
   }, [localScopeId]);
@@ -783,6 +791,7 @@ export default function App() {
     setWorkbenchReplaceMap({});
     setWorkbenchBounds({});
     setWorkbenchLockedInputs({});
+    setWorkbenchPriceOverrides({});
     setWorkbenchReason("");
     setWorkbenchResult(null);
     setWorkbenchMessage("");
