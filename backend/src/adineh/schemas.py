@@ -66,7 +66,7 @@ class Ingredient(StrictModel):
         if self.min_inclusion > self.max_inclusion:
             raise ValueError("min_inclusion cannot exceed max_inclusion")
         if self.provenance.evidence_class not in {
-            "COA", "laboratory", "literature_prior", "synthetic"
+            "COA", "laboratory", "literature_prior", "synthetic", "user_entered"
         }:
             raise ValueError("Ingredient provenance must describe composition evidence")
         if self.cost_provenance.evidence_class not in {"price_quote", "user_entered", "synthetic"}:
@@ -150,9 +150,9 @@ class RationAnalysisRequest(StrictModel):
                     self.profile_provenance.source_version != self.proxy_declaration.source_version):
                 raise ValueError("Arian profile provenance must match proxy source version/hash")
         elif self.profile_provenance.evidence_class not in {
-            "breeder_recommendation", "NASEM_minimum", "literature_prior", "synthetic"
+            "breeder_recommendation", "NASEM_minimum", "literature_prior", "synthetic", "user_entered"
         }:
-            raise ValueError("Profile provenance must identify an approved source class")
+            raise ValueError("Profile provenance must identify a source class or an explicitly user-entered preview context")
         if self.strain_profile_id != "ARIAN" and self.proxy_declaration is not None:
             raise ValueError("Proxy declaration is only valid for Arian profile")
         allowed_requirement_classes = (
@@ -543,6 +543,7 @@ class RequirementResolutionRequest(StrictModel):
     allow_nasem_fallback: bool = True
     proxy_acknowledged: bool = False
     digestibility_preference: Literal["SID", "digestible", "total"] | None = None
+    include_research_preview_values: bool = False
     required_nutrients: list[str] = Field(min_length=1, max_length=100)
 
 

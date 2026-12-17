@@ -65,6 +65,7 @@ from .engine_v163_adapter import (
     _runtime as _v163_runtime,
     _build_ingredients as _v163_build_ingredients,
     _build_constraints as _v163_build_constraints,
+    _validate_active_metadata,
 )
 from .errors import AdinehError
 from .provenance import sha256_snapshot
@@ -909,7 +910,7 @@ async def resolve_requirement_set(
             "COBB800": "No exact, source-versioned Cobb 800 broiler nutrition specification is currently approved in the operational registry.",
             "HUBBARD_EDGE": "No exact, source-versioned Hubbard EDGE broiler nutrition specification is currently approved in the operational registry.",
         }
-        if payload.strain_profile_id in pending_profiles:
+        if payload.strain_profile_id in pending_profiles and not payload.include_research_preview_values:
             raise HTTPException(
                 status_code=409,
                 detail={
@@ -963,6 +964,8 @@ async def resolve_requirement_set(
         warnings = list(result.warnings)
         if proxy_warning:
             warnings.append(proxy_warning)
+        if payload.strain_profile_id in pending_profiles and payload.include_research_preview_values:
+            warnings.append(pending_profiles[payload.strain_profile_id])
         preview_pending = any(d.approval_status != "approved" or d.source_version_approval_status != "approved" or d.strain_profile_approval_status != "approved" for d in result.decisions)
         incomplete_coverage = any(d.coverage_status != "complete" for d in result.decisions)
         resolved_status = result.status
@@ -979,15 +982,22 @@ async def resolve_requirement_set(
         decision_payloads = []
         for item in result.decisions:
             decision = asdict(item)
-            decision["value_redacted"] = not source_gates_passed
-            if not source_gates_passed:
+            decision["value_redacted"] = not source_gates_passed and not payload.include_research_preview_values
+            if not source_gates_passed and not payload.include_research_preview_values:
                 for numeric_field in ("value", "lower_value", "target_value", "upper_value"):
                     decision[numeric_field] = None
             decision_payloads.append(decision)
+        research_values_included = bool(payload.include_research_preview_values)
+        if research_values_included:
+            warnings.append(
+                "اعداد نیازهای منبع پیش‌نویس/درحال‌بررسی فقط برای پیش‌نمایش پژوهشی آشکار شده‌اند؛ این مقادیر تأییدشده یا مجاز برای تولید نیستند."
+            )
         return {
             "status": resolved_status,
             "preview_only": True,
             "source_gates_passed": source_gates_passed,
+            "research_preview_values_included": research_values_included,
+            "production_eligible": False if research_values_included else source_gates_passed,
             "server_enforced_inclusion_policy": True,
             "ingredient_use_policies": ingredient_use_policies,
             "requested_strain_profile_id": payload.strain_profile_id,
@@ -1645,6 +1655,196 @@ async def formulate_ration_v163_preview(
     except Exception as exc:
         logger.exception("Unexpected v1.6.3 preview formulation error")
         raise HTTPException(status_code=500, detail="Internal v1.6.3 preview engine error") from exc
+
+
+@app.post("/v1/rations/formulate/research-preview", tags=["ration"])
+async def formulate_ration_research_preview(
+    payload: FormulationRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """User-entered/literature matrix LP preview. Never an operational or approved formula."""
+    tenant_id = _require_ration_operator(principal)
+    try:
+        if payload.requirement_policy == "synthetic":
+            raise HTTPException(status_code=422, detail="Synthetic requirements are not accepted in the production research-preview endpoint.")
+        if any(item.provenance.evidence_class not in {"user_entered", "literature_prior", "laboratory"} for item in payload.ingredients):
+            raise HTTPException(status_code=422, detail="Research preview requires explicitly labelled user-entered, literature-prior or laboratory ingredient composition.")
+        if any(item.cost_provenance.evidence_class not in {"user_entered", "price_quote"} for item in payload.ingredients):
+            raise HTTPException(status_code=422, detail="Research preview requires a positive user-entered or quoted price for every ingredient.")
+        allowed_requirement_classes = {"breeder_recommendation", "NASEM_minimum"} if payload.requirement_policy == "auto" else {payload.requirement_policy}
+        if any(item.provenance.evidence_class not in allowed_requirement_classes for item in payload.requirements):
+            raise HTTPException(status_code=422, detail="Requirement provenance does not match the selected policy.")
+
+        # Independently re-resolve every requested nutrient against versioned database
+        # rows (including draft/reviewed rows) so a client cannot submit invented targets.
+        is_arian_proxy = payload.strain_profile_id == "ARIAN"
+        if is_arian_proxy and (
+            payload.proxy_declaration is None
+            or not payload.proxy_declaration.user_acknowledgement
+            or payload.profile_provenance.evidence_class != "owner_proxy"
+        ):
+            raise HTTPException(status_code=422, detail="Arian research preview requires an explicit acknowledged Ross 308 proxy.")
+        resolved_strain = "ROSS_308" if is_arian_proxy else payload.strain_profile_id
+        profile_rows = await fetch_requirement_profiles(include_draft=True)
+        matching_profile_rows = [
+            row for row in profile_rows
+            if resolved_strain in (row.get("scope") or {}).get("strain_profile_ids", [row.get("strain_profile_id")])
+            and row.get("strain_profile_version_label") == payload.profile_version
+            and row.get("source_id") == payload.profile_provenance.source_id
+            and row.get("source_version") == payload.profile_provenance.source_version
+            and str(row.get("source_hash", "")).lower() == payload.profile_provenance.source_hash.lower()
+        ]
+        if not matching_profile_rows or (
+            not is_arian_proxy
+            and payload.profile_provenance.evidence_class not in {row["evidence_class"] for row in matching_profile_rows}
+        ):
+            raise HTTPException(status_code=422, detail={"code": "RESEARCH_PROFILE_PROVENANCE_MISMATCH"})
+        context = RequirementContext(
+            strain_profile_id=resolved_strain,
+            sex_basis=payload.sex_basis,
+            age_day=payload.age_day,
+            target_market_weight_g=payload.target_market_weight_g,
+            live_weight_g=payload.live_weight_g,
+            market_class=payload.market_class,
+            early_developing=payload.early_developing,
+            allow_nasem_fallback=payload.requirement_policy in {"auto", "NASEM_minimum"} and not is_arian_proxy,
+            proxy_acknowledged=not is_arian_proxy or bool(payload.proxy_declaration and payload.proxy_declaration.user_acknowledgement),
+            digestibility_preference=payload.digestibility_preference or (
+                "SID" if resolved_strain in {"ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"}
+                else "digestible" if resolved_strain in {"COBB500", "HUBBARD_EFFICIENCY_PLUS"}
+                else None
+            ),
+        )
+        resolved_requirements = resolve_requirements(
+            context=context,
+            required_nutrients=sorted({item.nutrient_id for item in payload.requirements}),
+            breeder_profiles=[row for row in profile_rows if row["evidence_class"] == "breeder_recommendation"],
+            nasem_profiles=[] if is_arian_proxy else [row for row in profile_rows if row["evidence_class"] == "NASEM_minimum"],
+        )
+        resolved_by_nutrient = {item.nutrient_id: item for item in resolved_requirements.decisions}
+        for item in payload.requirements:
+            decision = resolved_by_nutrient.get(item.nutrient_id)
+            if decision is None:
+                raise HTTPException(status_code=422, detail={"code": "RESEARCH_REQUIREMENT_NOT_RESOLVED", "nutrient_id": item.nutrient_id})
+            expected_lower = decision.lower_value if decision.lower_value is not None else decision.target_value
+            expected_upper = decision.upper_value if decision.upper_value is not None else decision.target_value
+            exact_fields = {
+                "unit": (item.unit, decision.unit),
+                "basis": (item.basis, decision.basis),
+                "digestibility_system": (item.digestibility_system, decision.digestibility_system),
+                "energy_system": (item.energy_system, decision.energy_system),
+                "source_id": (item.provenance.source_id, decision.source_id),
+                "source_version": (item.provenance.source_version, decision.source_version),
+                "source_hash": (item.provenance.source_hash, decision.source_hash),
+                "evidence_class": (item.provenance.evidence_class, decision.evidence_class),
+            }
+            if any(actual != expected for actual, expected in exact_fields.values()):
+                raise HTTPException(status_code=422, detail={"code": "RESEARCH_REQUIREMENT_PROVENANCE_MISMATCH", "nutrient_id": item.nutrient_id})
+            if item.lower != expected_lower or item.upper != expected_upper:
+                raise HTTPException(status_code=422, detail={"code": "RESEARCH_REQUIREMENT_VALUE_MISMATCH", "nutrient_id": item.nutrient_id})
+
+        # Replace client placeholder hashes with server-computed digests of the exact
+        # user-entered composition and price records before validation/persistence.
+        hashed_ingredients = []
+        for item in payload.ingredients:
+            hashed_nutrients = {
+                key: value.model_copy(update={"provenance": value.provenance.model_copy(update={
+                    "source_hash": sha256_snapshot({
+                        "ingredient_id": item.ingredient_id,
+                        "nutrient_id": key,
+                        "value": value.value,
+                        "unit": value.unit,
+                        "basis": value.basis,
+                        "digestibility_system": value.digestibility_system,
+                        "energy_system": value.energy_system,
+                    })
+                })})
+                for key, value in item.nutrients.items()
+            }
+            composition_hash = sha256_snapshot({
+                "ingredient_id": item.ingredient_id,
+                "nutrients": {key: value.model_dump(mode="json") for key, value in hashed_nutrients.items()},
+                "basis": "per_kg_as_fed",
+            })
+            price_hash = sha256_snapshot({
+                "ingredient_id": item.ingredient_id,
+                "cost_per_kg": item.cost_per_kg,
+                "cost_currency": item.cost_currency,
+                "cost_basis": item.cost_basis,
+            })
+            hashed_ingredients.append(item.model_copy(update={
+                "nutrients": hashed_nutrients,
+                "provenance": item.provenance.model_copy(update={"source_hash": composition_hash}),
+                "cost_provenance": item.cost_provenance.model_copy(update={"source_hash": price_hash}),
+            }))
+        research_payload = payload.model_copy(update={"ingredients": hashed_ingredients})
+        _validate_active_metadata(research_payload)
+        (
+            _formulation_error,
+            V163Ingredient,
+            NutrientConstraint,
+            NutrientMeta,
+            RatioConstraint,
+            solve_least_cost,
+            _validate_formula,
+        ) = _v163_runtime()
+        ingredients = _v163_build_ingredients(research_payload, "RESEARCH_PREVIEW", V163Ingredient, NutrientMeta)
+        constraints, ratios = _v163_build_constraints(research_payload, NutrientConstraint, RatioConstraint)
+        if not constraints and not ratios:
+            raise V163AdapterError("V163_NUTRIENT_CONSTRAINT_REQUIRED", "At least one absolute nutrient or explicit ratio constraint is required.")
+        try:
+            solved = solve_least_cost(
+                ingredients,
+                constraints,
+                ratio_constraints=ratios,
+                run_mode="SCENARIO",
+                objective_name="MIN_COST",
+            )
+        except _formulation_error as exc:
+            raise V163AdapterError("V163_RESEARCH_PREVIEW_INPUT_REJECTED", str(exc)) from exc
+        optimal = solved.status in {"OPTIMAL", "OPTIMAL_SCENARIO"} and solved.objective_cost_per_kg is not None
+        inclusions = {str(key): float(value) for key, value in solved.inclusion_fraction.items()} if optimal else {}
+        result = {
+            "result_class": "candidate_only",
+            "engine_id": "ration_lp_research_preview",
+            "engine_version": "1.6.3",
+            "status": "RESEARCH_PREVIEW_CANDIDATE" if optimal else "NO_RESEARCH_PREVIEW_CANDIDATE",
+            "solver_status": solved.status,
+            "solver_message": solved.message,
+            "run_mode": "RESEARCH_PREVIEW",
+            "preview_only": True,
+            "production_eligible": False,
+            "approval_required": True,
+            "candidate": inclusions if optimal else None,
+            "inclusions": inclusions,
+            "cost_per_kg_as_fed": float(solved.objective_cost_per_kg) if optimal else None,
+            "currency": research_payload.currency,
+            "mass_balance": float(sum(inclusions.values())) if optimal else None,
+            "nutrient_totals": dict(solved.nutrient_totals or {}) if optimal else {},
+            "warnings": [
+                "این خروجی صرفاً پیش‌نمایش پژوهشی است و مجوز تولید یا مصرف فارم نیست.",
+                "ترکیب مواد و قیمت‌ها از ورودی کاربر/منابع مرجع انتخاب‌شده آمده‌اند؛ تأیید محموله و سیاست مصرف مواد در این محاسبه اعمال نشده است.",
+                "به‌دلیل نبود سیاست مصرف تأییدشده، کران‌های ۰ تا ۱ فقط کران ریاضی حل‌گر هستند و هیچ توصیه‌ای درباره حد مجاز مصرف ماده اولیه محسوب نمی‌شوند.",
+                "پروفایل‌های نژاد و نیازهای تغذیه‌ای باید پیش از استفاده عملی با منبع معتبر و دامنه سنی/جنسی فارم تطبیق داده شوند.",
+                "کنترل کارخانه خوراک، پلت، یکنواختی اختلاط و اعتبارسنجی میدانی خارج از دامنه این حل‌گر است.",
+            ],
+            "source_snapshot_hash": request_snapshot_hash(research_payload),
+            "tenant_id": tenant_id,
+        }
+        return await _persist_response(
+            research_payload,
+            result,
+            principal,
+            engine_id="ration_lp_research_preview",
+            result_class="candidate_only",
+        )
+    except V163AdapterError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": str(exc)}) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Research preview formulation failed safely")
+        raise HTTPException(status_code=503, detail="Research preview engine is unavailable.") from exc
 
 
 @app.post("/v1/rations/formulate/multi-scenario", tags=["ration"])

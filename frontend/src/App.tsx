@@ -260,6 +260,14 @@ export default function App() {
     && selectedCurrencies.length === 1
   );
   const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
+  const researchPreviewCanRun = Boolean(
+    online && apiBaseUrl && session?.access_token && workspace?.tenantId
+    && selectedCandidateLots.length >= 2
+    && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
+    && selectedCurrencies.length === 1
+    && selectedCandidateLots.every((lot) => lot.pricePerKg !== null && Number.isFinite(lot.pricePerKg) && lot.pricePerKg > 0)
+    && (requirementPreview?.decisions?.length ?? 0) > 0
+  );
   const manualAnalysisCanRun = Boolean(
     requirementPreview?.source_gates_passed && sourceSnapshotFresh
     && workspace?.tenantId && session?.access_token && online && apiBaseUrl
@@ -608,6 +616,7 @@ export default function App() {
         live_weight_g: liveWeight, early_developing: earlyDeveloping,
         proxy_acknowledged: arianProxyAcknowledged, allow_nasem_fallback: true,
         digestibility_preference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference,
+        include_research_preview_values: true,
         required_nutrients: [
           ...(draftStrain === "COBB500" ? ["AMEn"] : ["ME"]),
           "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
@@ -892,12 +901,12 @@ export default function App() {
     }
   }
 
-  async function handleRunCandidate(engine: "legacy" | "v163" | "multi" = "legacy") {
-    if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
+  async function handleRunCandidate(engine: "legacy" | "v163" | "multi" | "research" = "legacy") {
+    if (engine !== "research" && (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id)) {
       setCandidateMessage("گیت تأیید علمی منبع، سیاست مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
       return;
     }
-    if (engine !== "legacy" && !candidateCanRun) {
+    if (engine !== "legacy" && engine !== "research" && !candidateCanRun) {
       setCandidateMessage("موتور v1.6.3 فقط با اتصال آنلاین، نشست معتبر و عبور کامل از گیت‌های منبع/محموله اجرا می‌شود.");
       return;
     }
@@ -929,17 +938,28 @@ export default function App() {
         && source?.source_id === firstDecision.source_id
         && version?.version_label === firstDecision.source_version;
     });
-    if (!profileVersionMatch?.strain?.version_label || !profileVersionMatch.version?.sha256 || !profileVersionMatch.source?.source_id) {
+    const matchedProfileVersion = Boolean(
+      profileVersionMatch?.strain?.version_label
+      && profileVersionMatch.version?.sha256
+      && profileVersionMatch.source?.source_id
+    );
+    if (!matchedProfileVersion && (engine !== "research" || draftStrain === "ARIAN")) {
       setCandidateMessage("نسخه و منبع پروفایل سویه با منبع انتخاب‌شده تطبیق ندارد؛ اجرای محاسبه متوقف شد.");
       return;
     }
-    const profileVersionRow = profileVersionMatch.strain;
-    const provenance = {
-      source_id: profileVersionMatch.source.source_id,
-      source_version: profileVersionMatch.version.version_label,
-      source_hash: profileVersionMatch.version.sha256,
-      locator: profileVersionMatch.version.locator ?? firstDecision.source_locator,
+    const profileVersionRow = profileVersionMatch?.strain ?? { version_label: "USER_SELECTED_PREVIEW" };
+    const provenance = matchedProfileVersion ? {
+      source_id: profileVersionMatch!.source.source_id,
+      source_version: profileVersionMatch!.version.version_label,
+      source_hash: profileVersionMatch!.version.sha256,
+      locator: profileVersionMatch!.version.locator ?? firstDecision.source_locator,
       evidence_class: draftStrain === "ARIAN" ? "owner_proxy" : firstDecision.evidence_class,
+    } : {
+      source_id: "USER_SELECTED_STRAIN_CONTEXT",
+      source_version: "user-selected-preview-v1",
+      source_hash: "0".repeat(64),
+      locator: "User-selected strain context; breeder profile approval is not asserted.",
+      evidence_class: "user_entered",
     };
     const requirements = decisions.map((decision) => ({
       nutrient_id: decision.nutrient_id,
@@ -966,6 +986,10 @@ export default function App() {
       return;
     }
     const isOnlineRun = Boolean(online && apiBaseUrl && session?.access_token);
+    if (engine === "research" && !isOnlineRun) {
+      setCandidateMessage("پیش‌نمایش پژوهشی به اتصال آنلاین و نشست معتبر نیاز دارد.");
+      return;
+    }
     if (engine === "multi" && !isOnlineRun) {
       setCandidateMessage("ساخت چندسناریویی فقط با قیمت‌ها و آنالیزهای معتبر سمت سرور و اتصال آنلاین مجاز است.");
       return;
@@ -1050,7 +1074,7 @@ export default function App() {
         setCandidateResult(offlineBody);
         const savedAt = new Date().toISOString();
         await localDb.settings.put({
-          key: `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`,
+          key: `latestOfflineCandidate:${workspace?.tenantId ?? "local-only"}:${session?.user.id ?? "local-only"}`,
           value: { contextKey: candidateContextKey, result: offlineBody, savedAt }
         });
         setCandidateMessage(offlineResult.roundedValidation.valid ? "Candidate آفلاین پس از گرد کردن هم معتبر است و فقط در حافظه همین فضای کاری ذخیره شد؛ پیش از استفاده عملی آنلاین بازاعتبارسنجی شود." : "پس از گرد کردن، محدودیت‌ها نقض می‌شوند؛ دقت بیشتر یا بازتنظیم جیره لازم است. خروجی فقط محلی ذخیره شد.");
@@ -1061,8 +1085,10 @@ export default function App() {
       }
       return;
     }
-    if (!candidateCanRun || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
-      setCandidateMessage("برای ذخیره پایدار Candidate، اتصال آنلاین و نشست معتبر لازم است.");
+    if ((engine !== "research" && !candidateCanRun) || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+      setCandidateMessage(engine === "research"
+        ? "برای پیش‌نمایش پژوهشی اتصال آنلاین و نشست معتبر لازم است."
+        : "برای ذخیره پایدار Candidate، اتصال آنلاین و نشست معتبر لازم است.");
       return;
     }
     const serverComposition = {
@@ -1091,6 +1117,14 @@ export default function App() {
       strain_profile_id: draftStrain,
       profile_version: profileVersionRow.version_label,
       profile_provenance: provenance,
+      proxy_declaration: draftStrain === "ARIAN" ? {
+        is_proxy: true,
+        requested_profile: "ARIAN",
+        proxy_profile: "ROSS_308",
+        source_version: provenance.source_version,
+        source_hash: provenance.source_hash,
+        user_acknowledgement: arianProxyAcknowledged
+      } : undefined,
       phase_code: draftPhase.toUpperCase(),
       age_day: Number(draftAge),
       sex_basis: draftSex,
@@ -1101,19 +1135,70 @@ export default function App() {
       early_developing: earlyDeveloping,
       digestibility_preference: digestibilityPreference,
       requirement_policy: "auto",
-      ingredients: selectedCandidateLots.map((lot) => ({
-        ingredient_id: lot.ingredientId,
-        lot_id: lot.id,
-        canonical_name: lot.ingredientName,
-        nutrients: {},
-        cost_per_kg: lot.pricePerKg!,
-        cost_currency: lot.currency,
-        cost_basis: "per_kg_as_fed",
-        min_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.minInclusion,
-        max_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.maxInclusion,
-        provenance: serverComposition,
-        cost_provenance: serverPrice
-      })),
+      ingredients: selectedCandidateLots.map((lot) => {
+        if (engine !== "research") {
+          return {
+            ingredient_id: lot.ingredientId,
+            lot_id: lot.id,
+            canonical_name: lot.ingredientName,
+            nutrients: {},
+            cost_per_kg: lot.pricePerKg!,
+            cost_currency: lot.currency,
+            cost_basis: "per_kg_as_fed",
+            min_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.minInclusion,
+            max_inclusion: getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId)!.maxInclusion,
+            provenance: serverComposition,
+            cost_provenance: serverPrice
+          };
+        }
+        const nutrients: Record<string, any> = {};
+        const rows = analysisRecords
+          .filter((item) => item.lotId === lot.id && !["rejected", "superseded"].includes(item.reviewStatus))
+          .sort((a, b) => b.sampleDate.localeCompare(a.sampleDate) || b.createdAt.localeCompare(a.createdAt));
+        for (const item of rows) {
+          if (nutrients[item.nutrientId]) continue;
+          nutrients[item.nutrientId] = {
+            value: item.value,
+            unit: item.unit,
+            basis: item.basis,
+            digestibility_system: item.digestibilitySystem,
+            energy_system: item.energySystem ?? null,
+            provenance: {
+              source_id: "USER_ENTERED_LOT_ANALYSIS",
+              source_version: `local-entry-${item.version}`,
+              source_hash: "0".repeat(64),
+              locator: `lot:${lot.id}/analysis:${item.id}`,
+              evidence_class: "user_entered",
+              license_status: "unknown"
+            }
+          };
+        }
+        const manualProvenance = {
+          source_id: "USER_ENTERED_RESEARCH_PREVIEW",
+          source_version: "manual-matrix-v1",
+          source_hash: "0".repeat(64),
+          locator: `lot:${lot.id}/manual-matrix`,
+          evidence_class: "user_entered",
+          license_status: "unknown"
+        };
+        return {
+          ingredient_id: lot.ingredientId,
+          lot_id: lot.id,
+          canonical_name: lot.ingredientName,
+          nutrients,
+          cost_per_kg: lot.pricePerKg!,
+          cost_currency: lot.currency,
+          cost_basis: "per_kg_as_fed",
+          min_inclusion: 0,
+          max_inclusion: 1,
+          provenance: manualProvenance,
+          cost_provenance: {
+            ...manualProvenance,
+            source_id: "USER_ENTERED_PRICE",
+            locator: `lot:${lot.id}/price`
+          }
+        };
+      }),
       requirements,
       currency: selectedCurrencies[0],
       decimals: Number(draftDecimals)
@@ -1145,7 +1230,9 @@ export default function App() {
         diversified_max_price_premium_pct: balancedPremiumValue,
         unavailable_ingredient_ids: unavailableIngredientIds.filter((id) => selectedCandidateLots.some((lot) => lot.ingredientId === id)),
       } : payload;
-      const endpoint = engine === "multi" ? "/v1/rations/formulate/multi-scenario" : formulationEndpoint(engine);
+      const endpoint = engine === "research"
+        ? "/v1/rations/formulate/research-preview"
+        : engine === "multi" ? "/v1/rations/formulate/multi-scenario" : formulationEndpoint(engine);
       const response = await fetch(apiBaseUrl + endpoint, {
         method: "POST",
         headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
@@ -1161,9 +1248,11 @@ export default function App() {
       setWorkbenchBaseInclusions(null);
       setWorkbenchResult(null);
       setWorkbenchMessage("");
-      setCandidateMessage(body.persistence?.persisted
-        ? (engine === "multi" ? "سناریوهای جیره محاسبه و با snapshot ورودی، خروجی و منشأ داده ثبت شدند؛ هنوز تأیید تولید نیست." : "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست.")
-        : "محاسبه برگشت، اما ذخیره پایدار تأیید نشد؛ این خروجی را برای تولید استفاده نکنید.");
+      setCandidateMessage(engine === "research"
+        ? "پیش‌نمایش پژوهشی محاسبه شد؛ داده‌های واردشده/غیرتأییدشده در آن قابل استفاده‌اند، اما خروجی به‌هیچ‌وجه مجوز تولید یا مصرف فارم نیست."
+        : body.persistence?.persisted
+          ? (engine === "multi" ? "سناریوهای جیره محاسبه و با snapshot ورودی، خروجی و منشأ داده ثبت شدند؛ هنوز تأیید تولید نیست." : "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست.")
+          : "محاسبه برگشت، اما ذخیره پایدار تأیید نشد؛ این خروجی را برای تولید استفاده نکنید.");
     } catch (error) {
       setCandidateMessage(error instanceof Error ? error.message : "ارتباط با موتور محاسباتی ناموفق بود.");
     } finally {
@@ -1664,7 +1753,7 @@ export default function App() {
                 {requirementPreview?.decisions?.length > 0 && (
                   <section className="candidate-launch-panel">
                     <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
-                    <p className="muted-note">فقط محموله همگام‌شده و تأییدشده، COA پذیرفته‌شده، قیمت معتبر و آنالیز تأییدشده با واحد و مبنای دقیق وارد موتور می‌شود.</p>
+                    <p className="muted-note">در مسیر عملیاتی فقط محموله و آنالیز تأییدشده پذیرفته می‌شود؛ برای پیش‌نمایش پژوهشی می‌توانید محموله دارای قیمت و آنالیز واردشده را نیز انتخاب کنید. وضعیت تأیید هر مورد جداگانه نمایش داده می‌شود.</p>
                     {candidateLotRows.length === 0 ? <EmptyState icon={Boxes} title="محموله‌ای ثبت نشده" text="ابتدا مواد اولیه و محموله‌های واقعی را در بانک مواد اولیه ثبت کنید." /> : (
                       <div className="candidate-lot-list">
                         {candidateLotRows.map(({ lot, reason }) => {
@@ -1673,7 +1762,7 @@ export default function App() {
                           const blockingReason = formulationMode === "analyze"
                             ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [])
                             : reason;
-                          const disabled = Boolean(blockingReason) || duplicate || !requirementPreview?.source_gates_passed;
+                          const disabled = duplicate;
                           return <label className="candidate-lot-row" key={lot.id}>
                             <input type="checkbox" checked={selected} disabled={disabled && !selected}
                               onChange={(event) => {
@@ -1766,6 +1855,7 @@ export default function App() {
                       <button type="button" className="primary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("multi")}>{candidateLoading ? "در حال محاسبه..." : "ساخت و مقایسه چند سناریوی جیره"}</button>
                       <button type="button" className="secondary-button" disabled={!candidateOfflineCanRun || candidateLoading} onClick={() => void handleRunCandidate("legacy")}>حل‌گر Legacy</button>
                       <button type="button" className="secondary-button" disabled={!candidateCanRun || candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش تک‌جیره v1.6.3</button>
+                      <button type="button" className="secondary-button" disabled={!researchPreviewCanRun || candidateLoading} onClick={() => void handleRunCandidate("research")}>پیش‌نمایش پژوهشی با داده‌های واردشده</button>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
@@ -1793,7 +1883,9 @@ export default function App() {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
-                        {!Array.isArray(candidateResult.alternatives) && <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>}
+                        {!Array.isArray(candidateResult.alternatives) && (candidateResult.preview_only
+                          ? <small>نوع خروجی: پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · وضعیت ذخیره: {candidateResult.persistence?.persisted ? "سرور" : "ثبت نشده"}</small>
+                          : <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>)}
                         {lastFormulationRequest && !Array.isArray(candidateResult.alternatives) && (candidateResult.rounded_inclusions || candidateResult.inclusions) && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(candidateResult.rounded_inclusions ?? candidateResult.inclusions, "Candidate فعلی")}>انتخاب این جیره برای ویرایش دستی</button>}
                         {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>

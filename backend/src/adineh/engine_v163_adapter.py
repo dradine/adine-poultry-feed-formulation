@@ -186,6 +186,17 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
                 )
             matrix_status = "APPROVED_LOT_ASSAY"
             evidence_class = "APPROVED_SAME_LOT_ASSAY"
+        elif run_mode == "RESEARCH_PREVIEW":
+            if (
+                item.provenance.evidence_class not in {"user_entered", "literature_prior", "laboratory"}
+                or item.cost_provenance.evidence_class not in {"user_entered", "price_quote"}
+            ):
+                raise V163AdapterError(
+                    "V163_RESEARCH_PREVIEW_PROVENANCE_REQUIRED",
+                    "Research preview requires explicitly identified user-entered, literature-prior or laboratory composition and user-entered/quoted prices.",
+                )
+            matrix_status = "MANUAL_SCENARIO"
+            evidence_class = "MANUAL_EXPERT_OVERRIDE"
         else:
             if (
                 item.provenance.evidence_class != "synthetic"
