@@ -215,3 +215,24 @@
 - The API is deployed and healthy, but a successful authenticated `POST /v1/workspaces` has not yet been observed after this fix. The owner must retry workspace creation in the app; then inspect the resulting request and verify tenant/membership creation before declaring the workflow fixed.
 - If 503 persists, inspect the new Supabase response. A 401 would then suggest the configured key itself is wrong, disabled, from another project, or not a valid secret/service-role key; do not expose the key in chat or logs.
 - The fix preserves RLS and the existing server-side tenant authorization model; do not replace the server key with a publishable key or weaken policies.
+
+## Diagnostic addendum — repeated workspace 503 after secret-key header change — 2026-12-17
+
+### New production evidence
+
+- Four iPhone POST requests to `/v1/workspaces` on deployment `ca818e7e-1cc7-451e-91f7-8ee860bb0e32` returned application HTTP 503 between 18:14:36Z and 18:15:18Z. They reached the FastAPI replica; this was not a Railway ingress connection refusal.
+- Supabase Auth JWKS retrieval returned HTTP 200, and the user's RLS-filtered `tenant_memberships` read returned HTTP 200. This supports that the frontend session was active and the API's ES256/JWKS verification path was functioning at that time.
+- A targeted Supabase edge-log query for `/rest/v1/rpc/*` returned no matching RPC requests during the failed attempts after deployment `ca818e7e...`. Thus the latest 503s are not yet evidence of a PostgREST 401; the request appears to fail before the RPC reaches Supabase.
+- Live database inspection confirms `public.adineh_create_tenant(p_user_id uuid, p_tenant_name text)` exists, returns UUID, and is executable by `service_role`. `service_role` also has INSERT privileges on `tenants` and `tenant_memberships`. No schema or RLS change is justified by current evidence.
+
+### Diagnostic instrumentation deployed
+
+- Commit `8acc403f168e982457bd3e798d9417a146e8aebd`: trim whitespace around `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; preserve safe handling for modern `sb_secret_` and legacy JWT service-role formats; add non-secret key-format classification logs; log RPC start/success/rejection/transport errors without logging credentials or request payloads.
+- Commit `61f3bdefe836ff3757ff698f6f30ecc71e6e0b80`: add safe stage markers around workspace token verification and tenant RPC invocation.
+- Railway API deployment `ff8ade0d-e466-4ce8-bef5-2ad116a9d5c5` for commit `61f3bdef...` completed SUCCESS; API and Frontend each report one running replica, zero crashed replicas, and no Railway warnings/critical issues.
+- CI runs for Stage 8 database verification, Vendor v1.6.3 validation, and Adineh CI were still in progress at the time of this report; no passing conclusion is asserted.
+
+### Required next observation
+
+- A new owner-initiated workspace-create attempt after deployment `ff8ade0d...` is required to capture the stage logs. If token verification succeeds but `supabase_admin_key_invalid_format` appears, inspect the Railway variable configuration (never copy the key into chat). If `supabase_rpc_request_started` appears, correlate with Supabase edge logs and use the recorded upstream status/code to identify authentication, grant, constraint, or function failure.
+- No tenant rows were created during this investigation. No production data, keys, RLS policies, or migrations were changed.
