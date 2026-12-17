@@ -123,6 +123,12 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
     if row.get("lower_value") is not None and row.get("upper_value") is not None:
         if float(row["lower_value"]) > float(row["upper_value"]):
             raise ValueError("Requirement lower bound exceeds upper bound")
+    target = row.get("target_value")
+    if target is not None:
+        if row.get("lower_value") is not None and float(target) < float(row["lower_value"]):
+            raise ValueError("Requirement target is below lower bound")
+        if row.get("upper_value") is not None and float(target) > float(row["upper_value"]):
+            raise ValueError("Requirement target exceeds upper bound")
     # A row-specific version takes precedence over the profile version.
     # Never silently substitute the profile source for an unresolved explicit FK.
     row_version_id = row.get("source_version_id")
