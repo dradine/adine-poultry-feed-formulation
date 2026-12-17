@@ -1761,6 +1761,7 @@ export default function App() {
                             <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>افزودن به مجموعه مواد قابل استفاده برای حل مجدد</small></span>
                           </label>
                         ))}
+                        <p className="muted-note">قیمت دستی فقط قیمت همان ماده را برای این سناریو تغییر می‌دهد؛ آنالیز آزمایشگاهی و ماتریس مواد مغذی را تغییر نمی‌دهد و نتیجه همچنان Scenario است.</p>
                         <strong>قیدهای ورود مواد فعال</strong>
                         {workbenchActiveIds.map((ingredientId) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
@@ -1788,6 +1789,12 @@ export default function App() {
                                   }} />
                                 </label>
                               </div>
+                              <label>قیمت دستی هر کیلو ({selectedCurrencies[0] ?? "واحد پول"}) — اختیاری
+                                <input type="number" min="0" step="any" value={workbenchPriceOverrides[ingredientId] ?? ""} onChange={(event) => {
+                                  setWorkbenchPriceOverrides((current) => ({ ...current, [ingredientId]: event.target.value }));
+                                  setWorkbenchResult(null); setWorkbenchMessage("");
+                                }} />
+                              </label>
                             </div>
                           );
                         })}
