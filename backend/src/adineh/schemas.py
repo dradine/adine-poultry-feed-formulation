@@ -244,6 +244,77 @@ class MultiScenarioFormulationRequest(FormulationRequest):
         return self
 
 
+class ManualWorkbenchRequest(FormulationRequest):
+    base_inclusions: dict[str, float] = Field(min_length=1)
+    add_ingredient_ids: list[str] = Field(default_factory=list)
+    remove_ingredient_ids: list[str] = Field(default_factory=list)
+    replace_ingredient_ids: dict[str, str] = Field(default_factory=dict)
+    ingredient_bounds: dict[str, list[float]] = Field(default_factory=dict)
+    locked_inclusions: dict[str, float] = Field(default_factory=dict)
+    forced_inclusion_minimums: dict[str, float] = Field(default_factory=dict)
+    change_reason: str = Field(min_length=3, max_length=500)
+    max_cost_per_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    batch_size_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_manual_workbench(self):
+        ingredient_ids = {item.ingredient_id for item in self.ingredients}
+        base_ids = set(self.base_inclusions)
+        if not base_ids or not base_ids.issubset(ingredient_ids):
+            raise ValueError("base_inclusions must cover selected base ingredient IDs")
+        if any(not math.isfinite(value) or value < 0 or value > 1 for value in self.base_inclusions.values()):
+            raise ValueError("base inclusion fractions must be finite values in [0,1]")
+        if not math.isclose(sum(self.base_inclusions.values()), 1.0, rel_tol=0, abs_tol=1e-8):
+            raise ValueError("base formula mass balance must equal 1.0; it is never auto-normalized")
+        if len(set(self.add_ingredient_ids)) != len(self.add_ingredient_ids):
+            raise ValueError("add_ingredient_ids must be unique")
+        if len(set(self.remove_ingredient_ids)) != len(self.remove_ingredient_ids):
+            raise ValueError("remove_ingredient_ids must be unique")
+        if set(self.add_ingredient_ids) - ingredient_ids:
+            raise ValueError("all added ingredient IDs must have selected server-resolvable lots")
+        if set(self.remove_ingredient_ids) - base_ids:
+            raise ValueError("only base formula ingredients can be removed")
+        replacement_sources = set(self.replace_ingredient_ids)
+        replacement_targets = list(self.replace_ingredient_ids.values())
+        if replacement_sources - base_ids:
+            raise ValueError("replacement source IDs must belong to the base formula")
+        if any(source == target for source, target in self.replace_ingredient_ids.items()):
+            raise ValueError("replacement source and target must differ")
+        if len(set(replacement_targets)) != len(replacement_targets):
+            raise ValueError("replacement target ingredient IDs must be unique")
+        if set(replacement_targets) - ingredient_ids or set(replacement_targets) & base_ids:
+            raise ValueError("replacement targets must be selected new ingredient lots, not base ingredients")
+        if replacement_sources & set(self.remove_ingredient_ids):
+            raise ValueError("an ingredient cannot be both removed and replaced")
+        if set(self.add_ingredient_ids) & set(replacement_targets):
+            raise ValueError("replacement targets must not also be listed as added ingredients")
+        final_ids = (base_ids - set(self.remove_ingredient_ids) - replacement_sources) | set(self.add_ingredient_ids) | set(replacement_targets)
+        if not final_ids:
+            raise ValueError("manual workbench must retain at least one ingredient")
+        for ingredient_id, bounds in self.ingredient_bounds.items():
+            if ingredient_id not in final_ids or len(bounds) != 2:
+                raise ValueError("ingredient_bounds must reference active ingredients and contain [min,max]")
+            low, high = bounds
+            if any(not math.isfinite(value) for value in bounds) or low < 0 or high > 1 or low > high:
+                raise ValueError("ingredient bounds must satisfy 0 <= min <= max <= 1")
+        for mapping_name, mapping in (
+            ("locked_inclusions", self.locked_inclusions),
+            ("forced_inclusion_minimums", self.forced_inclusion_minimums),
+        ):
+            if set(mapping) - final_ids:
+                raise ValueError(f"{mapping_name} references an ingredient that will not be active")
+            if any(not math.isfinite(value) or value < 0 or value > 1 for value in mapping.values()):
+                raise ValueError(f"{mapping_name} values must be finite fractions in [0,1]")
+        if not (
+            self.add_ingredient_ids or self.remove_ingredient_ids or self.replace_ingredient_ids
+            or self.ingredient_bounds or self.locked_inclusions or self.forced_inclusion_minimums
+        ):
+            raise ValueError("at least one explicit manual workbench edit is required")
+        if self.requirement_policy == "synthetic":
+            raise ValueError("Manual workbench requires source-resolved requirements and approved lots; synthetic inputs are not accepted.")
+        return self
+
+
 class FeedMillSiteCreateRequest(StrictModel):
     site_code: str = Field(min_length=1, max_length=32, pattern=r"^[A-Z0-9_-]{1,32}$")
     site_name: str = Field(min_length=2, max_length=120)
