@@ -840,3 +840,34 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] ۸۴ رکورد انرژی قرنطینه‌شده بانک v1.6.3 نباید وارد solver عملیاتی شوند.
 - [ ] نسخه برنامه 0.10.2 با نسخه موتور 1.6.3 دو شناسه جدا هستند؛ این تفاوت در handoff حفظ شود.
 - گزارش کامل و معیارهای پذیرش: `backend/docs/FINAL_PROJECT_CONFORMANCE_AUDIT_2026-12-17_FA.md`.
+
+
+## اتصال مرجع بومی آرین و Indian River — ۲۰۲۶-۱۲-۱۷
+
+### تکمیل‌شده در شاخه integration/v1.6.3-engine
+- [x] API پیش‌نمایش بومی `POST /v1/strain-catalogue/preview` با کنترل tenant و نقش owner/nutritionist.
+- [x] آرین ۱۳۹۹: خواندن مستقل جداول ۱۵ تا ۱۸ و مسیر جداگانه جدول ۱۹؛ عدم ادغام جدول ۱۹ با پرمیکس مرحله‌ای.
+- [x] آرین: حفظ `ME_UNSPECIFIED` و `digestible_unspecified`؛ عدم تبدیل به AME/AMEn/SID و عدم برون‌یابی جدول ۱۷ پس از دامنه منبع.
+- [x] Indian River: سه کلاس وزنی استاندارد و پروفایل تماماً گیاهی مستقل.
+- [x] جداسازی نسبت‌های ایده‌آل اسیدآمینه استاندارد از برنامه تماماً گیاهی؛ پوشش ۹ نسبت مستقل تماماً گیاهی.
+- [x] حفظ blocker تعارض انرژی Finisher 2 و شکاف روز ۵۲ پروفایل استاندارد.
+- [x] رابط پیش‌نمایش در صفحه استانداردها و منابع.
+- [x] مهاجرت رجیستری و داده‌های مرجع: ۴۵۵ requirement value و ۴۰۱ added supplement spec؛ تمام مقادیر `reference_only` و تمام پروفایل‌ها `draft`.
+- [x] افزودن شناسه‌های مواد مغذی و نسبت‌های اختصاصی آرین؛ افزودن مبنای `as_reported` و سیستم‌های نامشخص بدون فعال‌کردن solver.
+- [x] آزمون migration روی Supabase محلی تمیز، pgTAP، race test و backup/restore.
+
+### شواهد CI
+- Backend: 973 PASS.
+- Iranian Ingredient Bank: 5 PASS.
+- Frontend/PWA و browser tests: PASS.
+- Production API image و smoke test: PASS.
+- Vendor v1.6.3 compile/test/manifest/build: PASS.
+- Local Supabase migrations + pgTAP + race + backup/restore: PASS.
+
+### گیت‌های باز — عمداً عملیاتی نشده
+- [ ] تأیید حقوق استفاده/مجوز منابع و اصالت نسخه‌ها؛ وضعیت فعلی license=unknown.
+- [ ] بازبینی مستقل مقدارها و صفحات منبع، به‌ویژه راهنمای ارائه‌شده آرین.
+- [ ] تکمیل COA و آنالیز آزمایشگاهی lotهای واقعی.
+- [ ] اعتبارسنجی مستقل با جیره‌های مرجع، داده فارم و امکان‌سنجی کارخانه خوراک.
+- [ ] تأیید متخصص مسئول و سپس طراحی adapter عملیاتی با validator مستقل.
+- [ ] تا پیش از عبور از موارد بالا، وضعیت پروفایل‌ها draft/reference_only و `production_eligible=false` باقی بماند.
