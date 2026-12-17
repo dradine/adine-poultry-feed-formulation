@@ -123,3 +123,52 @@ def test_draft_numeric_values_are_visible_only_when_explicit_research_preview_is
     assert result["decisions"][0]["target_value"] == 190.0
     assert result["decisions"][0]["upper_value"] == 200.0
     assert any("پیش‌نمایش پژوهشی" in warning for warning in result["warnings"])
+
+
+@pytest.mark.parametrize(
+    ("strain", "expected_digestibility"),
+    [
+        ("ROSS_308", "SID"),
+        ("ROSS_308_AP", "SID"),
+        ("ARBOR_ACRES_PLUS", "SID"),
+        ("INDIAN_RIVER", "SID"),
+        ("COBB500", "digestible"),
+        ("COBB_800", "digestible"),
+        ("HUBBARD_EFFICIENCY_PLUS", "digestible"),
+        ("ARIAN_BROILER", None),
+    ],
+)
+def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch, strain, expected_digestibility):
+    captured = {}
+
+    async def fake_fetch_requirement_profiles(*, include_draft: bool):
+        assert include_draft is True
+        return []
+
+    async def fake_preview_ingredient_use_policies(_context):
+        return []
+
+    def fake_resolve_requirements(**kwargs):
+        captured["context"] = kwargs["context"]
+        return RequirementResolution(
+            status="BLOCKED_MISSING_REQUIREMENTS",
+            decisions=(),
+            missing_nutrients=("LYSINE",),
+            warnings=(),
+            profile_id=None,
+        )
+
+    monkeypatch.setattr(main, "preview_ingredient_use_policies", fake_preview_ingredient_use_policies)
+    monkeypatch.setattr(main, "fetch_requirement_profiles", fake_fetch_requirement_profiles)
+    monkeypatch.setattr(main, "resolve_requirements", fake_resolve_requirements)
+    request = RequirementResolutionRequest(
+        strain_profile_id=strain,
+        sex_basis="as_hatched",
+        age_day=14,
+        required_nutrients=["LYSINE"],
+        include_research_preview_values=True,
+    )
+
+    asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert captured["context"].digestibility_preference == expected_digestibility
