@@ -768,6 +768,66 @@ export default function App() {
     }
   }
 
+  async function handleReoptimizeWorkbench() {
+    if (!workbenchCanRun || !lastFormulationRequest || !workbenchBaseInclusions || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+      setWorkbenchMessage("برای بازبهینه‌سازی، فرمول پایه، حداقل یک تغییر معتبر، دلیل اصلاح و اتصال آنلاین لازم است.");
+      return;
+    }
+    const replacementMap = Object.fromEntries(
+      Object.entries(workbenchReplaceMap).filter(([sourceId, targetId]) => Boolean(targetId) && !workbenchRemoveIds.includes(sourceId))
+    );
+    const replacementTargets = Object.values(replacementMap);
+    const addIds = workbenchAddIds.filter((id) => !replacementTargets.includes(id));
+    const bounds = Object.fromEntries(
+      Object.entries(workbenchBounds)
+        .filter(([, value]) => value.min.trim() && value.max.trim())
+        .map(([id, value]) => [id, [Number(value.min) / 100, Number(value.max) / 100]])
+    );
+    const locks = Object.fromEntries(
+      Object.entries(workbenchLockedInputs)
+        .filter(([, value]) => value.trim())
+        .map(([id, value]) => [id, Number(value) / 100])
+    );
+    const maxCost = targetPricePerKg.trim() ? Number(targetPricePerKg) : undefined;
+    const batchSize = batchSizeKg.trim() ? Number(batchSizeKg) : undefined;
+    const requestPayload = {
+      ...lastFormulationRequest,
+      base_inclusions: workbenchBaseInclusions,
+      add_ingredient_ids: addIds,
+      remove_ingredient_ids: workbenchRemoveIds.filter((id) => !replacementMap[id]),
+      replace_ingredient_ids: replacementMap,
+      ingredient_bounds: bounds,
+      locked_inclusions: locks,
+      forced_inclusion_minimums: {},
+      change_reason: workbenchReason.trim(),
+      max_cost_per_kg: maxCost,
+      batch_size_kg: batchSize,
+    };
+    setWorkbenchLoading(true);
+    setWorkbenchMessage("");
+    setWorkbenchResult(null);
+    try {
+      const response = await fetch(apiBaseUrl + "/v1/rations/manual-workbench/reoptimize", {
+        method: "POST",
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
+        body: JSON.stringify(requestPayload),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setWorkbenchMessage(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? "بازبهینه‌سازی با گیت‌های علمی متوقف شد."));
+        return;
+      }
+      setWorkbenchResult(body);
+      setWorkbenchMessage(body.persistence?.persisted
+        ? "نسخه جدید Workbench، همراه با دلیل تغییرات و audit log، در سوابق مستقل ثبت شد."
+        : "نتیجه محاسبه شد اما ثبت پایدار آن تأیید نشد؛ برای تولید قابل استفاده نیست.");
+    } catch (error) {
+      setWorkbenchMessage(error instanceof Error ? error.message : "ارتباط با Workbench ناموفق بود.");
+    } finally {
+      setWorkbenchLoading(false);
+    }
+  }
+
   async function handleRunCandidate(engine: "legacy" | "v163" | "multi" = "legacy") {
     if (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id) {
       setCandidateMessage("گیت تأیید علمی منبع، سیاست مصرف مواد اولیه، محموله‌ها یا قیمت هنوز کامل نیست؛ هیچ حد ۰ تا ۱ پیش‌فرضی مجاز نیست.");
