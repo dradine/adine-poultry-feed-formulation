@@ -252,3 +252,20 @@ Migrationهای بعدی شاخه در live اعمال نشده‌اند. Securi
 7. بازبینی علمی و عملیاتی مستقل و CI نهایی روی آخرین SHA لازم است.
 
 **تصمیم:** migration parity و مسیرهای اصلی RPC اکنون روی دیتابیس زنده آماده و با fixture تراکنشی آزموده شده‌اند؛ اما Stage 8 همچنان IN PROGRESS — NOT PASS و production_eligible=false است. Stage 9 شروع نشود.
+
+
+### بازیابی migrationهای تاریخی remote-only و رفع کامل drift — ۲۰۲۶-۱۲-۱۷
+در تطبیق دقیق‌تر مشخص شد ۶ نسخه قدیمی در Supabase زنده ثبت شده بودند اما فایل متناظر در GitHub وجود نداشت. به‌جای حدس‌زدن، SQL اصلی هر شش migration مستقیماً از ستون statements در supabase_migrations.schema_migrations بازیابی شد و با نام و timestamp دقیق در supabase/migrations شاخه integration ثبت شد:
+
+- 20261215212703_register_adineh_engine_versions_0_10_3_v163_preview
+- 20261215212707_sync_ingredient_catalog_with_v163_bank
+- 20261215212710_enrich_evonik_2025_soybean_46_statistics
+- 20261215212714_cobb800_and_aviagen_2025_source_corrections
+- 20261215212718_harden_engine_candidate_tenant_lot_guards
+- 20261215223727_stage7_manual_workbench_engine_test_passed
+
+هر شش SQL از منبع اصلی migration history بازیابی شد؛ هیچ SQL بازسازی‌شده یا حدسی استفاده نشد. بررسی ایستا هیچ DROP TABLE/COLUMN/SCHEMA، TRUNCATE یا DELETE FROM در این شش فایل نشان نداد. migrationهای اصلی شامل ثبت engine versions، همگام‌سازی ۴۱ شناسه بانک مواد، اصلاح آمار Evonik، ثبت داده‌های منبع Cobb800/Aviagen، سخت‌سازی RPCهای engine/sync و ثبت gate آزمون Stage 7 هستند.
+
+**نتیجه تطبیق manifest:** فایل‌های local GitHub = 93، نسخه‌های remote Supabase = 93، missing remote = 0، unapplied local = 0، name mismatch = 0. بنابراین migration-history drift کاملاً برطرف شد.
+
+HEAD پس از بازیابی: 1c25c5860907387ee715b2a2007c1dc25a82097f. اجرای clean local Supabase reset و Root/Vendor CI روی این HEAD در حال اجراست؛ نتیجه نهایی باید پس از پایان ثبت شود.
