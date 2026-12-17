@@ -78,6 +78,7 @@ from .schemas import (
     FormulationRequest,
     RationAnalysisRequest,
     MultiScenarioFormulationRequest,
+    ManualWorkbenchRequest,
     RequirementResolutionRequest,
     SyncBatchRequest,
     WorkspaceCreateRequest,
@@ -1459,6 +1460,145 @@ async def formulate_multi_scenario(
     except Exception as exc:
         logger.exception("Multi-scenario formulation failed safely")
         raise HTTPException(status_code=503, detail="Multi-scenario formulation engine is unavailable.") from exc
+
+
+@app.post("/v1/rations/manual-workbench/reoptimize", tags=["ration"])
+async def reoptimize_manual_workbench(
+    payload: ManualWorkbenchRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    tenant_id = _require_ration_operator(principal)
+    try:
+        requirement_resolution = await resolve_request_requirements(payload, tenant_id)
+        from adineh_v163.manual_workbench import (
+            analyze_manual_formula,
+            optimize_manual_workbench,
+            prepare_manual_workbench,
+        )
+        from .engine_v163_adapter import _validate_active_metadata
+
+        _validate_active_metadata(payload)
+        (
+            _formulation_error,
+            V163Ingredient,
+            NutrientConstraint,
+            NutrientMeta,
+            RatioConstraint,
+            _solve_least_cost,
+            _validate_formula,
+        ) = _v163_runtime()
+        resolved_ingredients = _v163_build_ingredients(
+            payload, "OPERATIONAL", V163Ingredient, NutrientMeta
+        )
+        constraints, ratios = _v163_build_constraints(
+            payload, NutrientConstraint, RatioConstraint
+        )
+        ingredients_by_id = {item.ingredient_id: item for item in resolved_ingredients}
+        base_ingredients = [
+            ingredients_by_id[ingredient_id]
+            for ingredient_id in payload.base_inclusions
+        ]
+        replacement_ingredients = {
+            old_id: ingredients_by_id[new_id]
+            for old_id, new_id in payload.replace_ingredient_ids.items()
+        }
+        replacement_targets = set(payload.replace_ingredient_ids.values())
+        add_ingredients = [
+            ingredients_by_id[ingredient_id]
+            for ingredient_id in payload.add_ingredient_ids
+            if ingredient_id not in replacement_targets
+        ]
+        reasons = {}
+        for ingredient_id in payload.add_ingredient_ids:
+            reasons[f"add:{ingredient_id}"] = payload.change_reason
+        for ingredient_id in payload.remove_ingredient_ids:
+            reasons[f"remove:{ingredient_id}"] = payload.change_reason
+        for ingredient_id in payload.replace_ingredient_ids:
+            reasons[f"replace:{ingredient_id}"] = payload.change_reason
+        for ingredient_id in payload.ingredient_bounds:
+            reasons[f"bounds:{ingredient_id}"] = payload.change_reason
+        for ingredient_id in payload.locked_inclusions:
+            reasons[f"lock:{ingredient_id}"] = payload.change_reason
+        base_analysis = analyze_manual_formula(
+            payload.base_inclusions,
+            base_ingredients,
+            constraints,
+            ratio_constraints=ratios,
+            input_unit="FRACTION",
+            batch_size_kg=payload.batch_size_kg,
+        )
+        workbench = prepare_manual_workbench(
+            base_ingredients,
+            constraints,
+            base_ratio_constraints=ratios,
+            add_ingredients=add_ingredients,
+            remove_ingredient_ids=payload.remove_ingredient_ids,
+            replace_ingredients=replacement_ingredients,
+            ingredient_bounds={
+                ingredient_id: (float(bounds[0]), float(bounds[1]))
+                for ingredient_id, bounds in payload.ingredient_bounds.items()
+            },
+            locked_inclusions=payload.locked_inclusions,
+            forced_inclusion_minimums=payload.forced_inclusion_minimums,
+            override_reasons=reasons,
+            authorized_expert_override=principal.role in {"owner", "nutritionist"},
+            requested_run_mode="SCENARIO",
+            editor_id=principal.user_id,
+        )
+        result = optimize_manual_workbench(
+            workbench,
+            max_cost_per_kg=payload.max_cost_per_kg,
+        )
+        if result.get("cost_per_kg") is not None and payload.batch_size_kg is not None:
+            result["batch_cost"] = float(result["cost_per_kg"]) * payload.batch_size_kg
+        solver_result = result.pop("solver_result", None)
+        if solver_result is not None:
+            result["solver_diagnostics"] = {
+                "status": getattr(solver_result, "status", None),
+                "message": getattr(solver_result, "message", None),
+                "objective_cost_per_kg": getattr(solver_result, "objective_cost_per_kg", None),
+            }
+        result["base_formula_analysis"] = base_analysis
+        result["base_inclusions"] = payload.base_inclusions
+        result["workbench_audit_log"] = workbench["audit_log"]
+        result["workbench_warnings"] = workbench["warnings"]
+        result["active_ingredient_ids"] = [
+            item.ingredient_id for item in workbench["ingredients"]
+        ]
+        result["removed_ingredient_ids"] = payload.remove_ingredient_ids
+        result["replaced_ingredient_ids"] = payload.replace_ingredient_ids
+        result["engine_id"] = "manual_workbench_v163"
+        result["engine_version"] = "1.6.3"
+        result["source_snapshot_hash"] = request_snapshot_hash(payload)
+        result["requirement_resolution"] = requirement_resolution
+        result["tenant_id"] = tenant_id
+        result["approval_required"] = True
+        result["production_eligible"] = False
+        return await _persist_response(
+            payload,
+            result,
+            principal,
+            engine_id="manual_workbench_v163",
+            result_class="candidate_only",
+        )
+    except V163AdapterError as exc:
+        status_code = 503 if exc.code == "V163_RUNTIME_UNAVAILABLE" else 422
+        raise HTTPException(
+            status_code=status_code,
+            detail={"code": exc.code, "message": str(exc)},
+        ) from exc
+    except AdinehError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "MANUAL_WORKBENCH_INVALID", "message": str(exc)},
+        ) from exc
+    except Exception as exc:
+        logger.exception("Manual workbench re-optimization failed safely")
+        raise HTTPException(status_code=503, detail="Manual workbench engine is unavailable.") from exc
 
 
 @app.get("/v1/reports", tags=["reports"])
