@@ -910,3 +910,84 @@ def test_multi_scenario_endpoint_uses_server_resolved_inputs_and_persists_candid
     assert body["engine_id"] == "multi_scenario_v163"
     assert body["production_eligible"] is False
     assert body["persistence"]["persisted"] is True
+
+
+
+def test_manual_workbench_endpoint_records_exact_base_and_reoptimization_audit(monkeypatch):
+    import adineh.engine_v163_adapter as adapter
+    import adineh_v163.manual_workbench as manual_workbench
+
+    payload = sample_formulation_payload()
+    payload["requirement_policy"] = "breeder_recommendation"
+    payload["profile_provenance"] = source("breeder_recommendation")
+    for row in payload["requirements"]:
+        row["provenance"] = source("breeder_recommendation")
+    ingredient_ids = [item["ingredient_id"] for item in payload["ingredients"]]
+    payload["base_inclusions"] = {
+        ingredient_id: 1.0 / len(ingredient_ids) for ingredient_id in ingredient_ids
+    }
+    payload["remove_ingredient_ids"] = [ingredient_ids[-1]]
+    payload["change_reason"] = "حذف ماده ناموجود و بازبهینه‌سازی کل فرمول"
+    payload["batch_size_kg"] = 5000
+
+    async def resolve(_payload, _tenant_id):
+        return {"status": "READY", "decisions": []}
+
+    async def persist(_payload, result, _principal, **_kwargs):
+        return {**result, "persistence": {"persisted": True}}
+
+    def prepare(base_ingredients, constraints, **kwargs):
+        assert len(base_ingredients) == len(ingredient_ids)
+        assert kwargs["remove_ingredient_ids"] == [ingredient_ids[-1]]
+        assert kwargs["requested_run_mode"] == "SCENARIO"
+        assert kwargs["authorized_expert_override"] is True
+        return {
+            "status": "DRAFT_READY",
+            "ingredients": base_ingredients[:-1],
+            "audit_log": [{"action": "REMOVE_INGREDIENT", "ingredient_id": ingredient_ids[-1]}],
+            "warnings": ["MANUAL_EDITS_OR_EXPERT_OVERRIDES_FORCE_SCENARIO_MODE"],
+        }
+
+    def optimize(workbench, **kwargs):
+        assert workbench["status"] == "DRAFT_READY"
+        return {
+            "status": "OPTIMIZED_MANUAL_DRAFT",
+            "inclusion_fraction": {ingredient_ids[0]: 1.0},
+            "cost_per_kg": 400,
+            "cost_currency": "IRR",
+            "production_eligible": False,
+        }
+
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    monkeypatch.setattr(main_module, "_v163_runtime", lambda: (None, object, object, object, object, None, None))
+    monkeypatch.setattr(main_module, "_v163_build_ingredients", lambda *_args: [object() for _ in ingredient_ids])
+    monkeypatch.setattr(main_module, "_v163_build_constraints", lambda *_args: ([object()], []))
+    monkeypatch.setattr(adapter, "_validate_active_metadata", lambda _payload: None)
+    monkeypatch.setattr(manual_workbench, "analyze_manual_formula", lambda *_args, **_kwargs: {"status": "NON_COMPLIANT"})
+    monkeypatch.setattr(manual_workbench, "prepare_manual_workbench", prepare)
+    monkeypatch.setattr(manual_workbench, "optimize_manual_workbench", optimize)
+    monkeypatch.setattr(main_module, "_persist_response", persist)
+
+    principal = SimpleNamespace(user_id="22222222-2222-4222-8222-222222222222",
+                                tenant_id="11111111-1111-4111-8111-111111111111",
+                                role="nutritionist")
+    dependency = main_module.require_tenant_context
+    previous = app.dependency_overrides.get(dependency)
+    app.dependency_overrides[dependency] = lambda: principal
+    try:
+        with TestClient(app) as client:
+            response = client.post("/v1/rations/manual-workbench/reoptimize", json=payload)
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "OPTIMIZED_MANUAL_DRAFT"
+    assert body["production_eligible"] is False
+    assert body["base_formula_analysis"]["status"] == "NON_COMPLIANT"
+    assert body["workbench_audit_log"][0]["action"] == "REMOVE_INGREDIENT"
+    assert body["batch_cost"] == 2000000
+    assert body["persistence"]["persisted"] is True
