@@ -19,6 +19,7 @@ class StrictModel(BaseModel):
 
 
 class SourceProvenance(StrictModel):
+    source_version_id: str | None = Field(default=None, min_length=1, max_length=160)
     source_id: str = Field(min_length=1, max_length=160)
     source_version: str = Field(min_length=1, max_length=80)
     source_hash: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
