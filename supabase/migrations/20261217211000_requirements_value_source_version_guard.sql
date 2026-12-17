@@ -1,6 +1,37 @@
 -- Enforce exact source-version provenance for every requirement_values row.
 BEGIN;
 
+-- requirement_values.source_version_id is required for row-level source provenance.
+-- Add it explicitly before the trigger/backfill below (the original migration
+-- referenced the column without creating it on fresh databases).
+ALTER TABLE public.requirement_values
+  ADD COLUMN IF NOT EXISTS source_version_id uuid;
+
+UPDATE public.requirement_values rv
+SET source_version_id = rp.source_version_id
+FROM public.requirement_profiles rp
+WHERE rp.requirement_profile_id = rv.requirement_profile_id
+  AND rv.source_version_id IS NULL;
+
+DO $fk$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.requirement_values'::regclass
+      AND conname = 'requirement_values_source_version_id_fkey'
+  ) THEN
+    ALTER TABLE public.requirement_values
+      ADD CONSTRAINT requirement_values_source_version_id_fkey
+      FOREIGN KEY (source_version_id)
+      REFERENCES public.source_versions(source_version_id)
+      ON DELETE RESTRICT;
+  END IF;
+END
+$fk$;
+
+CREATE INDEX IF NOT EXISTS requirement_values_source_version_id_idx
+  ON public.requirement_values(source_version_id);
+
 CREATE OR REPLACE FUNCTION public.inherit_requirement_value_source_version()
 RETURNS trigger
 LANGUAGE plpgsql
