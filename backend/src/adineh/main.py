@@ -65,6 +65,7 @@ from .engine_v163_adapter import (
     _runtime as _v163_runtime,
     _build_ingredients as _v163_build_ingredients,
     _build_constraints as _v163_build_constraints,
+    _validate_active_metadata,
 )
 from .errors import AdinehError
 from .provenance import sha256_snapshot
