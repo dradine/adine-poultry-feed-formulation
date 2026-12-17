@@ -1767,8 +1767,8 @@ export default function App() {
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>مرکز فرمولاسیون آدینه</h3><p>ابتدا مشخص کنید جیره موجود را تحلیل می‌کنید یا جیره جدید می‌سازید.</p></div><span className="panel-icon"><Wheat size={18} /></span></div>
               <div className="form-grid">
-                <button type="button" className={formulationMode === "analyze" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("analyze"); setManualAnalysisResult(null); setManualAnalysisMessage(""); }}>تحلیل جیره موجود</button>
-                <button type="button" className={formulationMode === "build" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("build"); setManualAnalysisResult(null); setManualAnalysisMessage(""); }}>ساخت جیره جدید</button>
+                <button type="button" className={formulationMode === "analyze" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("analyze"); setManualAnalysisResult(null); setManualAnalysisMessage(""); setCandidateMessage(""); setCandidateResult(null); }}>تحلیل جیره موجود</button>
+                <button type="button" className={formulationMode === "build" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("build"); setManualAnalysisResult(null); setManualAnalysisMessage(""); setCandidateMessage(""); setCandidateResult(null); }}>ساخت جیره جدید</button>
               </div>
               <section className="candidate-launch-panel" aria-label="اجرای تحلیل یا تولید جیره">
                 <div className="draft-section-heading"><strong>اجرای عملیات</strong><span>{formulationMode === "analyze" ? "تحلیل فرمول ثابت" : "تولید جیره جدید"}</span></div>
@@ -1794,6 +1794,8 @@ export default function App() {
                     </>
                   )}
                 </div>
+                {formulationMode === "analyze" && manualAnalysisMessage && <div className="inline-message"><Beaker size={17} />{manualAnalysisMessage}</div>}
+                {formulationMode === "build" && candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                 {formulationMode === "build" && candidateReadinessBlockers.length > 0 && (
                   <p className="field-error">پیش‌نیازهای باقی‌مانده برای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</p>
                 )}
@@ -1946,7 +1948,7 @@ export default function App() {
                           </label>
                         ))}
                         <button type="button" className="primary-button" disabled={manualAnalysisLoading} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل دقیق فرمول بدون تغییر"}</button>
-                        {manualAnalysisMessage && <div className="inline-message"><Beaker size={17} />{manualAnalysisMessage}</div>}
+    
                         {manualAnalysisResult && (
                           <div className="source-preview">
                             <div className="draft-section-heading"><strong>گزارش تحلیل جیره</strong><span>{manualAnalysisResult.status}</span></div>
@@ -1975,7 +1977,7 @@ export default function App() {
                       </div>
                     )}
                     {formulationMode === "build" && <>
-                    {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
+
 
                     <div className="panel-footer">
                       <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
