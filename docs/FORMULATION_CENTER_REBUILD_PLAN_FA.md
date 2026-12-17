@@ -128,3 +128,33 @@ I. بازبینی علمی، امنیتی، موبایل/offline و release gate
 ## ۱۰. تداوم کار
 
 هر جلسه بعدی ابتدا این سند، PR #8، آخرین commit شاخه و GitHub Actions را بررسی کند. از بازگشت به معماری قدیمی، شروع مجدد از صفر، ادغام عجولانه با main، یا ادعای تکمیل بدون CI و تست سرتاسری خودداری شود.
+
+
+## ۱۱. به‌روزرسانی اجرایی — Multi-Scenario tranche
+
+پس از تکمیل مسیر تحلیل، API ساخت چندسناریویی به‌صورت زیر اضافه شد:
+
+- Endpoint: `POST /v1/rations/formulate/multi-scenario`
+- Schema: `MultiScenarioFormulationRequest`
+- Engine: `adineh_v163.multi_scenario.generate_multi_scenario_formulations`
+- ورودی مواد و قیمت از همان مرز احراز‌شده و lot-resolved سمت سرور عبور می‌کند.
+- سقف قیمت هر کیلو و بودجه کل بچ، قید سخت‌اند؛ برای بودجه کل، وزن بچ الزامی است.
+- مواد ناموجود به‌صورت صریح از مجموعه مواد حذف می‌شوند و کل جیره از ابتدا حل می‌شود؛ جایگزینی یک‌به‌یک وجود ندارد.
+- گزینه اقتصادی کم‌هزینه، گزینه متعادل مبتنی بر تنوع تأمین (در صورت امکان و با سقف premium) و گزینه حرفه‌ای فقط در صورت وجود کیفیت/پروفایل سطح بالاتر تأییدشده گزارش می‌شوند.
+- اگر شاخص کیفیت یا پروفایل سطح بالاتر تأییدشده وجود نداشته باشد، گزینه Premium با وضعیت NOT_CONFIGURED گزارش می‌شود؛ موتور کیفیت را حدس نمی‌زند.
+- در این نسخه availability به‌صورت پیش‌فرض IGNORE است؛ فقط مواد صریحاً علامت‌خورده به‌عنوان ناموجود حذف می‌شوند. قیمت بازار به‌تنهایی موجودی انبار نیست.
+- UI دارای فیلد سقف قیمت، بودجه بچ، وزن بچ و انتخاب مواد ناموجود شده است.
+- آزمون schema برای بودجه، وزن بچ، شناسه ماده ناموجود و منع synthetic اضافه شده است.
+- آزمون orchestration endpoint با ورودی‌های server-resolved mock اضافه شده است؛ آزمون solver واقعی در بسته v1.6.3 موجود است و باید در CI جاری سبز شود.
+
+## ۱۲. وضعیت اعتبارسنجی آخرین تغییرات
+
+آخرین commit توسعه‌ای ثبت‌شده هنگام این یادداشت:
+`efd91b0aec9d04d1bc551ec0cb70a2d3ecaa0d66`
+
+مواردی که باید از CI خوانده و تأیید شوند:
+- Root CI: backend tests، frontend typecheck/build، browser tests، archive integrity.
+- Stage 8: migration replay، pgTAP، inventory race و backup/restore محلی.
+- Vendor v1.6.3: package manifest، runtime compile، unit tests، ingredient bank و API image build.
+
+تا پایان این اجراها، هیچ ادعای PASS نهایی ثبت نمی‌شود.
