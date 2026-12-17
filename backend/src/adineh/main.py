@@ -1401,10 +1401,10 @@ async def formulate_multi_scenario(
         constraints, ratios = _v163_build_constraints(
             payload, NutrientConstraint, RatioConstraint
         )
-        if not constraints and not ratios:
+        if not constraints:
             raise V163AdapterError(
                 "V163_NUTRIENT_CONSTRAINT_REQUIRED",
-                "At least one source-resolved nutrient or ratio constraint is required.",
+                "At least one source-resolved absolute nutrient constraint is required; ratio constraints alone cannot define the LP formulation.",
             )
         result = generate_multi_scenario_formulations(
             ingredients,
