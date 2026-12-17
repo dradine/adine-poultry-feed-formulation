@@ -17,7 +17,9 @@ trap cleanup EXIT
 
 docker exec "${DB_CONTAINER}" pg_dump -U postgres --format=custom --no-owner --no-acl -d postgres > "${BACKUP_FILE}"
 docker exec "${DB_CONTAINER}" createdb -U postgres "${RESTORE_DB}"
-docker exec -i "${DB_CONTAINER}" pg_restore -U postgres --clean --if-exists --single-transaction --exit-on-error --no-owner --no-acl -d "${RESTORE_DB}" < "${BACKUP_FILE}"
+# Supabase-managed Storage is an external service schema and is not provisioned in a bare scratch database.
+# Exclude only that externally managed schema; restore all application and migration objects.
+docker exec -i "${DB_CONTAINER}" pg_restore -U postgres --clean --if-exists --single-transaction --exit-on-error --no-owner --no-acl --exclude-schema=storage -d "${RESTORE_DB}" < "${BACKUP_FILE}"
 
 EXPECTED="$(docker exec "${DB_CONTAINER}" psql -U postgres -d postgres -Atq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM public.ingredient_catalog)||':'||(SELECT count(*) FROM public.requirement_values)||':'||(SELECT count(*) FROM public.added_supplement_specs)||':'||(SELECT count(*) FROM public.inventory_sites)||':'||(SELECT count(*) FROM public.inventory_movements)||':'||(SELECT count(*) FROM public.inventory_reservations)||':'||(SELECT count(*) FROM public.inventory_reservation_batches)||':'||(SELECT count(*) FROM supabase_migrations.schema_migrations)")"
 RESTORED="$(docker exec "${DB_CONTAINER}" psql -U postgres -d "${RESTORE_DB}" -Atq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM public.ingredient_catalog)||':'||(SELECT count(*) FROM public.requirement_values)||':'||(SELECT count(*) FROM public.added_supplement_specs)||':'||(SELECT count(*) FROM public.inventory_sites)||':'||(SELECT count(*) FROM public.inventory_movements)||':'||(SELECT count(*) FROM public.inventory_reservations)||':'||(SELECT count(*) FROM public.inventory_reservation_batches)||':'||(SELECT count(*) FROM supabase_migrations.schema_migrations)")"
