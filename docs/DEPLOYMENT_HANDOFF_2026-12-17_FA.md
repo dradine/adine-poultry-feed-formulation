@@ -181,3 +181,26 @@ Static Site رایگان از CDN سرو می‌شود. برای بهره‌بر
 5. URLهای واقعی و نتایج signup/confirmation/sign-in/workspace creation/two-tenant را ثبت کن.
 
 **وضعیت نهایی این نوبت: Render متصل است اما deploy متوقف بر need_payment_info؛ public URL وجود ندارد؛ هیچ هزینه یا منبعی ایجاد نشده است.**
+
+
+## ممیزی فقط‌خواندنی Supabase زنده — ۲۰۲۶-۱۲-۱۷، ۱۵:۰۵ UTC
+
+پروژه صحیح با ref `rizjpwmyvxvtbyzcnnvr` از اتصال Supabase با نام Feed Dradinehvand شناسایی شد؛ status=`ACTIVE_HEALTHY`، PostgreSQL 17.12.0.002، region=`eu-central-2`. هیچ DDL یا داده‌ای در این ممیزی تغییر نکرد.
+
+### Migration history
+- آخرین migration ثبت‌شده روی دیتابیس زنده: `20261217114708_stage8_atomic_stock_snapshot_record_hash`.
+- Migrationهای Stage 8 شامل FEFO، variant registry، atomic batch lifecycle و stock snapshot تا `20261217114708` روی دیتابیس زنده ثبت شده‌اند.
+- Migration شاخه `20261217131000_stage8_fk_covering_indexes` هنوز روی دیتابیس زنده اعمال نشده است.
+
+### Supabase Advisor / row inventory
+- تمام checks در security/performance/health وضعیت `complete` داشتند؛ در خروجی advisory هیچ finding امنیتی مشاهده نشد.
+- ۴ FK بدون covering index گزارش شد و دقیقاً با migration `20261217131000_stage8_fk_covering_indexes.sql` مطابقت دارد: ingredient_lots(tenant_id,variant_id,ingredient_id)، ingredient_variants(ingredient_id)، inventory_reservation_batches(tenant_id,site_id)، inventory_reservation_batches(tenant_id,variant_id,ingredient_id).
+- ۴۲ index در وضعیت unused نیز گزارش شد؛ فعلاً حذف نشوند، چون دیتابیس تازه و بدون بار عملیاتی است و آمار usage برای تصمیم حذف کافی نیست.
+- همه ۴۲ جدول public که در فهرست آمده‌اند RLS enabled دارند.
+- row inventory مهم: tenants=0، tenant_memberships=0، ingredient_lots=0، ingredient_analyses=0، ingredient_lot_prices=0، inventory_sites=0، inventory_movements=0، inventory_reservations=0، ingredient_variants=0، inventory_reservation_batches=0، ingredient_use_policies=0.
+- داده مرجع زنده محدود است: source_documents=3، source_versions=3، requirement_profiles=1، requirement_values=78، ingredient_catalog=17، added_supplement_specs=489، strain_profiles=1، strain_profile_versions=1.
+
+### تصمیم ایمنی
+- هیچ migration زنده‌ای اجرا نشد. پیش از اجرای FK-index migration، backup/export واقعی و restore مستقل باید اثبات و مستند شود؛ سپس migration افزایشی با بررسی lock/performance اعمال و Advisor دوباره اجرا شود.
+- تا ایجاد tenant و membership واقعی، lot/COA/analysis/price واقعی، policyهای تأییدشده و آزمون دو-tenant، Auth/tenant E2E و صلاحیت تولید اثبات نشده است.
+- عدم وجود findings امنیتی در Advisor به معنی تأیید کامل امنیت برنامه نیست؛ فقط نتیجه checks فعلی Supabase است.
