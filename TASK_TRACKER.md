@@ -829,3 +829,14 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] The normal UI action still uses the legacy formulation route; v1.6.3 is exposed as a separate Preview action. Do not switch the default until golden-fixture parity is demonstrated.
 - [ ] Multi-Blend/Robust remain synthetic development previews; operational procurement and actual-weighing/mixing reconciliation UI are incomplete.
 - **Decision:** Stage 8 operational acceptance NOT PASS; keep PR #4 Draft, `production_eligible=false`, and Stage 9 blocked.
+
+
+## Final roadmap parity findings — 2026-12-17
+
+- [ ] Manual Workbench کامل به محصول فعال متصل نیست: `POST /v1/rations/analyze` در Backend وجود دارد اما UI آن را فراخوانی نمی‌کند؛ APIهای عملیاتی add/remove/replace/lock/forced inclusion/override و re-optimize و صفحه Workbench کامل احراز نشدند. قرارداد vendor باید بدون تغییر حفظ شود.
+- [ ] رشد جبرانی و Pre-Starter در بسته v1.6.3 و تست‌های موتور موجودند، اما flow مستقل و قابل پذیرش در UI/API محصول فعلی احراز نشد؛ اتصال محصولی، نه بازنویسی معادلات، لازم است.
+- [ ] Indian River registry/phase adapter موجود است؛ ماتریس معتبر کامل LP و برخی تعارض‌های انرژی/AA هنوز حل نشده‌اند. روز ۰–۱۰ Starter، تمدید فقط با override تا ۱۴، بدون Pre-Starter استاندارد و بدون growth proxy باید حفظ شود.
+- [ ] cmax/tau/BPD caps تا دریافت داده واقعی BP/BPD و holdout مستقل کالیبره نشوند؛ مدل Solka فقط در دامنه Ross 308 نر و پروتکل همان مطالعه قابل استفاده پژوهشی است.
+- [ ] ۸۴ رکورد انرژی قرنطینه‌شده بانک v1.6.3 نباید وارد solver عملیاتی شوند.
+- [ ] نسخه برنامه 0.10.2 با نسخه موتور 1.6.3 دو شناسه جدا هستند؛ این تفاوت در handoff حفظ شود.
+- گزارش کامل و معیارهای پذیرش: `backend/docs/FINAL_PROJECT_CONFORMANCE_AUDIT_2026-12-17_FA.md`.
