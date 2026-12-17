@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 import unicodedata
@@ -390,19 +391,76 @@ async def inventory_stock_projection(
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
     tenant_id, _actor_user_id = _require_inventory_operator(principal)
-    # Delegate to the single server-side snapshot contract. It currently fails
-    # closed with HTTP 409 until verified variant bindings and procurement
-    # settings exist; do not turn a blocked projection into HTTP 200 success.
+    today = date.today()
+    if payload.as_of_date is not None and payload.as_of_date != today:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "HISTORICAL_STOCK_PROJECTION_UNSUPPORTED",
+                "message": "Inventory projection currently uses the live ledger snapshot; historical reservation state is not reconstructed.",
+            },
+        )
     ingredient_ids = sorted({
         ingredient_id
         for formula in payload.formula_inclusions.values()
         for ingredient_id in formula
     })
-    return await fetch_inventory_stock_snapshot(
+    snapshot = await fetch_inventory_stock_snapshot(
         tenant_id=tenant_id,
         site_id=str(payload.site_id),
         ingredient_ids=ingredient_ids,
+        variant_ids={key: str(value) for key, value in payload.variant_ids.items()},
     )
+    daily_consumption: dict[str, float] = {ingredient_id: 0.0 for ingredient_id in ingredient_ids}
+    for formula_id, inclusion in payload.formula_inclusions.items():
+        daily_production = float(payload.daily_feed_production_kg[formula_id])
+        for ingredient_id, fraction in inclusion.items():
+            daily_consumption[ingredient_id] += float(fraction) * daily_production
+
+    projections: dict[str, dict[str, Any]] = {}
+    for ingredient_id in ingredient_ids:
+        record = snapshot["records"][ingredient_id]
+        daily_use = daily_consumption[ingredient_id]
+        available_stock = float(record["stock_kg"])
+        days_cover = available_stock / daily_use if daily_use > 0 else None
+        if available_stock <= 1e-9:
+            status = "OUT_OF_STOCK"
+            stockout_day = 0
+        elif days_cover is not None and days_cover <= payload.horizon_days:
+            status = "STOCKOUT_WITHIN_HORIZON"
+            stockout_day = max(1, math.ceil(days_cover))
+        else:
+            status = "COVERED_HORIZON"
+            stockout_day = None
+        projections[ingredient_id] = {
+            "status": status,
+            "variant_id": record["variant_id"],
+            "available_stock_kg": available_stock,
+            "daily_consumption_kg": daily_use,
+            "days_of_cover": days_cover,
+            "projected_stockout_day": stockout_day,
+            "purchase_recommendation_kg": None,
+            "purchase_recommendation_status": "BLOCKED_PROCUREMENT_SETTINGS_REQUIRED",
+            "lot_balances": record["lot_balances"],
+        }
+
+    return {
+        **snapshot,
+        "status": "STOCK_PROJECTION_READY",
+        "projection_mode": "VERIFIED_STOCK_COVERAGE_ONLY",
+        "as_of_date": today.isoformat(),
+        "horizon_days": payload.horizon_days,
+        "target_cover_days": payload.target_cover_days or payload.horizon_days,
+        "daily_consumption_kg": daily_consumption,
+        "projections": projections,
+        "purchase_recommendations_eligible": False,
+        "production_eligible": False,
+        "warnings": list(snapshot.get("warnings", [])) + [
+            "LEAD_TIME_AND_SAFETY_STOCK_NOT_CONFIGURED",
+            "APPROVED_SUPPLIER_PRICE_REQUIRED",
+            "STOCK_COVERAGE_IS_NOT_A_PRODUCTION_RELEASE",
+        ],
+    }
 
 
 def _require_ration_operator(principal: TenantPrincipal) -> str:
