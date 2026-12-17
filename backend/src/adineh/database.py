@@ -212,7 +212,7 @@ async def fetch_requirement_profiles(*, include_draft: bool = False, include_blo
             "source_documents!inner(source_id,title,publication_year,license_status,canonical_url)),"
             "requirement_values(nutrient_id,age_day_min,age_day_max,bw_g_min,bw_g_max,"
             "lower_value,target_value,upper_value,unit,basis,digestibility_system,energy_system,"
-            "source_locator,phase_code,constraint_role,ratio_energy_nutrient_id,ratio_numerator_unit,ratio_denominator_unit)"
+            "source_locator,source_version_id,source_versions!requirement_values_source_version_id_fkey(version_label,sha256,approval_status,source_documents(source_id,license_status)),phase_code,constraint_role,ratio_energy_nutrient_id,ratio_numerator_unit,ratio_denominator_unit)"
         ),
         "approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft,reviewed)" if include_draft else "eq.approved",
         "source_versions.approval_status": "in.(approved,draft,reviewed,blocked,superseded)" if include_blocked else "in.(approved,draft,reviewed)" if include_draft else "eq.approved",
