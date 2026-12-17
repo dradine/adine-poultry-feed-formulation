@@ -1669,9 +1669,23 @@ async def formulate_ration_research_preview(
         # user-entered composition and price records before validation/persistence.
         hashed_ingredients = []
         for item in payload.ingredients:
+            hashed_nutrients = {
+                key: value.model_copy(update={"provenance": value.provenance.model_copy(update={
+                    "source_hash": sha256_snapshot({
+                        "ingredient_id": item.ingredient_id,
+                        "nutrient_id": key,
+                        "value": value.value,
+                        "unit": value.unit,
+                        "basis": value.basis,
+                        "digestibility_system": value.digestibility_system,
+                        "energy_system": value.energy_system,
+                    })
+                })})
+                for key, value in item.nutrients.items()
+            }
             composition_hash = sha256_snapshot({
                 "ingredient_id": item.ingredient_id,
-                "nutrients": {key: value.model_dump(mode="json") for key, value in item.nutrients.items()},
+                "nutrients": {key: value.model_dump(mode="json") for key, value in hashed_nutrients.items()},
                 "basis": "per_kg_as_fed",
             })
             price_hash = sha256_snapshot({
@@ -1681,6 +1695,7 @@ async def formulate_ration_research_preview(
                 "cost_basis": item.cost_basis,
             })
             hashed_ingredients.append(item.model_copy(update={
+                "nutrients": hashed_nutrients,
                 "provenance": item.provenance.model_copy(update={"source_hash": composition_hash}),
                 "cost_provenance": item.cost_provenance.model_copy(update={"source_hash": price_hash}),
             }))
