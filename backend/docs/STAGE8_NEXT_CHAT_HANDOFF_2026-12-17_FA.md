@@ -279,3 +279,38 @@ Query مجدد شمارش‌ها و وجود schema:
 - تست هزینه و mixing سناریوی Ross 308 در فایل مستقل `backend/tests/test_stage8_ross308_market_cost.py` قرار دارد؛ fixture قیمت در `backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv` است و هر دو مسیر push/PR workflow دیتابیس آن را پایش می‌کنند.
 - CI موفق، release عملیاتی را مجاز نمی‌کند. Live DB هنوز فاقد variant registry و reservation batch schema است و داده‌های tenant/site/lot/reservation همگی صفرند؛ backup/restore proof و live migration parity همچنان بازند.
 - Stage 8: **IN PROGRESS — NOT PASS**؛ `production_eligible=false`؛ Stage 9 ممنوع.
+
+
+---
+
+## ادامه اجرایی در ۲۰۲۶-۱۲-۱۷ — وضعیت تازه
+
+### انجام‌شده در این نشست
+- پنج migration مرحله ۸ روی Supabase زنده اعمال شد.
+- تاریخچه live اکنون تا 20261217113217_stage8_batch_consume_variant_gate پیش رفته است.
+- فایل‌های migration در GitHub به همان versionهای live تغییر نام داده شدند تا local/remote migration history هم‌تراز بماند.
+- جدول‌های ingredient_variants، ingredient_variant_events، inventory_reservation_batches و inventory_reservation_batch_events در live ایجاد شدند.
+- ستون‌های ingredient_lots.variant_id و ingredient_lots.variant_binding_provenance و inventory_reservations.batch_id ایجاد شدند.
+- RLS/FORCE RLS و ACL هفت RPC بررسی شد؛ مجوز RPCهای حساس فقط postgres/service_role است.
+- یک سناریوی کامل تراکنشی روی live اجرا شد: independent review، COA، lot verification، binding، FEFO دو محموله، insufficient-stock rejection، idempotent retry، atomic consumption و cross-tenant rejection.
+- fixture با ROLLBACK پایان یافت. شمار tenants/memberships/lots/sites/movements/reservations/variants/batches/events همگی صفر باقی ماند.
+- داده علمی موجود حفظ شد: added_supplement_specs=489 و requirement_values=1440.
+- Security و Health Advisor پس از migration بدون finding هستند.
+
+### CI پس از هم‌ترازی
+HEAD مهاجرت‌ها: 26c081ea84ef90da99ec60b0aff4f0a6502c2537
+- DB run 50043302288
+- Root run 50043301919
+- Vendor run 50043302082
+این اجراها هنگام ثبت این handoff هنوز در حال اجرا/pending بودند؛ قبل از اعلام PASS باید نتیجه نهایی‌شان خوانده شود.
+
+### ادامه بعدی — اولویت اصلاحات
+1. تکمیل و تست server-side stock snapshot با variant/site/lot balances و active reservations؛ تا زمان وجود procurement settings معتبر، خرید پیشنهادی باید مسدود بماند.
+2. طراحی و پیاده‌سازی تنظیمات تأمین معتبر (lead time، safety stock، MOQ، pack size، supplier cap، price approval/provenance) با migration و RLS مستقل.
+3. اتصال core stock projection و procurement به snapshotهای immutable سمت سرور؛ بدون اعتماد به stock/price ارسالی client.
+4. طراحی operational Multi-Blend و Robust با requirement/profile/ingredient/price/lot evidence سمت سرور؛ synthetic scenario endpointها همچنان فقط development.
+5. تکمیل mixing batch lifecycle شامل formula revision، expected sheet، actual weights، variance gate و atomic consumption/reconciliation.
+6. آزمون race با دو session مستقل و دو tenant، سپس E2E رابط فارسی RTL.
+7. backup/export و restore drill مستقل، بازبینی علمی و عملیاتی، و اجرای نهایی Root/Vendor/DB CI.
+
+**Stage 8 همچنان IN PROGRESS — NOT PASS؛ production_eligible=false؛ Stage 9 ممنوع.**
