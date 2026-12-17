@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 import math
 import os
 import re
@@ -17,11 +18,17 @@ from .provenance import sha256_snapshot
 from .schemas import Ingredient, NutrientValue, SourceProvenance
 from .engine_v1_1_adapter import V11AdapterError, validate_approved_lot_assay_cohort
 
+logger = logging.getLogger("adineh.database")
+
 
 def _admin_config() -> tuple[str, str]:
-    url = os.getenv("SUPABASE_URL", "").rstrip("/")
-    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     if not url or not key:
+        logger.error(
+            "supabase_admin_config_missing url_present=%s admin_key_present=%s",
+            bool(url), bool(key),
+        )
         raise HTTPException(
             status_code=503,
             detail="Backend persistence is not configured; SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.",
@@ -64,38 +71,73 @@ def _admin_headers(key: str) -> dict[str, str]:
     JWTs and remain valid in both headers.
     """
     if key.startswith("sb_secret_"):
+        logger.info("supabase_admin_key_classified format=opaque_secret")
         return {
             "apikey": key,
             "Content-Type": "application/json",
         }
     if key.startswith("eyJ"):
+        logger.info("supabase_admin_key_classified format=legacy_jwt")
         return {
             "apikey": key,
             "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
         }
+    key_format = "publishable" if key.startswith("sb_publishable_") else ("jwt_like_unknown" if key.count(".") == 2 else "unknown")
+    logger.error(
+        "supabase_admin_key_invalid_format format=%s length=%s",
+        key_format, len(key),
+    )
     raise HTTPException(
         status_code=503,
-        detail=(
+        detail={
+            "code": "SUPABASE_ADMIN_KEY_FORMAT_INVALID",
+            "message": (
             "SUPABASE_SERVICE_ROLE_KEY must be a Supabase secret key "
             "(sb_secret_...) or legacy service_role JWT; publishable/unknown keys are not accepted."
-        ),
+            ),
+        },
     )
 
 
 async def _rpc(function_name: str, payload: dict[str, Any]) -> Any:
     url, key = _admin_config()
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        response = await client.post(
-            f"{url}/rest/v1/rpc/{function_name}",
-            json=payload,
-            headers=_admin_headers(key),
-        )
-    if response.status_code >= 400:
+    headers = _admin_headers(key)
+    logger.info("supabase_rpc_request_started function=%s", function_name)
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            response = await client.post(
+                f"{url}/rest/v1/rpc/{function_name}",
+                json=payload,
+                headers=headers,
+            )
+    except httpx.HTTPError as exc:
+        logger.exception("supabase_rpc_transport_failed function=%s", function_name)
         raise HTTPException(
             status_code=503,
-            detail=f"Supabase operation {function_name} failed ({response.status_code}).",
+            detail={"code": "SUPABASE_RPC_TRANSPORT_FAILED", "function": function_name},
+        ) from exc
+    if response.status_code >= 400:
+        try:
+            error_body = response.json()
+            error_code = error_body.get("code") if isinstance(error_body, dict) else None
+            error_message = error_body.get("message") if isinstance(error_body, dict) else None
+        except ValueError:
+            error_code, error_message = None, "non_json_error_response"
+        logger.error(
+            "supabase_rpc_rejected function=%s status=%s code=%s message=%s",
+            function_name, response.status_code, error_code, str(error_message or "")[:240],
         )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "SUPABASE_RPC_REJECTED",
+                "function": function_name,
+                "upstream_status": response.status_code,
+                "upstream_code": error_code,
+            },
+        )
+    logger.info("supabase_rpc_succeeded function=%s status=%s", function_name, response.status_code)
     return response.json()
 
 
