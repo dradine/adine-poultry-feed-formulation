@@ -1,0 +1,137 @@
+# ممیزی نهایی انطباق پروژه با نقشه راه و مرجع علمی — ۲۰۲۶-۱۲-۱۷
+
+## نتیجه اجرایی
+
+**وضعیت: ممیزی فنی خودکار سبز؛ پذیرش عملیاتی و انتشار علمی هنوز باز است.**
+**Stage 8: IN PROGRESS / NOT PASS برای پذیرش عملیاتی.**
+**Stage 9 شروع نشود؛ `production_eligible=false` حفظ شود.**
+
+هدف این بررسی، تطبیق وضعیت فعلی با نقشه راه و تصمیم‌های قبلی است؛ نه طراحی مجدد. هیچ موتور علمی، مدل تغذیه‌ای، solver، migration زنده یا داده عملیاتی در این ممیزی تغییر داده نشده است.
+
+## ۱. مبنای بررسی و شواهد
+
+- Repository: `dradine/adine-poultry-feed-formulation`
+- Branch: `integration/v1.6.3-engine`
+- PR #4: باز، Draft و merge نشده؛ تا بسته‌شدن گیت‌های عملیاتی Draft بماند.
+- Commit مستنداتی بررسی‌شده: `9d1151a5a9fa39fef563ab35174f52113b4d3faa`.
+- GitHub Actions روی همین commit:
+  - Root CI push `50112411309`: SUCCESS.
+  - Vendor v1.6.3 push `50112411413`: SUCCESS.
+  - Root CI PR `50112426138`: SUCCESS.
+  - Stage 8 DB verification PR `50112426089`: SUCCESS.
+- در jobهای Root، نصب وابستگی‌های قفل‌شده، compile، تست backend، OpenAPI، ساخت image و smoke کانتینر، build و بررسی PWA، آزمون مرورگر و بررسی archive/scientific assets موفق شدند.
+- در DB workflow، Supabase محلی تازه ساخته شد، همه migrationها و seedها اعمال شدند، pgTAP، آزمون هم‌زمانی دو session مستقل و backup/restore محلی موفق شدند.
+- Vendor workflow بسته canonical v1.6.3، manifestها، runtime، تست‌ها، بانک مواد اولیه و ساخت image را با موفقیت اعتبارسنجی کرد.
+
+**مرز شواهد:** CI محلی، جایگزین backup/restore دیتابیس زنده، تست دو tenant واقعی، داده آزمایشگاهی واقعی یا تأیید علمی/میدانی نیست.
+
+## ۲. تصمیم‌های تثبیت‌شده که نباید تغییر کنند
+
+1. دامنه فعلی فقط جوجه گوشتی است؛ توسعه خانواده‌های دیگر طیور خارج از دامنه این نسخه است.
+2. بسته مرجع `Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip` مبنای موتور فعلی است؛ فایل‌های vendor اصلی مدرک مرجع‌اند و patchهای سازگاری باید جدا و قابل ردیابی بمانند.
+3. NASEM 2026، نسخه کاری ۷۰۱ صفحه‌ای BooksVets/ConvertAPI، مرجع اصلی علمی پروژه است. منابع معتبر Elsevier/ScienceDirect/Springer/PubMed و کتاب‌های دانشگاهی فقط برای خلأ، عدم انطباق دامنه یا جزئیات ناکافی استفاده می‌شوند؛ دلیل و locator باید ثبت شود.
+4. توصیه اختصاصی breeder فقط در دامنه دقیق سویه، جنس، سن، وزن، بازار و مبنای خودش اولویت دارد؛ تعمیم بین سویه‌ها یا میانگین‌گیری خودکار ممنوع است.
+5. مقادیر علمی NASEM که قبلاً استخراج و تأیید شده‌اند نباید بدون شاهد خطای مشخص تغییر یا دوباره‌سازی شوند. بررسی فنی nutrient ID، واحد، basis، scope، resolver و provenance از تغییر مقدار علمی جداست.
+6. `Analyze Exact Formula` باید درصدهای فرمول دستی را ثابت نگه دارد؛ فقط `Re-optimize Formula` مجاز به تغییر فرمول است.
+7. Pre-Starter، Starter، Grower، Finisher، Compensatory Growth و مدل‌های strain-specific باید با قیود و دامنه شواهد خود باقی بمانند. هیچ پارامتر مفقود مانند cmax/tau/BP_actual نباید حدس زده شود.
+8. داده آزمایشگاهی/COA/lot، قیمت، منبع علمی، نیازمندی و ingredient-use policy باید provenance، واحد، basis، تاریخ و وضعیت تأیید داشته باشند.
+9. synthetic، draft، partial، تخمینی یا license-unknown نباید به داده عملیاتی یا قید مجاز solver تبدیل شود.
+10. معماری فعلی PWA/Backend/Supabase، RLS، tenant context، outbox/idempotency و fail-closed حفظ شود؛ برای سبز کردن ظاهری Stage 8 امنیت یا گیت‌های علمی شل نشوند.
+
+## ۳. یافته‌های علمی و داده‌ای
+
+### ۳.۱ وضعیت رجیستری و داده‌های مرجع
+
+آخرین بازبینی زنده ثبت‌شده در ممیزی Stage 8 این وضعیت را گزارش می‌کند:
+- ۵۰ سند منبع و ۵۵ نسخه منبع.
+- ۱۴ requirement profile و ۱٬۴۴۰ مقدار requirement.
+- ۱۳۳ ingredient reference profiles؛ هیچ‌کدام هنوز کامل/آماده مصرف عملیاتی گزارش نشده‌اند.
+- ۴۸۹ added-supplement specifications.
+- ۸ strain profiles.
+- داده عملیاتی tenant، membership، lot، COA/assay، قیمت lot، inventory، policy، formula candidate و engine run وجود ندارد.
+
+این اعداد وجود و ثبت داده را نشان می‌دهند، نه صحت نهایی یا مجوز مصرف آن‌ها. وضعیت approval و coverage باید برای هر profile و source version مستقل بررسی شود. added-supplement specs نباید با نیاز کل جیره یا composition واقعی یک premix یکی گرفته شوند.
+
+### ۳.۲ گیت‌های علمی باز
+
+- بازبینی محتوایی منبع، نسخه، locator، واحد، basis و scope برای تمام داده‌های seed شده باید در مسیر reviewer مجاز ثبت شود.
+- requirement profileهای draft/partial و ingredient referenceهای ناقص نباید به‌صورت خودکار approved شوند.
+- ingredient-use policy باید برای هر ماده و دامنه مصرف، منبع و شواهد، حداقل/حداکثر مجاز، سویه/جنس/سن و وضعیت بازبینی داشته باشد. هیچ حد عمومی یا inclusion پیش‌فرضی از جنس ۰ تا ۱ به‌عنوان سقف ایمن تلقی نشود.
+- composition واقعی premix، غلظت هر nutrient، واحد/basis، نرخ مصرف، COA و نگاشت دقیق به added-supplement specs لازم است؛ افزودن مستقیم مقدار مکمل به قید نیاز کل ممنوع است.
+- داده‌های مقاله یا قیمت فرضی فقط fixture آزمون‌اند؛ جایگزین COA، lot assay یا price snapshot واقعی نیستند.
+- تست‌های جیره چهار فاز با ماتریس synthetic، رفتار solver و validator را می‌سنجند؛ تأیید نیازهای تغذیه‌ای واقعی یا توصیه خوراک نیستند.
+- بازبینی حاضر استخراج مستقل و صفحه‌به‌صفحه تمام ۷۰۱ صفحه NASEM یا تأیید مجدد تمام ۱٬۴۴۰ مقدار نیست؛ هیچ ادعای جدیدی مبنی بر چنین بازاعتبارسنجی‌ای مطرح نمی‌شود. هدف، حفظ اعداد قبلاً تأییدشده و ممیزی گیت‌های فنی/metadata است.
+
+## ۴. تطبیق موتور، API و رابط کاربری
+
+| حوزه | وضعیت فعلی | نتیجه ممیزی |
+|---|---|---|
+| v1.6.3 core engine | بسته canonical و runtime در workflow مستقل تست و build می‌شود | حفظ شود؛ بازنویسی لازم نیست |
+| مسیر اصلی فرمولاسیون | UI مسیر legacy را به‌عنوان اجرای معمول فراخوانی می‌کند؛ v1.6.3 دکمه Preview جداگانه دارد | انتقال کامل مسیر اصلی به v1.6.3 هنوز اثبات نشده؛ parity و golden tests لازم است |
+| Requirement resolver | مسیر resolver و source snapshots در backend وجود دارد | بدون approval و داده واجد شرایط، fail-closed بماند |
+| Analyze Exact Formula / Re-optimize | قرارداد محصولی تثبیت شده است | تست رگرسیون باید عدم تغییر درصدها در Analyze را تضمین کند |
+| Multi-Blend | موتور چندفرمولی موجود؛ API فعلی فقط synthetic scenario در development | API عملیاتی مبتنی بر داده server-side و snapshotهای immutable وجود ندارد |
+| Robust Formulation | موتور interval-robust موجود؛ API فعلی preview/synthetic است | lot/COA same-lot و bounds تأییدشده هنوز به گردش عملیاتی متصل نیست |
+| Stock projection | منطق موجود است؛ بدون snapshot موجودی معتبر fail-closed | با نبود داده واقعی نباید فعال‌سازی مصنوعی شود |
+| Procurement | محاسبات هسته‌ای موجود؛ supplier quote، MOQ، lead time، inbound و purchase order end-to-end ناقص | تکمیل orchestration و UI لازم است |
+| Mixing sheet | محاسبه برگه توزین مورد انتظار وجود دارد | actual weight، operator sign-off، variance و reconciliation اتمیک با ledger کامل نیست |
+| Inventory/FEFO | migrationها و RPCهای جدید در مسیر زنده/شاخه و آزمون محلی بررسی شده‌اند | تا backup proof و E2E tenant واقعی، پذیرش عملیاتی نهایی نیست |
+| Policy review UI | APIهای backend موجود؛ UI کامل ساخت/صف بازبینی/تصویب وجود ندارد | blocker واقعی است |
+| Offline/PWA | build و آزمون‌های خودکار PWA/offline موفق | آزمون واقعی Safari/iOS، Android، دو دستگاه و قطع/وصل شبکه باز است |
+
+### نکته مهم درباره v1.6.3
+
+در `frontend/src/App.tsx`، اجرای عادی `handleRunCandidate("legacy")` است و دکمه جداگانه `handleRunCandidate("v163")` با عنوان پیش‌نمایش موتور v1.6.3 وجود دارد. در `frontend/src/lib/api.ts` نیز endpointها جدا تعریف شده‌اند. این جداسازی باید تا زمان parity علمی/عددی و golden tests حفظ شود؛ حذف legacy یا تغییر default صرفاً با سبز بودن CI مجاز نیست.
+
+## ۵. وضعیت زنده زیرساخت و امنیت
+
+- Supabase پروژه `rizjpwmyvxvtbyzcnnvr`: ACTIVE_HEALTHY، PostgreSQL 17.12.
+- ۹۵ migration ثبت‌شده؛ آخرین migration زنده `20261217114708_stage8_atomic_stock_snapshot_record_hash`.
+- ۴۳/۴۳ جدول public دارای RLS؛ چهار جدول FORCE RLS.
+- Security Advisor و Health Advisor در آخرین بازبینی بدون هشدار گزارش شده‌اند.
+- چهار FK covering index در migration شاخه `20261217131000_stage8_fk_covering_indexes.sql` تعریف شده‌اند اما هنوز روی live اعمال نشده‌اند. تا backup و restore proof واقعی، این migration اجرا نشود.
+- ۴۰ finding اطلاعاتی unused-index دلیل حذف index نیست؛ حذف فقط با query plan و workload واقعی توجیه می‌شود.
+- شمار tenant، membership، site، lot، COA/assay، lot price، variant عملیاتی، movement، reservation، policy، formula candidate و engine run برابر صفر گزارش شده است.
+- نام متغیر `SUPABASE_SERVICE_ROLE_KEY` در Railway API Variables ثبت شده؛ مقدار secret redacted است. ثبت متغیر به‌تنهایی اثبات عملیات privileged با JWT و membership واقعی نیست.
+- Frontend فقط کلید عمومی Supabase دارد؛ service-role نباید به frontend یا GitHub منتقل شود.
+- Railway API و Frontend هر دو deployment موفق و online داشته‌اند؛ API health-check داخلی Railway برابر 200 بوده است. این شاهد deploy/health است، نه آزمون کامل مرورگر، login، workspace، tenant isolation یا فرمولاسیون end-to-end.
+- محدودیت رایگان حفظ شده؛ هیچ upgrade یا پرداختی نباید انجام شود.
+
+## ۶. اسناد ناسازگار و اصلاح وضعیت مرجع
+
+در repository تعدادی checkpoint تاریخی وجود دارد که وضعیت زمان خود را درست ثبت کرده‌اند، اما نباید به‌عنوان وضعیت امروز خوانده شوند:
+- بخش‌های قدیمی README هنوز نسخه 0.10.2، آمار ۳۵۶ تست، ۳۶ جدول و ۷۵ migration را به‌عنوان baseline تاریخی نشان می‌دهند.
+- انتهای TASK_TRACKER شامل snapshot قدیمی ۴۲ جدول، Cloudflare Pages/Render و عبارت «Full FastAPI migration not complete» است؛ این بخش قبل از deployment موفق Railway نوشته شده و برای وضعیت جاری باید با گزارش‌های ۱۷ دسامبر و deployment handoff خوانده شود.
+- ابتدای برخی گزارش‌های Stage 8 snapshotهای قدیمی‌تر live دارند؛ الحاقیه‌های دارای timestamp جدیدتر همان سند ملاک وضعیت فعلی‌اند.
+- فایل `backend/docs/STAGE8_RUNTIME_RECHECK_2026-12-17_FA.md` و بخش ۱۰ گزارش Stage 8 وضعیت پس از deployment Railway و ثبت متغیر service-role را ثبت می‌کنند.
+- این گزارش جدید، مرجع تجمیعی انطباق فعلی است؛ تاریخچه اسناد قدیمی حذف یا بازنویسی نشده است.
+
+## ۷. ترتیب اقدام‌های کم‌ریسک و وابستگی‌ها
+
+1. مالک در محیط محلی مجاز `scripts/stage8/backup-live-supabase.sh` را اجرا کند؛ رمز دیتابیس فقط در prompt محلی وارد شود. dump و manifest خارج از Git نگهداری شوند.
+2. Restore مستقل backup زنده روی PostgreSQL 17 جداگانه انجام و schema، data counts، functions, triggers, constraints, indexes, RLS, grants و ACL مقایسه شود.
+3. پس از اثبات backup/restore، migration چهار FK index بازبینی و کنترل‌شده اعمال شود؛ سپس migration history و Performance Advisor دوباره بررسی شوند.
+4. دو حساب واقعی/مجاز و دو tenant آزمایشی ایجاد شوند؛ cross-tenant read/write، Storage، JWT، sync retry، idempotency، conflict و inventory race با مجوز و داده کنترل‌شده E2E شود.
+5. source/requirement review و ingredient-use policy را با reviewer مجاز و شواهد منبع تکمیل کنید؛ اعداد علمی تأییدشده را بدون دلیل تغییر ندهید.
+6. lot، COA، same-lot assays، آزمایشگاه، قیمت و effective date واقعی وارد و بازبینی شوند.
+7. parity مسیر v1.6.3 با golden fixtures و نتایج legacy بررسی شود؛ Analyze/Optimize و rounding gate جداگانه آزموده شوند؛ فقط پس از اثبات parity درباره default engine تصمیم بگیرید.
+8. Multi-Blend/Robust/Stock/Procurement را به snapshotهای immutable سمت سرور متصل کنید؛ ورودی synthetic client در production هرگز پذیرفته نشود.
+9. mixing actual-weight و reconciliation به ledger متصل شود؛ سپس UI فارسی و E2E با داده واقعی تکمیل شود.
+10. Safari/iOS، Android، دستگاه کم‌حافظه، PWA offline، قطع/وصل شبکه و تست فارم/کارخانه خوراک انجام شود.
+11. پس از تأیید علمی/فنی/میدانی مالک، release gate جداگانه تصویب شود. Stage 9 قبل از آن شروع نشود.
+
+## ۸. کارهای انجام‌نشده در این ممیزی
+
+- هیچ کد موتور، solver، API، UI یا migration تغییر نکرد.
+- هیچ migration روی Supabase زنده اجرا نشد.
+- هیچ داده tenant، lot، assay، COA، قیمت یا جیره مصنوعی در live ساخته نشد.
+- backup/restore زنده اجرا نشد؛ این کار به رمز دیتابیس مالک و محیط محلی مجاز نیاز دارد.
+- هیچ ادعایی مبنی بر تأیید نهایی علمی تمام requirementها یا آمادگی تولید مطرح نمی‌شود.
+
+## تصمیم نهایی
+
+پایه نرم‌افزاری و CI در این commitها سبز است و بسیاری از موتورهای تخصصی در بسته v1.6.3 موجودند. بااین‌حال اتصال عملیاتی کامل برخی قابلیت‌های Stage 8، approval داده‌های علمی و policyها، backup/restore زنده، دو tenant واقعی و پذیرش میدانی هنوز باز است.
+
+**Stage 8: IN PROGRESS / NOT PASS برای پذیرش عملیاتی.**
+**Research / Candidate-only؛ `production_eligible=false`.**
+**PR #4 Draft بماند؛ Stage 9 شروع نشود.**
