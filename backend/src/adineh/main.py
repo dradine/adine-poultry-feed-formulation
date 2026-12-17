@@ -1247,7 +1247,10 @@ async def analyze_ration(
             proxy_acknowledged=payload.strain_profile_id != "ARIAN" or bool(payload.proxy_declaration and payload.proxy_declaration.user_acknowledgement),
             digestibility_preference=payload.digestibility_preference,
         )
-        policy_rows = await preview_ingredient_use_policies(policy_context)
+        policy_rows = (
+            await preview_ingredient_use_policies(policy_context)
+            if payload.requirement_policy != "synthetic" else []
+        )
         policy_assessments = []
         policy_warnings = []
         for ingredient in payload.ingredients:
