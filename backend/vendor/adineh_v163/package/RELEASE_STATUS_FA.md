@@ -30,7 +30,8 @@
 ## افزوده ممیزی پوشش سویه‌ها — 2026-12-17
 
 - فهرست انتخاب در UI توسعه یافت و سویه‌های ایران/جهان را با وضعیت اتصال جدا می‌کند.
-- پروفایل‌های operational seed شده در Supabase فعلاً: Ross 308 AP، Arbor Acres Plus، Cobb 500 و Hubbard Efficiency Plus.
+- پروفایل‌های دارای اتصال resolver و دامنه منبع مشخص در Supabase فعلاً Cobb 500 و Hubbard Efficiency Plus هستند.
+- رکوردهای Ross 2022 و Arbor Acres 2022 در seed موجودند، اما اسناد آن‌ها generic هستند و تطبیق دقیق با Ross 308/AP یا Arbor Acres Plus تأیید نشده است؛ API این انتخاب‌ها را fail-closed می‌کند. وجود رکورد دیتابیس به‌تنهایی به معنی مجوز استفاده نیست.
 - Indian River: چهار profile code و 17 فاز در adapter محلی؛ داده تغذیه‌ای 2022، راهنمای تکمیلی 2025؛ هنوز اتصال کامل API/DB/LP و approval ندارد.
 - Arian: کاتالوگ تغذیه‌ای مستقل نسخه 1399 در داده محلی؛ هنوز به resolver و approval عملیاتی متصل نیست. هیچ alias خودکار به Ross 308 مجاز نیست.
 - Cobb 700: مشخصات اختصاصی در کاتالوگ محلی؛ هنوز source/version seed و approval عملیاتی ندارد.
