@@ -1787,6 +1787,12 @@ export default function App() {
                             })}
                             {(workbenchResult.workbench_audit_log ?? []).map((event: Record<string, any>, index: number) => <small key={index}>ثبت تغییر: {event.action} · {event.ingredient_id ?? ""}</small>)}
                             {(workbenchResult.workbench_warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
+                            {workbenchResult.infeasibility_diagnostic && <div className="source-decision">
+                              <strong>تشخیص علت عدم امکان ساخت جیره</strong>
+                              <small>{workbenchResult.infeasibility_diagnostic.status}</small>
+                              {(workbenchResult.infeasibility_diagnostic.candidate_relaxations ?? []).map((item: Record<string, any>, index: number) => <small key={index}>{item.constraint_row}: انحراف تخمینی {Number(item.estimated_absolute_relaxation).toLocaleString("fa-IR")} · نیازمند بازبینی متخصص</small>)}
+                              <small>هیچ قید تغذیه‌ای به‌صورت خودکار تغییر نکرده است.</small>
+                            </div>}
                             <p className="muted-note">نسخه پایه و نسخه جدید جداگانه در سوابق ثبت می‌شوند؛ این Candidate مجوز تولید نیست.</p>
                           </div>
                         )}
