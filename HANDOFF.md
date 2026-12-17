@@ -560,7 +560,7 @@ Documentation:
 - Indian River standard weight classes and separate all-plant program. All-plant has its own five-phase ideal-AA schedule (45 rows total; 9 ratios per phase); the API returns the 9 rows for the selected age/phase. Standard day-52 gap remains blocked.
 - Finisher 2 energy conversion conflict remains blocked.
 - No proxy conversion: Arian ME and digestible-AA systems remain unspecified.
-- Supabase migrations `20261217204000_native_arian_indian_river_reference_profiles.sql` and `20261217210000_indian_river_ideal_aa_ratio_reference_rows.sql` register source docs, versions, strain profiles, 635 requirement values, 401 added supplement specs and row-level `source_version_id` provenance.
+- Supabase migrations `20261217204000_native_arian_indian_river_reference_profiles.sql`, `20261217210000_indian_river_ideal_aa_ratio_reference_rows.sql` and `20261217211000_requirements_value_source_version_guard.sql` register source docs, versions, strain profiles, 635 requirement values, 401 added supplement specs and row-level `source_version_id` provenance. The column is NOT NULL; a trigger inherits the profile source version for future rows while preserving explicit row-specific versions.
 
 ### Safety state
 - Source license status remains `unknown`; source versions and profiles remain `draft`.
@@ -570,15 +570,16 @@ Documentation:
 - The migration was validated on a clean local Supabase database; it has **not** been applied to the live Supabase project.
 
 ### Latest CI evidence
-- Adineh CI push run `50154386138`: backend 973 passed; Frontend/PWA passed; API image and hardened container smoke test passed.
-- Vendor v1.6.3 run `50154385913`: compile/tests, source manifests, vendor SQL and API image build passed; Iranian Ingredient Bank 5 passed.
-- Stage 8 local Supabase run `50154957085`: clean migrations including the 180 Indian River ideal-AA ratio rows, pgTAP, independent-session race tests and backup/restore round-trip passed.
+- Adineh CI push run `50155812112`: backend tests, Frontend/PWA, API image and hardened container smoke test passed.
+- Vendor v1.6.3 run `50155812110`: compile/tests, source manifests, vendor SQL and API image build passed; Iranian Ingredient Bank 5 passed.
+- Stage 8 local Supabase run `50155812144`: clean migrations including the 180 Indian River ideal-AA ratio rows and source-version trigger, pgTAP, independent-session race tests and backup/restore round-trip passed.
 
 ### Remaining release gates
 1. Confirm source authenticity and use rights (Arian user-provided guide; Indian River normalized extracts).
 2. Independent scientific review and exact page/table reconciliation.
 3. Real ingredient/supplement lot COAs, lab analyses and feed-mill feasibility.
 4. Farm backtesting and external validation.
-5. Human approval before any solver adapter or operational eligibility change.
+5. Update the operational resolver/source manifest to consume row-level `requirement_values.source_version_id` before any source can be approved for solver use.
+6. Human approval before any solver adapter or operational eligibility change.
 
 Do not merge the draft PR as a production release or enable these profiles in the solver until the above gates are closed.
