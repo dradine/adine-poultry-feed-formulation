@@ -94,10 +94,13 @@ jobs:
           python vendor/adineh_v163/package/core_engine/validate_bundle.py
           python vendor/adineh_v163/package/core_engine/scripts/validate_sql_static.py
 
-      - name: Run v1.6.3 core-engine scientific and regression suite
+      - name: Run v1.6.3 core-engine suite against patched isolated runtime
         working-directory: active-app/backend
         run: |
-          PYTHONPATH=vendor/adineh_v163/package/core_engine/src python -m pytest -q vendor/adineh_v163/package/core_engine/tests
+          # The immutable vendor source intentionally remains unpatched; the reviewed
+          # compatibility overlay is applied to src/adineh_v163 and its rewritten
+          # test namespace by vendor_v163.py. Test that exact runtime, not the raw archive.
+          PYTHONPATH=src python -m pytest -q tests/v1_6_3
 
       - name: Run Iranian ingredient bank validation and tests
         working-directory: active-app/backend
