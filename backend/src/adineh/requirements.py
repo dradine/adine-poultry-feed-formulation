@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any, Iterable
 
 
@@ -115,6 +116,13 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         value = row.get("upper_value")
     if value is None:
         raise ValueError("A requirement row needs at least one lower, target, or upper value")
+    for field in ("lower_value", "target_value", "upper_value"):
+        raw = row.get(field)
+        if raw is not None and (not isfinite(float(raw)) or float(raw) < 0):
+            raise ValueError(f"Requirement {field} must be finite and non-negative")
+    if row.get("lower_value") is not None and row.get("upper_value") is not None:
+        if float(row["lower_value"]) > float(row["upper_value"]):
+            raise ValueError("Requirement lower bound exceeds upper bound")
     # A row-specific version takes precedence over the profile version.
     # Never silently substitute the profile source for an unresolved explicit FK.
     row_version_id = row.get("source_version_id")
