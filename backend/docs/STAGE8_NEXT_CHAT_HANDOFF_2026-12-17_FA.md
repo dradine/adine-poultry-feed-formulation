@@ -255,3 +255,14 @@ Query مجدد شمارش‌ها و وجود schema:
 - backup/restore script هنوز فقط static-reviewed است؛ restore drill واقعی انجام نشده.
 - آزمون race با دو اتصال مستقل PostgreSQL، داده tenant واقعی، stock count معتبر، supplier/procurement settings واقعی و lifecycle توزین واقعی هنوز اثبات نشده‌اند.
 - بنابراین **Stage 8 = IN PROGRESS — NOT PASS**، `production_eligible=false` و Stage 9 ممنوع باقی می‌ماند. موفقیت CI محلی، به‌تنهایی مجوز release یا live migration نیست.
+
+---
+
+## سناریوی آزمون جیره و هزینه بازار — ۲۰۲۶-۱۲-۱۷
+- فایل گزارش: `backend/docs/STAGE8_ROSS308_MARKET_COST_SCENARIO_2026-12-17_FA.md`.
+- جیره مرجع: سه فاز Ross 308 از Hashemi et al. (2024)، جدول ۱؛ ۳۶ ردیف، هر فاز جمع جرمی ۱۰۰٪. فرمول مقاله برای آزمون benchmark است، نه توصیه تولید.
+- قیمت پایه بازار ۲۴ آذر ۱۴۰۵ با واحد نرمال‌شده تومان/کیلو؛ چهار قیمت روغن، نمک و premix فرض سناریو هستند. سویا grade-unspecified، «فسفات» غیرمختص DCP، لیزین generic و premix فاقد guaranteed analysis هستند. همه quoteها PENDING_REVIEW و غیرتولیدی‌اند.
+- هزینه پایه محاسبه‌شده (تومان/کیلو): Starter=85,362.83؛ Grower=82,988.795؛ Finisher=80,613.65. دامنه stress با low/high قیمت‌ها در گزارش ثبت شده است.
+- تست جدید در `backend/tests/v1_6_3/test_v163_v15_workbench_mixing_robust_sensitivity.py`: محاسبه هزینه، unit conversion با Price Book واقعی، ساخت mixing sheet یک‌تنی برای هر فاز، reconcile توزین منطبق و رد انحراف عمدی ۱ کیلوگرمی.
+- فرمول منتشرشده به solver operational ارتقا داده نشده؛ مقاله AME و total AA دارد، نه ME-WPSA و SID، و variant/premix evidence کامل نیست.
+- نتیجه CI روی آخرین SHA باید جداگانه بررسی شود. این سناریو Stage 8 را PASS نمی‌کند؛ `production_eligible=false` و Stage 9 متوقف باقی می‌ماند.
