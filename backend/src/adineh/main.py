@@ -418,12 +418,15 @@ async def inventory_stock_projection(
         for ingredient_id, fraction in inclusion.items():
             daily_consumption[ingredient_id] += float(fraction) * daily_production
 
+    target_cover_days = payload.target_cover_days or payload.horizon_days
     projections: dict[str, dict[str, Any]] = {}
     for ingredient_id in ingredient_ids:
         record = snapshot["records"][ingredient_id]
         daily_use = daily_consumption[ingredient_id]
         available_stock = float(record["stock_kg"])
         days_cover = available_stock / daily_use if daily_use > 0 else None
+        target_cover_stock = daily_use * target_cover_days
+        target_cover_gap = max(target_cover_stock - available_stock, 0.0)
         if available_stock <= 1e-9:
             status = "OUT_OF_STOCK"
             stockout_day = 0
@@ -439,6 +442,9 @@ async def inventory_stock_projection(
             "available_stock_kg": available_stock,
             "daily_consumption_kg": daily_use,
             "days_of_cover": days_cover,
+            "target_cover_days": target_cover_days,
+            "target_cover_stock_kg": target_cover_stock,
+            "target_cover_gap_kg": target_cover_gap,
             "projected_stockout_day": stockout_day,
             "purchase_recommendation_kg": None,
             "purchase_recommendation_status": "BLOCKED_PROCUREMENT_SETTINGS_REQUIRED",
@@ -451,7 +457,7 @@ async def inventory_stock_projection(
         "projection_mode": "VERIFIED_STOCK_COVERAGE_ONLY",
         "as_of_date": snapshot_date.isoformat(),
         "horizon_days": payload.horizon_days,
-        "target_cover_days": payload.target_cover_days or payload.horizon_days,
+        "target_cover_days": target_cover_days,
         "daily_consumption_kg": daily_consumption,
         "projections": projections,
         "purchase_recommendations_eligible": False,
