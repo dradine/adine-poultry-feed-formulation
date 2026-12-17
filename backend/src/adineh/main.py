@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import logging
 import math
 import os
@@ -738,6 +739,57 @@ async def preview_native_strain_catalogue(
                 "Published values are source references, not default hard constraints; formulation policy and professional approval are still required.",
                 "Added micronutrients are added amounts, not total natural plus supplemented feed content.",
                 "The numeric specification is version 2022; 2025 supplement/handbook documents are separate supporting guidance.",
+            ],
+            "preview_only": True,
+            "solver_eligible": False,
+            "production_eligible": False,
+            "proxy_applied": False,
+        }
+
+    if payload.source_table == "19":
+        premix_path = (
+            Path(__file__).resolve().parents[2]
+            / "vendor/adineh_v163/package/core_engine/data/arian_single_stage_premix_1399.csv"
+        )
+        try:
+            with premix_path.open(encoding="utf-8-sig", newline="") as handle:
+                premix_rows = list(csv.DictReader(handle))
+        except OSError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail={"code": "ARIAN_TABLE19_SOURCE_UNAVAILABLE", "message": "The separate Arian Table 19 source file could not be loaded."},
+            ) from exc
+        requested = set(payload.nutrient_ids)
+        selected = [dict(row) for row in premix_rows if not requested or row["nutrient_id"] in requested]
+        found = {row["nutrient_id"] for row in selected}
+        missing = sorted(requested - found)
+        for row in selected:
+            row["parsed_value"] = float(row["value"])
+            row["early_age_adjustment_applies"] = 1 <= payload.age_day <= 14
+            row["multiplier_applied"] = False
+        return {
+            "status": "BLOCKED_MISSING_SOURCE_ROWS" if missing else "SOURCE_CATALOGUE_PREVIEW_ONLY",
+            "strain_profile_id": "ARIAN_BROILER",
+            "age_day": payload.age_day,
+            "sex_basis": "NOT_SPECIFIED",
+            "market_weight_class": "NOT_SPECIFIED",
+            "source_table_filter": "19",
+            "premix_mode": "SINGLE_STAGE_PREMIX_ALTERNATIVE",
+            "nutrient_rows": selected,
+            "missing_nutrients": missing,
+            "source": {
+                "source_id": "ARIAN_BROILER_GUIDE_1399",
+                "source_version": "1399",
+                "source_hash": "ad7986dcaad758a978c1ac1caf21b4e8676fb38d699fab746bb25f3606bfbbdd",
+                "license_status": "unknown",
+                "approval_status": "draft",
+                "hash_scope": "source_document",
+                "source_locator": "User-supplied Arian Broiler Rearing Guide 1399, printed p.47, Table 19.",
+            },
+            "warnings": [
+                "Table 19 is a separate single-stage premix alternative; do not merge it with phase-specific Table 18.",
+                "The source footnote states a +20% supplement-use multiplier for days 1-14; this preview reports the multiplier but does not apply it to values.",
+                "Values are as-reported and are not solver-eligible or production-approved.",
             ],
             "preview_only": True,
             "solver_eligible": False,
