@@ -38,17 +38,39 @@ def test_stage8_compatibility_gate_requires_existing_canonical_rpc_contract():
     assert "stage8_canonical_inventory_rpc_contract_missing" in sql
 
 
-def test_stage8_stock_projection_uses_verified_variant_and_never_invents_procurement_settings():
+ATOMIC_SNAPSHOT = ROOT / "supabase" / "migrations" / "20261217114510_stage8_atomic_stock_snapshot.sql"
+
+
+def test_atomic_stock_snapshot_migration_is_stable_tenant_scoped_and_service_role_only():
+    sql = ATOMIC_SNAPSHOT.read_text(encoding="utf-8")
+    parse_sql(sql)
+    lowered = sql.lower()
+    assert "function public.adineh_get_inventory_stock_snapshot" in lowered
+    assert "stable" in lowered
+    assert "security definer" in lowered
+    assert "set search_path = pg_catalog" in lowered
+    assert "public.tenant_memberships" in lowered
+    assert "public.ingredient_variants" in lowered
+    assert "public.ingredient_lots" in lowered
+    assert "public.inventory_movements" in lowered
+    assert "public.inventory_reservations" in lowered
+    assert "extensions.digest" in lowered
+    assert "grant execute" in lowered and "to service_role" in lowered
+    assert "from public, anon, authenticated" in lowered
+    assert "lead_time_days" not in lowered
+    assert "safety_stock_days" not in lowered
+
+
+def test_stage8_stock_projection_uses_atomic_snapshot_and_never_invents_procurement_settings():
     main_source = (ROOT / "backend" / "src" / "adineh" / "main.py").read_text(encoding="utf-8")
     database_source = (ROOT / "backend" / "src" / "adineh" / "database.py").read_text(encoding="utf-8")
     assert "snapshot = await fetch_inventory_stock_snapshot(" in main_source
-    assert "APPROVED_VARIANT_REQUIRED" in database_source
-    assert "VARIANT_SELECTION_REQUIRED" in database_source
+    assert "adineh_get_inventory_stock_snapshot" in database_source
+    assert "purchase_recommendations_eligible" in database_source
+    assert "production_eligible" in database_source
     snapshot_source = database_source[
         database_source.index("async def fetch_inventory_stock_snapshot("):
         database_source.index("async def fetch_ingredient_variants(")
     ]
-    assert '"snapshot_verified": True' in snapshot_source
-    assert '"purchase_recommendations_eligible": False' in snapshot_source
-    assert '"production_eligible": False' in snapshot_source
+    assert "snapshot_verified" in snapshot_source
     assert "lead_time_days" not in snapshot_source
