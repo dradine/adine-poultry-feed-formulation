@@ -1773,6 +1773,14 @@ export default function App() {
                             <div className="draft-section-heading"><strong>نتیجه نسخه جدید Workbench</strong><span>{workbenchResult.status}</span></div>
                             {workbenchResult.cost_per_kg !== undefined && <p>هزینه هر کیلو: <strong>{Number(workbenchResult.cost_per_kg).toLocaleString("fa-IR")} {workbenchResult.cost_currency ?? selectedCurrencies[0]}</strong></p>}
                             {workbenchResult.batch_cost !== undefined && <p>هزینه کل بچ: <strong>{Number(workbenchResult.batch_cost).toLocaleString("fa-IR")} {workbenchResult.cost_currency ?? selectedCurrencies[0]}</strong></p>}
+                            {workbenchResult.base_formula_analysis?.validation && <small>اعتبارسنجی فرمول پایه: {workbenchResult.base_formula_analysis.validation.passed ? "منطبق با قیود فعال" : "دارای انحراف"}</small>}
+                            {workbenchResult.active_profile_validation && <small>اعتبارسنجی نسخه جدید: {workbenchResult.active_profile_validation.passed ? "منطبق با پروفایل فعال" : "غیرمنطبق"}</small>}
+                            {workbenchResult.original_profile_validation && <small>اعتبارسنجی نسبت به پروفایل اولیه: {workbenchResult.original_profile_validation.passed ? "منطبق" : "دارای انحراف از پروفایل اولیه"}</small>}
+                            {Object.entries(workbenchResult.nutrient_totals ?? {}).map(([nutrientId, supply]) => {
+                              const requirement = (requirementPreview?.decisions ?? []).find((item: Record<string, any>) => item.nutrient_id === nutrientId);
+                              return <small key={nutrientId}>{referenceNutrientLabel(nutrientId)}: {Number(supply).toLocaleString("fa-IR")} {requirement?.unit ?? ""}</small>;
+                            })}
+                            {Object.entries(workbenchResult.ratio_values ?? {}).map(([ratioId, value]) => <small key={ratioId}>نسبت {ratioId}: {Number(value).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}</small>)}
                             {Object.entries(workbenchResult.inclusion_fraction ?? {}).map(([ingredientId, fraction]) => {
                               const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                               return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</strong></div>;
