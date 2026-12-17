@@ -691,6 +691,20 @@ async def preview_native_strain_catalogue(
             approved_additional_finisher=False,
         )
         is_all_plant = profile_code == "IR_ALL_PLANT_1_7_TO_3_5KG"
+        if is_all_plant:
+            # The all-plant guide has its own complete five-phase AA ratio appendix;
+            # standard-profile day-52 gaps must never leak into this profile.
+            ratio_reference = indian_river.ratio_reference_guard(payload.age_day, profile_code)
+            if ratio_reference["status"] == "REFERENCE_ONLY":
+                gate["issues"] = [
+                    issue for issue in gate["issues"]
+                    if issue not in {
+                        "STANDARD_IDEAL_AA_RATIO_DAY_52_GAP",
+                        "TABLE2_FINISHER2_RATIO_SPLIT_REQUIRES_REVIEW",
+                    }
+                ]
+                if gate["status"] == "BLOCKED" and not gate["issues"]:
+                    gate["status"] = "REVIEW_REQUIRED"
         source_id = "IR_NUTR_2022_AP" if is_all_plant else "IR_NUTR_2022_STD"
         source_url = (
             "https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf"
