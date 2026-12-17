@@ -616,6 +616,7 @@ export default function App() {
         live_weight_g: liveWeight, early_developing: earlyDeveloping,
         proxy_acknowledged: arianProxyAcknowledged, allow_nasem_fallback: true,
         digestibility_preference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference,
+        include_research_preview_values: true,
         required_nutrients: [
           ...(draftStrain === "COBB500" ? ["AMEn"] : ["ME"]),
           "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
