@@ -358,3 +358,9 @@ Stage 8 remains IN PROGRESS — NOT PASS; production_eligible=false; Stage 9 blo
 
 ### UI stock-coverage panel added
 InventoryWorkspace now receives the latest Candidate inclusion map from App.tsx and exposes a guarded coverage form: active site selection, daily feed production, horizon, explicit variant choice when multiple approved variants exist, and per-ingredient stock/daily-use/days-cover/stockout-day output. Offline Candidate is visibly labeled. No procurement recommendation or production release is enabled. Vitest coverage was added for the panel's presence and guard copy.
+
+
+### New CI gates added (not yet passed)
+- `backend/scripts/stage8_inventory_race_test.sh` runs independent PostgreSQL sessions that race two 7 kg FEFO reservations against 10 kg stock, then race two batch-consume calls. It requires exactly one successful contender per race and reconciled ledger totals.
+- `backend/scripts/stage8_local_backup_restore_test.sh` dumps the local CI database, restores into a separate database using the same Postgres container binaries, then compares reference-data/inventory/migration counts and atomic RPC presence.
+Both are now syntax-checked and executed by `.github/workflows/stage8-inventory-db.yml`. Await the final CI logs before treating either gate as passed. The local round-trip is not a substitute for a live-project backup/restore drill.
