@@ -314,3 +314,17 @@ HEAD مهاجرت‌ها: 26c081ea84ef90da99ec60b0aff4f0a6502c2537
 7. backup/export و restore drill مستقل، بازبینی علمی و عملیاتی، و اجرای نهایی Root/Vendor/DB CI.
 
 **Stage 8 همچنان IN PROGRESS — NOT PASS؛ production_eligible=false؛ Stage 9 ممنوع.**
+
+
+### Migration-history reconciliation — COMPLETE
+A fresh comparison found six older remote-only migration versions. Their exact original SQL was recovered from the live Supabase migration ledger's statements column and restored under exact version/name filenames in GitHub; no guessed SQL was used. The six restored files are:
+- 20261215212703_register_adineh_engine_versions_0_10_3_v163_preview.sql
+- 20261215212707_sync_ingredient_catalog_with_v163_bank.sql
+- 20261215212710_enrich_evonik_2025_soybean_46_statistics.sql
+- 20261215212714_cobb800_and_aviagen_2025_source_corrections.sql
+- 20261215212718_harden_engine_candidate_tenant_lot_guards.sql
+- 20261215223727_stage7_manual_workbench_engine_test_passed.sql
+
+Manifest comparison now proves local=93, remote=93, missing remote=0, unapplied local=0, name mismatches=0. The restored SQL had no DROP TABLE/COLUMN/SCHEMA, TRUNCATE or DELETE FROM statements.
+
+Latest code/migration head at recovery: 1c25c5860907387ee715b2a2007c1dc25a82097f. Clean local DB replay and Root/Vendor CI are pending on this updated migration tree.
