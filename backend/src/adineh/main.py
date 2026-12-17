@@ -1493,6 +1493,11 @@ async def reoptimize_manual_workbench(
         constraints, ratios = _v163_build_constraints(
             payload, NutrientConstraint, RatioConstraint
         )
+        if not constraints:
+            raise V163AdapterError(
+                "V163_NUTRIENT_CONSTRAINT_REQUIRED",
+                "At least one source-resolved absolute nutrient constraint is required for manual workbench re-optimization.",
+            )
         ingredients_by_id = {item.ingredient_id: item for item in resolved_ingredients}
         base_ingredients = [
             ingredients_by_id[ingredient_id]
