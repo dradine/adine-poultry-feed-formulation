@@ -1,3 +1,20 @@
+# وضعیت جاری پروژه — ۲۰۲۶-۱۲-۱۷
+
+**شاخه توسعه فعال:** `integration/v1.6.3-engine` · **PR:** [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) · **وضعیت:** Research / Candidate-only
+
+- محدوده فعلی محصول فقط جیره گوشتی است. نسخه اصلی موتور v1.6.3 و معماری فعلی حفظ می‌شوند؛ بازنویسی موتور یا تغییر خودسرانه نیازهای تغذیه‌ای مجاز نیست.
+- آخرین PR CI روی head مستندات `d4e8091b16a6d6971fbbd69a9dc71c13251a7951` موفق است: Backend **946**، Vitest **64**، Playwright **2**، build/smoke کانتینر API و integrity checks موفق.
+- DB verification run `50094469256` موفق است: clean migration replay، pgTAP، آزمون race با دو session مستقل و local backup/restore round-trip.
+- Supabase زنده: ۹۵ migration، ۴۳/۴۳ جدول public با RLS، آخرین migration `20261217114708_stage8_atomic_stock_snapshot_record_hash`. چهار FK index در migration شاخه موجودند اما هنوز در live اعمال نشده‌اند.
+- داده‌های عملیاتی واقعی (tenant، lot، COA/assay، قیمت، inventory، use-policy و formula run) هنوز صفرند؛ داده‌های مرجع به معنی داده تأییدشده برای تولید نیستند.
+- **`production_eligible=false`** باقی می‌ماند. PR #4 عمداً Draft و unmerged است؛ Stage 9 آغاز نشود.
+- Blueprint رایگان Render با شناسه `exs-dci0c6ivcj2c73df31j0` فقط به‌صورت metadata ثبت شده؛ برنامه‌ریزی اولیه با `need_payment_info` متوقف شد. هیچ سرویس، deploy، URL یا هزینه‌ای ایجاد نشده است.
+- برای وضعیت زنده، گیت‌های باقی‌مانده و جزئیات دقیق، ابتدا [ممیزی نهایی مرحله ۸](backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md)، [راهنمای Backup/Restore](backend/docs/STAGE8_BACKUP_RESTORE_RUNBOOK_2026-12-17_FA.md)، [TASK_TRACKER](TASK_TRACKER.md) و [DATABASE_STATUS](DATABASE_STATUS.md) را بخوانید.
+
+> یادداشت: checkpointها و آمار قدیمی‌تر پایین این README تاریخچه توسعه‌اند و ممکن است با وضعیت جاری بالا تفاوت داشته باشند. در صورت تعارض، ممیزی نهایی مرحله ۸ و نتایج CI جدیدتر ملاک‌اند.
+
+---
+
 # آدینه | سامانه تخصصی تحلیل و فرمولاسیون جیره طیور
 
 نسخه توسعه فعلی: **0.10.2**  
