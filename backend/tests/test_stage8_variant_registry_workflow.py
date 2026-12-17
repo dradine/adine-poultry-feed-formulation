@@ -122,7 +122,7 @@ def test_lot_binding_requires_evidence_and_calls_scoped_rpc(monkeypatch):
 def test_variant_migration_enforces_independent_review_and_no_guessed_lot_backfill():
     from pathlib import Path
 
-    migration = Path(__file__).parents[2] / "supabase" / "migrations" / "20261216210000_stage8_variant_registry_workflow.sql"
+    migration = Path(__file__).parents[2] / "supabase" / "migrations" / "20261217113213_stage8_variant_registry_workflow.sql"
     sql = migration.read_text(encoding="utf-8").lower()
     assert "v_variant.created_by=p_actor_user_id" in sql
     assert "variant author cannot review" in sql
@@ -200,7 +200,7 @@ def test_reviewer_assignment_calls_owner_scoped_rpc(monkeypatch):
 def test_variant_migration_has_assignment_and_author_edit_guards():
     from pathlib import Path
 
-    migration = Path(__file__).parents[2] / "supabase" / "migrations" / "20261216210000_stage8_variant_registry_workflow.sql"
+    migration = Path(__file__).parents[2] / "supabase" / "migrations" / "20261217113213_stage8_variant_registry_workflow.sql"
     sql = migration.read_text(encoding="utf-8").lower()
     assert "reviewer_assigned_to" in sql
     assert "only the original author may edit an active draft variant" in sql
