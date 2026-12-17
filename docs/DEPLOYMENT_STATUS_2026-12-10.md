@@ -39,3 +39,30 @@ Before deploying, confirm current free-tier quotas and regional availability in 
 ## Current user-facing URL
 
 **Not yet available.** Do not use the unrelated poultry-health app domain or guess a Vercel/Render URL. Once the hosting connections are available and a deployment is completed, record the exact provider-assigned frontend URL and backend health URL here.
+
+
+---
+
+## Latest verified status — 2026-12-17
+
+The original 2026-12-10 section above is historical. The current state is:
+
+- No public Frontend URL and no public Backend URL have been deployed or verified.
+- Existing Supabase project `rizjpwmyvxvtbyzcnnvr` is ACTIVE_HEALTHY in `eu-central-2`; its API URL is `https://rizjpwmyvxvtbyzcnnvr.supabase.co`, not the web application URL.
+- Auth UI already exists in `frontend/src/AuthGate.tsx`; sign-up/sign-in methods exist in `frontend/src/lib/auth.tsx`; Workspace creation requires deployed API endpoint `POST /v1/workspaces`.
+- Supabase Local `config.toml` now enables sign-up and redirects localhost:5173. Hosted Auth settings are not verified or changed by this local config.
+- New root `render.yaml` describes a Frankfurt free Preview backend and static frontend. Required secrets are entered only in Render Dashboard. Auto deploy is off.
+- Backend Dockerfile now honors the hosting platform's `PORT`.
+- No Render/Vercel/Cloudflare resources were created and no costs incurred.
+- Render Free backend is Preview-only; it spins down after 15 minutes idle and can take about one minute to wake. Do not treat it as a production availability commitment.
+- Vercel Hobby was excluded for this professional/commercial app because the official terms restrict Hobby to personal/non-commercial use.
+
+### Next actions
+1. Connect Render to GitHub and sync the root Blueprint `render.yaml` on `integration/v1.6.3-engine`.
+2. Supply `SUPABASE_PUBLISHABLE_KEY`, server-only `SUPABASE_SERVICE_ROLE_KEY`, Frontend `VITE_SUPABASE_ANON_KEY`, and exact `CORS_ORIGINS` in Render; never commit secrets.
+3. Deploy API, then static site; set the actual static origin in Backend CORS and redeploy.
+4. Configure hosted Supabase Auth Site URL and exact redirect allow-list using the actual static URL; verify Email provider/signups.
+5. Test signup, confirmation email, login, workspace creation, session persistence, tenant isolation and API health.
+6. Record exact URLs and CI results in `docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md`.
+
+See `docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md` for the complete step-by-step handoff. Until Preview E2E and all scientific/operational gates pass, `production_eligible=false`.
