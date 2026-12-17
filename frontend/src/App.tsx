@@ -768,6 +768,20 @@ export default function App() {
     }
   }
 
+  function selectWorkbenchBase(inclusions: Record<string, number>, label: string) {
+    if (!inclusions || !Object.keys(inclusions).length) return;
+    setWorkbenchBaseInclusions(inclusions);
+    setWorkbenchBaseLabel(label);
+    setWorkbenchRemoveIds([]);
+    setWorkbenchAddIds([]);
+    setWorkbenchReplaceMap({});
+    setWorkbenchBounds({});
+    setWorkbenchLockedInputs({});
+    setWorkbenchReason("");
+    setWorkbenchResult(null);
+    setWorkbenchMessage("");
+  }
+
   async function handleReoptimizeWorkbench() {
     if (!workbenchCanRun || !lastFormulationRequest || !workbenchBaseInclusions || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
       setWorkbenchMessage("برای بازبهینه‌سازی، فرمول پایه، حداقل یک تغییر معتبر، دلیل اصلاح و اتصال آنلاین لازم است.");
@@ -1646,12 +1660,14 @@ export default function App() {
                               return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                             })}
                             {(option.warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
+                            {option.inclusion_fraction && Object.keys(option.inclusion_fraction).length > 0 && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(option.inclusion_fraction, option.label)}>انتخاب این جیره برای ویرایش دستی</button>}
                           </div>
                         )) : Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
                         {!Array.isArray(candidateResult.alternatives) && <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>}
+                        {!Array.isArray(candidateResult.alternatives) && (candidateResult.rounded_inclusions || candidateResult.inclusions) && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(candidateResult.rounded_inclusions ?? candidateResult.inclusions, "Candidate فعلی")}>انتخاب این جیره برای ویرایش دستی</button>}
                         {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                         <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
                       </div>
