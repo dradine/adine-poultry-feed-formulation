@@ -887,7 +887,7 @@ def test_ross308_iranian_published_diets_market_cost_and_mixing_scenario():
 
     def read_rows(path):
         with path.open(encoding="utf-8-sig", newline="") as handle:
-            return list(csv.DictReader(handle))
+            return [{k: (v or "").strip() for k, v in row.items()} for row in csv.DictReader(handle)]
 
     formula_rows = read_rows(benchmark_path)
     price_rows = read_rows(price_path)
