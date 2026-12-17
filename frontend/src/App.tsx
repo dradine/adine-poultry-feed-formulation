@@ -1565,6 +1565,7 @@ export default function App() {
                             <input type="checkbox" checked={selected} disabled={disabled && !selected}
                               onChange={(event) => {
                                 setCandidateResult(null); setCandidateMessage("");
+                                setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchResult(null); setWorkbenchMessage("");
                                 setManualAnalysisResult(null); setManualAnalysisMessage("");
                                 if (event.target.checked) setManualInclusionInputs((current) => ({ ...current, [lot.id]: current[lot.id] ?? "" }));
                                 setSelectedLotIds((current) => event.target.checked
@@ -1583,20 +1584,20 @@ export default function App() {
                         <div className="draft-section-heading"><strong>هدف اقتصادی و دسترسی مواد</strong><span>اختیاری</span></div>
                         <div className="form-grid">
                           <label>سقف قیمت هر کیلو ({selectedCurrencies[0] ?? "واحد پول"})
-                            <input type="number" min="0" step="any" value={targetPricePerKg} onChange={(event) => setTargetPricePerKg(event.target.value)} placeholder="بدون سقف قیمت" />
+                            <input type="number" min="0" step="any" value={targetPricePerKg} onChange={(event) => { setTargetPricePerKg(event.target.value); setCandidateResult(null); setCandidateMessage(""); setWorkbenchResult(null); setWorkbenchMessage(""); }} placeholder="بدون سقف قیمت" />
                           </label>
                           <label>بودجه کل بچ ({selectedCurrencies[0] ?? "واحد پول"})
-                            <input type="number" min="0" step="any" value={totalBudget} onChange={(event) => setTotalBudget(event.target.value)} placeholder="اختیاری" />
+                            <input type="number" min="0" step="any" value={totalBudget} onChange={(event) => { setTotalBudget(event.target.value); setCandidateResult(null); setCandidateMessage(""); setWorkbenchResult(null); setWorkbenchMessage(""); }} placeholder="اختیاری" />
                           </label>
                           <label>وزن بچ (کیلوگرم)
-                            <input type="number" min="0" step="any" value={batchSizeKg} onChange={(event) => setBatchSizeKg(event.target.value)} />
+                            <input type="number" min="0" step="any" value={batchSizeKg} onChange={(event) => { setBatchSizeKg(event.target.value); setCandidateResult(null); setCandidateMessage(""); setWorkbenchResult(null); setWorkbenchMessage(""); }} />
                           </label>
                         </div>
                         <p className="muted-note">سقف قیمت و بودجه، قید سخت هستند. اگر با حفظ نیازهای تغذیه‌ای قابل دستیابی نباشند، موتور وضعیت عدم امکان را گزارش می‌کند و استاندارد را کاهش نمی‌دهد.</p>
                         <strong>مواد ناموجود در این سناریو</strong>
                         {selectedCandidateLots.map((lot) => (
                           <label className="candidate-lot-row" key={lot.id}>
-                            <input type="checkbox" checked={unavailableIngredientIds.includes(lot.ingredientId)} onChange={(event) => setUnavailableIngredientIds((current) => event.target.checked ? [...new Set([...current, lot.ingredientId])] : current.filter((id) => id !== lot.ingredientId))} />
+                            <input type="checkbox" checked={unavailableIngredientIds.includes(lot.ingredientId)} onChange={(event) => { setUnavailableIngredientIds((current) => event.target.checked ? [...new Set([...current, lot.ingredientId])] : current.filter((id) => id !== lot.ingredientId)); setCandidateResult(null); setCandidateMessage(""); setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchResult(null); setWorkbenchMessage(""); }} />
                             <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>در صورت انتخاب، این ماده از کل مسئله حذف و تمام جیره دوباره بهینه‌سازی می‌شود.</small></span>
                           </label>
                         ))}
