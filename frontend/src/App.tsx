@@ -194,6 +194,7 @@ export default function App() {
   const [targetPricePerKg, setTargetPricePerKg] = useState("");
   const [totalBudget, setTotalBudget] = useState("");
   const [batchSizeKg, setBatchSizeKg] = useState("5000");
+  const [balancedMaxPricePremiumPct, setBalancedMaxPricePremiumPct] = useState("5");
   const [unavailableIngredientIds, setUnavailableIngredientIds] = useState<string[]>([]);
   const [lastFormulationRequest, setLastFormulationRequest] = useState<Record<string, any> | null>(null);
   const [workbenchBaseInclusions, setWorkbenchBaseInclusions] = useState<Record<string, number> | null>(null);
@@ -1106,11 +1107,13 @@ export default function App() {
       const targetPriceValue = targetPricePerKg.trim() ? Number(targetPricePerKg) : undefined;
       const totalBudgetValue = totalBudget.trim() ? Number(totalBudget) : undefined;
       const batchSizeValue = batchSizeKg.trim() ? Number(batchSizeKg) : undefined;
+      const balancedPremiumValue = Number(balancedMaxPricePremiumPct);
       if (engine === "multi" && (
         (targetPriceValue !== undefined && (!Number.isFinite(targetPriceValue) || targetPriceValue <= 0))
         || (totalBudgetValue !== undefined && (!Number.isFinite(totalBudgetValue) || totalBudgetValue <= 0))
         || (batchSizeValue !== undefined && (!Number.isFinite(batchSizeValue) || batchSizeValue <= 0))
         || (totalBudgetValue !== undefined && batchSizeValue === undefined)
+        || (!Number.isFinite(balancedPremiumValue) || balancedPremiumValue < 0 || balancedPremiumValue > 100)
       )) {
         setCandidateMessage("سقف قیمت و بودجه باید مثبت باشند؛ برای بودجه کل، وزن بچ نیز باید مثبت و مشخص باشد.");
         return;
@@ -1120,8 +1123,8 @@ export default function App() {
         target_price_per_kg: targetPriceValue,
         total_budget: totalBudgetValue,
         batch_size_kg: batchSizeValue,
-        balanced_max_price_premium_pct: 5,
-        diversified_max_price_premium_pct: 5,
+        balanced_max_price_premium_pct: balancedPremiumValue,
+        diversified_max_price_premium_pct: balancedPremiumValue,
         unavailable_ingredient_ids: unavailableIngredientIds.filter((id) => selectedCandidateLots.some((lot) => lot.ingredientId === id)),
       } : payload;
       const endpoint = engine === "multi" ? "/v1/rations/formulate/multi-scenario" : formulationEndpoint(engine);
@@ -1618,6 +1621,9 @@ export default function App() {
                           </label>
                           <label>وزن بچ (کیلوگرم)
                             <input type="number" min="0" step="any" value={batchSizeKg} onChange={(event) => { setBatchSizeKg(event.target.value); setCandidateResult(null); setCandidateMessage(""); setWorkbenchResult(null); setWorkbenchMessage(""); }} />
+                          </label>
+                          <label>حداکثر افزایش هزینه گزینه متعادل نسبت به اقتصادی (%)
+                            <input type="number" min="0" max="100" step="0.5" value={balancedMaxPricePremiumPct} onChange={(event) => { setBalancedMaxPricePremiumPct(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} />
                           </label>
                         </div>
                         <p className="muted-note">سقف قیمت و بودجه، قید سخت هستند. اگر با حفظ نیازهای تغذیه‌ای قابل دستیابی نباشند، موتور وضعیت عدم امکان را گزارش می‌کند و استاندارد را کاهش نمی‌دهد.</p>
