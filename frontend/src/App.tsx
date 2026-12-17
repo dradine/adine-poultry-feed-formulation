@@ -338,6 +338,7 @@ export default function App() {
     setWorkbenchReplaceMap({});
     setWorkbenchBounds({});
     setWorkbenchLockedInputs({});
+    setWorkbenchPriceOverrides({});
     setWorkbenchResult(null);
     setWorkbenchMessage("");
   }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
@@ -1590,7 +1591,7 @@ export default function App() {
                             <input type="checkbox" checked={selected} disabled={disabled && !selected}
                               onChange={(event) => {
                                 setCandidateResult(null); setCandidateMessage("");
-                                setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchResult(null); setWorkbenchMessage("");
+                                setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchPriceOverrides({}); setWorkbenchResult(null); setWorkbenchMessage("");
                                 setManualAnalysisResult(null); setManualAnalysisMessage("");
                                 if (event.target.checked) setManualInclusionInputs((current) => ({ ...current, [lot.id]: current[lot.id] ?? "" }));
                                 setSelectedLotIds((current) => event.target.checked
