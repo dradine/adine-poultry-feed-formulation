@@ -266,15 +266,15 @@ export default function App() {
     ...(requirementPreview && !requirementPreview.source_gates_passed ? ["منبع نیازمندی یا پوشش کامل مواد مغذی هنوز از گیت علمی عبور نکرده است."] : []),
     ...(requirementPreview && !sourceSnapshotFresh ? ["نسخه منبع تازه نیست؛ snapshot نیازمندی‌ها را دوباره بررسی کنید."] : []),
     ...(requirementPreview?.server_enforced_inclusion_policy !== true ? ["سیاست مصرف نسخه‌دار و تأییدشده مواد اولیه در resolver حاضر نیست."] : []),
-    ...(!hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies) ? ["برای یک یا چند ماده، سیاست حداقل/حداکثر مصرف با منبع و تأیید معتبر وجود ندارد."] : []),
+    ...(selectedCandidateLots.length > 0 && !hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies) ? ["برای یک یا چند ماده، سیاست حداقل/حداکثر مصرف با منبع و تأیید معتبر وجود ندارد."] : []),
     ...(["ARIAN", "ARIAN_BROILER"].includes(draftStrain) ? ["پروفایل آرین هنوز به resolver عملیاتی و رجیستری تأییدشده این مسیر متصل نیست؛ پروفایل جایگزین اعمال نمی‌شود."] : []),
-    ...(selectedCandidateLots.length < 2 ? ["حداقل دو محموله واقعی از دو ماده اولیه متمایز لازم است."] : []),
+    ...(selectedCandidateLots.length === 0 ? ["هنوز محموله‌ای ثبت/انتخاب نشده است؛ ابتدا ماده اولیه، محموله و آنالیز همان محموله را ثبت کنید."] : selectedCandidateLots.length < 2 ? ["حداقل دو محموله واقعی از دو ماده اولیه متمایز لازم است."] : []),
     ...(selectedCandidateLots.length !== new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size ? ["برای هر ماده اولیه فقط یک محموله یکتا انتخاب کنید."] : []),
     ...selectedCandidateLots.flatMap((lot) => {
       const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
       return reason ? [`${lot.ingredientName}: ${reason}`] : [];
     }),
-    ...(selectedCurrencies.length !== 1 ? ["واحد پول تمام قیمت‌های انتخاب‌شده باید یکسان باشد."] : []),
+    ...(selectedCandidateLots.length > 0 && selectedCurrencies.length !== 1 ? ["واحد پول تمام قیمت‌های انتخاب‌شده باید یکسان باشد."] : []),
     ...selectedCandidateLots.flatMap((lot) => lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
       ? [`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`] : []),
   ];
@@ -992,7 +992,7 @@ export default function App() {
       if (selectedCandidateLots.length !== new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size) {
         blockers.push("برای هر ماده اولیه فقط یک محموله یکتا انتخاب کنید.");
       }
-      if (selectedCurrencies.length !== 1) {
+      if (selectedCandidateLots.length > 0 && selectedCurrencies.length !== 1) {
         blockers.push("قیمت تمام محموله‌ها باید مثبت و با واحد پول یکسان باشد.");
       }
       for (const lot of selectedCandidateLots) {
@@ -1958,6 +1958,7 @@ export default function App() {
                     )}
                     {formulationMode === "build" && <>
                     {candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
+                     {candidateReadinessBlockers.length > 0 && <div className="inline-message"><Beaker size={17} /><span>پیش‌نیازهای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</span></div>}
                     <div className="panel-footer">
                       <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
                       <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("multi")}>{candidateLoading ? "در حال محاسبه..." : "ساخت و مقایسه چند سناریوی جیره"}</button>
