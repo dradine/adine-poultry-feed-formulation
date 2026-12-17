@@ -328,3 +328,29 @@ A fresh comparison found six older remote-only migration versions. Their exact o
 Manifest comparison now proves local=93, remote=93, missing remote=0, unapplied local=0, name mismatches=0. The restored SQL had no DROP TABLE/COLUMN/SCHEMA, TRUNCATE or DELETE FROM statements.
 
 Latest code/migration head at recovery: 1c25c5860907387ee715b2a2007c1dc25a82097f. Clean local DB replay and Root/Vendor CI are pending on this updated migration tree.
+
+
+### Atomic stock snapshot — implemented and live-tested
+Migrations now include 20261217114510_stage8_atomic_stock_snapshot and 20261217114708_stage8_atomic_stock_snapshot_record_hash. The live RPC public.adineh_get_inventory_stock_snapshot is STABLE, SECURITY DEFINER, pinned to pg_catalog, and executable only by postgres/service_role. It verifies active tenant membership and site, site-local date, active approved variant selection, verified COA-approved lots, received/expiry dates, movement ledger, active reservations and FEFO order within one MVCC snapshot. It rejects ambiguous variants, inconsistent balances and invalid lot evidence.
+
+Backend adapter now calls the atomic RPC and verifies response tenant/actor/site, snapshot hash/version, variant UUID, lot dates/order and stock-to-lot mass balance. Stock coverage/day-of-cover is returned by API, but purchase suggestions and production release remain blocked until reviewed procurement settings and supplier price evidence exist.
+
+Live transaction fixture passed: 8 kg receipt less 2 kg active reservation returned 6 kg; variant identity and per-record/top-level hash/version reconciled. The transaction was rolled back. Post-rollback operational counts remain zero; 489 supplement specs and 1,440 requirement values remain intact. Security and Health Advisor are clean.
+
+Migration manifest now local=95, remote=95, zero missing/unapplied/name mismatch.
+
+Latest recorded CI at head e51ea566ad480f91503beeaeabd0c1f0a7171422:
+- DB 50045570700 in progress
+- Root 50045570659 in progress
+- Vendor 50045570685 pending
+
+### Remaining blockers
+- Approved supplier procurement settings/price quote lifecycle and operational purchasing.
+- Operational server-sourced Multi-Blend/Robust APIs and connected UI.
+- Actual weigh capture, mixing variance approval and atomic production reconciliation.
+- Independent PostgreSQL-session race tests.
+- Real tenant/site/lot E2E and Persian RTL workflow tests.
+- Independently proven backup/restore drill.
+- Final CI and independent scientific/operational review.
+
+Stage 8 remains IN PROGRESS — NOT PASS; production_eligible=false; Stage 9 blocked.
