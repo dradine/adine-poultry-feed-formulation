@@ -108,3 +108,18 @@ def test_approved_numeric_source_values_remain_available_regardless_of_license_m
     assert result["decisions"][0]["value_redacted"] is False
     assert result["decisions"][0]["value"] == 200.0
     assert result["decisions"][0]["lower_value"] == 180.0
+
+def test_draft_numeric_values_are_visible_only_when_explicit_research_preview_is_requested(monkeypatch):
+    stub_resolution(monkeypatch, decision(approved=False, license_status="unknown"))
+    request = payload().model_copy(update={"include_research_preview_values": True})
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["research_preview_values_included"] is True
+    assert result["decisions"][0]["value_redacted"] is False
+    assert result["decisions"][0]["value"] == 200.0
+    assert result["decisions"][0]["lower_value"] == 180.0
+    assert result["decisions"][0]["target_value"] == 190.0
+    assert result["decisions"][0]["upper_value"] == 200.0
+    assert any("پیش‌نمایش پژوهشی" in warning for warning in result["warnings"])
