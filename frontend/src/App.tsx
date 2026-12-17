@@ -249,6 +249,9 @@ export default function App() {
     setSelectedLotIds([]);
     setCandidateResult(null);
     setCandidateMessage("");
+    setManualAnalysisResult(null);
+    setManualAnalysisMessage("");
+    setManualInclusionInputs({});
   }, [localScopeId]);
 
   useEffect(() => {
@@ -256,6 +259,9 @@ export default function App() {
     setSelectedLotIds([]);
     setCandidateResult(null);
     setCandidateMessage("");
+    setManualAnalysisResult(null);
+    setManualAnalysisMessage("");
+    setManualInclusionInputs({});
   }, [draftStrain, draftAge, draftSex, draftPhase, draftMarketWeight, draftMarketClass, draftLiveWeight, draftDigestibilityPreference, earlyDeveloping, arianProxyAcknowledged]);
   useEffect(() => {
     setCandidateResult(null);
