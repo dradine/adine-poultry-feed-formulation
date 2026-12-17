@@ -611,3 +611,8 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - Commit 2ae50b9 rejects nonfinite, negative and inverted requirement bounds during decision construction.
 - Commit ae08ea2 adds six regression cases in backend/tests/test_requirement_numeric_bounds.py. CI for this head has not yet been observed; do not claim tests passed.
 - Next: verify CI, trace resolved source_version_id into persisted provenance, and add round-trip tests. Production remains NO-GO; no live deployment changes made.
+
+## Continuation — source identity 2026-12-18
+- 430b716 adds optional source_version_id to SourceProvenance; 934c01b includes it in manifest deduplication; 90338b0 adds regression test. CI not yet observed for this head.
+- Still required: server-side authoritative resolution and propagation into persisted records; schema support alone does not establish a trusted round trip. Test against database and API before release.
+- Remaining priorities: scientific source reconciliation and approvals; operational strain adapters and independent LP validation; real lot/price data; offline and UI/API acceptance; free hosting configuration and live verification. No production activation or live migrations performed.
