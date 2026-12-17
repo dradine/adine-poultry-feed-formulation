@@ -49,6 +49,17 @@ def test_all_plant_day52_uses_its_own_ratio_schedule():
     assert "STANDARD_IDEAL_AA_RATIO_DAY_52_GAP" not in result["issues"]
     assert "ADDITIONAL_FINISHER_REVIEW_REQUIRED" in result["issues"]
 
+def test_all_plant_ratio_rows_are_separate_and_cover_day52():
+    rows=ir.ideal_aa_ratio_rows("IR_ALL_PLANT_1_7_TO_3_5KG",52)
+    assert len(rows)==9
+    assert {row["profile_code"] for row in rows}=={"IR_ALL_PLANT"}
+    assert {row["source_id"] for row in rows}=={"IR_NUTR_2022_AP"}
+
+
+def test_standard_ratio_rows_preserve_day52_gap():
+    assert ir.ideal_aa_ratio_rows("IR_STD_GT_3_5KG",52)==[]
+    assert len(ir.ideal_aa_ratio_rows("IR_STD_GT_3_5KG",53))==9
+
 def test_table2_finisher2_energy_conflict_is_release_blocker():
     x=ir.release_guard("IR_STD_2_0_TO_3_5KG",3.0,45,approved_additional_finisher=True)
     assert x["status"]=="BLOCKED"
