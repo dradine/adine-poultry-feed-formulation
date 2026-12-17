@@ -156,6 +156,46 @@ def test_arian_native_preview_does_not_extrapolate_table17_past_day42(monkeypatc
     assert data["nutrient_rows"] == []
 
 
+def test_arian_table19_is_separate_single_stage_premix_and_does_not_apply_multiplier(monkeypatch):
+    response = _client(monkeypatch).post(
+        "/v1/strain-catalogue/preview",
+        json={
+            "strain_profile_id": "ARIAN_BROILER",
+            "age_day": 10,
+            "nutrient_ids": ["ADDED_VIT_A"],
+            "source_table": "19",
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["premix_mode"] == "SINGLE_STAGE_PREMIX_ALTERNATIVE"
+    assert data["source"]["source_locator"].endswith("Table 19.")
+    row = data["nutrient_rows"][0]
+    assert row["nutrient_id"] == "ADDED_VIT_A"
+    assert row["parsed_value"] == 10000
+    assert row["early_age_multiplier"] == "1.2"
+    assert row["early_age_adjustment_applies"] is True
+    assert row["multiplier_applied"] is False
+    assert data["solver_eligible"] is False
+    assert data["production_eligible"] is False
+
+
+def test_arian_table19_does_not_apply_early_age_multiplier_after_day14(monkeypatch):
+    response = _client(monkeypatch).post(
+        "/v1/strain-catalogue/preview",
+        json={
+            "strain_profile_id": "ARIAN_BROILER",
+            "age_day": 15,
+            "nutrient_ids": ["ADDED_VIT_A"],
+            "source_table": "19",
+        },
+    )
+    assert response.status_code == 200
+    row = response.json()["nutrient_rows"][0]
+    assert row["early_age_adjustment_applies"] is False
+    assert row["multiplier_applied"] is False
+
+
 def test_native_strain_catalogue_preview_restricts_to_owner_and_nutritionist(monkeypatch):
     response = _client(monkeypatch, role="viewer").post(
         "/v1/strain-catalogue/preview",
