@@ -297,7 +297,7 @@ class InventoryStockProjectionRequest(StrictModel):
     site_id: UUID = Field(strict=False)
     # Optional exact variant choice per ingredient. If omitted, the API only
     # auto-selects when exactly one active approved variant exists.
-    variant_ids: dict[str, UUID] = Field(default_factory=dict)
+    variant_ids: dict[str, str] = Field(default_factory=dict)
     formula_inclusions: dict[str, dict[str, float]] = Field(min_length=1)
     daily_feed_production_kg: dict[str, float] = Field(min_length=1)
     horizon_days: int = Field(default=14, ge=1, le=365)
@@ -325,6 +325,11 @@ class InventoryStockProjectionRequest(StrictModel):
             used_ingredients.update(inclusion)
         if set(self.variant_ids) - used_ingredients:
             raise ValueError("Variant selections may only reference ingredients used by the production plan")
+        for ingredient_id, variant_id in self.variant_ids.items():
+            try:
+                UUID(variant_id)
+            except (TypeError, ValueError, AttributeError) as exc:
+                raise ValueError(f"{ingredient_id}: variant selection must be a valid UUID") from exc
         for value in self.daily_feed_production_kg.values():
             if (
                 not isinstance(value, (int, float)) or isinstance(value, bool)
