@@ -263,6 +263,19 @@ Query مجدد شمارش‌ها و وجود schema:
 - جیره مرجع: سه فاز Ross 308 از Hashemi et al. (2024)، جدول ۱؛ ۳۶ ردیف، هر فاز جمع جرمی ۱۰۰٪. فرمول مقاله برای آزمون benchmark است، نه توصیه تولید.
 - قیمت پایه بازار ۲۴ آذر ۱۴۰۵ با واحد نرمال‌شده تومان/کیلو؛ چهار قیمت روغن، نمک و premix فرض سناریو هستند. سویا grade-unspecified، «فسفات» غیرمختص DCP، لیزین generic و premix فاقد guaranteed analysis هستند. همه quoteها PENDING_REVIEW و غیرتولیدی‌اند.
 - هزینه پایه محاسبه‌شده (تومان/کیلو): Starter=85,362.83؛ Grower=82,988.795؛ Finisher=80,613.65. دامنه stress با low/high قیمت‌ها در گزارش ثبت شده است.
-- تست جدید در `backend/tests/v1_6_3/test_v163_v15_workbench_mixing_robust_sensitivity.py`: محاسبه هزینه، unit conversion با Price Book واقعی، ساخت mixing sheet یک‌تنی برای هر فاز، reconcile توزین منطبق و رد انحراف عمدی ۱ کیلوگرمی.
+- تست جدید در `backend/tests/test_stage8_ross308_market_cost.py`: محاسبه هزینه، unit conversion با Price Book واقعی، ساخت mixing sheet یک‌تنی برای هر فاز، reconcile توزین منطبق و رد انحراف عمدی ۱ کیلوگرمی.
 - فرمول منتشرشده به solver operational ارتقا داده نشده؛ مقاله AME و total AA دارد، نه ME-WPSA و SID، و variant/premix evidence کامل نیست.
 - نتیجه CI روی آخرین SHA باید جداگانه بررسی شود. این سناریو Stage 8 را PASS نمی‌کند؛ `production_eligible=false` و Stage 9 متوقف باقی می‌ماند.
+
+
+---
+
+## نتایج نهایی آزمون سناریوی Ross 308 و CI — HEAD مورخ ۲۰۲۶-۱۲-۱۷
+- آخرین SHA آزموده‌شده: `2cf384bf9304698ecd0c7cf0da76e0b4d606224f`.
+- Root Push `50034874168`: SUCCESS؛ Backend `941 passed`؛ Vitest `63 passed` در ۸ فایل؛ Playwright `2 passed`؛ API image و smoke test موفق.
+- Root PR `50034883542`: SUCCESS؛ همان شمارش.
+- Vendor v1.6.3 `50034874189`: SUCCESS؛ `941 passed`؛ Iran Ingredient Bank `5 passed`؛ manifest `275 root / 199 core`؛ production API image موفق.
+- DB Push `50034874048` و DB PR `50034884289`: هر دو SUCCESS؛ clean Supabase local replay و pgTAP `108/108` در ۴ فایل.
+- تست هزینه و mixing سناریوی Ross 308 در فایل مستقل `backend/tests/test_stage8_ross308_market_cost.py` قرار دارد؛ fixture قیمت در `backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv` است و هر دو مسیر push/PR workflow دیتابیس آن را پایش می‌کنند.
+- CI موفق، release عملیاتی را مجاز نمی‌کند. Live DB هنوز فاقد variant registry و reservation batch schema است و داده‌های tenant/site/lot/reservation همگی صفرند؛ backup/restore proof و live migration parity همچنان بازند.
+- Stage 8: **IN PROGRESS — NOT PASS**؛ `production_eligible=false`؛ Stage 9 ممنوع.

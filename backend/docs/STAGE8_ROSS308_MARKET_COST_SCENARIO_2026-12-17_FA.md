@@ -55,7 +55,7 @@
 - `backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv`
 
 آزمون:
-- `backend/tests/v1_6_3/test_v163_v15_workbench_mixing_robust_sensitivity.py::test_ross308_iranian_published_diets_market_cost_and_mixing_scenario`
+- `backend/tests/test_stage8_ross308_market_cost.py::test_ross308_iranian_published_diets_market_cost_and_mixing_scenario`
 
 آزمون برای هر سه فاز:
 1. ۳۶ ردیف فرمول و ۱۲ قیمت را می‌خواند و پوشش کامل مواد را assert می‌کند.
@@ -70,3 +70,15 @@
 این آزمون از فرمول منتشرشده استفاده می‌کند، اما آن را به‌عنوان ورودی solver آزاد نمی‌کند؛ سویا گرید مشخص ندارد، premixها بدون guaranteed analysis هستند و سیستم‌های انرژی/اسیدآمینه مقاله با مشخصات SID/ME-WPSA قابل‌قیاس مستقیم نیستند. برای solver و قیمت operational به COA/lot، variant دقیق، premix specification، قیمت تأمین‌کننده تأییدشده و پروفایل nutrient معتبر نیاز است.
 
 نتیجه آزمون فقط پس از تکمیل CI روی HEAD نهایی قابل اعلام است. این سناریو به‌تنهایی Stage 8 را PASS نمی‌کند و وضعیت `production_eligible=false` را تغییر نمی‌دهد.
+
+
+## اجرای نهایی CI برای سناریوی جیره — ۲۰۲۶-۱۲-۱۷
+HEAD آزموده‌شده: `2cf384bf9304698ecd0c7cf0da76e0b4d606224f`.
+
+- Root Push: run `50034874168` — SUCCESS؛ Backend `941 passed`، Frontend/Vitest `63 passed` در ۸ فایل، Playwright `2 passed`، API image و smoke test موفق.
+- Root Pull Request: run `50034883542` — SUCCESS؛ همان شمارش آزمون‌ها.
+- Vendor v1.6.3 Push: run `50034874189` — SUCCESS؛ `941 passed`، بانک مواد اولیه ایران `5 passed`، manifest اصلی `275 files` و core `199 files`، production API image موفق.
+- Stage 8 DB Push: run `50034874048` — SUCCESS؛ clean migration replay و pgTAP `108/108` در ۴ فایل.
+- Stage 8 DB Pull Request: run `50034884289` — SUCCESS؛ clean migration replay و pgTAP `108/108` در ۴ فایل.
+- تست سناریوی جیره و هزینه اکنون در مسیر مستقل و پایدار `backend/tests/test_stage8_ross308_market_cost.py` قرار دارد تا vendor generator پوشه `tests/v1_6_3` آن را بازنویسی نکند.
+- این موفقیت‌ها، تست benchmark/cost/mixing را ثابت می‌کنند؛ به معنی nutrient compliance، COA validation، actual plant weighing یا production release نیستند.
