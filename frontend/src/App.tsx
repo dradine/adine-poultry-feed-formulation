@@ -259,6 +259,40 @@ export default function App() {
     && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
     && selectedCurrencies.length === 1
   );
+  const workbenchBaseIds = Object.keys(workbenchBaseInclusions ?? {});
+  const workbenchReplacementSources = Object.keys(workbenchReplaceMap).filter((id) => Boolean(workbenchReplaceMap[id]));
+  const workbenchReplacementTargets = workbenchReplacementSources.map((id) => workbenchReplaceMap[id]);
+  const workbenchActiveIds = [
+    ...workbenchBaseIds.filter((id) => !workbenchRemoveIds.includes(id) && !workbenchReplacementSources.includes(id)),
+    ...workbenchAddIds,
+    ...workbenchReplacementTargets,
+  ];
+  const workbenchHasEdits = Boolean(
+    workbenchRemoveIds.length || workbenchAddIds.length || workbenchReplacementSources.length
+    || Object.values(workbenchBounds).some((bounds) => bounds.min.trim() || bounds.max.trim())
+    || Object.values(workbenchLockedInputs).some((value) => value.trim())
+  );
+  const workbenchBoundsInvalid = Object.values(workbenchBounds).some((bounds) => {
+    if (!bounds.min.trim() && !bounds.max.trim()) return false;
+    const min = Number(bounds.min), max = Number(bounds.max);
+    return !bounds.min.trim() || !bounds.max.trim() || !Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max > 100 || min > max;
+  });
+  const workbenchLocksInvalid = Object.values(workbenchLockedInputs).some((value) => {
+    if (!value.trim()) return false;
+    const amount = Number(value);
+    return !Number.isFinite(amount) || amount < 0 || amount > 100;
+  });
+  const workbenchCanRun = Boolean(
+    lastFormulationRequest && workbenchBaseInclusions && workbenchBaseIds.length > 0
+    && online && apiBaseUrl && session?.access_token && workspace?.tenantId
+    && workbenchReason.trim().length >= 3 && workbenchHasEdits
+    && workbenchActiveIds.length > 0
+    && workbenchActiveIds.length === new Set(workbenchActiveIds).size
+    && workbenchActiveIds.every((id) => selectedCandidateLots.some((lot) => lot.ingredientId === id))
+    && workbenchReplacementTargets.every((id) => !workbenchBaseIds.includes(id))
+    && !workbenchBoundsInvalid && !workbenchLocksInvalid
+    && selectedCurrencies.length === 1
+  );
 
   useEffect(() => {
     setRequirementPreview(null);
