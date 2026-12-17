@@ -135,3 +135,18 @@
 **Stage 8: IN PROGRESS / NOT PASS برای پذیرش عملیاتی.**
 **Research / Candidate-only؛ `production_eligible=false`.**
 **PR #4 Draft بماند؛ Stage 9 شروع نشود.**
+
+
+## الحاقیه تکمیلی — تطبیق دقیق Workbench و قابلیت‌های رابط کاربری
+
+بررسی مستقیم `backend/src/adineh/main.py`، `frontend/src/App.tsx` و سند canonical داخل vendor با عنوان `MANUAL_WORKBENCH_AND_EXPERT_OVERRIDE_FA.md` شکاف‌های زیر را روشن کرد:
+
+1. Backend مسیر `POST /v1/rations/analyze` را دارد؛ اما در `App.tsx` هیچ درخواست frontend به این مسیر پیدا نشد. در نتیجه Analyze Exact Formula در API موجود است، ولی مسیر قابل استفاده و کامل آن در UI اثبات نشده است.
+2. مسیر مستقل و کامل API برای عملیات manual workbench شامل add/remove/replace ingredient، اصلاح ماتریس و قیمت، bounds، locked inclusions، forced minimums، constraint overrides، ثبت علت تغییر و اجرای re-optimize در routeهای فعال `main.py` پیدا نشد.
+3. سند vendor برای این Workbench قرارداد علمی روشنی دارد: تحلیل دستی بدون Solver و بدون normalize خودکار؛ Re-optimize به‌عنوان عملیات مستقل؛ تغییرات دستی به SCENARIO تنزل می‌کنند؛ expert override باید در Backend از نقش معتبر استخراج شود؛ عدم انطباق با acknowledgment به PASS تبدیل نمی‌شود. این قرارداد باید حفظ شود، اما اتصال محصولی آن کامل نیست.
+4. در رابط فعلی صفحات Dashboard، Formulation، Ingredients، Profiles، Reports، Inventory و Settings دیده می‌شوند؛ صفحه/جریان مستقل مدیریت فارم/گله، Workbench کامل متخصص، مدیریت سناریوهای Multi-Blend/Robust، خرید end-to-end و ثبت وزن واقعی کارخانه در UI کامل نیستند.
+5. کد backend دارای routeهای تحلیل و preview فرمولاسیون و endpointهای توسعه‌ای Multi-Blend/Robust است؛ وجود route یا سند vendor به معنی اتصال کامل UI نیست.
+6. مدل‌های رشد جبرانی و Pre-Starter در بسته مرجع و مستندات علمی تعریف شده‌اند؛ در route list و جریان فعال UI، صفحه/endpoint محصولی مستقل و قابل پذیرش برای این دو قابلیت احراز نشد. باید در ادامه، بدون بازنویسی معادلات، صرفاً اتصال و وضعیت BLOCKED/SCENARIO آن‌ها بررسی شود.
+7. Footer رابط هنوز نسخه توسعه `0.10.2` را نمایش می‌دهد، در حالی که branch و بسته مرجع جاری v1.6.3 هستند؛ این یک ناسازگاری نسخه‌نمایشی/مستندسازی است و اصلاح آن باید محدود به metadata باشد.
+
+**تصمیم:** این موارد نقص‌های اتصال محصولی و UI/API parity هستند، نه دلیل بازنویسی موتور علمی. پیش از هر فعال‌سازی باید contract test، golden fixtures، استقلال Analyze/Optimize و ثبت provenance حفظ شوند. تا آن زمان قابلیت‌ها ناقص یا Preview اعلام شوند.
