@@ -563,7 +563,7 @@ class NativeStrainCataloguePreviewRequest(StrictModel):
             raise ValueError("profile_code applies only to Indian River")
         if self.strain_profile_id == "INDIAN_RIVER" and self.source_table is not None:
             raise ValueError("source_table applies only to Arian")
-        if self.source_table is not None and self.source_table not in {"15", "16", "17", "18"}:
+        if self.source_table is not None and self.source_table not in {"15", "16", "17", "18", "19"}:
             raise ValueError("Arian source_table must be one of 15, 16, 17 or 18")
         if len(set(self.nutrient_ids)) != len(self.nutrient_ids):
             raise ValueError("nutrient_ids must be unique")
