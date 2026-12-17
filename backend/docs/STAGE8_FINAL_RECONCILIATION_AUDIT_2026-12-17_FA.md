@@ -415,3 +415,56 @@ Workflow اکنون هر دو script را syntax-check و اجرا می‌کند
 9. **Deployment and release:** انتخاب سرویس‌های رایگان پس از تأیید quota/region، تنظیم secrets امن، health/auth/sync smoke tests، ثبت URL واقعی، سپس بازبینی علمی، کارخانه خوراک، مقررات ایران و sign-off متخصص.
 
 **تصمیم نهایی این الحاقیه:** آزمون‌های خودکار Root/Vendor/DB و local restore/race گیت سبز دارند؛ اما Stage 8 و release کلی هنوز به‌علت live backup/restore، live FK index rollout، دادهٔ علمی/عملیاتی تأییدشده، tenant E2E و deployment واقعی قابل PASS نهایی نیستند.
+
+
+---
+
+## بازبینی تکمیلی پس از آخرین CI و پوشش API/UI — ۲۰۲۶-۱۲-۱۷، ۱۳:۴۰ UTC
+
+### آخرین HEAD و اجرای مجدد تمام workflowهای مرتبط
+
+- HEAD فعلی شاخه: `e6c6b5cf7afa6940b7fd012910bbf48f49038661`.
+- PR #4 هنوز open، Draft، mergeable=true و merged=false است؛ base=`feature/v0.10-foundation`، شامل ۶۶۰ commit و ۴۶۵ فایل. ادغام مستقیم توصیه نمی‌شود؛ دامنهٔ PR باید قبل از merge به تغییرات قابل بازبینی/تقسیم‌شده محدود شود.
+- Root push `50065442257`: SUCCESS.
+- Root PR `50065450213`: SUCCESS.
+- Vendor push `50065442237`: SUCCESS.
+- Stage 8 DB push `50065442257` نیست؛ اجرای DB push `50064137823` و DB PR `50065450205`: هر دو SUCCESS.
+- Stage 8 DB PR `50065450205`: SUCCESS.
+- Backend: **946 passed**.
+- Frontend/Vitest: **64 passed** در ۸ فایل.
+- Playwright: **2 passed**؛ offline PWA reload و HiGHS worker/WASM.
+- Vendor: **946 runtime tests + 5 isolated tests passed**؛ manifest integrity، archive integrity، هفت migration vendored و Docker image build موفق.
+- Database: pgTAP **122/122**؛ independent-session FEFO race PASS؛ local application-schema backup/restore PASS.
+- PWA precache: هشت asset با status 200؛ WASM حدود 3.99 MB در IndexedDB و worker فعال؛ این‌ها browser automation روی Chromium هستند، نه تأیید میدانی iOS/Android.
+
+### ممیزی دسترسی و مرزهای امنیتی API
+
+- `security.py` در production/test path توکن Supabase را با الگوریتم مجاز، issuer، audience، exp و sub اعتبارسنجی می‌کند؛ سپس membership فعال همان user در tenant درخواستی را با publishable key/RLS بررسی می‌کند.
+- مسیر development/test از API key جداگانه استفاده می‌کند و principal آن user_id ندارد؛ مسیرهای نیازمند هویت واقعی و platform reviewer در این حالت باید fail closed بمانند.
+- عملیات inventory در routeهای اصلی به tenant principal و نقش مجاز محدود شده‌اند. Multi-Blend و Robust scenario endpointها صریحاً فقط در `APP_ENV=development` و فقط برای ورودی synthetic فعال‌اند؛ این‌ها endpoint تولیدی نیستند.
+- این بازبینی کد، جای آزمون واقعی دو tenant و حملات cross-tenant را نمی‌گیرد؛ چون live tenants/memberships صفر هستند، هیچ تست end-to-end با هویت واقعی اجرا نشده است.
+
+### پوشش واقعی Frontend در برابر API
+
+- موجود: workspaceهای Dashboard، Formulation، Ingredient Bank، Requirement Profiles، Reports، Inventory و Settings؛ InventoryWorkspace مسیر site/variant/lot و stock projection و عملیات reviewer variant را دارد.
+- موجود در backend ولی فاقد UI کامل: ساخت/صف بازبینی/تصویب ingredient-use-policy؛ این policyها برای کنترل مجاز بودن مصرف ماده ضروری‌اند.
+- موجود فقط به شکل scenario API توسعه‌ای و فاقد flow عملیاتی UI: Multi-Blend و Robust formulation.
+- در frontend/API مسیر عملیاتی کامل برای mixing-sheet issuance، actual weighing، operator sign-off و reconciliation تولید مشاهده نشد؛ وجود ماژول‌های Python به معنی API/UI عملیاتی نیست.
+- procurement واقعی (supplier quotation، MOQ، lead time، purchase order، receiving و تطبیق فاکتور) هنوز end-to-end پیاده نشده؛ stock projection جای procurement را نمی‌گیرد.
+- بنابراین Stage 8 inventory ledger/FEFO و batch lifecycle در سطح DB/API آزمایش‌شده‌اند، ولی قابلیت‌های انتهایی خرید و تولید کارخانه هنوز برای بهره‌برداری کامل آماده نیستند.
+
+### سناریوی جیره و معنای علمی تست‌ها
+
+- تست‌های چهار فاز Pre-starter/Starter/Grower/Finisher با ماتریس مواد و نیازهای **synthetic** اجرا می‌شوند؛ نتیجهٔ مورد انتظار candidate-only و independently validated است، نه nutrient recommendation.
+- سناریوی جیره‌های منتشرشده Ross 308 (Hashemi et al. 2024) صرفاً mass balance، محاسبه هزینه بر پایه قیمت‌های مرجع/فرضی و برگه توزین ۱۰۰۰ kg را می‌سنجد. منبع مقاله AME/Total AA دارد و با ME-WPSA/SID Ross قابل مقایسه مستقیم نیست. تمام quoteها pending review و solver-ineligible هستند.
+- هیچ قیمت عمومی/فرضی، داده مقاله، مقدار میانگین NASEM یا placeholder به‌عنوان COA یا پروفایل تأییدشدهٔ ماده عملیاتی وارد نشده است. این fail-closed بودن باید حفظ شود.
+
+### Warningهای CI که blocker عملکردی نیستند ولی باید پاک‌سازی شوند
+
+- هشدار deprecated بودن Node.js 20 در GitHub Actions و dependencyهای legacy `punycode` / `url.parse()`.
+- هشدار نصب pip با root در build container.
+- این موارد اجرای فعلی را fail نکرده‌اند، اما برای نگهداری بلندمدت باید actionها، base image و dependencyها به‌روزرسانی و دوباره CI شوند.
+
+### گیت انتشار
+
+Stage 8 خودکار روی HEAD فوق PASS است؛ **Stage 8 عملیاتی/انتشار نهایی هنوز PASS نیست** تا live backup/restore proof، rollout ایندکس‌های FK پس از backup، دادهٔ علمی/عملیاتی تأییدشده، دو-tenant E2E، UI تکمیل‌شدهٔ policy/procurement/manufacturing، تست واقعی دستگاه‌ها و deployment امن انجام شود. `production_eligible=false` و PR #4 Draft باقی بمانند.
