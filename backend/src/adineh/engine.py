@@ -137,6 +137,23 @@ def analyze(request: RationAnalysisRequest) -> dict:
             "ARIAN_PROXY_WARNING: Arian estimates use the declared Ross 308 proxy; "
             "these are not official Arian specifications."
         )
+    currencies = {ingredient.cost_currency for ingredient in request.ingredients}
+    if len(currencies) != 1:
+        raise InputValidationError("Manual ration analysis requires one consistent currency across all ingredient lots.")
+    cost_per_kg = float(sum(
+        fractions[ingredient.ingredient_id] * ingredient.cost_per_kg
+        for ingredient in request.ingredients
+    ))
+    cost_contributions = [
+        {
+            "ingredient_id": ingredient.ingredient_id,
+            "inclusion_fraction": fractions[ingredient.ingredient_id],
+            "cost_per_kg": ingredient.cost_per_kg,
+            "weighted_cost_per_kg": fractions[ingredient.ingredient_id] * ingredient.cost_per_kg,
+            "currency": ingredient.cost_currency,
+        }
+        for ingredient in request.ingredients
+    ]
     return {
         "status": "ANALYSIS_ONLY_NO_FORMULA_CHANGE",
         "result_class": "analysis",
@@ -149,6 +166,9 @@ def analyze(request: RationAnalysisRequest) -> dict:
         "requirement_policy": request.requirement_policy,
         "mass_balance": mass_balance,
         "inclusions": fractions,
+        "cost_per_kg_as_fed": cost_per_kg,
+        "currency": next(iter(currencies)),
+        "cost_contributions": cost_contributions,
         "nutrients": nutrient_results,
         "warnings": warnings,
     }
