@@ -786,3 +786,15 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [x] Latest CI on docs HEAD 0122d6ad176a526c724569acb91488f89ca7b31b: root push, root PR, vendor push, Stage 8 DB PR all SUCCESS (runs 50075236697, 50075252594, 50075236429, 50075252677).
 - [ ] After account verification blocker is resolved: rerun plan, review proposed resources, obtain approval, set secrets directly in Render, deploy, and execute URL/Auth/tenant E2E checks.
 - Deployment handoff: docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md.
+
+
+## Live Supabase read-only audit — 2026-12-17
+- [x] Correct connected project confirmed: rizjpwmyvxvtbyzcnnvr, ACTIVE_HEALTHY, PostgreSQL 17.12.0.002.
+- [x] Live migration history now includes Stage 8 FEFO, variant registry, atomic batch lifecycle and stock snapshot migrations through 20261217114708.
+- [ ] Branch migration 20261217131000_stage8_fk_covering_indexes is not yet applied live.
+- [x] Supabase checks completed; no security findings returned. All 42 listed public tables have RLS enabled.
+- [ ] Advisor reports 4 unindexed foreign keys matching the pending 20261217131000 migration. Do not apply until real backup/export + independent restore proof is complete; then apply and rerun Advisor.
+- [ ] Advisor reports 42 unused indexes; do not drop them on a fresh/low-traffic database without workload evidence.
+- [ ] Live database still has zero tenants, memberships, lots, assays, lot prices, sites, inventory movements/reservations, ingredient variants and ingredient-use policies. Reference data remains limited: 3 source documents/versions, 1 requirement profile, 78 requirement values, 17 ingredients, 489 supplement specs, 1 strain profile.
+- [ ] Two-tenant/Auth E2E and real operational ingredient/COA/price workflows remain blocked until real tenant and farm data are safely created.
+- No live SQL/DDL or row data was modified in this audit. Detailed results in docs/DEPLOYMENT_HANDOFF_2026-12-17_FA.md.
