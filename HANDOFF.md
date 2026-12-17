@@ -623,3 +623,12 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - Commit 7f512976 adds five parameterized regression cases for out-of-range and inclusive boundary targets.
 - Push workflows 50164594348 (Adineh CI) and 50164594373 (vendor) were queued/pending when checked; no passing result yet observed.
 - Still open: trace server-resolved decisions through persisted formulation snapshots and test round trips; reconcile native strain sources and units, independent LP validation, real-lot data and free deployment acceptance. No operational activation or live migration performed.
+
+
+## اصلاح فوری دکمه‌های تحلیل و ساخت — ۲۰۲۶-۱۲-۱۸
+- شاخه فعال: `integration/v1.6.3-engine`.
+- Commit: `2310bbb2cb8cf73f0f6095cea4aa14a51805dbe1`.
+- در `frontend/src/App.tsx` شرط disabled دکمه عملیات از readiness gateها جدا شد؛ اکنون دکمه فقط هنگام اجرای درخواست disable می‌شود.
+- پیام کنار دکمه توضیح می‌دهد که با کلیک، در صورت ناقص بودن داده‌ها علت دقیق نمایش داده خواهد شد.
+- کنترل‌های backend و علمی حفظ شده‌اند؛ این تغییر bypass برای پروفایل، قیمت، COA یا آنالیز تأییدشده نیست.
+- CI/deploy این commit هنوز بررسی نشده است. ادامه: CI را بخوان، browser test برای هر دو mode اضافه/اجرا کن، سپس handler/API را با خطاهای واقعی end-to-end اصلاح کن. انتشار روی سرویس رایگان و بدون هزینه بماند.
