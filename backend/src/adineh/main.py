@@ -1665,7 +1665,27 @@ async def formulate_ration_research_preview(
         allowed_requirement_classes = {"breeder_recommendation", "NASEM_minimum"} if payload.requirement_policy == "auto" else {payload.requirement_policy}
         if any(item.provenance.evidence_class not in allowed_requirement_classes for item in payload.requirements):
             raise HTTPException(status_code=422, detail="Requirement provenance does not match the selected policy.")
-        _validate_active_metadata(payload)
+        # Replace client placeholder hashes with server-computed digests of the exact
+        # user-entered composition and price records before validation/persistence.
+        hashed_ingredients = []
+        for item in payload.ingredients:
+            composition_hash = sha256_snapshot({
+                "ingredient_id": item.ingredient_id,
+                "nutrients": {key: value.model_dump(mode="json") for key, value in item.nutrients.items()},
+                "basis": "per_kg_as_fed",
+            })
+            price_hash = sha256_snapshot({
+                "ingredient_id": item.ingredient_id,
+                "cost_per_kg": item.cost_per_kg,
+                "cost_currency": item.cost_currency,
+                "cost_basis": item.cost_basis,
+            })
+            hashed_ingredients.append(item.model_copy(update={
+                "provenance": item.provenance.model_copy(update={"source_hash": composition_hash}),
+                "cost_provenance": item.cost_provenance.model_copy(update={"source_hash": price_hash}),
+            }))
+        research_payload = payload.model_copy(update={"ingredients": hashed_ingredients})
+        _validate_active_metadata(research_payload)
         (
             _formulation_error,
             V163Ingredient,
@@ -1675,8 +1695,8 @@ async def formulate_ration_research_preview(
             solve_least_cost,
             _validate_formula,
         ) = _v163_runtime()
-        ingredients = _v163_build_ingredients(payload, "RESEARCH_PREVIEW", V163Ingredient, NutrientMeta)
-        constraints, ratios = _v163_build_constraints(payload, NutrientConstraint, RatioConstraint)
+        ingredients = _v163_build_ingredients(research_payload, "RESEARCH_PREVIEW", V163Ingredient, NutrientMeta)
+        constraints, ratios = _v163_build_constraints(research_payload, NutrientConstraint, RatioConstraint)
         if not constraints and not ratios:
             raise V163AdapterError("V163_NUTRIENT_CONSTRAINT_REQUIRED", "At least one absolute nutrient or explicit ratio constraint is required.")
         try:
@@ -1705,7 +1725,7 @@ async def formulate_ration_research_preview(
             "candidate": inclusions if optimal else None,
             "inclusions": inclusions,
             "cost_per_kg_as_fed": float(solved.objective_cost_per_kg) if optimal else None,
-            "currency": payload.currency,
+            "currency": research_payload.currency,
             "mass_balance": float(sum(inclusions.values())) if optimal else None,
             "nutrient_totals": dict(solved.nutrient_totals or {}) if optimal else {},
             "warnings": [
@@ -1715,11 +1735,11 @@ async def formulate_ration_research_preview(
                 "پروفایل‌های نژاد و نیازهای تغذیه‌ای باید پیش از استفاده عملی با منبع معتبر و دامنه سنی/جنسی فارم تطبیق داده شوند.",
                 "کنترل کارخانه خوراک، پلت، یکنواختی اختلاط و اعتبارسنجی میدانی خارج از دامنه این حل‌گر است.",
             ],
-            "source_snapshot_hash": request_snapshot_hash(payload),
+            "source_snapshot_hash": request_snapshot_hash(research_payload),
             "tenant_id": tenant_id,
         }
         return await _persist_response(
-            payload,
+            research_payload,
             result,
             principal,
             engine_id="ration_lp_research_preview",
