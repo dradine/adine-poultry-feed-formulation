@@ -14,6 +14,7 @@ on:
       - "backend/src/adineh/main.py"
       - "backend/src/adineh/schemas.py"
       - "backend/tests/test_stage8_**.py"
+      - "backend/scripts/stage8_inventory_race_test.sh"
       - "backend/tests/test_ci_workflow_contract.py"
       - "backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv"
       - "backend/src/adineh_v163/stock_projection.py"
@@ -62,12 +63,18 @@ jobs:
           version: 2.108.0
       - name: Verify pinned Supabase CLI
         run: supabase --version
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Start local Supabase services
         run: supabase start -x studio,edge-runtime,logflare,vector,mailpit
       - name: Apply all migrations and seeds on a clean database
         run: supabase db reset --local
       - name: Run pgTAP database tests
         run: supabase test db
+      - name: Run independent-session reservation and consumption race tests
+        run: |
+          eval "$(supabase status -o env)"
+          bash backend/scripts/stage8_inventory_race_test.sh "$DB_URL"
       - name: Stop local Supabase services
         if: always() && steps.supabase_setup.outcome == 'success'
         run: supabase stop --no-backup
