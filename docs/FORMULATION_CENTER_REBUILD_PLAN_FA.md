@@ -181,3 +181,42 @@ I. بازبینی علمی، امنیتی، موبایل/offline و release gate
 - Cobb: https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf
 - Hubbard: https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf
 - Indian River Handbook: Personal Library file `Aviagen-IR-Broiler-Handbook-EN.pdf`
+
+
+## ۱۴. نتیجه CI و Stage 8 — ۲۰۲۶-۱۲-۱۷
+
+آخرین commit تأییدشده برای این tranche:
+`e8d7c7fcc2cb6accd1dbdba474c73c50a558769a`
+
+نتایج GitHub Actions:
+- Adineh CI / push run 3594: **SUCCESS**
+  - Archive and scientific asset integrity: PASS
+  - Backend tests: PASS
+  - OpenAPI export and verification: PASS
+  - Compose validation: PASS
+  - Production API image build: PASS
+  - Hardened API container smoke test: PASS
+  - Frontend dependency audit: PASS
+  - PWA build and browser verification: PASS
+- Vendor v1.6.3 validation / push run 1140: **SUCCESS**
+- Stage 8 inventory DB verification / push run 528: **SUCCESS**
+- Stage 8 inventory DB verification / PR run 532: **SUCCESS**
+  - Local Supabase migration replay and pgTAP: PASS
+  - Independent-session inventory reservation/consumption race checks: PASS
+  - Local PostgreSQL backup/restore round-trip: PASS
+
+این نتایج فقط CI و محیط محلی تازه را تأیید می‌کنند؛ جایگزین backup/restore دیتابیس زنده، تست tenant واقعی، تأیید COA/lot واقعی، بازبینی محتوایی تمام منابع یا release approval نیستند. بنابراین Stage 8 پذیرش عملیاتی نهایی نشده و `production_eligible=false` باقی می‌ماند.
+
+## ۱۵. گام بعدی مصوب
+
+مرحله بعدی، ساخت API و UI کامل Manual Workbench است:
+- انتخاب نسخه پایه و نگهداری immutable؛
+- حذف/افزودن/جایگزینی مواد با lot-resolved inputs؛
+- lock inclusion و ingredient bounds؛
+- Analyze Exact Formula و Re-optimize مستقل؛
+- reason و role-based authorization برای هر override؛
+- audit log و مقایسه نسخه اصلی/ویرایش‌شده؛
+- infeasibility diagnosis بدون relax خودکار قید؛
+- ثبت هر اجرای جدید به‌صورت engine-run snapshot مستقل.
+
+سپس باید گزارش تفصیلی nutrient margins/ratio/cost contribution، price sensitivity و actual availability/stock integration تکمیل شود.
