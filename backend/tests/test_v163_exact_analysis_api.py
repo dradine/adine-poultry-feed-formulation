@@ -1,0 +1,155 @@
+from fastapi.testclient import TestClient
+
+import adineh.main as main_module
+from adineh.main import app
+from adineh.schemas import RationAnalysisRequest
+from adineh.security import TenantPrincipal, require_tenant_context
+
+
+def _prov(source_id="SYNTHETIC", evidence="synthetic", locator="tests/exact-analysis"):
+    return {
+        "source_id": source_id,
+        "source_version": "fixture-v1",
+        "source_hash": "a" * 64,
+        "locator": locator,
+        "evidence_class": evidence,
+    }
+
+
+def _payload():
+    p = _prov()
+    return RationAnalysisRequest.model_validate({
+        "strain_profile_id": "ROSS_308",
+        "profile_version": "fixture-v1",
+        "profile_provenance": p,
+        "phase_code": "STARTER",
+        "age_day": 14,
+        "sex_basis": "as_hatched",
+        "requirement_policy": "synthetic",
+        "currency": "IRR",
+        "inclusions": {"A": 0.65, "B": 0.35},
+        "ingredients": [
+            {
+                "ingredient_id": key,
+                "canonical_name": f"Ingredient {key}",
+                "nutrients": {
+                    "CP": {
+                        "value": value,
+                        "unit": "g/kg",
+                        "basis": "as_fed",
+                        "digestibility_system": "total",
+                        "provenance": p,
+                    }
+                },
+                "cost_per_kg": price,
+                "cost_currency": "IRR",
+                "cost_basis": "per_kg_as_fed",
+                "provenance": p,
+                "cost_provenance": p,
+            }
+            for key, value, price in (("A", 200, 1000), ("B", 400, 2000))
+        ],
+        "requirements": [{
+            "nutrient_id": "CP",
+            "lower": 150,
+            "upper": 300,
+            "unit": "g/kg",
+            "basis": "as_fed",
+            "digestibility_system": "total",
+            "provenance": p,
+        }],
+    })
+
+
+def test_exact_analysis_uses_v163_and_preserves_input_inclusions(monkeypatch):
+    captured = {}
+
+    async def resolve(payload, tenant_id):
+        assert tenant_id == "tenant-1"
+        return {"status": "DEVELOPMENT_SYNTHETIC", "decisions": [], "warnings": []}
+
+    async def policy_preview(_context):
+        return []
+
+    def build_ingredients(payload, run_mode, ingredient_type, nutrient_meta):
+        assert run_mode == "SCENARIO"
+        return ["resolved-v163-ingredients"]
+
+    def build_constraints(payload, nutrient_type, ratio_type):
+        return (["resolved-constraints"], [])
+
+    def exact_analysis(inclusions, ingredients, constraints, **kwargs):
+        captured["inclusions"] = dict(inclusions)
+        captured["kwargs"] = kwargs
+        assert ingredients == ["resolved-v163-ingredients"]
+        assert constraints == ["resolved-constraints"]
+        return {
+            "status": "PASS",
+            "active_profile_validation": {"passed": True, "nutrient_totals": {"CP": 270}},
+            "ingredient_breakdown": {"A": {"inclusion_fraction": 0.65}, "B": {"inclusion_fraction": 0.35}},
+            "nutrient_totals": {"CP": 270},
+            "ingredient_cost_per_kg_feed": 1350,
+            "cost_status": "COMPLETE",
+            "production_eligible": False,
+        }
+
+    async def persist(payload, result, principal, **kwargs):
+        assert kwargs["engine_id"] == "manual_formula_analysis_v163"
+        assert kwargs["result_class"] == "analysis"
+        return result
+
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: TenantPrincipal(
+        user_id="00000000-0000-0000-0000-000000000010",
+        tenant_id="tenant-1",
+        role="owner",
+        auth_mode="supabase_jwt",
+    ))
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    monkeypatch.setattr(main_module, "preview_ingredient_use_policies", policy_preview)
+    monkeypatch.setattr(main_module, "_validate_active_metadata", lambda _payload: None)
+    monkeypatch.setattr(main_module, "_v163_runtime", lambda: (None, object, object, object, object, None, None))
+    monkeypatch.setattr(main_module, "_v163_build_ingredients", build_ingredients)
+    monkeypatch.setattr(main_module, "_v163_build_constraints", build_constraints)
+    monkeypatch.setattr(main_module, "_persist_response", persist)
+    monkeypatch.setattr(main_module, "request_snapshot_hash", lambda _payload: "f" * 64)
+    monkeypatch.setattr("adineh_v163.manual_workbench.analyze_manual_formula", exact_analysis)
+
+    try:
+        response = TestClient(app).post("/v1/rations/analyze", json=_payload().model_dump(mode="json"))
+    finally:
+        app.dependency_overrides.pop(require_tenant_context, None)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+    assert body["result_class"] == "analysis"
+    assert body["engine_id"] == "manual_formula_analysis_v163"
+    assert body["engine_version"] == "1.6.3"
+    assert body["formula_changed"] is False
+    assert body["optimization_performed"] is False
+    assert body["inclusions"] == {"A": 0.65, "B": 0.35}
+    assert captured["inclusions"] == {"A": 0.65, "B": 0.35}
+    assert captured["kwargs"]["input_unit"] == "FRACTION"
+
+
+def test_exact_analysis_rejects_mass_imbalance_without_normalizing(monkeypatch):
+    payload = _payload().model_dump(mode="json")
+    payload["inclusions"] = {"A": 0.60, "B": 0.35}
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: TenantPrincipal(
+        user_id="00000000-0000-0000-0000-000000000010",
+        tenant_id="tenant-1",
+        role="owner",
+        auth_mode="supabase_jwt",
+    ))
+
+    async def resolve(_payload, _tenant_id):
+        return {"status": "DEVELOPMENT_SYNTHETIC", "decisions": [], "warnings": []}
+
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    try:
+        response = TestClient(app).post("/v1/rations/analyze", json=payload)
+    finally:
+        app.dependency_overrides.pop(require_tenant_context, None)
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "FORMULA_MASS_BALANCE_INVALID"
