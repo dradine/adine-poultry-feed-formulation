@@ -20,6 +20,8 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(researchAction).toBeVisible();
   await page.getByLabel("سویه / لاین").selectOption("ARBOR_ACRES_PLUS_S");
   await expect(page.getByText(/این لاین در رجیستری شناخته شده است/)).toBeVisible();
+  await page.getByLabel("سویه / لاین").selectOption("INDIAN_RIVER");
+  await expect(page.getByText(/کاتالوگ مستقل ۲۰۲۲/)).toBeVisible();
   await expect(page.locator("p.field-error").filter({ hasText: "پیش‌نیازهای باقی‌مانده برای جیره عملیاتی" })).toBeVisible();
 
   await operationalAction.scrollIntoViewIfNeeded();
