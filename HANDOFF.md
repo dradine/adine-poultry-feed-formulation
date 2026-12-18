@@ -790,3 +790,13 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - Created issue #21 and audit record `docs/audit/FORMULATION_MANDATORY_NUTRIENT_CONTRACT_AUDIT_2026-12-19_FA.md`.
 - Remediation must define an exact, versioned server-side mandatory nutrient contract for each supported product × sex × age/phase × market scope, including ratio dependencies and vitamin/mineral/additive semantics. Do not infer this set from client payloads or guess missing nutrient values.
 - No code, nutrient values, approvals, migrations, live Supabase state, deployment, or PR merge were changed in this checkpoint. Keep `production_eligible=false` and PR #4 Draft/unmerged until the independent contract and regression suite are implemented.
+
+
+## 2026-12-19 — server-owned nutrient contract implemented
+- Added `eligible_requirement_ids()` in `backend/src/adineh/requirements.py`; it derives the in-scope nutrient IDs from source rows matched by the same product/sex/age/weight/digestibility scope predicates as the resolver and excludes `reference_only` rows.
+- Added a formulation-only exact-set gate in `backend/src/adineh/engine_guard.py`: missing or unsupported nutrient IDs are rejected with HTTP 422 / `BLOCKED_INCOMPLETE_REQUIREMENT_SET`. Analysis-only selected-nutrient workflows are not changed.
+- Added resolver tests for phase filtering, reference-only exclusion and Hubbard market-weight boundary (2200 g vs 2201 g).
+- Important: this is a completeness contract over the available source rows, not a declaration that the source profile is scientifically complete. All four current operational breeder profiles (two Cobb500 market classes and two Hubbard EP weight bands) remain `coverage_status=partial`; the existing complete-coverage gate remains mandatory and blocks candidate generation.
+- Profile inventory snapshot: Cobb500 medium/large 85 rows / 16 constraint nutrient IDs / 5 phases; Cobb500 small 68 / 16 / 4; Hubbard EP 1.8–2.2 kg 60 / 11 / 3; Hubbard EP 2.2–3.0 kg 80 / 11 / 4. These counts describe current records only and do not establish completeness.
+- No new numeric nutrient values, scientific approvals, DB migrations, Supabase live changes, deployments, or PR merge were made.
+- Full audit: `docs/audit/SERVER_OWNED_NUTRIENT_CONTRACT_IMPLEMENTATION_2026-12-19_FA.md`.
