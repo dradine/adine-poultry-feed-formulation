@@ -52,7 +52,7 @@
 ### Cobb700
 - منبع رسمی قابل دسترسی: [Cobb700 Broiler Performance & Nutrition Supplement](https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf).
 - سند موجود روی پورتال رسمی در نسخه‌ای که بررسی شد تاریخ بازنگری/چاپ قابل‌اتکایی روی PDF نشان نمی‌دهد. یک مقاله منتشرشده در ۲۰۲۵ آن را با ارجاع Cobb-Vantress 2020 فهرست کرده است؛ این citation ثانویه به‌تنهایی تاریخ revision فایل فعلی را اثبات نمی‌کند.
-- بنابراین سال ۲۰۲۴ که قبلاً در رجیستری به‌عنوان citation year ثبت شده بود، نباید به‌عنوان revision year معرفی شود. منبع مرجع در source register با برچسب **undated / revision not confirmed** ثبت شد؛ بااین‌حال builder و فایل استخراج عددی فعلی هنوز برچسب داخلی ۲۰۲۴ دارند. این ناسازگاری metadata باید در گام کد بعدی همراه با بازتولید CSV و به‌روزرسانی manifestها اصلاح شود. تا آن زمان داده Cobb700 در مسیر preview/solver قابل اتکا به‌عنوان «نسخه ۲۰۲۴» نیست و همچنان draft/غیرعملیاتی می‌ماند.
+- بنابراین سال ۲۰۲۴ که قبلاً در رجیستری به‌عنوان citation year ثبت شده بود، نباید به‌عنوان revision year معرفی شود. اصلاح انجام شد: builder، source ID، source_version، فایل‌های عددی اصلی و generated، strain product registry و تست‌های رگرسیون اکنون از **COBB_700_UNDATED / undated** استفاده می‌کنند. Manifestهای package و core_engine توسط فرایند vendor مجدداً تولید و validate شدند. تا زمان تأیید revision واقعی توسط Cobb، داده همچنان draft/غیرعملیاتی است؛ تغییر برچسب تاریخ، تأیید علمی یا عملیاتی محسوب نمی‌شود.
 - اعداد صفحه ۷، مکمل ویتامین/مینرال صفحه ۸ و نسبت‌های اسیدآمینه صفحه ۹ باید از هم جدا بمانند. مقدارهای مکمل per-tonne با سیاست افزودنی و بازبینی قانونی مستقل کنترل شوند.
 
 ## Hubbard و Arian
@@ -71,7 +71,7 @@ NASEM 2026 منبع baseline مهم پروژه است، اما هر جدول sco
 
 ## اصلاحات ثبت‌شده و وضعیت گیت
 
-- source register vendor با منابع مجزای Indian River 2022 standard/all-plant، سه Nutrition Supplement سال ۲۰۲۵ Aviagen، سه Handbook سال ۲۰۲۵ و Cobb700 با revision نامشخص تکمیل شد.
+- source register vendor با منابع مجزای Indian River 2022 standard/all-plant، سه Nutrition Supplement سال ۲۰۲۵ Aviagen، سه Handbook سال ۲۰۲۵ و Cobb700 با revision نامشخص تکمیل شد. برای حفظ تغییر در برابر بازسازی بسته canonical، منبع در overlay version-controlled زیر ثبت شد: backend/vendor/adineh_v163/overrides/package/core_engine/data/source_register.csv.
 - این ثبت به معنی دانلود و hash کردن بایت‌های PDF یا تأیید رسمی مجوز بازتوزیع نیست؛ لینک رسمی، عنوان، سال اعلام‌شده و نقش منبع ثبت شده‌اند. برای PDFهای خارجی hash بایتی مستقل هنوز باید پس از دریافت نسخه قطعی محاسبه و نگهداری شود.
 - اظهار مالک پروژه درباره مجاز بودن استفاده داخلی منابع، به‌عنوان owner attestation برای استفاده در محیط پروژه ثبت می‌شود؛ این اظهار به‌تنهایی public-domain، مجوز بازتوزیع عمومی یا license approval رسمی ایجاد نمی‌کند.
 - source versions و requirement profiles در Supabase همچنان draft هستند؛ هیچ approval، role change یا migration زنده در این ممیزی انجام نشده است.
@@ -86,3 +86,16 @@ NASEM 2026 منبع baseline مهم پروژه است، اما هر جدول sco
 - Cobb500 2022 supplement: https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf
 - Cobb700 supplement: https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf
 - Cobb700 citation context (2025 paper): https://pmc.ncbi.nlm.nih.gov/articles/PMC11939518/
+
+## نتیجه آزمون اصلاح نسخه Cobb700 — ۲۰۲۶-۱۲-۱۸
+- Overrideهای version-controlled در `backend/vendor/adineh_v163/overrides/package/core_engine/` اصلاح شدند؛ بسته اصلی ZIP دست‌نخورده و hash-verified باقی مانده است.
+- Builder: شناسه منبع `COBB_700_UNDATED` و نسخه `undated`.
+- CSV عددی و CSV generated: ۱۸۰ ردیف Cobb700 به شناسه/نسخه بدون تاریخ تغییر کردند؛ هیچ مقدار nutrient تغییر نکرد.
+- Registry سویه: revision نامشخص صریح شد.
+- دو مجموعه تست اصلاح شدند: exact source identity/version و تمام nutrient/phase lookups با نسخه undated؛ تست منفی، انتخاب 2024 را رد می‌کند.
+- منبع register در overlay ثبت شد و vendor script پس از اعمال overlay manifestهای package و core_engine را مجدداً تولید کرد.
+- Vendor workflow run `50334900993` موفق: Backend **1,012 passed**؛ v1.6.3 core engine **476 passed**؛ Iranian Ingredient Bank **5 passed**؛ manifest validation **275 files PASS**؛ transfer package validation PASS؛ API image build موفق.
+- ورودی overlay آزموده‌شده: `a8545b07f3b340df78decdd4c64895ed266097fa`. Commit خودکار بسته بازتولیدشده: `663468e64bb03606113fb24665cd84ea50fb50f3`.
+- Root CI run `50335134068` و Stage 8 DB run `50335133771` روی commit بسته در وضعیت `action_required` قرار گرفتند؛ بنابراین این دو گیت PASS نیستند و باید با مجوز GitHub owner اجرا شوند.
+- Indian River adapter هنوز route پیش‌نمایش منبع دارد، اما در operational requirement resolver و LP ادغام نشده است. منطق release_guard به‌درستی Table 2 Finisher 2 energy conflict، overlap وزن ۲٫۰ کیلوگرم، ratio gap روز ۵۲ و سایر محدودیت‌های منبع را مسدود می‌کند. این مورد blocker گام بعد است.
+- هیچ تغییر Supabase live، approval، role، migration، Railway deploy یا production activation انجام نشد.
