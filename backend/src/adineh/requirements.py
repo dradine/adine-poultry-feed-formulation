@@ -225,7 +225,7 @@ def eligible_requirement_ids(
     for profile in eligible_profiles:
         for row in profile.get("values", []):
             if (
-                row.get("constraint_role", "reference_only") != "reference_only"
+                row.get("constraint_role", "constraint") != "reference_only"
                 and _row_matches(row, context)
             ):
                 nutrient_ids.add(str(row["nutrient_id"]))
