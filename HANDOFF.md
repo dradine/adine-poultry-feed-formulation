@@ -661,3 +661,24 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - تست جدید: `backend/tests/test_v163_exact_analysis_api.py`؛ CI هنوز pending/in progress بود، PASS ادعا نشود.
 - هیچ deploy یا تغییر Supabase انجام نشده؛ `production_eligible=false`.
 - اقدام بعدی: CI را بررسی و خطاها را رفع کنید؛ سپس اتصال research reference data و approval pipeline و تست واقعی authenticated را تکمیل کنید.
+
+
+## آخرین تحویل — ۲۰۲۶-۱۲-۱۸ — تحلیل دقیق و حل‌گر v1.6.3
+
+**پیش از ادامه، پروتکل کامل را بخوانید:** [PROJECT_EXECUTION_PROTOCOL_AND_ARCHITECTURE_PROPOSAL_FA_2026-12-18.md](docs/PROJECT_EXECUTION_PROTOCOL_AND_ARCHITECTURE_PROPOSAL_FA_2026-12-18.md)، به‌ویژه بخش‌های ۷، ۹ و ۱۰.
+
+- Branch: `integration/v1.6.3-engine`
+- SHA کد آزموده‌شده: `e03c951088259494dbb908d2e01d032483d76f50`
+- SHAهای مستندات پس از آن: پروتکل `8347314d65ab222c8d14ad526b5e1cf1da4c854a`؛ API contract `dc1e9ab29d708a1392ed9e627d64818bb389c366`.
+- مسیر `/v1/rations/analyze` برای سازگاری Legacy باقی است؛ UI اکنون `/v1/rations/analyze/v1.6.3` را برای تحلیل دقیق صدا می‌زند.
+- exact analysis از `analyze_manual_formula` استفاده می‌کند؛ inclusions دست‌نخورده، mass balance سخت‌گیرانه، بدون normalize و بدون optimize. پاسخ با قرارداد UI شامل nutrient rows، mass balance و هزینه/ارز سازگار است.
+- مسیر پیش‌فرض فرمولاسیون به v1.6.3 preview تغییر کرده؛ Legacy فقط مسیر compatibility/compare است.
+- Backend CI: **1011 passed**؛ API image build و hardened container smoke موفق.
+- Frontend CI: **64 passed** در 8 فایل؛ PWA build/verify، HiGHS WASM smoke و **4 Playwright E2E passed**.
+- Stage 8 local Supabase migrations/seeds و concurrency verification: موفق.
+- Vendor v1.6.3 core engine، source manifests، vendor SQL و Iranian Ingredient Bank validation: موفق.
+- Run IDs: CI `50317292580`، Stage8 `50317302560`، Vendor `50317292571`.
+- هنوز deploy جدید Railway و authenticated JWT/tenant E2E واقعی انجام نشده است. sleep mode باید حفظ شود.
+- Live Supabase: 60 source versions draft، 19 requirement profiles draft، 10 strain profile versions draft؛ یک lot unverified؛ صفر ingredient analyses و صفر ingredient-use policies. پس operational solver به‌درستی gate می‌شود.
+- گام بعد: deploy SHA نهایی به هر دو Railway service (بدون تغییر sleep/limits)، verifier برای API و frontend، سپس تست JWT/tenant واقعی در صورت دسترسی. برای خروجی operational، ابتدا باید source/profileها توسط reviewer مجاز تأیید شوند و حداقل دو lot با assay و قیمت معتبر و policy مصرف تأییدشده وجود داشته باشد. Research Preview با داده user-entered/literature/lab مسیر جدا و غیرعملیاتی است.
+- `production_eligible=false` حفظ شود.
