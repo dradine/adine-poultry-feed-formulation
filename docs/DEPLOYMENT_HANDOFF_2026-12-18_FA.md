@@ -146,6 +146,7 @@
 
 **وضعیت نهایی:** کد، آزمون‌های CI، migrationها و دو سرویس Railway با موفقیت مستقر شده‌اند؛ دکمه‌های تحلیل و ساخت در کد وجود دارند. اما خروجی عملیاتی جیره به‌درستی به علت فقدان داده‌های واقعی و تأییدهای علمی مسدود است. این پروژه هنوز `production_eligible=false` است.
 
+
 ## 8) ادامه ممیزی منابع و اصلاح provenance — 2026-12-18
 - PR #18 با commit ادغام `665b4e97e7f6f78248bfff34ef74453e715dc3aa` ادغام شد. دو alias `AVIAGEN_ROSS_2022` و `AVIAGEN_ARBOR_ACRES_2022` در source_register هر دو مسیر package و override ثبت شدند؛ این شناسه‌ها به منابع canonical دارای پسوند `_NUMERIC` اشاره می‌کنند و 888 ردیف داده موجود بازنویسی نشدند.
 - آزمون regression `test_breeder_source_id_registry.py` اضافه شد و source_idهای فایل پایه و دو خروجی generated را با source_register کنترل می‌کند. PR CI روی head `7a94120fa6e08bebccfedfc903358882e80e7ebe` موفق شد؛ Backend tests، Frontend/PWA، archive integrity، OpenAPI، production API image و smoke test موفق بودند.
