@@ -382,30 +382,30 @@ COBB700_RATIOS = {
 }
 
 
-def test_cobb700_all_five_phases_match_2024_official_supplement(resolver):
+def test_cobb700_all_five_phases_match_undated_revision_supplement(resolver):
     for phase,(age,me,cp,aa,ca,avp) in COBB700_PHASES.items():
         group=[r for r in resolver.rows if r["strain_product_id"]=="COBB_700" and r["market_weight_class"]=="ALL_MARKETS" and r["phase"]==phase and "PDF p.7" in r["source_locator"]]
         assert len(group)==16
-        assert {r["source_id"] for r in group}=={"COBB_700_2024"}
-        assert {r["source_version"] for r in group}=={"2024"}
-        energy=_exact(resolver,"COBB_700","ALL_MARKETS",phase,"AMEN","2024")
+        assert {r["source_id"] for r in group}=={"COBB_700_UNDATED"}
+        assert {r["source_version"] for r in group}=={"undated"}
+        energy=_exact(resolver,"COBB_700","ALL_MARKETS",phase,"AMEN","undated")
         assert float(energy["value"])==pytest.approx(me) and energy["energy_system"]=="AMEn"
-        assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"CRUDE_PROTEIN","2024")["value"])==pytest.approx(cp)
+        assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"CRUDE_PROTEIN","undated")["value"])==pytest.approx(cp)
         for nutrient,value in zip(COBB700_AA_IDS,aa):
-            row=_exact(resolver,"COBB_700","ALL_MARKETS",phase,nutrient,"2024")
+            row=_exact(resolver,"COBB_700","ALL_MARKETS",phase,nutrient,"undated")
             assert float(row["value"])==pytest.approx(value)
             assert row["digestibility_system"]=="SID" and row["nutrient_system"]=="SID"
-        assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"TOTAL_CA","2024")["value"])==pytest.approx(ca)
-        p=_exact(resolver,"COBB_700","ALL_MARKETS",phase,"AVAILABLE_P","2024")
+        assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"TOTAL_CA","undated")["value"])==pytest.approx(ca)
+        p=_exact(resolver,"COBB_700","ALL_MARKETS",phase,"AVAILABLE_P","undated")
         assert float(p["value"])==pytest.approx(avp) and p["digestibility_system"]=="available_cobb_unspecified"
-        assert _exact(resolver,"COBB_700","ALL_MARKETS",phase,"NA","2024")["parsed_value"]==pytest.approx((.15,.24))
-        assert _exact(resolver,"COBB_700","ALL_MARKETS",phase,"CL","2024")["parsed_value"]==pytest.approx((.15,.28))
-        assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"K","2024")["value"])==pytest.approx(.60)
-        assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"LINOLEIC_ACID","2024")["value"])==pytest.approx(1.0)
+        assert _exact(resolver,"COBB_700","ALL_MARKETS",phase,"NA","undated")["parsed_value"]==pytest.approx((.15,.24))
+        assert _exact(resolver,"COBB_700","ALL_MARKETS",phase,"CL","undated")["parsed_value"]==pytest.approx((.15,.28))
+        assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"K","undated")["value"])==pytest.approx(.60)
+        assert float(_exact(resolver,"COBB_700","ALL_MARKETS",phase,"LINOLEIC_ACID","undated")["value"])==pytest.approx(1.0)
         ratios=[r for r in resolver.rows if r["strain_product_id"]=="COBB_700" and r["phase"]==phase and "PDF p.9" in r["source_locator"]]
         assert len(ratios)==8
         for nutrient,value in zip(COBB700_RATIO_IDS,COBB700_RATIOS[phase]):
-            row=_exact(resolver,"COBB_700","ALL_MARKETS",phase,nutrient,"2024")
+            row=_exact(resolver,"COBB_700","ALL_MARKETS",phase,nutrient,"undated")
             assert float(row["value"])==pytest.approx(value)
             assert row["digestibility_system"]=="SID"
             assert row["ratio_reference_system"]=="DIGESTIBLE_LYSINE"
@@ -417,12 +417,12 @@ def test_cobb700_per_tonne_micronutrient_page8_conversion_and_scope(resolver):
     assert len(rows)==60
     assert {r["market_weight_class"] for r in rows}=={"ALL_MARKETS"}
     assert all("per-tonne" in r["notes"] and "not a legal maximum" in r["notes"] for r in rows)
-    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","STARTER","ADDED_VIT_A","2024")["value"])==pytest.approx(11500)
-    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","GROWER_ANY","ADDED_CHOLINE","2024")["value"])==pytest.approx(500)
-    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","FINISHER_ANY","ADDED_SE","2024")["value"])==pytest.approx(.3)
+    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","STARTER","ADDED_VIT_A","undated")["value"])==pytest.approx(11500)
+    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","GROWER_ANY","ADDED_CHOLINE","undated")["value"])==pytest.approx(500)
+    assert float(_exact(resolver,"COBB_700","ALL_MARKETS","FINISHER_ANY","ADDED_SE","undated")["value"])==pytest.approx(.3)
 
 
 def test_cobb700_open_ended_finisher3_is_not_used_on_day_52(resolver):
-    assert resolver.resolve_by_age("COBB_700","ALL_MARKETS",53,"SID_LYS","2024")["phase"]=="FINISHER3"
+    assert resolver.resolve_by_age("COBB_700","ALL_MARKETS",53,"SID_LYS","undated")["phase"]=="FINISHER3"
     with pytest.raises(BreederSpecError):
-        resolver.resolve_by_age("COBB_700","ALL_MARKETS",52,"SID_LYS","2024")
+        resolver.resolve_by_age("COBB_700","ALL_MARKETS",52,"SID_LYS","undated")
