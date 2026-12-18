@@ -714,6 +714,8 @@ def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monkeypatch
     from fastapi import HTTPException
 
     payload = sample_formulation_payload()
+    # Use an operationally mapped strain so this test reaches the ingredient-policy gate.
+    payload["strain_profile_id"] = "COBB500"
     payload["requirement_policy"] = "breeder_recommendation"
     payload["profile_provenance"] = source("breeder_recommendation")
     for row in payload["requirements"]:
