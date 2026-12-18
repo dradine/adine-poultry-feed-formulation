@@ -12,6 +12,10 @@ from .provenance import sha256_snapshot
 from .requirements import RequirementContext, resolve_requirements
 from .schemas import FormulationRequest
 
+# Only these product identities currently have an approved operational resolver mapping.
+# Research previews and source-catalogue previews use separate, non-production paths.
+OPERATIONAL_STRAIN_PROFILE_IDS = frozenset({"COBB500", "HUBBARD_EFFICIENCY_PLUS"})
+
 
 def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> bool:
     if not isinstance(scope, dict):
@@ -188,6 +192,19 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
 
     if policy == "farm_target":
         raise HTTPException(status_code=422, detail="Farm targets require a separately approved farm-target record.")
+
+    # Profile approval alone must not promote a generic guide, product variant, or
+    # explicitly acknowledged cross-strain proxy into operational use. The product
+    # identity-to-source mapping is an independent hard gate at the solver boundary.
+    if request.strain_profile_id not in OPERATIONAL_STRAIN_PROFILE_IDS:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED",
+                "strain_profile_id": request.strain_profile_id,
+                "message": "This product identity has no approved operational source-to-product mapping. Use the separate research preview or native catalogue preview; no cross-strain alias is permitted.",
+            },
+        )
 
     request.ingredients = await fetch_approved_lot_inputs(
         tenant_id=tenant_id,
