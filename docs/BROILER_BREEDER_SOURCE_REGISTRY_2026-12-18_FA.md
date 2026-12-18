@@ -46,7 +46,7 @@
 |---|---|---|---|
 | Hubbard Efficiency Plus | Broiler Guide and Nutrient Specifications (2022-05) | https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf | نسخه رسمی با revision چاپی V/P-2022-05؛ رجیستری محلی HUBBARD_EP_2022 به این فایل اشاره می‌کند؛ مبنای g/kg per 1000 kcal ME و ستون‌های total/digestible باید دقیق حفظ شوند |
 | Hubbard Efficiency Plus | Broiler Performance Objectives / صفحه رسمی اسناد | https://www.hubbardbreeders.com/conventional/hubbard-efficiency-plus/ | صفحه رسمی جاری؛ اهداف عملکردی 2025 با نیازهای تغذیه‌ای یکی نیستند |
-| Hubbard EDGE | سند تغذیه‌ای اختصاصی EDGE | https://www.hubbardbreeders.com/ | در بررسی دیتابیس منبع اختصاصی متصل پیدا نشد؛ منبع رسمی نسخه‌دار باید دریافت شود؛ تا آن زمان EP به EDGE تعمیم داده نشود |
+| Hubbard EDGE | صفحه رسمی محصول و Broiler Performance Objectives (نه مشخصات تغذیه‌ای) | https://www.hubbardbreeders.com/hubbard-edge | فقط USA/Canada؛ صفحه رسمی اهداف عملکرد جوجه گوشتی را ارائه می‌کند، اما سند نیاز تغذیه‌ای جوجه گوشتی EDGE در کتابخانه رسمی یافت نشد؛ توصیه تغذیه‌ای parent stock جایگزین نیست؛ وضعیت BLOCKED و بدون proxy از EP |
 
 ## سایر لاین‌های انتخاب‌پذیر فعلی در اپ
 بر اساس آخرین handoff مورخ 2026-12-18، رجیستری نرم‌افزار 15 سویه selectable دارد. نام‌های زیر باید با شناسه canonical موجود در دیتابیس تطبیق داده شوند؛ نام نمایشی به‌تنهایی کلید اتصال نیست:
@@ -69,7 +69,7 @@
 - **Arian:** فقط داده رسمی/تحقیقاتی معتبر مربوط به سویه آرین؛ «proxy» باید صریحاً proxy بماند و هرگز به‌عنوان توصیه رسمی آرین عرضه نشود.
 - **Ross 708:** صفحه رسمی Ross 708 در بخش Broiler، فایل‌های Ross Broiler Nutrition Specifications 2022، All-Plant 2022 و Supplement 2025 را مستقیماً لینک می‌کند. این اتصال رسمی صفحه محصول است، نه proxy از Ross 308؛ بااین‌حال فایل‌های نیاز عمومی Ross هستند و جدول مستقل Ross708 نیستند. scope/بازار/سن همان سند باید حفظ شود.
 - **Cobb800:** مشخصات Cobb500 یا Cobb700 جایگزین سند Cobb800 نیست.
-- **Hubbard EDGE:** مشخصات Efficiency Plus را بدون سند رسمی اختصاصی EDGE منتقل نکنید.
+- **Hubbard EDGE:** فقط در USA و Canada عرضه می‌شود. صفحه رسمی، Broiler Performance Objectives را فهرست می‌کند؛ کتابخانه رسمی توصیه تغذیه‌ای EDGE برای parent stock را جداگانه نشان می‌دهد، اما سند تغذیه‌ای broiler-specific برای EDGE در فهرست رسمی پیدا نشد. تا دریافت سند اختصاصی، برای بازار ایران selectable/production نباشد و مشخصات Efficiency Plus به آن منتقل نشود.
 - **Arbor Acres Plus / Plus S:** صفحه رسمی Arbor Acres Plus در بخش «Arbor Acres Plus S / Arbor Acres Plus Broiler» اسناد Broiler Nutrition Specifications 2022، All-Plant 2022 و Supplement 2025 را لینک می‌کند. این اتصال رسمی برای هر دو نام Plus و Plus S است؛ اسناد Parent Stock همچنان جدا هستند و نباید جایگزین شوند.
 - **Ross 308 AP:** با Ross 308 معمولی یکی فرض نشود؛ سند AP و دامنه جغرافیایی/بازاری آن جداگانه ثبت شود.
 
