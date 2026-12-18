@@ -9,11 +9,11 @@
 
 1. **Ross Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022**  
    https://ross-na.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf  
-   Source ID پیشنهادی: `ROSS_ALL_PLANT_2022`
+   Source ID ثبت‌شده: `ROSS_ALL_PLANT_2022`
 
 2. **Arbor Acres Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022**  
    https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf  
-   Source ID پیشنهادی: `ARBOR_ACRES_ALL_PLANT_2022`
+   Source ID ثبت‌شده: `ARBOR_ACRES_ALL_PLANT_2022`
 
 صفحات رسمی محصول مربوط به سویه‌های ذکرشده، در صورت لینک‌کردن سند عمومی All-Plant، فقط شاهد اتصال مستند به آن سند هستند؛ این اتصال به معنی وجود جدول عددی اختصاصی برای هر زیرسویه نیست. دامنه جدول، همان As-Hatched و وزن هدف چاپ‌شده در PDF باقی می‌ماند.
 
@@ -22,7 +22,7 @@
 فایل مرجع خام:
 `backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
 
-SHA-256 فایل CSV مرجع: `beb72313b3238b7cb119a9bc78c993cfaa30f2dc8bcaaff48db6e98d48d3ed3b` · اندازه: `261,798` بایت. این هش مربوط به CSV استخراج‌شده است؛ هش PDFهای رسمی خارجی هنوز جداگانه تأیید نشده است.
+SHA-256 فایل CSV مرجع: `cc56099d50a3d8f6f82f2a48d5e8f7115ac48308ea93dd7c5f10e631ad8079ce` · اندازه: `265,894` بایت. این هش مربوط به CSV استخراج‌شده است؛ هش PDFهای رسمی خارجی هنوز جداگانه تأیید نشده است.
 
 **512 ردیف استخراج‌شده؛ همه solver_eligible=false**
 
@@ -98,6 +98,8 @@ SHA-256 فایل CSV مرجع: `beb72313b3238b7cb119a9bc78c993cfaa30f2dc8bcaaff4
 
 
 ## 8) اصلاحات ممیزی تکمیلی — 2026-12-18
+
+**وضعیت نهایی ثبت:** PR شماره 17 در شاخه `integration/v1.6.3-engine` ادغام شد (merge commit: `f8587ef0616b18a4a9bac23278fc0ed5ff1aa50d`). CI مربوط به بسته مرجع، آزمون‌های Backend (1035 passed)، Frontend/PWA و گردش‌کار vendor موفق شدند. اجرای vendor از روی بسته مرجع و overlay نیز source register و CSV را در بسته نهایی حفظ کرد.
 
 - URL هر دو سند در داده استخراجی به میزبان منطقه‌ای رسمیِ قابل‌بازشدن تغییر یافت: Ross به `ross-na.aviagen.com` و Arbor Acres به `aa-intl.aviagen.com`. شناسه سند، نسخه 2022 و محتوای عددی تغییر نکرده است.
 - دو رکورد `ROSS_ALL_PLANT_2022` و `ARBOR_ACRES_ALL_PLANT_2022` به `source_register.csv` بسته اصلی و Override اضافه شدند؛ قبلاً فایل extract شناسه‌ها را داشت، اما رجیستری منبع بسته این دو رکورد را نداشت.
