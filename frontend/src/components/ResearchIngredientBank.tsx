@@ -18,7 +18,7 @@ type Observation = {
 };
 type Props = { apiBaseUrl: string; accessToken?: string | null; tenantId?: string | null };
 
-const url = (base: string, path: string) => `${base.replace(/\\/+$/, "")}${path}`;
+const url = (base: string, path: string) => `${base.endsWith("/") ? base.slice(0, -1) : base}${path}`;
 
 export function ResearchIngredientBank({ apiBaseUrl, accessToken, tenantId }: Props) {
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -30,15 +30,19 @@ export function ResearchIngredientBank({ apiBaseUrl, accessToken, tenantId }: Pr
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [observationLoading, setObservationLoading] = useState(false);
+  const [observationError, setObservationError] = useState("");
 
-  const headers = useMemo(() => accessToken && tenantId ? tenantAuthHeaders(accessToken, tenantId) : null, [accessToken, tenantId]);
+  const headers = useMemo(() => {
+    if (!accessToken || !tenantId) return null;
+    try { return tenantAuthHeaders(accessToken, tenantId); } catch { return null; }
+  }, [accessToken, tenantId]);
   const ingredientOptions = useMemo(() => {
     const first = new Map<string, Variant>();
     variants.forEach((v) => { if (!first.has(v.ingredient_id)) first.set(v.ingredient_id, v); });
     return [...first.entries()].map(([id, v]) => ({ id, label: `${v.name_fa} · ${id}` }));
   }, [variants]);
   const visibleVariants = useMemo(() => variants.filter((v) => v.ingredient_id === ingredientId), [variants, ingredientId]);
-  const sourceNames = useMemo(() => new Map(sources.map((s) => [s.source_id, s.title])), [sources]);
+  const sourceNames = useMemo(() => new Map<string, string>(sources.map((s) => [s.source_id, s.title] as const)), [sources]);
 
   useEffect(() => {
     if (!headers || !apiBaseUrl) { setSummary(null); setVariants([]); setSources([]); setObservations([]); return; }
@@ -46,7 +50,7 @@ export function ResearchIngredientBank({ apiBaseUrl, accessToken, tenantId }: Pr
     (async () => {
       setLoading(true); setError("");
       try {
-        const base = apiBaseUrl.replace(/\\/+$/, "");
+        const base = apiBaseUrl.endsWith("/") ? apiBaseUrl.slice(0, -1) : apiBaseUrl;
         const [a, b, c] = await Promise.all([
           fetch(`${base}/v1/research/iran-ingredient-bank/summary`, { headers }),
           fetch(`${base}/v1/research/iran-ingredient-bank/variants`, { headers }),
@@ -65,10 +69,10 @@ export function ResearchIngredientBank({ apiBaseUrl, accessToken, tenantId }: Pr
   }, [apiBaseUrl, headers]);
 
   useEffect(() => {
-    if (!headers || !apiBaseUrl || !ingredientId) { setObservations([]); return; }
+    if (!headers || !apiBaseUrl || !ingredientId) { setObservations([]); setObservationError(""); return; }
     let active = true;
     (async () => {
-      setObservationLoading(true);
+      setObservationLoading(true); setObservationError("");
       try {
         const q = new URLSearchParams({ ingredient_id: ingredientId, limit: "500" });
         if (variantId) q.set("variant_id", variantId);
@@ -76,7 +80,7 @@ export function ResearchIngredientBank({ apiBaseUrl, accessToken, tenantId }: Pr
         const body = await response.json();
         if (!response.ok) throw new Error(String(body.detail ?? "دریافت مشاهدات ناموفق بود."));
         if (active) setObservations(Array.isArray(body.items) ? body.items as Observation[] : []);
-      } catch (e) { if (active) setObservations([]); }
+      } catch (e) { if (active) { setObservations([]); setObservationError(e instanceof Error ? e.message : "دریافت مشاهدات ناموفق بود."); } }
       finally { if (active) setObservationLoading(false); }
     })();
     return () => { active = false; };
@@ -113,6 +117,7 @@ export function ResearchIngredientBank({ apiBaseUrl, accessToken, tenantId }: Pr
           </div>
           {visibleVariants.find((v) => v.variant_id===variantId)?.variant_definition && <p className="muted-note">تعریف و محدودیت واریانت: {visibleVariants.find((v) => v.variant_id===variantId)?.variant_definition}</p>}
           {observationLoading ? <div className="inline-message">در حال دریافت مشاهدات…</div>
+             : observationError ? <div className="field-error">{observationError}</div>
             : observations.length === 0 ? <div className="muted-note">برای این واریانت مشاهده‌ای ثبت نشده است.</div>
             : <div className="table-wrap research-bank-table-wrap"><table>
               <thead><tr><th>شاخص</th><th>مقدار</th><th>واحد</th><th>مبنا</th><th>سیستم انرژی / هضم</th><th>منبع</th><th>نمونه / روش</th><th>محدوده / محل منبع</th></tr></thead>
