@@ -1,0 +1,95 @@
+# ممیزی استخراج مشخصات All-Plant آویژن — Ross و Arbor Acres (2022)
+
+وضعیت: **Reference-only / Draft — غیرفعال برای Solver**  
+تاریخ استخراج: 2026-12-18
+
+## 1) اسناد رسمی و دامنه
+
+دو PDF رسمی و مستقل بررسی شده‌اند:
+
+1. **Ross Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022**  
+   https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf  
+   Source ID پیشنهادی: `ROSS_ALL_PLANT_2022`
+
+2. **Arbor Acres Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022**  
+   https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf  
+   Source ID پیشنهادی: `ARBOR_ACRES_ALL_PLANT_2022`
+
+صفحات رسمی محصول Ross 308، Ross 708 و Arbor Acres Plus / Plus S همین PDFهای All-Plant را در کنار مشخصات standard لینک می‌کنند. این اتصال، evidence رسمی محصول است؛ اما دو سند All-Plant باید از اسناد standard جدا بمانند.
+
+## 2) استخراج داده
+
+فایل مرجع خام:
+`backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
+
+<badge color="warning">512 ردیف — همه solver_eligible=false</badge>
+
+| دسته | تعداد ردیف |
+|---|---:|
+| تعریف فاز سنی | 10 |
+| مقادیر مواد مغذی | 390 |
+| نسبت‌های متعادل اسیدآمینه | 90 |
+| پاورقی و قواعد کاربرد | 22 |
+| **جمع** | **512** |
+
+هر دو سند در جداول عددی استخراج‌شده مقادیر یکسانی نشان می‌دهند؛ با این حال هر سند، URL، عنوان، source ID و provenance مستقل خود را حفظ کرده است. هیچ‌یک به دیگری alias نشده است.
+
+## 3) دامنه مشترک جدول 1
+
+- نوع گله: As-Hatched.
+- وزن زنده هدف: 1.70–3.50 kg.
+- سیستم مواد پروتئینی: All Plant Protein-Based Feeds.
+- مراحل:
+  - Starter: روز 0–10
+  - Grower 1: روز 11–20
+  - Grower 2: روز 21–30
+  - Finisher 1: روز 31–40
+  - Finisher 2: روز 41 تا بازار
+
+سن 41 به بعد در این سند به وزن هدف بازار محدود است؛ از آن نباید برای وزن‌های خارج از 1.70–3.50 kg استفاده شود.
+
+## 4) مبانی علمی که باید حفظ شوند
+
+- **Energy:** مقادیر بر اساس آزمون‌های Metabolizable Energy منتشرشده توسط WPSA هستند. آن‌ها را به AME یا AMEn تغییر نام ندهید.
+- **Digestible amino acids:** مقدمه هر دو PDF صریحاً روش Standardized Ileal Digestibility (SID) را ذکر می‌کند.
+- **Calcium:** منبع صریحاً Total Calcium می‌گوید.
+- **Available phosphorus:** روش classical availability است؛ فسفر معدنی مرجع 100% و منابع گیاهی 33% available تعریف شده‌اند.
+- **Crude Protein:** پاورقی می‌گوید CP سطوح قابل‌دستیابی در جیره‌های corn/wheat/soy است و «requirement per se» نیست؛ نباید به‌صورت حداقل سخت مستقل وارد LP شود.
+- **Trace minerals and vitamins:** جدول آن‌ها را با عنوان Added per kg بیان می‌کند؛ این ردیف‌ها نباید به‌اشتباه به‌عنوان total dietary concentration تلقی شوند.
+- **Choline and Linoleic Acid:** در بخش Minimum Specification قرار گرفته‌اند.
+- **Balanced AA ratios:** Appendix 1 نسبت هر AA به lysine=100 را نشان می‌دهد؛ این نسبت‌ها غلظت درصدی نیستند.
+
+## 5) مقادیر کلیدی جدول 1
+
+| ماده مغذی | Starter | Grower 1 | Grower 2 | Finisher 1 | Finisher 2 |
+|---|---:|---:|---:|---:|---:|
+| ME (kcal/kg) | 2975 | 3050 | 3075 | 3100 | 3125 |
+| Digestible Lysine % | 1.26 | 1.14 | 1.06 | 1.02 | 0.98 |
+| Digestible Met+Cys % | 0.96 | 0.89 | 0.84 | 0.82 | 0.78 |
+| Digestible Methionine % | 0.53 | 0.49 | 0.47 | 0.45 | 0.43 |
+| Crude Protein % (advisory) | 22.0 | 20.5 | 19.0 | 18.0 | 17.5 |
+| Total Calcium % | 0.95 | 0.75 | 0.70 | 0.65 | 0.60 |
+| Available Phosphorus % | 0.50 | 0.42 | 0.39 | 0.36 | 0.34 |
+| Choline mg/kg (minimum) | 1700 | 1600 | 1500 | 1450 | 1450 |
+| Linoleic Acid % (minimum) | 1.25 | 1.20 | 1.00 | 1.00 | 1.00 |
+
+فایل CSV تمام مقادیر جدول را شامل می‌شود: 9 اسیدآمینه، انرژی با سه واحد چاپی، مواد معدنی، عناصر کم‌مقدار افزوده، ویتامین‌های افزوده، کولین، لینولئیک اسید، نسبت‌های Appendix و پاورقی‌ها.
+
+## 6) پاورقی‌های حساس برای موتور
+
+1. CP قید مستقل نیاز نیست.
+2. برای رسیدن به سطوح اسیدآمینه، ممکن است feed-grade amino acids یا جیره پیچیده‌تر لازم باشد.
+3. در صورت تغییر حلالیت limestone، مواد اولیه، phosphate یا استفاده از enzyme، ماتریس دقیق Ca و avP لازم است.
+4. تغذیه withdrawal باید مقررات محلی دوره منع مصرف دارو را رعایت کند؛ منبع می‌گوید می‌تواند با استاندارد آخرین خوراک فرموله شود.
+5. جداول as-hatched هستند؛ استفاده از sex-separate growing می‌تواند نیازمند adjustment باشد، اما جدول جداگانه male/female در این PDF ارائه نشده است.
+6. منبع به‌عنوان guide استفاده شود و شرایط محلی، قوانین و بازار لحاظ شوند.
+
+## 7) محدودیت اتصال
+
+- هر 512 ردیف `solver_eligible=false` دارند.
+- هیچ ردیفی به breeder requirements عملیاتی یا LP متصل نشده است.
+- دو source ID پیشنهادی هنوز source_document مستقل تأییدشده در Supabase نیستند؛ ثبت DB باید جداگانه و با حفظ standard/all-plant distinction انجام شود.
+- PDFهای خارجی هنوز در محیط کاری به‌صورت باینری دریافت و SHA-256 نشده‌اند.
+- قبل از فعال‌سازی، فایل باینری، hash، صفحات/پاورقی‌ها، applicability و review مستقل باید تأیید شوند.
+
+**نتیجه:** دو سند رسمی All-Plant برای Ross و Arbor Acres اکنون به‌صورت مستقل و کامل در سطح reference extract ثبت شده‌اند. آن‌ها نه جایگزین مشخصات standard هستند و نه مجوز خودکار تولید جیره.
