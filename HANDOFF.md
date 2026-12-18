@@ -694,3 +694,24 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - این بررسی authenticated user/tenant E2E نیست. برای تست کامل تحلیل و ساخت candidate، ورود کاربر مجاز لازم است.
 - آخرین SHA branch بعد از ثبت وضعیت استقرار در پروتکل: به‌روزرسانی شود؛ SHA مستقر همان `e03c951088259494dbb908d2e01d032483d76f50` است.
 - وضعیت داده عملیاتی unchanged و `production_eligible=false` است.
+
+
+## تحویل ممیزی کاتالوگ‌های breeder — ۲۰۲۶-۱۲-۱۸
+- شاخه فعال: `integration/v1.6.3-engine`.
+- HEAD پیش از این commit تحویل: `71ad0692442a2401f0ac366747b914d94e62b04e`.
+- PR #4 باز، Draft و merge نشده است.
+- ممیزی منابع: `docs/research/BREEDER_CATALOGUE_SOURCE_AUDIT_2026-12-18_FA.md`.
+- پروتکل معماری به‌روزرسانی شد؛ بخش ۱۲ را بخوانید: `docs/PROJECT_EXECUTION_PROTOCOL_AND_ARCHITECTURE_PROPOSAL_FA_2026-12-18.md`.
+- `backend/vendor/adineh_v163/package/core_engine/data/source_register.csv` با ۹ منبع مستقل تکمیل شد: Indian River numeric 2022 standard/all-plant؛ سه Aviagen Nutrition Supplement 2025؛ سه Aviagen Management Handbook 2025؛ و Cobb700 undated.
+- یافته علمی کلیدی: Indian River/Ross/Arbor Acres Nutrition Supplementهای 2025 companion guidance هستند؛ numeric nutrition specificationهای موجود در بسته برای این لاین‌ها 2022 است. این دو نسخه نباید با هم ادغام یا بازبرچسب‌گذاری شوند.
+- Cobb700 PDF رسمی تاریخ revision روشن ندارد. Source register اکنون undated/revision-not-confirmed است؛ اما builder و CSV عددی فعلی هنوز برچسب داخلی 2024 دارند. این mismatch یک blocker واقعی است و در گام بعد باید builder، CSV تولیدی، source ID/version و manifestهای core_engine/package/backend با هم اصلاح و regression-tested شوند. تا آن زمان Cobb700 نباید به‌عنوان نسخه 2024 معرفی شود.
+- Commitهای تغییر:
+  - source register: `d8035ff448a70a86bdf96616a5e27cd63a406237`
+  - audit document: `023c320bb238aed478927400a1bdd220c6a38122`
+  - Cobb700 mismatch note: `7ae070b7bc5ac541c68fe1c1315d3406b559ceed`
+  - architecture/protocol: `71ad0692442a2401f0ac366747b914d94e62b04e`
+- CI روی SHA `023c320bb238aed478927400a1bdd220c6a38122` هنگام آخرین بررسی: Vendor run `50333688425` pending و Root CI run `50333688643` in_progress؛ نتیجه نهایی باید دوباره خوانده شود. روی SHA پروتکل `71ad069...` هنوز workflow run در پاسخ push یافت نشد؛ PASS برای این SHA ادعا نشده است.
+- هیچ کد اجرایی، builder، CSV numeric، manifest، migration، seed، Supabase live data/approval/role یا Railway deployment تغییر نکرد. هیچ PDF خارجی به مخزن عمومی اضافه نشد.
+- هیچ منبع یا profile در Supabase approve نشده؛ همه source/profile draftها draft باقی می‌مانند. هیچ lot/COA/assay/use policy عملیاتی اضافه نشده است.
+- Railway sleep/limits/plan و هزینه تغییر نکرده؛ PR #4 merge نشده؛ `production_eligible=false` حفظ شود.
+- گام بعد دقیق: اصلاح metadata Cobb700 در builder و regenerate CSV/manifests؛ سپس source-to-resolver parity tests و ماتریس کامل سویه × جنس × سن × وزن × فاز؛ پس از آن اتصال واقعی resolver به LP/independent validator و اجرای golden diets. هیچ fallback بین سویه‌ها و هیچ zero-fill/interpolation پنهان مجاز نیست.
