@@ -77,7 +77,7 @@ def test_aviagen_allplant_phase_boundaries_are_exact_and_shared():
 def test_aviagen_allplant_energy_aa_ca_and_p_bases_are_source_grounded():
     data = rows()
     energy = [r for r in data if r["source_label"] == "Energy per kg (kcal)"]
-    aa = [r for r in data if r["source_label"].startswith("Digestible ")]
+    aa = [r for r in data if r["record_type"] == "nutrient_specification" and r["source_label"].startswith("Digestible ")]
     ca = [r for r in data if r["source_label"] == "Total Calcium"]
     phosphorus = [r for r in data if r["source_label"] == "Available Phosphorus"]
     assert len(energy) == 10
@@ -99,7 +99,7 @@ def test_aviagen_allplant_cp_and_supplemental_micro_nutrients_are_not_hard_const
     assert {r["source_semantics"] for r in cp} == {"advisory_reference"}
     assert len(added) == 180
     assert len(minimums) == 20
-    assert all("Added" in r["source_label"] for r in added)
+    assert all("added" in r["source_label"].lower() for r in added)
 
 
 def test_aviagen_allplant_aa_ratios_are_not_concentrations():
