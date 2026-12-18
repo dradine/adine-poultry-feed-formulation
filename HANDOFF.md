@@ -632,3 +632,15 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - پیام کنار دکمه توضیح می‌دهد که با کلیک، در صورت ناقص بودن داده‌ها علت دقیق نمایش داده خواهد شد.
 - کنترل‌های backend و علمی حفظ شده‌اند؛ این تغییر bypass برای پروفایل، قیمت، COA یا آنالیز تأییدشده نیست.
 - CI/deploy این commit هنوز بررسی نشده است. ادامه: CI را بخوان، browser test برای هر دو mode اضافه/اجرا کن، سپس handler/API را با خطاهای واقعی end-to-end اصلاح کن. انتشار روی سرویس رایگان و بدون هزینه بماند.
+
+
+## Verified scientific/operational checkpoint — 2026-12-18
+
+- Current tested code checkpoint: `5817a7777fe0c871a8402b9dc35d76e5602d5a3a` on `integration/v1.6.3-engine`.
+- CI: root run `50188229316` SUCCESS (Backend 999; Frontend 64; Playwright 2; production API image/smoke); vendor run `50188219748` SUCCESS (patched core engine 475; Iran bank 5; manifest 275); Stage 8 DB run `50188229283` SUCCESS (clean migration replay, pgTAP, independent-session race, local backup/restore).
+- UI now exposes three distinct actions: exact-formula analysis, operational multi-scenario formulation, and a separate research-only preview. Blockers are visible even when no requirement decision exists.
+- Cobb 800 canonical ID and strain-specific amino-acid digestibility defaults are corrected and covered by tests. Arian remains blocked from this operational path; no Ross proxy is silently applied.
+- Live Supabase was inspected read-only. There are no operational lots, assays, prices, candidates, engine runs or approved ingredient-use policies. Source versions and requirement profiles remain draft; NASEM source license is unknown; current owner is not a platform source reviewer.
+- No live data, role, source approval, migration or secret was changed. Do not promote draft data or infer missing inclusion limits.
+- Full audit and exact remaining gates: `backend/docs/SCIENTIFIC_OPERATIONAL_FINAL_AUDIT_2026-12-18_FA.md`.
+- Next: complete policy API/UI under existing platform-reviewer controls; reconcile source licensing and strain coverage; load only real lot/COA/assay/price data; then deploy the tested frontend commit and attach Railway browser/API verifiers. Production remains NO-GO until all gates pass.

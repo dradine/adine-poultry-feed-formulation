@@ -882,3 +882,23 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] اجرای CI روی commit `2310bbb2cb8cf73f0f6095cea4aa14a51805dbe1` و آزمون browser برای مشاهده پیام‌های readiness.
 - [ ] بررسی پیام‌های واقعی handler و اصلاح اتصال end-to-end در صورت وجود blocker بعد از کلیک.
 - [ ] deploy رایگان فقط پس از build و smoke test تأییدشده.
+
+
+## ممیزی نهایی علمی و عملیاتی — ۲۰۲۶-۱۲-۱۸ (checkpoint 5817a777)
+- [x] دکمه عملیاتی ساخت جیره و دکمه جداگانه پیش‌نمایش پژوهشی همیشه قابل مشاهده‌اند؛ دکمه تحلیل هم مستقل و قابل کلیک است.
+- [x] خطاها و موانع handler در پنل اصلی نمایش داده می‌شوند، حتی پیش از resolve شدن نیازمندی‌ها.
+- [x] گیت‌های علمی و backend حفظ شدند؛ هیچ داده ناقص یا مقدار صفر ساختگی به solver وارد نمی‌شود.
+- [x] نگاشت canonical Cobb 800 و پیش‌فرض digestibility به تفکیک سویه اصلاح و آزمون شد.
+- [x] CI: Backend 999 PASS؛ Core Engine runtime 475 PASS؛ Iranian Ingredient Bank 5 PASS؛ Frontend 64 PASS؛ Playwright 2 PASS.
+- [x] Stage 8 local DB: migration replay، pgTAP، race test و backup/restore round-trip موفق.
+- [x] Supabase live فقط خواندنی ممیزی شد: 43/43 RLS، 48 policy، 15 SECURITY DEFINER با search_path محدود و service_role-only.
+- [ ] منبع و requirement profileها: 60 source version و 19 requirement profile هنوز draft؛ مجوز سه رکورد NASEM unknown.
+- [ ] هفت سویه از 15 سویه هنوز strain_profile_version مستقل ندارند؛ پروفایل ثبت‌شده بدون نسخه منبع، قابل استفاده عددی نیست.
+- [ ] ingredient_use_policies=0؛ 39 ردیف inclusion guidance draft هستند و خودکار به حد مصرف تبدیل نمی‌شوند.
+- [ ] داده عملیاتی زنده: 0 lot، 0 assay، 0 price، 0 candidate، 0 engine run و 0 inventory record.
+- [ ] کاربر مالک فعلی platform source reviewer نیست؛ ایجاد/تأیید source و inclusion policy نیازمند reviewer مجاز است.
+- [ ] مسیر API/UI مدیریت inclusion policy هنوز کامل نیست؛ RPCهای دیتابیس وجود دارند اما مسیر مدیریتی اپلیکیشن باید تکمیل شود.
+- [ ] migration چهار ایندکس FK تا اثبات backup/restore زنده اعمال نشود؛ هیچ DDL زنده‌ای در این checkpoint اجرا نشده است.
+- [ ] Railway هنوز باید روی commit نهایی deploy و با verifier مرورگر/API تأیید شود.
+- [ ] Production release همچنان NO-GO؛ پیش‌نمایش پژوهشی با جیره قابل مصرف یکی نیست.
+- گزارش کامل: `backend/docs/SCIENTIFIC_OPERATIONAL_FINAL_AUDIT_2026-12-18_FA.md`.

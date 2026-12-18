@@ -401,3 +401,15 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - کنترل‌های علمی و داده‌ای در handler و API حفظ شده‌اند. فشردن دکمه با داده ناقص باید پیام علت توقف را نشان دهد؛ این تغییر هیچ مقدار تغذیه‌ای، قیمت، منبع یا وضعیت تأیید را جعل یا دور نمی‌زند.
 - توضیح کنار دکمه با پیش‌نیازهای هر عملیات بازنویسی شد.
 - این commit فقط اصلاح رابط کاربری است؛ هنوز CI و deploy روی این SHA تأیید نشده‌اند. تولید عملیاتی همچنان منوط به عبور داده‌ها و منابع از گیت‌های علمی/امنیتی است.
+
+
+## Scientific/operational final audit — 2026-12-18
+
+- UI: separate operational multi-scenario generation from explicitly research-only preview; always-visible action buttons; detailed blockers and API messages rendered in the main panel even before requirement resolution.
+- Scientific mapping: canonical `COBB_800`; SID defaults for Ross 308/Ross 308 AP/Arbor Acres Plus/Indian River; digestible defaults for Cobb 500/Cobb 800/Hubbard Efficiency Plus; Arian remains unspecified and blocked in the formulation flow.
+- Test evidence on `5817a7777fe0c871a8402b9dc35d76e5602d5a3a`: root CI 50188229316 SUCCESS (999 backend, 64 frontend, 2 Playwright); vendor CI 50188219748 SUCCESS (475 active v1.6.3 core engine, 5 Iran bank); Stage 8 DB 50188229283 SUCCESS (clean migrations, pgTAP, race, local backup/restore).
+- Live Supabase is currently empty of operational ration data: 0 lots/assays/prices/candidates/engine runs/inventory records and 0 ingredient-use policies. 60 source versions and 19 requirement profiles are draft; 15 strains are registered but 7 have no versioned strain profile. 133 ingredient reference profiles are 91 partial, 40 missing and 2 ambiguous.
+- Live security review: 43/43 public tables have RLS; 4 FORCE RLS; 48 policies; 15 SECURITY DEFINER functions have pinned search_path and service_role-only execution. Supabase Advisor warns about four unindexed FKs, 39 unused indexes and leaked-password protection disabled. The additive FK-index migration is not applied until live backup/restore proof. No paid plan upgrade or live DDL was performed.
+- Governance: current owner is not a platform source reviewer; source and inclusion-policy creation/approval are restricted by database functions. The API/UI management workflow for ingredient-use policies is still missing.
+- Release status remains NO-GO. Do not create operational output from draft sources, unknown licenses, absent lot data or absent inclusion policies.
+- Full report: `backend/docs/SCIENTIFIC_OPERATIONAL_FINAL_AUDIT_2026-12-18_FA.md`.
