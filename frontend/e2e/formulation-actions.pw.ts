@@ -37,3 +37,18 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(page.getByText("دسترسی بازبینی سیاست فعال نیست")).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+
+test("mobile navigation keeps ration analysis and generation actions reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "بازکردن منو" }).click();
+  await page.getByRole("button", { name: "فرمولاسیون جیره" }).click();
+
+  await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
+
+  await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
+  await expect(page.getByRole("button", { name: "ساخت جیره عملیاتی و مقایسه سناریوها" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید" })).toBeVisible();
+});
