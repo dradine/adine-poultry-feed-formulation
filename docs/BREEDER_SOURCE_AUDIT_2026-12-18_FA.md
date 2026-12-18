@@ -56,7 +56,8 @@
 - Cobb700 Broiler Performance & Nutrition Supplement: https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf
 - Cobb800 5-2026: https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf
 - Cobb500 official 2022: https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf
-- Hubbard Efficiency Plus Broiler Guide (DB-linked 2022-03-25): https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf\n- Alternate Hubbard file requiring byte comparison (2022-05-03): https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf
+- Hubbard Efficiency Plus Broiler Guide (DB-linked 2022-03-25): https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf
+- Alternate Hubbard file requiring byte comparison (2022-05-03): https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf
 - Hubbard official Efficiency Plus document hub: https://www.hubbardbreeders.com/hubbard-efficiency-plus
 
 ## اصلاحات/تصمیم‌های لازم، بدون حذف تاریخچه
@@ -69,7 +70,8 @@
 7. عنوان source_document مربوط به COBB800_2026 باید با عنوان واقعی جلد «Cobb800 Broiler Nutrition and Management Supplement 2026» تصحیح شود؛ source_id و تاریخچه version/profile حفظ شوند.
 8. locator نسخه Hubbard 2022-03-25 با فایل رسمی 2022-05-03 که اکنون نیز در سایت دیده می‌شود مقایسه شود؛ تا قبل از مقایسه hash و جداول، آن‌ها را یک نسخه تلقی نکنید.
 7. Ross 708، Hubbard EDGE، Arbor Acres Plus S و general Arbor Acres/Ross به اسناد رسمی اختصاصی یا تصمیم مستند «عدم پشتیبانی فعلی» نیاز دارند.
-9. Ross 708، Hubbard EDGE، Arbor Acres Plus S و general Arbor Acres/Ross به اسناد رسمی اختصاصی یا تصمیم مستند «عدم پشتیبانی فعلی» نیاز دارند.\n10. هیچ status از draft به reviewed/approved تغییر نکند؛ این اقدام نیازمند بررسی صفحه‌به‌صفحه و reviewer واجد صلاحیت است.
+9. Ross 708، Hubbard EDGE، Arbor Acres Plus S و general Arbor Acres/Ross به اسناد رسمی اختصاصی یا تصمیم مستند «عدم پشتیبانی فعلی» نیاز دارند.
+10. هیچ status از draft به reviewed/approved تغییر نکند؛ این اقدام نیازمند بررسی صفحه‌به‌صفحه و reviewer واجد صلاحیت است.
 
 ## چک‌لیست مرحله بعد
 - [ ] استخراج کامل 15 canonical strain ID و تمام source_versions و requirement_profiles مرتبط، با شمارش قابل تکرار.
