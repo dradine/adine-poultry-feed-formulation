@@ -188,7 +188,11 @@ def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch,
         "COBB700",
         "ROSS_708",
         "COBB_800",
+        "COBB_700",
+        "COBB_MVx500",
         "HUBBARD_EDGE",
+        "HUBBARD_REDBRO",
+        "HUBBARD_MINI",
     ],
 )
 def test_pending_strain_profiles_never_pass_source_gate_via_nasem_fallback(monkeypatch, strain):
