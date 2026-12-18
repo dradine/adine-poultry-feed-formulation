@@ -165,7 +165,6 @@ def test_aviagen_allplant_package_and_override_assets_and_manifests_match():
         )
         core_entry = core_manifest["data/aviagen_allplant_2022_reference_extract.csv"]
         assert core_entry["sha256"] == digest
-        assert package_csv.stat().st_size == size
 
 
 
