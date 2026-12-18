@@ -64,7 +64,7 @@
 - **Amino acids:** منبع عبارت Digestible Amino Acids را به‌کار می‌برد، اما روش SID را در سند بررسی‌شده صریحاً مشخص نمی‌کند. بنابراین basis برابر `digestible_unspecified` است؛ تبدیل به SID ممنوع.
 - **Calcium:** برچسب جدول فقط Calcium است؛ در extraction به Total Calcium تغییر نام داده نشده و basis نامشخص باقی مانده است.
 - **Available phosphorus:** مقدار avP درج شده، اما روش classical یا روش دیگر در سند مشخص نشده؛ در نتیجه `available_method_unspecified` است.
-- **Phytase:** پاورقی منبع برای ماتریس phytase در سطح 500 FTU/kg و نیز superdosing از 1100 FTU/kg به بالا، تعدیل جداگانه Ca و avP را توضیح می‌دهد. این adjustment فقط پس از داشتن محصول/دوز/ماتریس معتبر و بررسی فرمولاسیون قابل اعمال است؛ در CSV به‌عنوان footnote ثبت شده و در مقادیر پایه اعمال نشده است.
+- **Phytase:** پاورقی منبع برای ماتریس phytase در سطح 500 FTU/kg و نیز superdosing از 1,100 FTU یا بالاتر (با همان عبارت منبع)، تعدیل جداگانه Ca و avP را توضیح می‌دهد. این adjustment فقط پس از داشتن محصول/دوز/ماتریس معتبر و بررسی فرمولاسیون قابل اعمال است؛ در CSV به‌عنوان footnote ثبت شده و در مقادیر پایه اعمال نشده است.
 - **Sex/market weight:** جدول تغذیه‌ای صفحه 20 یک جدول عمومی است و در همان جدول دامنه وزن هدف بازار یا تفکیک عددی male/female مشخص نشده است. وجود performance objectives مجزای as-hatched/male/female در بخش دیگری از supplement، مجوز ساخت سه جدول تغذیه‌ای جنسی نیست.
 - **Source file:** PDF باینری هنوز در محیط کاری دریافت و hash نشده است؛ URL و صفحه رسمی قابل ردیابی‌اند اما SHA-256 واقعی ثبت نشده است.
 
