@@ -133,7 +133,7 @@ class RationAnalysisRequest(StrictModel):
     early_developing: bool = False
     digestibility_preference: Literal["SID", "digestible", "total"] | None = None
     requirement_policy: Literal["auto", "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
-    currency: str = Field(min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
+    currency: str = Field(default="IRR", min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     inclusions: dict[str, float]
     ingredients: list[Ingredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
