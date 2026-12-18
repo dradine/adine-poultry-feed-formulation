@@ -188,3 +188,12 @@ https://aviagen.com/ap/brands/indian-river/products/indian-river-meat
 - All-Plant: https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
 
 نسخه All-Plant در جدول مورد بررسی دامنه وزن 1.70–3.50 kg و پنج مرحله Starter/Grower 1/Grower 2/Finisher 1/Finisher 2 دارد. منبع standard ساختار و دامنه‌های بازار جداگانه دارد. هر دو باید source_version مستقل داشته باشند و هیچ مقدار از یکی به دیگری کپی نشود.
+
+
+### Arian 1399: hash واقعی فایل موجود در مخزن
+
+PDF کاربرارائه‌شده در مخزن (4,507,860 bytes) از روی بایت‌های واقعی GitHub دریافت و SHA-256 آن مستقل محاسبه شد؛ نتیجه با `backend/vendor/adineh_v163/package/core_engine/MANIFEST_SHA256.csv` تطابق دارد:
+
+`ad7986dcaad758a978c1ac1caf21b4e8676fb38d699fab746bb25f3606bfbbdd`
+
+این فقط هویت فایل منبع را تثبیت می‌کند؛ تأیید علمی یا جاری‌بودن نیازهای نسخه 1399 نیست. جزئیات استخراج و ابهام سنی در [گزارش ممیزی آرین](../backend/vendor/adineh_v163/package/core_engine/docs/ARIAN_CATALOG_EXTRACTION_FA.md) ثبت شده است.
