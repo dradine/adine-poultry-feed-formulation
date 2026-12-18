@@ -107,3 +107,14 @@ PDFهای All-Plant جداگانه:
 **اصلاح مهم برای DB:** رکورد `ROSS_NUTRITION_2022` در snapshot به Ross 308 AP وصل است، ولی URL آن به PDF عمومی Ross Broiler 2022 اشاره دارد. صفحه Ross308/308FF، AP را در عنوان محصول خود ذکر نمی‌کند. بنابراین این اتصال DB به‌تنهایی سند اختصاصی AP محسوب نمی‌شود و باید تا بررسی بیشتر `scope_unverified / not_for_solver` بماند. رکورد حذف نشود و FKها حفظ شوند.
 
 **All-Plant source records:** دو PDF بالا در بررسی فعلی به‌عنوان source document مستقل در Supabase تأیید نشده‌اند؛ باید جدا از sourceهای standard ثبت شوند. ادغام یا overwrite ممنوع است، چون دامنه All Plant Protein-Based با standard specification یکی نیست.
+
+
+### Indian River: تأیید پیوند رسمی دو سند عددی 2022
+
+صفحه رسمی Indian River Broiler در Aviagen، در بخش Document Downloads هر دو فایل «Broiler Nutrition Specifications» و «Broiler Nutrition Specifications (All plant-protein based feeds)» را به‌عنوان اسناد مستقل فهرست می‌کند و Nutrition Supplement را نیز جداگانه نشان می‌دهد:
+https://aviagen.com/ap/brands/indian-river/products/indian-river-meat
+
+- Standard 2022: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf
+- All-Plant 2022: https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+
+در این بررسی، این دو فایل نباید به‌عنوان نسخه‌های تکراری یا interchangeable تلقی شوند. All-Plant جدول پنج‌مرحله‌ای برای وزن هدف 1.70–3.50 kg دارد؛ Standard جداول بازار وزنی مستقل دارد. وجود منبع standard در DB به معنی ثبت خودکار All-Plant نیست؛ برای All-Plant source_document و source_version جدا لازم است.
