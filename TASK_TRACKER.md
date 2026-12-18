@@ -902,3 +902,17 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] Railway هنوز باید روی commit نهایی deploy و با verifier مرورگر/API تأیید شود.
 - [ ] Production release همچنان NO-GO؛ پیش‌نمایش پژوهشی با جیره قابل مصرف یکی نیست.
 - گزارش کامل: `backend/docs/SCIENTIFIC_OPERATIONAL_FINAL_AUDIT_2026-12-18_FA.md`.
+
+
+## به‌روزرسانی ۲۰۲۶-۱۲-۱۹ — گیت پوشش سویه‌ها
+- [x] ایجاد آزمون regression برای جلوگیری از alias عددی خاموش بین product variantها.
+- [x] قفل نسخه Cobb700 به undated و Arian به 1399.
+- [x] آزمون جدایی چهار پروفایل native Indian River و scheduleهای Standard/All-Plant.
+- [x] آزمون پوشش فازهای روز 0–56 و 37 nutrient rows در هر profile/phase.
+- [x] Vendor CI، Root CI و Stage 8 DB workflow روی SHA آزموده‌شده 7a21d138 موفق شدند؛ جزئیات و run IDها در HANDOFF و گزارش ممیزی 2026-12-19 ثبت شده‌اند.
+- [ ] اتصال Indian River native adapter به requirement resolver و LP؛ فقط پس از حل تعارض‌های منبع با evidence، بدون رفع حدسی.
+- [ ] تکمیل source-scope mapping برای Ross 308/708، Ross 308 AP، Arbor Acres Plus/Plus S و سایر variantهای ثبت‌شده؛ ثبت نام در selector کافی نیست.
+- [ ] تعیین تکلیف revision/locator و مجوز PDFها و تأیید مستقل reviewer برای source/profileها.
+- [ ] تکمیل resolver-to-engine provenance round-trip و independent validator/golden diets برای هر دامنه پشتیبانی‌شده.
+- [ ] دریافت داده عملیاتی واقعی lot/COA/assay/price و ingredient-use policy تأییدشده.
+- [ ] حفظ PR #4 به‌صورت Draft و `production_eligible=false` تا عبور از تمام گیت‌های علمی/داده‌ای/امنیتی/عملیاتی.

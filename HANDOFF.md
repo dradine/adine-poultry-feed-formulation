@@ -737,3 +737,20 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - Indian River: source adapter و endpoint پیش‌نمایش بومی وجود دارد؛ اما requirement resolver عملیاتی و LP هنوز آن را مصرف نمی‌کنند. release_guard به‌درستی Table 2 Finisher 2 energy conflict، overlap وزن ۲٫۰ kg، gap نسبت AA روز ۵۲ و سایر blockers را گزارش می‌کند. مسیر بعدی باید adapter 37 nutrient rows را به requirement decisions تبدیل کند، با hard minimum/target/range/added micronutrient/soft guidance جدا و golden tests برای همه profile×phase×age boundaryها؛ ابتدا candidate-only پژوهشی، نه production.
 - هیچ Supabase live migration/seed/approval/role change یا Railway deploy انجام نشد. Railway sleep و limits حفظ شدند. `production_eligible=false` حفظ شود.
 - گام بعد دقیق: اول CI action_required را با approval مجاز owner اجرا کنید؛ سپس Indian River resolver/LP adapter و مستقل‌سازی validator را با failing tests و regression tests پیاده‌سازی کنید. پس از آن پوشش سویه‌های دیگر (Cobb500/700/800، Ross، Arbor Acres، Hubbard، Arian) را بر اساس exact product/source scope تکمیل کنید. PR #4 را merge نکنید تا همه release gates و تست authenticated E2E پاس شوند.
+
+
+## Continuation checkpoint — 2026-12-19: strain coverage matrix
+- Active branch: `integration/v1.6.3-engine`.
+- Branch HEAD after vendor regeneration: `e9210da27f2ed8ac93cdcd61d70aa6bf6dc42599`.
+- PR #4 remains Draft/open/unmerged.
+- Added source-scoped coverage tests in the reviewed vendor overlay and generated runtime namespace:
+  - `backend/vendor/adineh_v163/overrides/package/core_engine/tests/test_strain_coverage_matrix.py`
+  - `backend/tests/v1_6_3/test_v163_strain_coverage_matrix.py`
+- Vendor run 1383 / 50406077058 SUCCESS on tested SHA `7a21d138811c7b8020afaa50d42c02d366b5749a`: Backend 1,048 passed; v1.6.3 core 486 passed; Iranian bank 5 passed; manifests 278/202 PASS; API image build PASS.
+- Root CI run 4164 / 50406083235 SUCCESS on the same tested SHA: Backend 1,038 passed; Frontend 64 passed; Playwright 4 passed; PWA and hardened API image smoke PASS.
+- Stage 8 run 878 / 50406083245 SUCCESS on the same tested SHA: clean migrations/seeds, pgTAP, independent-session race tests, local backup/restore round-trip PASS.
+- Full coverage interpretation and unresolved scientific gates: `docs/audit/STRAIN_SOURCE_COVERAGE_MATRIX_2026-12-19_FA.md`.
+- Only six product IDs have numeric rows in the generic breeder resolver: Ross generic 2022, Arbor Acres generic 2022, Cobb500, Cobb700 undated, Hubbard Efficiency Plus 2022 and Arian 1399. Indian River remains a separate native adapter with four profiles.
+- Ten other variants are deliberately protected from silent numeric aliases; see the audit. Product registration/official product-page linkage is not operational coverage.
+- No live Supabase writes/migrations/approvals, Railway deploy, plan/cost change or PR merge occurred. `production_eligible=false` remains.
+- Next: connect only exact-scope source mappings to Resolver/LP; preserve Indian River blockers; complete independent validator/golden diets and scientific/license/reviewer gates. Never infer missing data or silently use a proxy.

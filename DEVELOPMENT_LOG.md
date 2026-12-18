@@ -413,3 +413,15 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - Governance: current owner is not a platform source reviewer; source and inclusion-policy creation/approval are restricted by database functions. The API/UI management workflow for ingredient-use policies is still missing.
 - Release status remains NO-GO. Do not create operational output from draft sources, unknown licenses, absent lot data or absent inclusion policies.
 - Full report: `backend/docs/SCIENTIFIC_OPERATIONAL_FINAL_AUDIT_2026-12-18_FA.md`.
+
+
+## 2026-12-19 — Source-scoped broiler strain coverage regression gate
+- Added `test_strain_coverage_matrix.py` to the reviewed v1.6.3 overlay and runtime test suite.
+- The tests lock the generic numeric breeder dataset to six explicitly integrated product IDs; prevent silent aliases for Ross 308/AP/708, Arbor Acres Plus/Plus S, Cobb800/MVx500 and Hubbard EDGE/REDBRO/MINI; pin Cobb700 to `undated` and Arian to 1399; and verify Indian River's four separate native profiles, phase boundaries, 37 nutrient rows per profile-phase and the standard day-52 ratio gap versus All-Plant.
+- First CI attempt on `99b6fa6b2d17472c64672da573137d8fe89f68da` exposed a test-only type mismatch (CSV age fields are strings). Corrected the assertion and open-ended phase expectations in `7a21d138811c7b8020afaa50d42c02d366b5749a`; no production code or nutrient values were changed.
+- Vendor run 1383 / 50406077058 SUCCESS: Backend 1,048; core 486; Iranian ingredient bank 5; manifests 278/202; API image build successful.
+- Root CI run 4164 / 50406083235 SUCCESS: Backend 1,038; Frontend 64; Playwright 4; PWA and hardened API smoke successful.
+- Stage 8 run 878 / 50406083245 SUCCESS: clean migration/seed replay, pgTAP, independent-session race and local backup/restore round-trip.
+- Vendor workflow generated commit `e9210da27f2ed8ac93cdcd61d70aa6bf6dc42599`; package manifest now 278 files and core manifest 202 files.
+- Full scientific scope and remaining blockers recorded in `docs/audit/STRAIN_SOURCE_COVERAGE_MATRIX_2026-12-19_FA.md`.
+- No live Supabase mutation, approval, role change, Railway deploy, paid-plan change or PR merge. `production_eligible=false` retained.

@@ -324,3 +324,11 @@ Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
 - release_guard فعلی تعارض انرژی Table 2 Finisher 2، overlap وزن هدف ۲٫۰ kg، gap نسبت‌های ایده‌آل روز ۵۲ و تعارض‌های فازی دیگر را مسدود می‌کند؛ این blockerها نباید دور زده شوند.
 - گام بعد: قرارداد واحد برای nutrient IDs و constraint semantics، adapter تبدیل Indian River 37 nutrient rows به requirement decisions، تفکیک hard minimum/target/range/added micronutrient/soft guidance، source snapshot per decision و مستقل‌سازی validator. ابتدا golden tests برای تمام profile×phase×age boundaryها؛ سپس اتصال candidate-only پژوهشی به LP؛ operational فقط پس از approval role-based و release gate.
 - هیچ Supabase live migration/approval/role change یا Railway deploy انجام نشده است. Railway sleep و limits حفظ شده‌اند. PR #4 Draft و باز است. `production_eligible=false` حفظ شود.
+
+
+### 2026-12-19 — Regression matrix for broiler strain/source scope
+- Branch tested: `integration/v1.6.3-engine`; tested SHA `7a21d138811c7b8020afaa50d42c02d366b5749a`; vendor-generated branch HEAD `e9210da27f2ed8ac93cdcd61d70aa6bf6dc42599`.
+- Added source-scoped coverage tests under the reviewed vendor overlay; generated runtime tests and manifests are committed. The first run exposed a test-only string/int assertion; it was corrected before the successful run. No nutrient values or scientific source records were altered.
+- Vendor CI 1383, Root CI 4164 and Stage 8 DB 878 all SUCCESS. Exact counts and scope are in `docs/audit/STRAIN_SOURCE_COVERAGE_MATRIX_2026-12-19_FA.md`.
+- Generic breeder numeric rows remain limited to six explicit products; Indian River remains a separate four-profile native adapter. Ten other variants remain protected from implicit aliases. This is a coverage integrity gate, not scientific approval or operational enablement.
+- Preserve all Indian River source conflicts, draft statuses and `production_eligible=false`; do not enable operational Solver until independent source/profile approvals, resolver-to-LP integration, real ingredient lot evidence and independent validation pass.
