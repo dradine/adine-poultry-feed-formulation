@@ -2,7 +2,7 @@
 تاریخ بازبینی: ۲۰۲۶-۱۲-۱۸  
 مخزن: `dradine/adine-poultry-feed-formulation`  
 شاخه مبنای توسعه: `integration/v1.6.3-engine`  
-HEAD بررسی‌شده پیش از ثبت این الحاقیه: `7ae070b7bc5ac541c68fe1c1315d3406b559ceed`  
+HEAD بررسی‌شده پیش از ثبت این الحاقیه: `be7dad38a193fe21546a1a01a7ad266d7c06e6f7`  
 PR اصلی توسعه: [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) — Draft / باز / merge نشده
 
 > این سند مرجع الزامی ادامه کار برای همه نشست‌ها و عامل‌های توسعه است. این سند جایگزین مستندات علمی، قراردادهای API یا گزارش‌های آزمون نیست؛ ترتیب استفاده از آن‌ها و شیوه تحویل بین نشست‌ها را تثبیت می‌کند.
@@ -280,7 +280,7 @@ Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
 - برای Indian River، جدول‌های عددی standard و All-Plant-Protein در نسخه ۲۰۲۲ هستند؛ Nutrition Supplement و Pocket Guide سال ۲۰۲۵ منابع همراه/توضیحی و برنامه مدیریتی‌اند. برنامه Starter روزهای ۰–۱۰ و امکان تمدید کنترل‌شده تا روز ۱۴ نباید به‌صورت Pre-Starter خودکار یا تغییر جدول نیازها تفسیر شود.
 - برای Ross و Arbor Acres نیز منبع عددی استخراج‌شده ۲۰۲۲ است؛ هویت عمومی breeder guide به‌تنهایی مجوز معادل‌سازی با Ross 308/AP یا Arbor Acres Plus نیست.
 - Cobb500 دارای مکمل عددی ۲۰۲۲ است.
-- Cobb700 PDF رسمی فعلی تاریخ revision روشن ندارد. استناد ثانویه در مقاله ۲۰۲۵ به Cobb-Vantress 2020 اشاره می‌کند، اما این citation تاریخ نسخه فایل فعلی را اثبات نمی‌کند. source register اکنون آن را undated/revision-not-confirmed ثبت می‌کند. **ناسازگاری باقی‌مانده:** builder و CSV عددی فعلی هنوز برچسب داخلی 2024 دارند؛ باید با تغییر builder، regenerate CSV، update manifestها و regression test اصلاح شود. تا آن زمان از معرفی آن به‌عنوان نسخه 2024 خودداری شود.
+- Cobb700 PDF رسمی فعلی تاریخ revision روشن ندارد. استناد ثانویه در مقاله ۲۰۲۵ به Cobb-Vantress 2020 اشاره می‌کند، اما این citation تاریخ نسخه فایل فعلی را اثبات نمی‌کند. builder، source ID/version، CSVهای numeric/generated، strain registry و تست‌ها اکنون با شناسه/نسخه COBB_700_UNDATED / undated اصلاح شده‌اند؛ manifestها توسط vendor script بازتولید و validate شده‌اند. هیچ مقدار عددی تغییر نکرده است.
 - Hubbard Efficiency Plus 2022 و Arian 1399 همچنان منابع مستقل با محدودیت‌های basis/age/product خود هستند؛ parent-stock guides یا سویه‌های دیگر جایگزین آن‌ها نمی‌شوند.
 
 ### تغییرات ثبت‌شده
@@ -298,3 +298,29 @@ Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
 3. تکمیل ماتریس پوشش هر سویه × جنس × سن × وزن هدف × فاز و تست تمام boundaryها؛ نبود پوشش باید unsupported بماند.
 4. اتصال requirement resolver و LP فقط برای رکوردهای source-versioned با semantics روشن و گیت approval؛ draft/reference-only همچنان از operational solver خارج بماند.
 5. اجرای CI روی آخرین SHA و ثبت run IDs؛ سپس تکمیل API/JWT/tenant end-to-end در محیط مجاز. Production eligibility همچنان false است.
+
+
+## 13) اصلاح نسخه Cobb700 و آزمون vendor — ۲۰۲۶-۱۲-۱۸
+
+### اصلاحات فنی
+- تغییرات در overlayهای version-controlled زیر ثبت شدند تا vendor workflow آن‌ها را بعد از استخراج ZIP canonical اعمال کند: `backend/vendor/adineh_v163/overrides/package/core_engine/`.
+- source register overlay در مسیر `data/source_register.csv` اضافه شد؛ در package نهایی ۹ منبع مستقل شامل Indian River 2022 standard/all-plant، سه Aviagen Nutrition Supplement 2025، سه Aviagen Handbook 2025 و Cobb700 undated وجود دارد؛ اطلاعیه رسمی Aviagen نیز جداگانه ثبت شده است.
+- در builder، source ID، source_version، فایل عددی و generated، strain product registry و تست‌های benchmark، `COBB_700_2024` به `COBB_700_UNDATED` و نسخه `undated` تغییر یافت. تست منفی، انتخاب source_version=2024 را رد می‌کند.
+- ۱۸۰ ردیف Cobb700 بازبرچسب‌گذاری provenance شدند؛ هیچ مقدار تغذیه‌ای، واحد، basis یا فاز عددی تغییر نکرد.
+- vendor script manifestهای package و core_engine را مجدداً تولید کرد؛ ZIP canonical و hash اصلی دست‌نخورده باقی ماند.
+
+### آزمون
+- Vendor workflow: run `50334900993` SUCCESS.
+- Backend suite: 1,012 passed.
+- v1.6.3 core engine: 476 passed.
+- Iranian Ingredient Bank: 5 passed.
+- Package manifest: 275 files PASS؛ core manifest validation و transfer package validation PASS؛ API image build موفق.
+- ورودی overlay آزموده‌شده: `a8545b07f3b340df78decdd4c64895ed266097fa`.
+- Commit package تولیدشده توسط workflow: `663468e64bb03606113fb24665cd84ea50fb50f3`.
+- Root CI `50335134068` و Stage 8 `50335133771` در وضعیت `action_required` هستند؛ PASS محسوب نمی‌شوند و نیازمند مجوز GitHub owner هستند.
+
+### موانع باقیمانده
+- Indian River adapter و native source preview وجود دارند؛ اما مسیر operational requirement resolver و LP هنوز آن‌ها را مصرف نمی‌کند. فقط preview source-catalogue در دسترس است.
+- release_guard فعلی تعارض انرژی Table 2 Finisher 2، overlap وزن هدف ۲٫۰ kg، gap نسبت‌های ایده‌آل روز ۵۲ و تعارض‌های فازی دیگر را مسدود می‌کند؛ این blockerها نباید دور زده شوند.
+- گام بعد: قرارداد واحد برای nutrient IDs و constraint semantics، adapter تبدیل Indian River 37 nutrient rows به requirement decisions، تفکیک hard minimum/target/range/added micronutrient/soft guidance، source snapshot per decision و مستقل‌سازی validator. ابتدا golden tests برای تمام profile×phase×age boundaryها؛ سپس اتصال candidate-only پژوهشی به LP؛ operational فقط پس از approval role-based و release gate.
+- هیچ Supabase live migration/approval/role change یا Railway deploy انجام نشده است. Railway sleep و limits حفظ شده‌اند. PR #4 Draft و باز است. `production_eligible=false` حفظ شود.
