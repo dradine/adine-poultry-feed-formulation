@@ -22,7 +22,7 @@
 فایل مرجع خام:
 `backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
 
-<badge color="warning">512 ردیف — همه solver_eligible=false</badge>
+**512 ردیف استخراج‌شده؛ همه solver_eligible=false**
 
 | دسته | تعداد ردیف |
 |---|---:|
