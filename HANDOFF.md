@@ -715,3 +715,25 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - هیچ منبع یا profile در Supabase approve نشده؛ همه source/profile draftها draft باقی می‌مانند. هیچ lot/COA/assay/use policy عملیاتی اضافه نشده است.
 - Railway sleep/limits/plan و هزینه تغییر نکرده؛ PR #4 merge نشده؛ `production_eligible=false` حفظ شود.
 - گام بعد دقیق: اصلاح metadata Cobb700 در builder و regenerate CSV/manifests؛ سپس source-to-resolver parity tests و ماتریس کامل سویه × جنس × سن × وزن × فاز؛ پس از آن اتصال واقعی resolver به LP/independent validator و اجرای golden diets. هیچ fallback بین سویه‌ها و هیچ zero-fill/interpolation پنهان مجاز نیست.
+
+
+## آخرین تحویل — ممیزی و اصلاح نسخه کاتالوگ‌های گوشتی — ۲۰۲۶-۱۲-۱۸
+- Branch: `integration/v1.6.3-engine`.
+- HEAD پیش از این commit تحویل: `0d9d1d7f0b52896057bb6c23c9380b0cd4700d13`.
+- PR #4 همچنان Draft/open و merge نشده است.
+- ممیزی منابع و سال نسخه‌ها: `docs/research/BREEDER_CATALOGUE_SOURCE_AUDIT_2026-12-18_FA.md`.
+- پروتکل معماری: بخش‌های ۱۲ و ۱۳ را بخوانید؛ شامل تفاوت 2025 companion guidance و numeric specs 2022 و blockerهای اتصال Indian River است.
+- منابع Aviagen: سه Nutrition Supplement و سه Management Handbook سال 2025 به‌صورت جداگانه ثبت شدند. Indian River numeric standard و All-Plant-Protein هر دو 2022 باقی مانده‌اند؛ Ross و Arbor Acres numeric specs نیز 2022 هستند. هیچ عدد 2022 به‌عنوان 2025 بازبرچسب‌گذاری نشده است.
+- Source register در overlay پایدار ثبت شده است: `backend/vendor/adineh_v163/overrides/package/core_engine/data/source_register.csv`. Vendor workflow آن را در package نهایی بازسازی کرده است.
+- Cobb700 provenance اصلاح شد: PDF رسمی تاریخ revision روشن ندارد؛ builder، source ID/version، CSV عددی و generated، strain registry و tests اکنون `COBB_700_UNDATED / undated` هستند. ۱۸۰ ردیف فقط از نظر شناسه/نسخه provenance تغییر کردند؛ nutrient values دست‌نخورده ماندند. تست منفی، source_version=2024 را رد می‌کند.
+- Vendor overlay commit: `a8545b07f3b340df78decdd4c64895ed266097fa`.
+- Vendor auto-generated package commit: `663468e64bb03606113fb24665cd84ea50fb50f3`.
+- Vendor workflow run `50334900993` SUCCESS:
+  - Backend: 1,012 passed.
+  - v1.6.3 core engine: 476 passed.
+  - Iranian Ingredient Bank: 5 passed.
+  - package manifest: 275 files PASS؛ core manifest PASS؛ transfer package validation PASS؛ API image build موفق.
+- Root CI run `50335134068` و Stage 8 DB run `50335133771` در وضعیت `action_required` هستند؛ آن‌ها PASS نیستند و برای اجرا نیازمند approval در GitHub هستند. هیچ‌یک را دور نزنید.
+- Indian River: source adapter و endpoint پیش‌نمایش بومی وجود دارد؛ اما requirement resolver عملیاتی و LP هنوز آن را مصرف نمی‌کنند. release_guard به‌درستی Table 2 Finisher 2 energy conflict، overlap وزن ۲٫۰ kg، gap نسبت AA روز ۵۲ و سایر blockers را گزارش می‌کند. مسیر بعدی باید adapter 37 nutrient rows را به requirement decisions تبدیل کند، با hard minimum/target/range/added micronutrient/soft guidance جدا و golden tests برای همه profile×phase×age boundaryها؛ ابتدا candidate-only پژوهشی، نه production.
+- هیچ Supabase live migration/seed/approval/role change یا Railway deploy انجام نشد. Railway sleep و limits حفظ شدند. `production_eligible=false` حفظ شود.
+- گام بعد دقیق: اول CI action_required را با approval مجاز owner اجرا کنید؛ سپس Indian River resolver/LP adapter و مستقل‌سازی validator را با failing tests و regression tests پیاده‌سازی کنید. پس از آن پوشش سویه‌های دیگر (Cobb500/700/800، Ross، Arbor Acres، Hubbard، Arian) را بر اساس exact product/source scope تکمیل کنید. PR #4 را merge نکنید تا همه release gates و تست authenticated E2E پاس شوند.
