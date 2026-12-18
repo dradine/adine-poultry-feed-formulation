@@ -897,7 +897,7 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] ingredient_use_policies=0؛ 39 ردیف inclusion guidance draft هستند و خودکار به حد مصرف تبدیل نمی‌شوند.
 - [ ] داده عملیاتی زنده: 0 lot، 0 assay، 0 price، 0 candidate، 0 engine run و 0 inventory record.
 - [ ] کاربر مالک فعلی platform source reviewer نیست؛ ایجاد/تأیید source و inclusion policy نیازمند reviewer مجاز است.
-- [ ] مسیر API/UI مدیریت inclusion policy هنوز کامل نیست؛ RPCهای دیتابیس وجود دارند اما مسیر مدیریتی اپلیکیشن باید تکمیل شود.
+- [ ] API route/RPC ایجاد، صف و بازبینی inclusion policy وجود دارد؛ رابط کاربری مدیریت سیاست‌ها هنوز ساخته نشده است. کاربر مالک فعلی نیز platform source reviewer نیست.
 - [ ] migration چهار ایندکس FK تا اثبات backup/restore زنده اعمال نشود؛ هیچ DDL زنده‌ای در این checkpoint اجرا نشده است.
 - [ ] Railway هنوز باید روی commit نهایی deploy و با verifier مرورگر/API تأیید شود.
 - [ ] Production release همچنان NO-GO؛ پیش‌نمایش پژوهشی با جیره قابل مصرف یکی نیست.
