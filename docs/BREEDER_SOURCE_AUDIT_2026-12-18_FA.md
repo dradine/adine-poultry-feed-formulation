@@ -53,7 +53,7 @@
 - Aviagen Indian River Broiler Nutrition Supplement 2025: https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf
 - Aviagen Ross Broiler Nutrition Supplement 2025: https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf
 - Aviagen Arbor Acres Broiler Nutrition Supplement 2025: https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf
-- Cobb700 Broiler Performance & Nutrition Supplement: https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf
+- Cobb700 Broiler Performance & Nutrition Supplement: https://www.cobbgenetics.com/assets/Cobb-Files/Cobb700_Broiler_Supplement.pdf
 - Cobb800 5-2026: https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf
 - Cobb500 official 2022: https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf
 - Hubbard Efficiency Plus Broiler Guide (DB-linked 2022-03-25): https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf
@@ -69,7 +69,7 @@
 6. Cobb700 باید منبع رسمی مستقل و profile version اختصاصی داشته باشد؛ از Cobb500 copy نشود.
 7. عنوان source_document مربوط به COBB800_2026 باید با عنوان واقعی جلد «Cobb800 Broiler Nutrition and Management Supplement 2026» تصحیح شود؛ source_id و تاریخچه version/profile حفظ شوند.
 8. locator نسخه Hubbard 2022-03-25 با فایل رسمی 2022-05-03 که اکنون نیز در سایت دیده می‌شود مقایسه شود؛ تا قبل از مقایسه hash و جداول، آن‌ها را یک نسخه تلقی نکنید.
-9. Ross 708، Hubbard EDGE، Arbor Acres Plus S و general Arbor Acres/Ross به اسناد رسمی اختصاصی یا تصمیم مستند «عدم پشتیبانی فعلی» نیاز دارند.
+9. Ross 308، Ross 708 و Arbor Acres Plus / Plus S اکنون از طریق صفحات رسمی محصول به مشخصات عمومی Broiler 2022 و نسخه All-Plant متصل شده‌اند؛ این mapping باید صریح و غیر-proxy باقی بماند. Ross 308 AP و Hubbard EDGE همچنان نیازمند سند تغذیه‌ای اختصاصی/تأیید دامنه هستند.
 10. هیچ status از draft به reviewed/approved تغییر نکند؛ این اقدام نیازمند بررسی صفحه‌به‌صفحه و reviewer واجد صلاحیت است.
 
 ## چک‌لیست مرحله بعد
@@ -84,3 +84,26 @@
 
 ## محدودیت این ممیزی
 این ممیزی یک بررسی read-only از metadata دیتابیس و جست‌وجوی صفحات رسمی است. هنوز PDFها به‌صورت byte-level دانلود و hash نشده‌اند، تمام صفحات جداول بازبینی نشده‌اند، و هیچ داده تغذیه‌ای جدیدی به DB وارد یا تأیید نشده است. بنابراین این سند گزارش وضعیت و مسیر اصلاح است، نه گواهی تأیید علمی یا مجوز تولید تجاری.
+
+
+## الحاقیه: پیوند رسمی محصول به PDFهای عمومی Aviagen (2026-12-18)
+
+بررسی مستقیم بخش Document Downloads صفحات رسمی محصول نشان داد چند واریانت که در ممیزی اولیه «فاقد پیوند منبع» تلقی شده بودند، از صفحه رسمی خود به PDFهای عمومی Nutrition Specifications وصل هستند:
+
+- **Ross 308 / Ross 308 FF:** صفحه رسمی https://aviagen.com/tmea/brands/ross/products/ross-308 در بخش «Ross 308 / Ross 308 FF Broiler» فایل‌های Broiler Nutrition Specifications، All Plant Protein-Based و Nutrition Supplement را لینک می‌کند.
+- **Ross 708:** صفحه رسمی آمریکای شمالی https://aviagen.com/na/brands/ross/products/ross-708 در بخش «Ross 708 Broiler» همان سه نوع سند را لینک می‌کند.
+- **Arbor Acres Plus / Arbor Acres Plus S:** صفحه رسمی https://aviagen.com/eu/brands/arbor-acres/products/arbor-acres-plus در بخش «Arbor Acres Plus S / Arbor Acres Plus Broiler» فایل‌های Broiler Nutrition Specifications، All Plant Protein-Based و Nutrition Supplement را لینک می‌کند.
+
+PDFهای استاندارد لینک‌شده:
+- Ross Broiler Nutrition Specifications 2022: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf
+- Arbor Acres Broiler Nutrition Specifications 2022: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf
+
+PDFهای All-Plant جداگانه:
+- Ross: https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+- Arbor Acres: https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+
+**تفسیر:** این‌ها پیوند رسمی product page به سند هستند؛ نه استنتاج از شباهت نام و نه proxy. با این حال، PDFها جدول اختصاصی جدا برای Ross308، Ross708، Arbor Acres Plus یا Plus S ارائه نمی‌کنند؛ منبع عمومی باید با linkage صریح و scope اصلی خودش ثبت شود. برای Ross308AP چنین product-page linkage در این بررسی پیدا نشد.
+
+**اصلاح مهم برای DB:** رکورد `ROSS_NUTRITION_2022` در snapshot به Ross 308 AP وصل است، ولی URL آن به PDF عمومی Ross Broiler 2022 اشاره دارد. صفحه Ross308/308FF، AP را در عنوان محصول خود ذکر نمی‌کند. بنابراین این اتصال DB به‌تنهایی سند اختصاصی AP محسوب نمی‌شود و باید تا بررسی بیشتر `scope_unverified / not_for_solver` بماند. رکورد حذف نشود و FKها حفظ شوند.
+
+**All-Plant source records:** دو PDF بالا در بررسی فعلی به‌عنوان source document مستقل در Supabase تأیید نشده‌اند؛ باید جدا از sourceهای standard ثبت شوند. ادغام یا overwrite ممنوع است، چون دامنه All Plant Protein-Based با standard specification یکی نیست.
