@@ -20,7 +20,9 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(researchAction).toBeVisible();
   await expect(page.locator("p.field-error").filter({ hasText: "پیش‌نیازهای باقی‌مانده برای جیره عملیاتی" })).toBeVisible();
 
-  await operationalAction.click();
+  await operationalAction.scrollIntoViewIfNeeded();
+  await expect(operationalAction).toBeEnabled();
+  await operationalAction.click({ timeout: 10000 });
   await expect(page.locator(".inline-message").last()).toBeVisible();
 
   await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
