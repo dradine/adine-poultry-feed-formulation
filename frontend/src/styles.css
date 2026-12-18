@@ -304,3 +304,30 @@ td strong { color: #263f31; }
 
 /* Auth signup confirmation is an informational success state, not an error. */
 .gate-success { color: #286044; background: #edf6ee; border: 1px solid #d5e8d8; padding: 10px 12px; border-radius: 9px; font-size: 10px; line-height: 1.8; }
+
+
+/* Read-only Iranian research bank: preserve evidence context without implying solver eligibility. */
+.research-bank-panel { background: #f8faf8; }
+.research-bank-summary { cursor: pointer; list-style: none; }
+.research-bank-summary::-webkit-details-marker { display: none; }
+.research-bank-summary::after { content: "＋"; color: #63816e; font-size: 15px; }
+.research-bank-panel[open] .research-bank-summary::after { content: "−"; }
+.research-bank-notice { margin: 12px 0; align-items: flex-start; }
+.research-bank-notice strong { display: block; color: #805c1e; font-size: 11px; }
+.research-bank-notice p { margin: 5px 0 0; color: #786b52; font-size: 10px; line-height: 1.8; }
+.research-bank-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.research-bank-metrics span { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px; border: 1px solid #e1e9e2; border-radius: 9px; background: #fff; color: #718078; font-size: 10px; }
+.research-bank-metrics strong { color: #2f5741; font-size: 16px; font-variant-numeric: tabular-nums; }
+.research-bank-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.research-bank-variant-note { overflow-wrap: anywhere; }
+.research-bank-table-wrap table { min-width: 1280px; }
+.research-bank-table-wrap td { vertical-align: top; white-space: normal; line-height: 1.7; }
+.research-bank-table-wrap td strong { display: block; color: #294438; font-size: 10px; }
+.research-bank-table-wrap td small { display: block; margin-top: 4px; color: #7c8b82; font-size: 9px; overflow-wrap: anywhere; }
+.research-bank-table-wrap td a { display: inline-block; margin-top: 5px; color: #47745b; font-size: 9px; }
+@media (max-width: 760px) {
+  .research-bank-panel { padding: 12px; }
+  .research-bank-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .research-bank-filters { grid-template-columns: minmax(0, 1fr); }
+  .research-bank-table-wrap table { min-width: 1280px; }
+}
