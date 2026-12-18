@@ -91,3 +91,13 @@ def test_cobb800_unknown_sex_and_market_scope_are_not_filled_by_guess():
     data = rows()
     assert {row["sex_scope"] for row in data} == {"not_specified_in_nutrient_table"}
     assert {row["market_weight_scope"] for row in data} == {"not_specified_in_nutrient_table"}
+
+def test_cobb800_rows_retain_official_document_and_page_locators():
+    data = rows()
+    assert {row["source_url"] for row in data} == {
+        "https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf"
+    }
+    assert {row["document_title"] for row in data} == {
+        "Cobb800 Broiler Nutrition and Management Supplement 2026"
+    }
+    assert {row["printed_page"] for row in data} == {"20", "21"}
