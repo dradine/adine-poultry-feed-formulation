@@ -206,9 +206,11 @@ export function ResearchIngredientBank({ apiBaseUrl, accessToken, tenantId }: Pr
         </p>
       </div>
 
-      {!headers
-        ? <div className="inline-message">برای مشاهده بانک پژوهشی ایران، ابتدا با حساب کاربری و فضای کاری وارد سامانه شوید؛ حالت محلی به این API متصل نیست.</div>
-        : loading
+      {!apiBaseUrl
+        ? <div className="inline-message">بانک پژوهشی ایران فقط در حالت متصل به API در دسترس است؛ در حالت محلی، داده‌های پژوهشی از سرویس ابری دریافت نمی‌شوند.</div>
+        : !headers
+          ? <div className="inline-message">برای مشاهده بانک پژوهشی ایران، ابتدا با حساب کاربری و فضای کاری وارد سامانه شوید.</div>
+          : loading
           ? <div className="inline-message">در حال بارگذاری بانک پژوهشی ایران…</div>
           : error
             ? <div className="field-error">{error}</div>
