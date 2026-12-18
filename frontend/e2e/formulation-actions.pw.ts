@@ -30,7 +30,11 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(page.locator(".inline-message").last()).toBeVisible();
 
   await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
-  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toBeVisible();
+  const analysisAction = page.getByRole("button", { name: "اجرای تحلیل جیره موجود" });
+  await expect(analysisAction).toBeVisible();
+  await analysisAction.scrollIntoViewIfNeeded();
+  await analysisAction.click({ timeout: 10000 });
+  await expect(page.locator(".inline-message").last()).toBeVisible();
 
   await page.getByRole("button", { name: "استانداردهای تغذیه‌ای" }).click();
   await expect(page.getByText("سیاست‌های مصرف مواد اولیه")).toBeVisible();
