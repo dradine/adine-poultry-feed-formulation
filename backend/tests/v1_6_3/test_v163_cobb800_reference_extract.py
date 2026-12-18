@@ -86,3 +86,8 @@ def test_cobb800_aa_ratios_are_separate_from_concentrations():
     assert len(ratios) == 45
     assert {row["basis_or_method"] for row in ratios} == {"ratio_to_lysine"}
     assert all(row["source_semantics"] == "ratio_reference_only" for row in ratios)
+
+def test_cobb800_unknown_sex_and_market_scope_are_not_filled_by_guess():
+    data = rows()
+    assert {row["sex_scope"] for row in data} == {"not_specified_in_nutrient_table"}
+    assert {row["market_weight_scope"] for row in data} == {"not_specified_in_nutrient_table"}
