@@ -885,7 +885,7 @@ export default function App() {
     setManualAnalysisMessage("");
     setManualAnalysisResult(null);
     try {
-      const response = await fetch(apiBaseUrl + "/v1/rations/analyze", {
+      const response = await fetch(apiBaseUrl + "/v1/rations/analyze/v1.6.3", {
         method: "POST",
         headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
         body: JSON.stringify(payload),
