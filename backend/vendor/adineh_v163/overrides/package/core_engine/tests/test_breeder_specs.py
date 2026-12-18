@@ -156,3 +156,11 @@ def test_total_calcium_is_not_total_amino_acid_metadata(r):
     ca=r.resolve("COBB_500","MEDIUM_LARGE","STARTER","TOTAL_CA","2022")
     lys=r.resolve("HUBBARD_EFFICIENCY_PLUS","1.8-2.2kg","STARTER","TOTAL_LYS","2022")
     assert ca["digestibility_system"]=="not_applicable" and lys["digestibility_system"]=="total"
+
+
+def test_cobb700_source_version_is_undated_until_revision_is_confirmed(r):
+    row = r.resolve("COBB_700", "ALL_MARKETS", "STARTER", "AMEN", "undated")
+    assert row["source_id"] == "COBB_700_UNDATED"
+    assert row["source_version"] == "undated"
+    with pytest.raises(BreederSpecError):
+        r.resolve("COBB_700", "ALL_MARKETS", "STARTER", "AMEN", "2024")
