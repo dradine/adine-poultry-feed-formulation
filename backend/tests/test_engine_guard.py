@@ -65,7 +65,7 @@ def test_explicit_nasem_minimum_policy_resolves_scoped_nasem_profile(monkeypatch
         profile_provenance=SimpleNamespace(source_id="NASEM14_3", source_version="2026", source_hash=digest, license_status="commercial_permitted", evidence_class="NASEM_minimum", locator="Table 14-3"), sex_basis="male", age_day=28,
         target_market_weight_g=None, live_weight_g=1800, market_class=None,
         early_developing=False, proxy_declaration=None,
-        digestibility_preference=None, requirements=[requirement],
+        digestibility_preference="SID", requirements=[requirement],
     )
     nasem_profile = {
         "requirement_profile_id": "NASEM_14_3_MALE",
@@ -160,7 +160,7 @@ def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypa
         ),
         sex_basis="male", age_day=28, target_market_weight_g=None,
         live_weight_g=1800, market_class=None, early_developing=False,
-        proxy_declaration=None, digestibility_preference=None, requirements=[requirement],
+        proxy_declaration=None, digestibility_preference="digestible", requirements=[requirement],
     )
     nasem_profile = {
         "requirement_profile_id": "NASEM_14_3_MALE",
