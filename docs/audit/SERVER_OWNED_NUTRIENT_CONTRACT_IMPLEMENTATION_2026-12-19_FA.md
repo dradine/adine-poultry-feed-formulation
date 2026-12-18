@@ -36,3 +36,18 @@
 
 ## وضعیت انتشار
 این تغییر باید با Root CI، Vendor CI و Stage 8 validation بررسی شود. PR #4 باز و Draft می‌ماند؛ هیچ merge یا deployment انجام نشده است.
+
+
+## کنترل تکمیلی سیستم قابلیت هضم اسیدهای آمینه
+ممیزی داده‌های واقعی نشان داد:
+- Cobb500 2022، سیستم amino-acid را با برچسب منبع `digestible` نگه می‌دارد و انرژی آن `AMEn` است. تبدیل خودکار به SID یا total مجاز نیست.
+- Hubbard Efficiency Plus 2022 دو ستون مجزا برای `total` و `digestible` دارد؛ هر دو بر مبنای g/1000 kcal ME و با ratio linkage به ME ذخیره شده‌اند. انتخاب یک ستون باید صریح باشد و نباید بین دو سیستم برای nutrientهای مختلف اختلاط بی‌اعلان رخ دهد.
+- NASEM 2026 lookup در policy صریح `NASEM_minimum` برای Cobb500 از سیستم SID استفاده می‌کند؛ بنابراین SID فقط در این مسیر و با scope مجاز است، نه به‌عنوان تبدیل توصیه Cobb500 2022.
+
+در `engine_guard.py` گیت انتخاب سیستم اضافه شد:
+- Cobb500 با policy شرکت/auto: فقط `digestible`.
+- Cobb500 با policy صریح NASEM minimum: فقط `SID`.
+- Hubbard EP: فقط `digestible` یا `total`، با انتخاب صریح.
+- ناسازگاری با HTTP 422 و کدهای `BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH` یا `BLOCKED_DIGESTIBILITY_SYSTEM_SELECTION_REQUIRED` رد می‌شود.
+
+UI موجود در حالت «پیش‌فرض منبع سویه» برای Cobb500 و Hubbard EP مقدار `digestible` می‌فرستد؛ انتخاب دستی total برای Hubbard همچنان قابل پشتیبانی است. تست‌ها اکنون هر دو ستون Hubbard را به‌صورت مستقل resolve می‌کنند و مسیر NASEM SID را از مسیر Cobb breeder digestible جدا نگه می‌دارند.
