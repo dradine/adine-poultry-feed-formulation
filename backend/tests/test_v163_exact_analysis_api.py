@@ -115,7 +115,7 @@ def test_exact_analysis_uses_v163_and_preserves_input_inclusions(monkeypatch):
     monkeypatch.setattr("adineh_v163.manual_workbench.analyze_manual_formula", exact_analysis)
 
     try:
-        response = TestClient(app).post("/v1/rations/analyze", json=_payload().model_dump(mode="json"))
+        response = TestClient(app).post("/v1/rations/analyze/v1.6.3", json=_payload().model_dump(mode="json"))
     finally:
         app.dependency_overrides.pop(require_tenant_context, None)
 
@@ -147,7 +147,7 @@ def test_exact_analysis_rejects_mass_imbalance_without_normalizing(monkeypatch):
 
     monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
     try:
-        response = TestClient(app).post("/v1/rations/analyze", json=payload)
+        response = TestClient(app).post("/v1/rations/analyze/v1.6.3", json=payload)
     finally:
         app.dependency_overrides.pop(require_tenant_context, None)
 
