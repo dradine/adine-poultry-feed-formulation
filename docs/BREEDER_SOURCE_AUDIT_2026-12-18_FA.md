@@ -56,8 +56,8 @@
 - Cobb700 Broiler Performance & Nutrition Supplement: https://www.cobbgenetics.com/assets/Cobb-Files/Cobb700_Broiler_Supplement.pdf
 - Cobb800 5-2026: https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf
 - Cobb500 official 2022: https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf
-- Hubbard Efficiency Plus Broiler Guide (DB-linked 2022-03-25): https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf
-- Alternate Hubbard file requiring byte comparison (2022-05-03): https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf
+- Hubbard Efficiency Plus Broiler Guide, printed revision V/P-2022-03: https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf
+- Hubbard Efficiency Plus Broiler Guide, printed revision V/P-2022-05: https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf
 - Hubbard official Efficiency Plus document hub: https://www.hubbardbreeders.com/hubbard-efficiency-plus
 
 ## اصلاحات/تصمیم‌های لازم، بدون حذف تاریخچه
@@ -68,7 +68,7 @@
 5. مکمل Indian River 2025 باید به‌عنوان source document مستقل ثبت شود؛ آن را به source version مشخصات 2022 ادغام نکنید.
 6. Cobb700 باید منبع رسمی مستقل و profile version اختصاصی داشته باشد؛ از Cobb500 copy نشود.
 7. عنوان source_document مربوط به COBB800_2026 باید با عنوان واقعی جلد «Cobb800 Broiler Nutrition and Management Supplement 2026» تصحیح شود؛ source_id و تاریخچه version/profile حفظ شوند.
-8. locator نسخه Hubbard 2022-03-25 با فایل رسمی 2022-05-03 که اکنون نیز در سایت دیده می‌شود مقایسه شود؛ تا قبل از مقایسه hash و جداول، آن‌ها را یک نسخه تلقی نکنید.
+8. دو فایل رسمی Hubbard از نظر revision متفاوت‌اند: مارس V/P-2022-03 و مه V/P-2022-05. متن استخراج‌شده از جدول اصلی توصیه‌های تغذیه‌ای صفحه ۸، مقادیر قابل مشاهده را یکسان نشان می‌دهد؛ اما تمام صفحات و تفاوت‌های مدیریتی byte-level تطبیق نشده‌اند و hash باینری PDFها در دسترس نیست. رجیستری محلی HUBBARD_EP_2022 به فایل مه اشاره می‌کند، درحالی‌که locator منبع متصل در snapshot دیتابیس به فایل مارس اشاره داشته است؛ این ناسازگاری metadata باز است و نباید با overwrite یا ادغام revisionها پنهان شود.
 9. Ross 308، Ross 708 و Arbor Acres Plus / Plus S اکنون از طریق صفحات رسمی محصول به مشخصات عمومی Broiler 2022 و نسخه All-Plant متصل شده‌اند؛ این mapping باید صریح و غیر-proxy باقی بماند. Ross 308 AP و Hubbard EDGE همچنان نیازمند سند تغذیه‌ای اختصاصی/تأیید دامنه هستند.
 10. هیچ status از draft به reviewed/approved تغییر نکند؛ این اقدام نیازمند بررسی صفحه‌به‌صفحه و reviewer واجد صلاحیت است.
 
@@ -130,3 +130,6 @@ https://aviagen.com/ap/brands/indian-river/products/indian-river-meat
 `backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
 
 این فایل 512 ردیف دارد: 10 phase definition، 390 nutrient specification، 90 balanced-AA ratio و 22 footnote. مبانی ME-WPSA، SID، Total Ca و classical avP از متن مقدمه هر دو PDF ثبت شده‌اند. CP به‌عنوان advisory و Added Vitamins/Trace Minerals به‌عنوان supplemental additions نگهداری شده‌اند. همه ردیف‌ها solver_eligible=false هستند؛ هیچ migration یا DB source_document جدیدی ایجاد نشده است.
+
+## اصلاح یکپارچگی شناسه‌های منبع جیره
+ممیزی فایل‌های داده نشان داد 444 ردیف Ross و 444 ردیف Arbor Acres در breeder_nutrition_specs.csv به شناسه‌های AVIAGEN_ROSS_2022 و AVIAGEN_ARBOR_ACRES_2022 ارجاع می‌دهند، اما source_register قبلاً فقط شناسه‌های canonical با پسوند _NUMERIC را داشت. در PR #18 دو alias سازگار با تاریخچه به source_register در package و override اضافه شد؛ هیچ nutrient value یا source_id قدیمی بازنویسی نشد. آزمون regression جدید تمام شناسه‌های منبع را در فایل پایه و خروجی‌های generated با رجیستری تطبیق می‌دهد. این تغییر در PR #18 با CI موفق ادغام شد؛ هیچ تغییر Supabase یا Solver eligibility انجام نشد.

@@ -145,3 +145,13 @@
 7. تنها پس از تأیید آزمایشگاهی/کارخانه‌ای و بازبینی دامپزشک تغذیه، وضعیت تولید را بررسی کن.
 
 **وضعیت نهایی:** کد، آزمون‌های CI، migrationها و دو سرویس Railway با موفقیت مستقر شده‌اند؛ دکمه‌های تحلیل و ساخت در کد وجود دارند. اما خروجی عملیاتی جیره به‌درستی به علت فقدان داده‌های واقعی و تأییدهای علمی مسدود است. این پروژه هنوز `production_eligible=false` است.
+
+
+## 8) ادامه ممیزی منابع و اصلاح provenance — 2026-12-18
+- PR #18 با commit ادغام `665b4e97e7f6f78248bfff34ef74453e715dc3aa` ادغام شد. دو alias `AVIAGEN_ROSS_2022` و `AVIAGEN_ARBOR_ACRES_2022` در source_register هر دو مسیر package و override ثبت شدند؛ این شناسه‌ها به منابع canonical دارای پسوند `_NUMERIC` اشاره می‌کنند و 888 ردیف داده موجود بازنویسی نشدند.
+- آزمون regression `test_breeder_source_id_registry.py` اضافه شد و source_idهای فایل پایه و دو خروجی generated را با source_register کنترل می‌کند. PR CI روی head `7a94120fa6e08bebccfedfc903358882e80e7ebe` موفق شد؛ Backend tests، Frontend/PWA، archive integrity، OpenAPI، production API image و smoke test موفق بودند.
+- Vendor workflow روی commit `665b4e97e7f6f78248bfff34ef74453e715dc3aa` موفق شد؛ core-engine suite، ingredient bank validation، manifest و build production API image همگی موفق بودند و package نهایی در commit `b608171c4c5eb59477524ad7e63a35ec225c9886` ثبت شد. پس از vendor، هر دو source_register در package و override همچنان hash یکسان دارند و هر دو alias موجودند.
+- در Hubbard Efficiency Plus دو PDF رسمی با revision چاپی متفاوت تأیید شد: مارس `V/P-2022-03` و مه `V/P-2022-05`. مقادیر قابل مشاهده جدول اصلی تغذیه‌ای صفحه 8 در متن استخراج‌شده یکسان‌اند، اما hash باینری و تطبیق تمام صفحات انجام نشده است. source_register محلی به نسخه مه اشاره دارد؛ locator snapshot دیتابیس به نسخه مارس اشاره کرده بود. این ناسازگاری metadata باز است و هیچ اصلاح زنده دیتابیس انجام نشده است.
+- CI push روی commit `665b4e97...` ابتدا به‌دلیل خطای موقت GitHub HTTP/2/transport در fetch/clone شکست خورد؛ پس از retry، Backend CI موفق شد و Stage 8 نیز با موفقیت migrations/seeds روی دیتابیس محلی تمیز، pgTAP، race harness و backup/restore round-trip را گذراند. این آزمون‌ها local هستند و هیچ داده زنده Supabase را تغییر ندادند.
+- snapshot دیتابیس 15 canonical strain ID دارد، درحالی‌که strain_product_registry موتور 17 product row دارد؛ این دو فهرست نباید یکی فرض شوند. COBB_MVx500 research-only، HUBBARD_REDBRO و HUBBARD_MINI blocked هستند؛ COBB_500/COBB_700 با COBB500/COBB700 در DB اختلاف شناسه دارند و ARIAN proxy نیز product row مستقل ندارد. crosswalk و تست resolver هنوز باز است.
+- هیچ nutrient value، strain profile approval، Solver eligibility، source_document دیتابیس، Supabase live data یا deployment عملیاتی تغییر نکرده است. تمام پروفایل‌ها همچنان draft/blocked بر اساس گیت‌های قبلی هستند.
