@@ -130,5 +130,6 @@ https://aviagen.com/ap/brands/indian-river/products/indian-river-meat
 `backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
 
 این فایل 512 ردیف دارد: 10 phase definition، 390 nutrient specification، 90 balanced-AA ratio و 22 footnote. مبانی ME-WPSA، SID، Total Ca و classical avP از متن مقدمه هر دو PDF ثبت شده‌اند. CP به‌عنوان advisory و Added Vitamins/Trace Minerals به‌عنوان supplemental additions نگهداری شده‌اند. همه ردیف‌ها solver_eligible=false هستند؛ هیچ migration یا DB source_document جدیدی ایجاد نشده است.
+
 ## اصلاح یکپارچگی شناسه‌های منبع جیره
 ممیزی فایل‌های داده نشان داد 444 ردیف Ross و 444 ردیف Arbor Acres در breeder_nutrition_specs.csv به شناسه‌های AVIAGEN_ROSS_2022 و AVIAGEN_ARBOR_ACRES_2022 ارجاع می‌دهند، اما source_register قبلاً فقط شناسه‌های canonical با پسوند _NUMERIC را داشت. در PR #18 دو alias سازگار با تاریخچه به source_register در package و override اضافه شد؛ هیچ nutrient value یا source_id قدیمی بازنویسی نشد. آزمون regression جدید تمام شناسه‌های منبع را در فایل پایه و خروجی‌های generated با رجیستری تطبیق می‌دهد. این تغییر در PR #18 با CI موفق ادغام شد؛ هیچ تغییر Supabase یا Solver eligibility انجام نشد.
