@@ -20,9 +20,9 @@
 
 | برند/لاین | مشخصات تغذیه‌ای (جدول اعداد) | مکمل تغذیه 2025 | راهنمای مدیریت 2025 | وضعیت ثبت |
 |---|---|---|---|---|
-| Ross Broiler / Ross 308 family | 2022: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen-ROSS-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025؛ تطبیق لاین/نسخه لازم |
+| Ross Broiler / Ross 308 / Ross 708 | 2022 standard: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen-ROSS-Broiler-Handbook-EN.pdf | Ross 308 و Ross 708 product pages به‌طور رسمی هر دو Nutrition Specifications و All-Plant PDF را لینک می‌کنند؛ منبع 2022 عمومی است، نه جدول مجزای هر واریانت |
 | Indian River | 2022: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen-IR-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025؛ اعداد 2022 را به 2025 نسبت ندهید |
-| Arbor Acres | 2022: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025 |
+| Arbor Acres / Arbor Acres Plus / Plus S | 2022 standard: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf | صفحه رسمی Arbor Acres Plus بخش Broiler برای Plus S / Plus همین دو سند Broiler را لینک می‌کند؛ اسناد Parent Stock جدا هستند |
 
 منبع رسمی تاریخ انتشار مجموعه 2025: https://aviagen.com/en/news-room/press-releases/latest-arbor-acres-indian-river-and-ross-broiler-management-advice-now-available
 صفحه جست‌وجوی رسمی Aviagen Tech Center: https://aviagen.com/ap/tech-center/search?Language=21&ResourceGeneration=3&Subject=3&Type=6
@@ -67,10 +67,10 @@
 
 ### گیت‌های اختصاصی برای لاین‌هایی که سند رسمی اختصاصی آن‌ها در این بررسی تثبیت نشد
 - **Arian:** فقط داده رسمی/تحقیقاتی معتبر مربوط به سویه آرین؛ «proxy» باید صریحاً proxy بماند و هرگز به‌عنوان توصیه رسمی آرین عرضه نشود.
-- **Ross 708:** سند Ross عمومی را فقط در صورت تصریح دامنه و تأیید Aviagen برای Ross 708 قابل استفاده بدانید؛ Ross 308 را خودکار معادل Ross 708 فرض نکنید.
+- **Ross 708:** صفحه رسمی Ross 708 در بخش Broiler، فایل‌های Ross Broiler Nutrition Specifications 2022، All-Plant 2022 و Supplement 2025 را مستقیماً لینک می‌کند. این اتصال رسمی صفحه محصول است، نه proxy از Ross 308؛ بااین‌حال فایل‌های نیاز عمومی Ross هستند و جدول مستقل Ross708 نیستند. scope/بازار/سن همان سند باید حفظ شود.
 - **Cobb800:** مشخصات Cobb500 یا Cobb700 جایگزین سند Cobb800 نیست.
 - **Hubbard EDGE:** مشخصات Efficiency Plus را بدون سند رسمی اختصاصی EDGE منتقل نکنید.
-- **Arbor Acres Plus S:** سند Parent Stock با سند Broiler اشتباه نشود. نام Plus S به‌تنهایی مجوز استفاده از سند مرغ مادر نیست.
+- **Arbor Acres Plus / Plus S:** صفحه رسمی Arbor Acres Plus در بخش «Arbor Acres Plus S / Arbor Acres Plus Broiler» اسناد Broiler Nutrition Specifications 2022، All-Plant 2022 و Supplement 2025 را لینک می‌کند. این اتصال رسمی برای هر دو نام Plus و Plus S است؛ اسناد Parent Stock همچنان جدا هستند و نباید جایگزین شوند.
 - **Ross 308 AP:** با Ross 308 معمولی یکی فرض نشود؛ سند AP و دامنه جغرافیایی/بازاری آن جداگانه ثبت شود.
 
 ## قانون استفاده در Resolver و Solver
@@ -155,3 +155,24 @@ PDF رسمی Cobb800 نسخه 2026 در صفحات 20 و 21 به‌ترتیب ج
 
 این استخراج صرفاً reference-only است. روز 50 در برنامه سنی منبع پوشش ندارد؛ Digestible AA به SID تبدیل نشده؛ calcium و available-P method unknown باقی مانده‌اند؛ و جدول تغذیه‌ای دامنه جنس/وزن بازار را صریحاً تعیین نمی‌کند. هیچ ردیفی برای Solver فعال نشده است.
 
+
+
+## نگاشت رسمی صفحه محصول به مشخصات تغذیه‌ای — بازبینی 2026-12-18
+
+این بررسی، صفحه محصول شرکت را نیز به‌عنوان evidence از ارتباط سند عمومی با محصول ثبت می‌کند. این evidence با proxy یا تشابه نام یکسان نیست:
+
+| شناسه محصول | صفحه رسمی محصول | سند Broiler Nutrition Specifications | سند All-Plant |
+|---|---|---|---|
+| Ross 308 / Ross 308 FF | https://aviagen.com/tmea/brands/ross/products/ross-308 | Ross 2022 standard | Ross 2022 All Plant Protein-Based |
+| Ross 708 | https://aviagen.com/na/brands/ross/products/ross-708 | Ross 2022 standard | Ross 2022 All Plant Protein-Based |
+| Arbor Acres Plus / Arbor Acres Plus S | https://aviagen.com/eu/brands/arbor-acres/products/arbor-acres-plus | Arbor Acres 2022 standard | Arbor Acres 2022 All Plant Protein-Based |
+
+صفحات محصول در بخش Broiler لینک مستقیم به فایل‌های PDF می‌دهند. بنابراین این محصولات از نظر منبع رسمی «بدون هیچ پیوند تغذیه‌ای» نیستند؛ اما چون فایل‌های عمومی‌اند و جدول اختصاصی جدا برای هر زیرلاین ندارند، پیاده‌سازی باید به‌صورت source-linkage صریح و قابل ممیزی باشد، نه کپی بی‌ردپا یا fallback خودکار.
+
+**منابع All-Plant مستقل:**
+- Ross: https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+- Arbor Acres: https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+
+این اسناد جدا از جداول standard هستند؛ تنها زمانی انتخاب شوند که جیره واقعاً با scope «All Plant Protein-Based Feeds» منطبق باشد. برای هر دو سند، مقدمه روش SID و classical available phosphorus را صریحاً بیان می‌کند.
+
+**Ross 308 AP:** صفحه محصول Ross 308 که در این ممیزی بررسی شد Ross 308 / Ross 308 FF را معرفی می‌کند، نه Ross 308 AP. سند Parent Stock مربوط به Ross 308 AP یا Performance Objectives اختصاصی آن جایگزین Nutrition Specifications گوشتی نیست. بنابراین Ross 308 AP همچنان تا پیدا شدن لینک رسمی اختصاصی یا تأیید کتبی Aviagen جدا و blocked می‌ماند.
