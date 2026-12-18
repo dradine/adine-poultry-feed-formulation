@@ -332,3 +332,11 @@ Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
 - Vendor CI 1383, Root CI 4164 and Stage 8 DB 878 all SUCCESS. Exact counts and scope are in `docs/audit/STRAIN_SOURCE_COVERAGE_MATRIX_2026-12-19_FA.md`.
 - Generic breeder numeric rows remain limited to six explicit products; Indian River remains a separate four-profile native adapter. Ten other variants remain protected from implicit aliases. This is a coverage integrity gate, not scientific approval or operational enablement.
 - Preserve all Indian River source conflicts, draft statuses and `production_eligible=false`; do not enable operational Solver until independent source/profile approvals, resolver-to-LP integration, real ingredient lot evidence and independent validation pass.
+
+
+### 2026-12-19 — Hard gate for pending product/source mappings
+- Review identified a bypass in the research-preview path: pending product/source warnings were emitted, but `source_gates_passed` did not independently consider the pending-profile registry. The UI's explicit research-preview request could therefore coexist with a READY NASEM fallback.
+- `resolve_requirement_set` now includes `pending_profile_selected` in the hard source gate. A READY result for a pending product returns `SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION`; no candidate can pass the frontend's source-gate check. Numeric research values can still be displayed under the explicit preview flag, but never become solver-eligible.
+- Arbor Acres Plus S was missing from the pending-profile list and is now included. Regression test parameterizes all 12 selectable non-operational product profiles.
+- Final validation: Vendor run 1386, Root CI 4171 and Stage 8 run 883 all SUCCESS; exact counts in the strain coverage report and HANDOFF.
+- No nutrient data, migrations, live approvals, Supabase production records, or deployment state changed. Keep PR #4 Draft and `production_eligible=false`.

@@ -754,3 +754,15 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - Ten other variants are deliberately protected from silent numeric aliases; see the audit. Product registration/official product-page linkage is not operational coverage.
 - No live Supabase writes/migrations/approvals, Railway deploy, plan/cost change or PR merge occurred. `production_eligible=false` remains.
 - Next: connect only exact-scope source mappings to Resolver/LP; preserve Indian River blockers; complete independent validator/golden diets and scientific/license/reviewer gates. Never infer missing data or silently use a proxy.
+
+
+## Continuation checkpoint — 2026-12-19: hard gate for pending strain profiles
+- Found and fixed a solver-gate bypass: the frontend requests research-preview values, and the requirement resolver previously appended a pending-product warning without including pending product/source mapping in `source_gates_passed`. A NASEM fallback could therefore look runnable if its own rows appeared approved.
+- `backend/src/adineh/main.py` now treats `pending_profile_selected` as an independent hard gate. A READY fallback for a pending product returns `SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION`, `source_gates_passed=false`, and `production_eligible=false`. Research values remain viewable only as explicitly labelled preview values.
+- Added the missing `ARBOR_ACRES_PLUS_S` pending-profile entry. The 12-ID regression test covers Ross generic/308/308 AP, Arbor Acres generic/Plus/Plus S, Indian River, Arian Broiler, Cobb700, Ross708, Cobb800 and Hubbard EDGE.
+- Test-only assertion wording was corrected after the first run; the code assertions themselves passed. Final successful commit: `51b58ceee9fb0c697b8d99de7654429ed7d76b4c`.
+- Vendor run 1386 / 50406941542 SUCCESS: backend 1,060 passed; isolated v1.6.3 core 486 passed; Iranian ingredient bank 5 passed; manifest 278 files PASS / core 202 files PASS; API image build PASS.
+- Root CI run 4171 / 50406947701 SUCCESS: backend 1,060 passed; frontend/PWA build and browser tests passed; API image and hardened-container smoke passed.
+- Stage 8 run 883 / 50406947656 SUCCESS: clean migration/seed replay, pgTAP, independent-session race tests, and local backup/restore round-trip.
+- No nutrient values, source numeric rows, database migrations, or production approvals were changed. No live Supabase writes, Railway deploy, plan/cost change, or PR merge.
+- Full source matrix and this gate correction are documented in `docs/audit/STRAIN_SOURCE_COVERAGE_MATRIX_2026-12-19_FA.md`. PR #4 remains Draft/open/unmerged; `production_eligible=false`.

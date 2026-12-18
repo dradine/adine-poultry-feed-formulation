@@ -425,3 +425,14 @@ The first live workflow run for the four synthetic phase cases returned 4 assert
 - Vendor workflow generated commit `e9210da27f2ed8ac93cdcd61d70aa6bf6dc42599`; package manifest now 278 files and core manifest 202 files.
 - Full scientific scope and remaining blockers recorded in `docs/audit/STRAIN_SOURCE_COVERAGE_MATRIX_2026-12-19_FA.md`.
 - No live Supabase mutation, approval, role change, Railway deploy, paid-plan change or PR merge. `production_eligible=false` retained.
+
+
+## 2026-12-19 — Close pending-profile/NASEM fallback gate bypass
+- Code review found that pending product mappings were only rejected with HTTP 409 when research preview values were disabled. Because the frontend explicitly requests research preview values, the warning could coexist with a successful `source_gates_passed` result when the resolver returned approved-looking NASEM rows.
+- Fixed `resolve_requirement_set`: pending product/source mapping is now an independent hard gate, regardless of research-preview mode. READY fallback responses for pending products report `SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION`; `source_gates_passed` and `production_eligible` remain false. Preview numbers remain visible only under the explicit research-preview flag.
+- Added `ARBOR_ACRES_PLUS_S` to pending product profiles and a 12-ID parameterized regression test. It simulates an otherwise fully approved READY resolver response to prove that product/source scope still blocks execution.
+- Initial run 1385 had 3 assertion-only failures because the test assumed every warning contained the English word “profile”; the pending warnings were correct but used wording such as “no exact product mapping”. The assertion was corrected to check the presence of the pending-product and research-preview warnings without coupling to their prose. Final run 1386 passed.
+- Vendor 1386 / 50406941542 SUCCESS: 1,060 backend tests, 486 isolated core tests, 5 ingredient-bank tests, 278/202 manifests, API image build.
+- Root CI 4171 / 50406947701 SUCCESS: 1,060 backend tests, frontend/PWA/browser tests, API image and hardened smoke.
+- Stage 8 883 / 50406947656 SUCCESS: clean migrations, pgTAP, concurrency/race tests and backup/restore.
+- No source nutrient values or live data were altered; no deployment/approval/PR merge.

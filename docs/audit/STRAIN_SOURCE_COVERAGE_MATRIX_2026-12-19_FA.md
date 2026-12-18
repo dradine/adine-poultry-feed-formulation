@@ -78,3 +78,21 @@ Commit بازتولید خودکار vendor package پس از workflow: `e9210da
 - source/profileها نیازمند hash باینری PDF، تطبیق صفحه‌به‌صفحه، تعیین مجوز و reviewer مستقل هستند.
 - داده lot واقعی، COA/assay، قیمت معتبر و ingredient-use policy تأییدشده برای مسیر عملیاتی موجود نیست.
 - گام بعد: اتصال هر product فقط با source-scope mapping دقیق؛ سپس resolver-to-LP adapter، independent validator و golden diets برای هر product × market class × sex basis × age/phase boundary. هیچ missing value با صفر، interpolation یا proxy پنهان پر نشود.
+
+
+## اصلاح مهم گیت عملیاتی — ۲۰۲۶-۱۲-۱۹
+بازبینی مسیر `/v1/requirements/resolve` یک bypass منطقی را آشکار کرد: وقتی `include_research_preview_values=true` بود، pending-profile فقط warning می‌داد و در محاسبه `source_gates_passed` لحاظ نمی‌شد. بنابراین در صورت بازگشت NASEM fallback با وضعیت READY و metadata ظاهراً approved، امکان عبور از گیت frontend وجود داشت؛ حتی اگر محصول هنوز source mapping عملیاتی نداشت.
+
+اصلاح انجام‌شده:
+- `pending_profile_selected` اکنون شرط مستقل و لازم برای عبور از source gate است.
+- READY response برای پروفایل pending وضعیت `SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION` می‌گیرد.
+- در این حالت `source_gates_passed=false` و `production_eligible=false` باقی می‌ماند؛ مقادیر فقط با درخواست صریح research preview قابل مشاهده‌اند.
+- `ARBOR_ACRES_PLUS_S` که در فهرست pending جا افتاده بود اضافه شد.
+- آزمون پارامتری ۱۲ شناسه قابل انتخاب ولی غیرعملیاتی، با فرض سخت‌گیرانه «resolver کاملاً READY و approved» اجرا می‌شود تا مستقل‌بودن گیت محصول/منبع را اثبات کند.
+
+## شواهد نهایی پس از اصلاح
+- Commit کد و آزمون: `51b58ceee9fb0c697b8d99de7654429ed7d76b4c`.
+- Vendor run 1386 / 50406941542: SUCCESS — backend 1,060؛ isolated core 486؛ ingredient bank 5؛ manifest 278 و core manifest 202؛ image build موفق.
+- Root CI run 4171 / 50406947701: SUCCESS — backend 1,060؛ frontend/PWA/browser tests موفق؛ API image و hardened smoke موفق.
+- Stage 8 run 883 / 50406947656: SUCCESS — migration/seed تمیز، pgTAP، race test و backup/restore round-trip موفق.
+- این اصلاح هیچ مقدار تغذیه‌ای، منبع عددی، migration، رکورد زنده یا مجوز تولیدی را تغییر نداده است.

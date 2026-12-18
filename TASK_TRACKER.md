@@ -916,3 +916,16 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] تکمیل resolver-to-engine provenance round-trip و independent validator/golden diets برای هر دامنه پشتیبانی‌شده.
 - [ ] دریافت داده عملیاتی واقعی lot/COA/assay/price و ingredient-use policy تأییدشده.
 - [ ] حفظ PR #4 به‌صورت Draft و `production_eligible=false` تا عبور از تمام گیت‌های علمی/داده‌ای/امنیتی/عملیاتی.
+
+
+## به‌روزرسانی ۲۰۲۶-۱۲-۱۹ — بستن bypass گیت سویه‌ها
+- [x] اصلاح bypass مسیر NASEM fallback: پروفایل‌های pending حتی در حالت نمایش research preview نمی‌توانند `source_gates_passed=true` بگیرند.
+- [x] وضعیت صریح `SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION` برای نتیجه READY روی محصولی که mapping عملیاتی آن pending است.
+- [x] افزودن Arbor Acres Plus S به pending profiles؛ regression test پارامتری برای ۱۲ product ID غیرقابل‌اجرا.
+- [x] Vendor 1386، Root CI 4171 و Stage 8 run 883 موفق؛ جزئیات و شمار آزمون‌ها در HANDOFF و گزارش ماتریس پوشش ثبت شد.
+- [ ] تکمیل source-scope mapping دقیق و approval برای variantها؛ تا آن زمان generic/related guide نباید به محصول اختصاصی alias شود.
+- [ ] اتصال native Indian River به operational requirement resolver و LP پس از حل تعارض‌های منبع.
+- [ ] تکمیل independent validator و golden diets برای هر product × market class × sex basis × age/phase.
+- [ ] تعیین تکلیف hash/revision/license/reviewer برای اسناد breeder و تأیید پروفایل‌ها.
+- [ ] دریافت COA/assay lot واقعی، قیمت معتبر و ingredient-use policy تأییدشده.
+- [ ] PR #4 Draft/open بماند و `production_eligible=false` تا عبور همه گیت‌ها.
