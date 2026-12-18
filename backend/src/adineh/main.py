@@ -21,6 +21,7 @@ from . import __version__
 from .database import (
     apply_sync_batch,
     attach_coa_metadata,
+    check_database_connection,
     apply_ingredient_analysis_operation,
     review_ingredient_analysis,
     review_lot_coa,
@@ -150,7 +151,20 @@ app.add_middleware(
 
 @app.get("/health", tags=["system"])
 def health():
+    """Liveness probe; does not depend on downstream services."""
     return {"status": "ok", "service": "adineh-ration-api", "version": __version__}
+
+
+@app.get("/ready", tags=["system"])
+async def readiness():
+    """Readiness probe for the API's configured Supabase service-role connection."""
+    await check_database_connection()
+    return {
+        "status": "ok",
+        "service": "adineh-ration-api",
+        "version": __version__,
+        "dependencies": {"supabase": "ok"},
+    }
 
 
 @app.get("/v1/session/context", tags=["session"])

@@ -62,6 +62,19 @@ def _validated_price_per_kg(value: Any, lot_id: str) -> float:
     return price
 
 
+async def check_database_connection() -> None:
+    """Verify the configured service-role credential can reach the tenant registry without returning data."""
+    url, key = _admin_config()
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        response = await client.get(
+            f"{url}/rest/v1/tenants",
+            params={"select": "tenant_id", "limit": "1"},
+            headers=_admin_headers(key),
+        )
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Supabase readiness check failed.")
+
+
 def _admin_headers(key: str) -> dict[str, str]:
     """Build server-side Supabase headers for legacy JWT or modern secret API keys.
 
