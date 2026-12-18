@@ -170,6 +170,13 @@ export default function App() {
 
   const [profileSources, setProfileSources] = useState<Array<Record<string, any>>>([]);
   const [sourceReviewAllowed, setSourceReviewAllowed] = useState(false);
+  const [ingredientPolicyQueue, setIngredientPolicyQueue] = useState<Record<string, any>[]>([]);
+  const [ingredientPolicyQueueMessage, setIngredientPolicyQueueMessage] = useState("");
+  const [ingredientPolicyQueueLoading, setIngredientPolicyQueueLoading] = useState(false);
+  const [ingredientPolicyForm, setIngredientPolicyForm] = useState({
+    ingredientId: "", policyVersion: "1.0", sourceVersionId: "", minInclusion: "", maxInclusion: "",
+    evidenceLocator: "", policyLabel: "", creationNote: "", scopeJson: ""
+  });
   const [supplementSpecCount, setSupplementSpecCount] = useState(0);
   const [supplementSpecs, setSupplementSpecs] = useState<Array<Record<string, any>>>([]);
   const [profileReviewMessage, setProfileReviewMessage] = useState("");
@@ -1389,6 +1396,104 @@ export default function App() {
     }));
     setProfileReviewMessage(decision === "approved" ? "پروفایل تأیید شد؛ فقط همین جدول در موتور فعال می‌شود." : "پروفایل مسدود شد.");
   }
+  async function handleLoadIngredientPolicyQueue() {
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || workspace?.role !== "owner" || !sourceReviewAllowed) {
+      setIngredientPolicyQueueMessage("برای مشاهده صف سیاست‌های مصرف، دسترسی Platform Source Reviewer لازم است.");
+      return;
+    }
+    setIngredientPolicyQueueLoading(true);
+    setIngredientPolicyQueueMessage("");
+    try {
+      const response = await fetch(apiBaseUrl + "/v1/ingredients/use-policies/review-queue", {
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId)
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "دریافت صف سیاست‌ها ناموفق بود.");
+      setIngredientPolicyQueue(Array.isArray(body.items) ? body.items : []);
+      setIngredientPolicyQueueMessage("صف سیاست‌های در انتظار بازبینی به‌روزرسانی شد.");
+    } catch (error) {
+      setIngredientPolicyQueueMessage(error instanceof Error ? error.message : "دریافت صف سیاست‌ها ناموفق بود.");
+    } finally {
+      setIngredientPolicyQueueLoading(false);
+    }
+  }
+
+  async function handleCreateIngredientUsePolicy(event: { preventDefault: () => void }) {
+    event.preventDefault();
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || workspace?.role !== "owner" || !sourceReviewAllowed) {
+      setIngredientPolicyQueueMessage("ایجاد سیاست فقط برای Platform Source Reviewer فعال است.");
+      return;
+    }
+    let scope: Record<string, any>;
+    try {
+      const parsed = JSON.parse(ingredientPolicyForm.scopeJson);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("دامنه باید یک شیء JSON باشد.");
+      scope = parsed as Record<string, any>;
+    } catch (error) {
+      setIngredientPolicyQueueMessage(error instanceof Error ? error.message : "JSON دامنه معتبر نیست.");
+      return;
+    }
+    const minInclusion = Number(ingredientPolicyForm.minInclusion);
+    const maxInclusion = Number(ingredientPolicyForm.maxInclusion);
+    if (!Number.isFinite(minInclusion) || !Number.isFinite(maxInclusion) || minInclusion < 0 || maxInclusion > 1 || minInclusion > maxInclusion) {
+      setIngredientPolicyQueueMessage("حداقل و حداکثر باید کسر معتبر بین صفر و یک باشند و حداقل از حداکثر بیشتر نباشد.");
+      return;
+    }
+    setIngredientPolicyQueueLoading(true);
+    setIngredientPolicyQueueMessage("");
+    try {
+      const response = await fetch(apiBaseUrl + "/v1/ingredients/use-policies", {
+        method: "POST",
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
+        body: JSON.stringify({
+          ingredient_id: ingredientPolicyForm.ingredientId.trim(),
+          policy_version: ingredientPolicyForm.policyVersion.trim(),
+          source_version_id: ingredientPolicyForm.sourceVersionId.trim(),
+          scope,
+          min_inclusion: minInclusion,
+          max_inclusion: maxInclusion,
+          evidence_locator: ingredientPolicyForm.evidenceLocator.trim(),
+          policy_label: ingredientPolicyForm.policyLabel.trim(),
+          creation_note: ingredientPolicyForm.creationNote.trim()
+        })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "ثبت پیش‌نویس سیاست ناموفق بود.");
+      setIngredientPolicyQueueMessage("پیش‌نویس سیاست ثبت شد؛ تا تأیید منبع و بازبینی مستقل وارد حل‌گر نمی‌شود.");
+      await handleLoadIngredientPolicyQueue();
+    } catch (error) {
+      setIngredientPolicyQueueMessage(error instanceof Error ? error.message : "ثبت پیش‌نویس سیاست ناموفق بود.");
+    } finally {
+      setIngredientPolicyQueueLoading(false);
+    }
+  }
+
+  async function handleReviewIngredientUsePolicy(row: Record<string, any>, decision: "approved" | "blocked") {
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || workspace?.role !== "owner" || !sourceReviewAllowed) return;
+    const reviewNote = window.prompt("یادداشت مستند بازبینی سیاست، منبع، دامنه و حد مصرف را وارد کنید:");
+    if (!reviewNote?.trim()) {
+      setIngredientPolicyQueueMessage("برای ثبت بازبینی، یادداشت مستند لازم است.");
+      return;
+    }
+    setIngredientPolicyQueueLoading(true);
+    setIngredientPolicyQueueMessage("");
+    try {
+      const response = await fetch(apiBaseUrl + "/v1/ingredients/use-policies/" + row.policy_id + "/review", {
+        method: "POST",
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
+        body: JSON.stringify({ decision, review_note: reviewNote.trim() })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "بازبینی سیاست انجام نشد.");
+      setIngredientPolicyQueueMessage(decision === "approved" ? "سیاست تأیید شد و فقط در دامنه ثبت‌شده قابل استفاده است." : "سیاست مسدود شد.");
+      await handleLoadIngredientPolicyQueue();
+    } catch (error) {
+      setIngredientPolicyQueueMessage(error instanceof Error ? error.message : "بازبینی سیاست انجام نشد.");
+    } finally {
+      setIngredientPolicyQueueLoading(false);
+    }
+  }
+
   async function handleLoadNasemPreview() {
     const ageDay = Number(nasemAgeDay);
     if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !["owner", "nutritionist"].includes(workspace.role)) {
@@ -2519,7 +2624,40 @@ export default function App() {
                   })}
                 </div>
               )}
-              <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنیِ ثبت‌شده و دارای منبع قابل‌ردیابی قابل‌نمایش است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
+              <section className="panel workspace-panel">
+                 <div className="panel-heading"><div><h3>سیاست‌های مصرف مواد اولیه</h3><p>حداقل/حداکثر ورود فقط با منبع نسخه‌دار، دامنه دقیق و بازبینی مجاز می‌شود.</p></div><span className="panel-icon"><ShieldCheck size={18} /></span></div>
+                 {!sourceReviewAllowed ? (
+                   <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>دسترسی بازبینی سیاست فعال نیست</strong><p>ایجاد و تأیید سیاست مصرف نیازمند Platform Source Reviewer است. راهنمای ورود آزمایش‌شده یا درصد استفاده در یک مقاله، به‌تنهایی حد مجاز مصرف محسوب نمی‌شود و به سیاست عملیاتی تبدیل نخواهد شد.</p></div></div>
+                 ) : (
+                   <>
+                     <form onSubmit={handleCreateIngredientUsePolicy}>
+                       <div className="form-grid">
+                         <label>شناسه ماده اولیه<input value={ingredientPolicyForm.ingredientId} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, ingredientId: event.target.value }))} required /></label>
+                         <label>نسخه سیاست<input value={ingredientPolicyForm.policyVersion} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, policyVersion: event.target.value }))} required /></label>
+                         <label>شناسه UUID نسخه منبع<input value={ingredientPolicyForm.sourceVersionId} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, sourceVersionId: event.target.value }))} required /></label>
+                         <label>حداقل ورود (کسر ۰ تا ۱)<input type="number" min="0" max="1" step="0.0001" value={ingredientPolicyForm.minInclusion} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, minInclusion: event.target.value }))} required /></label>
+                         <label>حداکثر ورود (کسر ۰ تا ۱)<input type="number" min="0" max="1" step="0.0001" value={ingredientPolicyForm.maxInclusion} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, maxInclusion: event.target.value }))} required /></label>
+                         <label>محل دقیق شواهد<input value={ingredientPolicyForm.evidenceLocator} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, evidenceLocator: event.target.value }))} required /></label>
+                         <label>عنوان سیاست<input value={ingredientPolicyForm.policyLabel} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, policyLabel: event.target.value }))} required /></label>
+                       </div>
+                       <label>دامنه سیاست (JSON دقیق؛ سویه، جنس، سن و فاز)<textarea rows={4} value={ingredientPolicyForm.scopeJson} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, scopeJson: event.target.value }))} placeholder={'{"species":"chicken","production_class":"broiler","strain_profile_ids":["COBB500"],"sex_basis":["as_hatched"],"age_day_min":1,"age_day_max":14}'} required /></label>
+                       <label>دلیل ایجاد و مستند بازبینی<textarea rows={3} value={ingredientPolicyForm.creationNote} onChange={(event) => setIngredientPolicyForm((form) => ({ ...form, creationNote: event.target.value }))} required /></label>
+                       <div className="panel-footer"><span className="muted-note">ثبت این فرم فقط یک پیش‌نویس ایجاد می‌کند؛ تأیید منبع، مجوز و reviewer همچنان الزامی است.</span><button className="primary-button" type="submit" disabled={ingredientPolicyQueueLoading}>ثبت پیش‌نویس سیاست</button></div>
+                     </form>
+                     <div className="panel-footer"><button className="secondary-button" type="button" disabled={ingredientPolicyQueueLoading} onClick={() => void handleLoadIngredientPolicyQueue()}>{ingredientPolicyQueueLoading ? "در حال دریافت..." : "بارگذاری صف سیاست‌ها"}</button></div>
+                     {ingredientPolicyQueue.map((row) => {
+                       const canApprove = row.source_version_approval_status === "approved" && ["commercial_permitted", "public_domain"].includes(row.license_status) && row.hash_scope === "normalized_extract" && /^[0-9a-f]{64}$/i.test(String(row.source_hash ?? ""));
+                       return <div className="profile-row" key={row.policy_id}>
+                         <span className="profile-symbol"><ShieldCheck size={18} /></span>
+                         <div><strong>{row.policy_label} · {row.ingredient_id}</strong><small>سیاست {row.policy_version} · {row.source_id} · {row.source_version}</small><small>دامنه: {JSON.stringify(row.scope)} · ورود {(Number(row.min_inclusion) * 100).toLocaleString("fa-IR")} تا {(Number(row.max_inclusion) * 100).toLocaleString("fa-IR")}٪</small><small>مجوز: {row.license_status} · وضعیت نسخه منبع: {row.source_version_approval_status} · وضعیت: {row.approval_status}</small><small>شاهد: {row.evidence_locator}</small><small>دلیل ایجاد: {row.creation_note}</small><div className="row-actions"><button className="tiny-action" disabled={!canApprove || ingredientPolicyQueueLoading} onClick={() => void handleReviewIngredientUsePolicy(row, "approved")}>تأیید سیاست</button><button className="tiny-action danger" disabled={ingredientPolicyQueueLoading} onClick={() => void handleReviewIngredientUsePolicy(row, "blocked")}>مسدودکردن</button></div>{!canApprove && <small className="field-error">تأیید مجاز نیست: نسخه منبع باید approved، دارای مجوز تجاری/عمومی و hash_scope=normalized_extract باشد.</small>}</div>
+                         <span className="profile-status">{row.approval_status}</span>
+                       </div>;
+                     })}
+                   </>
+                 )}
+                 {ingredientPolicyQueueMessage && <div className="inline-message"><ShieldCheck size={17} />{ingredientPolicyQueueMessage}</div>}
+               </section>
+               <div className="notice-banner compact"><Database size={18} /><div><strong>مخزن نسخه‌دار داده‌ها</strong><p>{profileSources.length.toLocaleString("fa-IR")} پروفایل منبع و {supplementSpecCount.toLocaleString("fa-IR")} مشخصه افزودنیِ ثبت‌شده و دارای منبع قابل‌ردیابی قابل‌نمایش است. مقادیر ویتامین و عناصر کم‌مقدار در جدول مستقل «افزودنی به ازای هر کیلو خوراک» نگهداری می‌شوند و با حداقل کل جیره یکی نیستند.</p></div></div>
               <div className="supplement-spec-list"><div className="draft-section-heading"><strong>افزودنی‌های تأییدشده شرکت اصلاح‌کننده</strong><span>{supplementSpecCount.toLocaleString("fa-IR")} مشخصه</span></div>
                 {supplementSpecCount === 0 && <p className="muted-note">در حال حاضر مشخصه عددیِ دارای تأیید علمی برای نمایش وجود ندارد.</p>}
                 {supplementGroups.map((group) => <details className="supplement-group" key={group.strain + group.table}>
