@@ -1,14 +1,15 @@
+from types import SimpleNamespace
+
 from fastapi.testclient import TestClient
 
 from adineh import main
-from adineh.auth import TenantPrincipal
 
 
 def _principal():
-    return TenantPrincipal(user_id="user-1", tenant_id="tenant-1", role="owner")
+    return SimpleNamespace(user_id="user-1", tenant_id="tenant-1", role="owner", auth_mode="supabase_jwt")
 
 
-def test_iran_research_bank_api_requires_tenant_context_and_returns_summary(monkeypatch):
+def test_iran_research_bank_api_requires_tenant_context_and_returns_summary():
     main.app.dependency_overrides[main.require_tenant_context] = _principal
     try:
         response = TestClient(main.app).get("/v1/research/iran-ingredient-bank/summary")
@@ -20,7 +21,7 @@ def test_iran_research_bank_api_requires_tenant_context_and_returns_summary(monk
     assert response.json()["production_eligible"] is False
 
 
-def test_iran_research_bank_api_filters_observations(monkeypatch):
+def test_iran_research_bank_api_filters_observations():
     main.app.dependency_overrides[main.require_tenant_context] = _principal
     try:
         response = TestClient(main.app).get(
