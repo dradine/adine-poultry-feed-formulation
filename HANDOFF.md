@@ -782,3 +782,11 @@ Do not merge the draft PR as a production release or enable these profiles in th
   - PR validation: Root CI run 4192 / 50412646831 SUCCESS; Stage 8 run 896 / 50412646820 SUCCESS.
 - No nutrient values, breeder source rows, database migrations, live approvals, Supabase production records, Railway deployment, plan/cost settings, or PR merge were changed.
 - PR #4 remains Draft/open/unmerged. Continue with scientific completion of source coverage and resolver-to-LP golden diets; do not promote the two allowlisted profiles to production until all gates pass.
+
+
+## Continuation checkpoint — 2026-12-19: mandatory nutrient contract audit
+- Verified docs-only CI from the previous checkpoint: Root CI run 4193 / 50413059781 SUCCESS; Vendor run 1399 / 50413059790 SUCCESS, both on commit 6cbec63867c37c1f61d0b3a17eebe476bb73b974.
+- Audited the operational formulation request path and identified a contract gap: `FormulationRequest.requirements` is client supplied with only a non-empty-list constraint; the current guard resolves and validates the supplied nutrient IDs, while `validate_formulation_coverage()` checks only the decisions present. This does not independently prove completeness against a server-owned mandatory nutrient set.
+- Created issue #21 and audit record `docs/audit/FORMULATION_MANDATORY_NUTRIENT_CONTRACT_AUDIT_2026-12-19_FA.md`.
+- Remediation must define an exact, versioned server-side mandatory nutrient contract for each supported product × sex × age/phase × market scope, including ratio dependencies and vitamin/mineral/additive semantics. Do not infer this set from client payloads or guess missing nutrient values.
+- No code, nutrient values, approvals, migrations, live Supabase state, deployment, or PR merge were changed in this checkpoint. Keep `production_eligible=false` and PR #4 Draft/unmerged until the independent contract and regression suite are implemented.
