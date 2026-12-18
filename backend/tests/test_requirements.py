@@ -482,3 +482,32 @@ def test_server_requirement_contract_respects_hubbard_market_weight_boundary():
         assert eligible_requirement_ids(
             context=context, breeder_profiles=[low, high]
         ) == ("LYSINE",)
+
+
+
+@pytest.mark.parametrize("system", ["digestible", "total"])
+def test_hubbard_explicit_digestibility_selection_resolves_only_matching_column(system):
+    hubbard = profile(
+        "HUBBARD_EP", "breeder_recommendation", "HUBBARD_EFFICIENCY_PLUS",
+        {"bird_class": "broiler", "sex_basis": "any",
+         "market_weight_min_g": 1800, "market_weight_max_g": 2200},
+        [
+            {**row("LYSINE", 4.23, age_min=1, age_max=10, unit="g/1000kcal_ME", digestibility="digestible"),
+             "energy_system": "ME", "ratio_energy_nutrient_id": "ME",
+             "ratio_numerator_unit": "g/kg", "ratio_denominator_unit": "kcal/kg"},
+            {**row("LYSINE", 4.69, age_min=1, age_max=10, unit="g/1000kcal_ME", digestibility="total"),
+             "energy_system": "ME", "ratio_energy_nutrient_id": "ME",
+             "ratio_numerator_unit": "g/kg", "ratio_denominator_unit": "kcal/kg"},
+        ],
+        source="HUBBARD_NUTRITION_2022", version="2022-03-25",
+    )
+    result = resolve_requirements(
+        context=RequirementContext(
+            "HUBBARD_EFFICIENCY_PLUS", "as_hatched", 7,
+            target_market_weight_g=2000, digestibility_preference=system,
+        ),
+        required_nutrients=["LYSINE"], breeder_profiles=[hubbard],
+    )
+    assert result.status == "READY_BREEDER_PROFILE"
+    assert result.decisions[0].digestibility_system == system
+    assert result.decisions[0].value == (4.23 if system == "digestible" else 4.69)
