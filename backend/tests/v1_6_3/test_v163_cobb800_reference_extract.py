@@ -175,12 +175,14 @@ def test_updated_vendor_package_manifests_match_changed_assets():
     for rel in (
         "data/strain_product_registry.csv",
         "data/cobb800_2026_reference_extract.csv",
+        "data/aviagen_allplant_2022_reference_extract.csv",
     ):
         assert digest(override_core / rel) == override_core_manifest[rel]["sha256"]
 
     override_root_manifest = manifest(override / "MANIFEST_SHA256.csv", "relative_path")
     assert digest(override_core_manifest_path) == override_root_manifest["core_engine/MANIFEST_SHA256.csv"]["sha256"]
-    assert digest(override_core / "data/cobb800_2026_reference_extract.csv") == override_root_manifest["core_engine/data/cobb800_2026_reference_extract.csv"]["sha256"]
-    assert (override_core / "data/cobb800_2026_reference_extract.csv").stat().st_size == int(
-        override_root_manifest["core_engine/data/cobb800_2026_reference_extract.csv"]["size_bytes"]
-    )
+    for rel in ("data/cobb800_2026_reference_extract.csv", "data/aviagen_allplant_2022_reference_extract.csv"):
+        assert digest(override_core / rel) == override_root_manifest[f"core_engine/{rel}"]["sha256"]
+        assert (override_core / rel).stat().st_size == int(
+            override_root_manifest[f"core_engine/{rel}"]["size_bytes"]
+        )
