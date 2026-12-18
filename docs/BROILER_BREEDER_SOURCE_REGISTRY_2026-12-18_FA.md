@@ -20,9 +20,9 @@
 
 | برند/لاین | مشخصات تغذیه‌ای (جدول اعداد) | مکمل تغذیه 2025 | راهنمای مدیریت 2025 | وضعیت ثبت |
 |---|---|---|---|---|
-| Ross Broiler / Ross 308 / Ross 708 | 2022 standard: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen-ROSS-Broiler-Handbook-EN.pdf | Ross 308 و Ross 708 product pages به‌طور رسمی هر دو Nutrition Specifications و All-Plant PDF را لینک می‌کنند؛ منبع 2022 عمومی است، نه جدول مجزای هر واریانت |
+| Ross Broiler / Ross 308 / Ross 708 | 2022 standard: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://ross-na.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen-ROSS-Broiler-Handbook-EN.pdf | Ross 308 و Ross 708 product pages به‌طور رسمی هر دو Nutrition Specifications و All-Plant PDF را لینک می‌کنند؛ منبع 2022 عمومی است، نه جدول مجزای هر واریانت |
 | Indian River | 2022 standard: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen-IR-Broiler-Handbook-EN.pdf | صفحه رسمی Indian River هر دو PDF استاندارد و All-Plant را در بخش Broiler لینک می‌کند؛ دو scope جدا هستند و مکمل 2025 همراه است |
-| Arbor Acres / Arbor Acres Plus / Plus S | 2022 standard: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf | صفحه رسمی Arbor Acres Plus بخش Broiler برای Plus S / Plus همین دو سند Broiler را لینک می‌کند؛ اسناد Parent Stock جدا هستند |
+| Arbor Acres / Arbor Acres Plus / Plus S | 2022 standard: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf | صفحه رسمی Arbor Acres Plus بخش Broiler برای Plus S / Plus همین دو سند Broiler را لینک می‌کند؛ اسناد Parent Stock جدا هستند |
 
 منبع رسمی تاریخ انتشار مجموعه 2025: https://aviagen.com/en/news-room/press-releases/latest-arbor-acres-indian-river-and-ross-broiler-management-advice-now-available
 صفحه جست‌وجوی رسمی Aviagen Tech Center: https://aviagen.com/ap/tech-center/search?Language=21&ResourceGeneration=3&Subject=3&Type=6
@@ -209,3 +209,14 @@ PDFهای All-Plant بالا اکنون به‌صورت دو source ID مستق�
 `backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
 
 این فایل 512 ردیف شامل فازهای سنی، مواد مغذی، اسیدهای آمینه SID، نسبت‌های Appendix، عناصر کم‌مقدار و ویتامین‌های افزوده و پاورقی‌ها دارد. همه ردیف‌ها `solver_eligible=false` هستند و هنوز به‌عنوان source_document مستقل در Supabase ثبت یا به Resolver/LP متصل نشده‌اند. برای جزئیات به [گزارش ممیزی استخراج All-Plant](AVIAGEN_ALL_PLANT_2022_SOURCE_EXTRACT_AUDIT_FA.md) مراجعه کنید.
+
+
+## ثبت منابع All-Plant در بسته داده
+
+دو منبع مستقل با شناسه‌های `ROSS_ALL_PLANT_2022` و `ARBOR_ACRES_ALL_PLANT_2022` در فایل `backend/vendor/adineh_v163/package/core_engine/data/source_register.csv` و نسخه Override آن ثبت شده‌اند. استخراج 512 ردیفی مربوط به Table 1 و Appendix 1 هر دو سند در `aviagen_allplant_2022_reference_extract.csv` نگهداری می‌شود؛ همه ردیف‌ها `solver_eligible=false` هستند.
+
+لینک‌های رسمی منطقه‌ای قابل بازبینی:
+- Ross All-Plant 2022: https://ross-na.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+- Arbor Acres All-Plant 2022: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+
+جدول‌های عددی در دامنه as-hatched و وزن هدف 1.70–3.50 kg بین این دو PDF یکسان‌اند؛ با این وجود هرکدام سند و source ID مستقل دارند. این نتیجه به سایر بازارها، وزن‌های هدف یا نسخه‌های بعدی تعمیم داده نمی‌شود.
