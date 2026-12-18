@@ -18,6 +18,8 @@ test("ration actions stay visible, distinguish production from research, and exp
   const researchAction = page.getByRole("button", { name: "پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید" });
   await expect(operationalAction).toBeVisible();
   await expect(researchAction).toBeVisible();
+  await page.getByLabel("سویه / لاین").selectOption("ARBOR_ACRES_PLUS_S");
+  await expect(page.getByText(/این لاین در رجیستری شناخته شده است/)).toBeVisible();
   await expect(page.locator("p.field-error").filter({ hasText: "پیش‌نیازهای باقی‌مانده برای جیره عملیاتی" })).toBeVisible();
 
   await operationalAction.scrollIntoViewIfNeeded();
