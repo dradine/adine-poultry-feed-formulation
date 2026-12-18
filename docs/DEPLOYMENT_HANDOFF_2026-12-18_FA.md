@@ -51,9 +51,9 @@
 |---|---:|
 | tenants / عضویت فعال | 1 / 1 |
 | ingredient_catalog | 65 |
-| ingredient_lots | 0 |
+| ingredient_lots | 1؛ محموله ذرت ثبت‌شده ولی unverified |
 | ingredient_analyses | 0 |
-| ingredient_lot_prices | 0 |
+| ingredient_lot_prices | 1؛ قیمت کاربرثبت‌شده با اعتبار فعلی |
 | requirement_profiles | 19؛ هر 19 مورد draft |
 | requirement_values | 2,075 |
 | source_documents | 53 |
@@ -67,6 +67,8 @@
 | ingredient_digestibility_summaries | 7 |
 | added_supplement_specs | 890؛ هر 890 مورد draft |
 | Platform Source Reviewer فعال | 0 |
+
+محموله زنده `MAIZE_GRAIN` با کد `1`: وضعیت `unverified`، بدون COA، `coa_review_status=not_submitted` و بدون تأیید مسئول؛ یک قیمت `user_entered` برابر 650,000 IRR/kg ثبت شده و فعلاً معتبر است. این قیمت به‌تنهایی مجوز ورود محموله به حل‌گر نیست. هیچ آنالیز تأییدشده‌ای وجود ندارد.
 
 مجوز اسناد منبع: 45 unknown، پنج public_domain، دو research_only و یک non_commercial.
 
