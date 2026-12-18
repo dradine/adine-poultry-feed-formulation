@@ -924,6 +924,7 @@ async def resolve_requirement_set(
             "ROSS_308_AP": "The seeded Ross 2022 guide is generic Ross broiler guidance, not a separately validated Ross 308 AP-specific nutrition profile. No automatic product alias is allowed.",
             "ARBOR_ACRES_BROILER_2022": "The Arbor Acres 2022 guide is a generic Arbor Acres broiler profile; its exact mapping to the Arbor Acres Plus product identity must be reviewed before operational use.",
             "ARBOR_ACRES_PLUS": "The current Arbor Acres source record is generic Arbor Acres guidance; exact Arbor Acres Plus product mapping is not approved.",
+            "ARBOR_ACRES_PLUS_S": "Arbor Acres Plus S is registered, but no independently approved numeric broiler profile or exact source-to-product mapping is available.",
             "INDIAN_RIVER": "Indian River source tables are present in the v1.6.3 package, but their independent profile/phase adapter is not yet connected to the operational requirement resolver and approval registry.",
             "ARIAN_BROILER": "Arian 1399 numeric tables are present in the v1.6.3 catalogue, but the native Arian profile is not yet connected to the operational requirement resolver. No Ross proxy is applied.",
             "COBB700": "Cobb 700 source specifications are present in the v1.6.3 catalogue, but the exact source-version profile is not yet loaded into the operational approval registry.",
@@ -990,12 +991,16 @@ async def resolve_requirement_set(
         preview_pending = any(d.approval_status != "approved" or d.source_version_approval_status != "approved" or d.strain_profile_approval_status != "approved" for d in result.decisions)
         incomplete_coverage = any(d.coverage_status != "complete" for d in result.decisions)
         resolved_status = result.status
-        if result.status.startswith("READY") and preview_pending:
+        pending_profile_selected = payload.strain_profile_id in pending_profiles
+        if result.status.startswith("READY") and pending_profile_selected:
+            resolved_status = "SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION"
+        elif result.status.startswith("READY") and preview_pending:
             resolved_status = "DRAFT_SOURCE_MATCH"
         elif result.status.startswith("READY") and incomplete_coverage:
             resolved_status = "PARTIAL_PROFILE_NOT_RUNNABLE"
         source_gates_passed = (
             result.status.startswith("READY")
+            and not pending_profile_selected
             and not preview_pending
             and not incomplete_coverage
         )

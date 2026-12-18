@@ -172,3 +172,37 @@ def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch,
     asyncio.run(main.resolve_requirement_set(request, principal()))
 
     assert captured["context"].digestibility_preference == expected_digestibility
+
+
+@pytest.mark.parametrize(
+    "strain",
+    [
+        "ROSS_BROILER_2022",
+        "ROSS_308",
+        "ROSS_308_AP",
+        "ARBOR_ACRES_BROILER_2022",
+        "ARBOR_ACRES_PLUS",
+        "ARBOR_ACRES_PLUS_S",
+        "INDIAN_RIVER",
+        "ARIAN_BROILER",
+        "COBB700",
+        "ROSS_708",
+        "COBB_800",
+        "HUBBARD_EDGE",
+    ],
+)
+def test_pending_strain_profiles_never_pass_source_gate_via_nasem_fallback(monkeypatch, strain):
+    # Simulate the most permissive resolver result: all rows and profile metadata approved.
+    # Product/source mapping is an independent gate and must still prevent a runnable result.
+    stub_resolution(monkeypatch, decision(approved=True, license_status="commercial_permitted"))
+    request = payload().model_copy(
+        update={"strain_profile_id": strain, "include_research_preview_values": True}
+    )
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["status"] == "SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION"
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["research_preview_values_included"] is True
+    assert result["decisions"][0]["value"] == 200.0
+    assert any("profile" in warning.lower() for warning in result["warnings"])
