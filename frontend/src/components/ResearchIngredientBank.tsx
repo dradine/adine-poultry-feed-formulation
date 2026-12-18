@@ -202,7 +202,7 @@ export function ResearchIngredientBank({ apiBaseUrl, accessToken, tenantId }: Pr
         <strong>فقط پژوهشی · غیرعملیاتی</strong>
         <p>
           نسخه {summary?.bank_version ?? "۱٫۶٫۳"}؛ این داده‌ها مشاهدات پژوهشی/مقاله‌ای هستند، نه COA محموله واقعی.
-          تمام رکوردها solver_eligible=false و production_eligible=false هستند و مستقیماً وارد حل‌گر عملیاتی نمی‌شوند.
+          تمام رکوردها solver_eligible=false و production_eligible=false هستند و مستقیماً وارد حل‌گر عملیاتی نمی‌شوند. نمایش داده‌ها به معنی مجوز بازنشر یا استفاده تجاری از منبع نیست؛ وضعیت حقوقی هر منبع باید جداگانه تأیید شود.
         </p>
       </div>
 
