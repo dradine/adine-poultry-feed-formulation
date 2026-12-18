@@ -2,7 +2,7 @@
 تاریخ بازبینی: ۲۰۲۶-۱۲-۱۸  
 مخزن: `dradine/adine-poultry-feed-formulation`  
 شاخه مبنای توسعه: `integration/v1.6.3-engine`  
-HEAD بررسی‌شده: `dc26b1132cb6a04cc2e962d7771f6081ad3c5745`  
+HEAD بررسی‌شده پیش از ثبت این الحاقیه: `7ae070b7bc5ac541c68fe1c1315d3406b559ceed`  
 PR اصلی توسعه: [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) — Draft / باز / merge نشده
 
 > این سند مرجع الزامی ادامه کار برای همه نشست‌ها و عامل‌های توسعه است. این سند جایگزین مستندات علمی، قراردادهای API یا گزارش‌های آزمون نیست؛ ترتیب استفاده از آن‌ها و شیوه تحویل بین نشست‌ها را تثبیت می‌کند.
@@ -271,3 +271,30 @@ Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
 - URLها: `https://adineh-api-production.up.railway.app` و `https://adineh-frontend-production.up.railway.app`.
 - آخرین SHA شاخه پس از مستندات استقرار: `89f0329bd0f4b248e6f716c0136a7e6cbd69a8ce`؛ SHA مستقر و آزموده‌شده کد: `e03c951088259494dbb908d2e01d032483d76f50`.
 - CIهای مستندات در حال اجرا هستند و باید به‌عنوان PENDING تلقی شوند؛ CI موفق کد همان SHA مستقر، در بخش ۱۰ ثبت شده است.
+
+
+## 12) ممیزی کاتالوگ‌های breeder و نسخه‌های ۲۰۲۵ — ۲۰۲۶-۱۲-۱۸
+
+### یافته‌های تأییدشده
+- اطلاعیه رسمی Aviagen در ۸ آوریل ۲۰۲۵ انتشار handbookهای Ross، Arbor Acres و Indian River و Nutrition Supplementهای جداگانه را اعلام می‌کند. Supplementهای ۲۰۲۵ چارچوب و مبانی توصیه‌های تغذیه‌ای هستند و باید در کنار Nutrition Specifications استفاده شوند؛ انتشار آن‌ها به معنی جایگزینی خودکار جدول‌های عددی ۲۰۲۲ نیست.
+- برای Indian River، جدول‌های عددی standard و All-Plant-Protein در نسخه ۲۰۲۲ هستند؛ Nutrition Supplement و Pocket Guide سال ۲۰۲۵ منابع همراه/توضیحی و برنامه مدیریتی‌اند. برنامه Starter روزهای ۰–۱۰ و امکان تمدید کنترل‌شده تا روز ۱۴ نباید به‌صورت Pre-Starter خودکار یا تغییر جدول نیازها تفسیر شود.
+- برای Ross و Arbor Acres نیز منبع عددی استخراج‌شده ۲۰۲۲ است؛ هویت عمومی breeder guide به‌تنهایی مجوز معادل‌سازی با Ross 308/AP یا Arbor Acres Plus نیست.
+- Cobb500 دارای مکمل عددی ۲۰۲۲ است.
+- Cobb700 PDF رسمی فعلی تاریخ revision روشن ندارد. استناد ثانویه در مقاله ۲۰۲۵ به Cobb-Vantress 2020 اشاره می‌کند، اما این citation تاریخ نسخه فایل فعلی را اثبات نمی‌کند. source register اکنون آن را undated/revision-not-confirmed ثبت می‌کند. **ناسازگاری باقی‌مانده:** builder و CSV عددی فعلی هنوز برچسب داخلی 2024 دارند؛ باید با تغییر builder، regenerate CSV، update manifestها و regression test اصلاح شود. تا آن زمان از معرفی آن به‌عنوان نسخه 2024 خودداری شود.
+- Hubbard Efficiency Plus 2022 و Arian 1399 همچنان منابع مستقل با محدودیت‌های basis/age/product خود هستند؛ parent-stock guides یا سویه‌های دیگر جایگزین آن‌ها نمی‌شوند.
+
+### تغییرات ثبت‌شده
+- Commit `d8035ff448a70a86bdf96616a5e27cd63a406237`: source register vendor با منابع مستقل Indian River 2022 standard/all-plant، سه Nutrition Supplement سال 2025 Aviagen، سه Handbook سال 2025 و Cobb700 با تاریخ revision نامشخص تکمیل شد.
+- Commit `023c320bb238aed478927400a1bdd220c6a38122`: ممیزی اولیه کاتالوگ‌ها در `docs/research/BREEDER_CATALOGUE_SOURCE_AUDIT_2026-12-18_FA.md`.
+- Commit `7ae070b7bc5ac541c68fe1c1315d3406b559ceed`: تصریح ناسازگاری برچسب نسخه Cobb700 و منع تفسیر 2024 به‌عنوان revision year.
+- هیچ PDF خارجی به مخزن عمومی کپی نشده و hash بایتی PDFهای خارجی ادعا نشده است. منبع رسمی، URL و نقش آن ثبت شده‌اند؛ hash نسخه بایتی باید پس از دریافت نسخه قطعی ثبت شود.
+- owner attestation کاربر برای استفاده داخلی در پروژه به‌عنوان اجازه استفاده داخلی لحاظ می‌شود؛ این attestation به معنی public-domain یا مجوز بازتوزیع عمومی نیست.
+- CI روی SHA `023c320bb238aed478927400a1bdd220c6a38122` هنگام بررسی در حال اجرا بود: Vendor run `50333688425` pending و Root CI run `50333688643` in_progress. PASS تا مشاهده نتیجه ثبت نشود.
+- هیچ migration، seed، source/profile approval، role change یا تغییر Supabase زنده انجام نشد. Railway sleep و منابع/limits تغییر نکردند. PR #4 همچنان Draft و unmerged است.
+
+### اقدام بعدی
+1. اصلاح برچسب Cobb700 در builder، source ID/version و CSV تولیدشده؛ سپس بازسازی hash manifestهای core_engine، package و backend و افزودن regression test که undated بودن revision را assert کند.
+2. بازبینی مستقل source locator و صفحه‌های مکمل 2025 در کنار numeric tables 2022 برای هر سه لاین Aviagen؛ اگر supplement تنها تفسیر می‌دهد، آن را به‌عنوان constraint عددی وارد نکنید.
+3. تکمیل ماتریس پوشش هر سویه × جنس × سن × وزن هدف × فاز و تست تمام boundaryها؛ نبود پوشش باید unsupported بماند.
+4. اتصال requirement resolver و LP فقط برای رکوردهای source-versioned با semantics روشن و گیت approval؛ draft/reference-only همچنان از operational solver خارج بماند.
+5. اجرای CI روی آخرین SHA و ثبت run IDs؛ سپس تکمیل API/JWT/tenant end-to-end در محیط مجاز. Production eligibility همچنان false است.
