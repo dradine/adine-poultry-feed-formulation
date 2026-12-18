@@ -929,3 +929,17 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] تعیین تکلیف hash/revision/license/reviewer برای اسناد breeder و تأیید پروفایل‌ها.
 - [ ] دریافت COA/assay lot واقعی، قیمت معتبر و ingredient-use policy تأییدشده.
 - [ ] PR #4 Draft/open بماند و `production_eligible=false` تا عبور همه گیت‌ها.
+
+ 
+## به‌روزرسانی ۲۰۲۶-۱۲-۱۹ — گیت مستقل در مرز حل‌گر و تطبیق selector
+- [x] افزودن allowlist مستقل در `engine_guard.resolve_request_requirements`؛ فقط شناسه‌های عملیاتی فعلی `COBB500` و `HUBBARD_EFFICIENCY_PLUS` از گیت هویت محصول عبور می‌کنند.
+- [x] جلوگیری از ورود همه variantهای دیگر به LP حتی در صورت approve اشتباه پروفایل؛ proxy قدیمی `ARIAN` حتی با acknowledgement نیز عملیاتی نمی‌شود.
+- [x] پوشش شناسه canonical `COBB_700` در کنار alias رابط کاربری `COBB700`.
+- [x] ثبت و مسدودکردن `HUBBARD_REDBRO`، `HUBBARD_MINI` و `COBB_MVx500`؛ عدم ارث‌بری نیازهای Cobb500 برای MVx500.
+- [x] افزودن این سه واریانت به selector فارسی با برچسب صریح غیرعملیاتی؛ تطبیق تمام گزینه‌های غیرعملیاتی UI با گیت backend.
+- [x] آزمون تمام ۱۵ محصول غیرعملیاتی رجیستری، proxy قدیمی آرین و شناسه ناشناخته آینده.
+- [x] Vendor 1398، Root CI 4191 و Stage 8 run 895 موفق؛ Root PR CI 4192 و Stage 8 PR run 896 نیز موفق.
+- [ ] تکمیل پوشش کامل مواد مغذی برای دو پروفایل فعلی allowlist؛ وضعیت coverage آن‌ها هنوز partial است و مسیر FormulationRequest باید مسدود بماند.
+- [ ] اتصال native Indian River و Arian به Resolver/LP فقط پس از تطبیق منبع و رفع تعارض‌ها با شواهد.
+- [ ] golden diets و independent validator برای هر product × market class × sex × age/phase boundary.
+- [ ] حفظ PR #4 به‌صورت Draft و عدم فعال‌سازی تولید تا عبور همه گیت‌ها.
