@@ -650,3 +650,14 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - No live data, role, source approval, migration or secret was changed. Do not promote draft data or infer missing inclusion limits.
 - Full audit and exact remaining gates: `backend/docs/SCIENTIFIC_OPERATIONAL_FINAL_AUDIT_2026-12-18_FA.md`.
 - Next: complete the policy-management frontend using the existing API/RPC under platform-reviewer controls; reconcile source licensing and strain coverage; load only real lot/COA/assay/price data; then deploy the tested frontend commit and attach Railway browser/API verifiers. Production remains NO-GO until all gates pass.
+
+
+## آخرین تحویل — ۲۰۲۶-۱۲-۱۸
+- پروتکل معماری مرجع: `docs/PROJECT_EXECUTION_PROTOCOL_AND_ARCHITECTURE_PROPOSAL_FA_2026-12-18.md`؛ بخش ۹ را برای آخرین اصلاحات بخوانید.
+- Branch: `integration/v1.6.3-engine`
+- آخرین SHA زمان تحویل: `93fcd78a464c98b522ed7aa0e2c42ea9fa7fdf07` (پس از ثبت این HANDOFF ممکن است SHA جدیدتر ایجاد شود؛ branch HEAD را تازه‌سازی کنید).
+- Exact formula analysis به v1.6.3 Manual Workbench متصل شد؛ mass balance سخت‌گیرانه، بدون normalize یا optimize.
+- UI و helper فرمولاسیون، v1.6.3 را پیش‌فرض می‌گیرند؛ Legacy compatibility باقی است.
+- تست جدید: `backend/tests/test_v163_exact_analysis_api.py`؛ CI هنوز pending/in progress بود، PASS ادعا نشود.
+- هیچ deploy یا تغییر Supabase انجام نشده؛ `production_eligible=false`.
+- اقدام بعدی: CI را بررسی و خطاها را رفع کنید؛ سپس اتصال research reference data و approval pipeline و تست واقعی authenticated را تکمیل کنید.
