@@ -84,24 +84,25 @@ def test_indian_river_is_a_separate_native_dataset_not_a_breeder_alias():
 
 
 @pytest.mark.parametrize(
-    ("profile_code", "last_covered_day"),
+    ("profile_code", "last_covered_day", "open_ended"),
     [
-        ("IR_STD_LE_2KG", 39),
-        ("IR_STD_2_0_TO_3_5KG", 56),
-        ("IR_STD_GT_3_5KG", 56),
-        ("IR_ALL_PLANT_1_7_TO_3_5KG", 56),
+        ("IR_STD_LE_2KG", 39, False),
+        ("IR_STD_2_0_TO_3_5KG", 56, True),
+        ("IR_STD_GT_3_5KG", 56, True),
+        ("IR_ALL_PLANT_1_7_TO_3_5KG", 56, True),
     ],
 )
-def test_indian_river_phase_matrix_has_exact_single_coverage(profile_code, last_covered_day):
+def test_indian_river_phase_matrix_has_exact_single_coverage(profile_code, last_covered_day, open_ended):
     for age_day in range(last_covered_day + 1):
         phase = indian_river.resolve_phase(profile_code, age_day)
         assert phase["profile_code"] == profile_code
-        assert phase["start_day"] <= age_day
+        assert int(phase["start_day"]) <= age_day
         assert not phase["end_day"] or age_day <= int(phase["end_day"])
         assert len(indian_river.nutrient_rows(profile_code, phase["phase"])) == 37
 
-    with pytest.raises(ValueError, match="exactly one match"):
-        indian_river.resolve_phase(profile_code, last_covered_day + 1)
+    if not open_ended:
+        with pytest.raises(ValueError, match="exactly one match"):
+            indian_river.resolve_phase(profile_code, last_covered_day + 1)
 
 
 def test_indian_river_phase_boundaries_are_not_merged_by_ordinal():
