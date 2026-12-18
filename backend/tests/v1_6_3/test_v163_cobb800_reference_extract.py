@@ -1,0 +1,88 @@
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+
+DATA = (
+    Path(__file__).parents[2]
+    / "vendor/adineh_v163/overrides/package/core_engine/data/cobb800_2026_reference_extract.csv"
+)
+
+
+def rows():
+    with DATA.open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def test_cobb800_reference_extract_has_expected_record_inventory():
+    data = rows()
+    assert len(data) == 140
+    assert {row["source_id"] for row in data} == {"COBB800_2026"}
+    assert {row["source_version"] for row in data} == {"2026"}
+    assert all(row["solver_eligible"] == "false" for row in data)
+    counts = {}
+    for row in data:
+        counts[row["record_type"]] = counts.get(row["record_type"], 0) + 1
+    assert counts == {
+        "feeding_program": 15,
+        "nutrient_specification": 78,
+        "balanced_aa_ratio": 45,
+        "footnote": 2,
+    }
+
+
+def test_cobb800_finisher2_does_not_fill_day_50():
+    data = rows()
+    phases = {
+        row["stage"]: (int(row["age_min_day"]), int(row["age_max_day"]) if row["age_max_day"] else None)
+        for row in data
+        if row["record_type"] == "feeding_program"
+        and row["source_label"] == "Feeding Period (days)"
+    }
+    assert phases == {
+        "STARTER": (0, 14),
+        "GROWER1": (15, 29),
+        "GROWER2": (30, 39),
+        "FINISHER1": (40, 49),
+        "FINISHER2": (51, None),
+    }
+    assert not any(lo <= 50 and (hi is None or 50 <= hi) for lo, hi in phases.values())
+
+
+def test_cobb800_digestible_amino_acids_are_not_assumed_sid():
+    aa = [
+        row for row in rows()
+        if row["record_type"] == "nutrient_specification"
+        and row["source_label"].startswith("Digestible ")
+    ]
+    assert len(aa) == 45
+    assert {row["basis_or_method"] for row in aa} == {"digestible_unspecified"}
+    assert all("SID is not stated" in row["notes"] for row in aa)
+
+
+def test_cobb800_calcium_and_available_phosphorus_methods_remain_unknown():
+    data = rows()
+    calcium = [row for row in data if row["source_label"] == "Calcium"]
+    phosphorus = [row for row in data if row["source_label"] == "Available Phosphorus"]
+    assert len(calcium) == 5
+    assert {row["basis_or_method"] for row in calcium} == {"calcium_basis_unspecified"}
+    assert len(phosphorus) == 5
+    assert {row["basis_or_method"] for row in phosphorus} == {"available_method_unspecified"}
+
+
+def test_cobb800_sodium_chloride_potassium_are_not_propagated_to_other_phases():
+    data = rows()
+    for label in ("Sodium", "Chloride", "Potassium"):
+        matches = [row for row in data if row["source_label"] == label]
+        assert len(matches) == 1
+        assert matches[0]["stage"] == "GROWER2"
+        assert matches[0]["age_min_day"] == "30"
+        assert matches[0]["age_max_day"] == "39"
+
+
+def test_cobb800_aa_ratios_are_separate_from_concentrations():
+    ratios = [row for row in rows() if row["record_type"] == "balanced_aa_ratio"]
+    assert len(ratios) == 45
+    assert {row["basis_or_method"] for row in ratios} == {"ratio_to_lysine"}
+    assert all(row["source_semantics"] == "ratio_reference_only" for row in ratios)
