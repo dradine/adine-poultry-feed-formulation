@@ -1,4 +1,4 @@
-# وضعیت جاری پروژه — ۲۰۲۶-۱۲-۱۷
+# وضعیت جاری پروژه — ۲۰۲۶-۱۲-۱۸
 
 **مرجع واحد اسناد سویه‌های گوشتی:** [رجیستری رسمی منابع و نسخه‌ها](docs/BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md) · [ممیزی تطبیق با Supabase زنده](docs/BREEDER_SOURCE_AUDIT_2026-12-18_FA.md). پیش از افزودن یا اصلاح هر پروفایل سویه، ابتدا این دو سند و سپس فایل PDF رسمی را بررسی کنید. منابع قبلی حذف نشوند؛ خطاها با provenance و وضعیت superseded/invalidated ثبت شوند.
 
@@ -7,6 +7,8 @@
 **استخراج مستقل Cobb800 2026:** [گزارش محدودیت‌ها و تطبیق جداول صفحات 20–21](docs/COBB800_2026_SOURCE_EXTRACT_AUDIT_FA.md) · [CSV مرجع 140 ردیفی](backend/vendor/adineh_v163/overrides/package/core_engine/data/cobb800_2026_reference_extract.csv). این داده‌ها reference-only هستند و به Resolver/LP وصل نشده‌اند؛ روز 50 و چند مبنای تغذیه‌ای همچنان مسدودند.
 
 **استخراج مستقل All-Plant 2022:** [گزارش Ross و Arbor Acres](docs/AVIAGEN_ALL_PLANT_2022_SOURCE_EXTRACT_AUDIT_FA.md) · [CSV مرجع 512 ردیفی](backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv). مبانی SID، ME-WPSA، Total Ca و classical avP حفظ شده‌اند؛ تمام ردیف‌ها reference-only و solver_eligible=false هستند.
+
+**ثبت پایدار منابع All-Plant در بسته:** شناسه‌های `ROSS_ALL_PLANT_2022` و `ARBOR_ACRES_ALL_PLANT_2022` در `source_register.csv` بسته اصلی و Override ثبت شده‌اند؛ لینک‌های رسمی به `ross-na.aviagen.com` و `aa-intl.aviagen.com` پین شده‌اند. اصلاحات در [PR #17](https://github.com/dradine/adine-poultry-feed-formulation/pull/17) ادغام شده‌اند (merge `f8587ef0616b18a4a9bac23278fc0ed5ff1aa50d`). CI این PR: Backend **1035 passed**، Frontend/PWA موفق، archive integrity موفق؛ Vendor v1.6.3 پس از ادغام نیز موفق اجرا شد. هر 512 ردیف All-Plant همچنان `solver_eligible=false` است؛ هیچ Supabase approval یا Solver activation انجام نشده است.
 
 **اتصال رسمی واریانت‌های Aviagen:** صفحات محصول Ross 308، Ross 708 و Arbor Acres Plus / Plus S مستقیماً اسناد تغذیه‌ای Broiler و نسخه‌های All-Plant را لینک می‌کنند. این اتصال در رجیستری به‌صورت صریح و بدون proxy ثبت شده؛ هنوز alias خودکار Resolver فعال نشده است.
 
