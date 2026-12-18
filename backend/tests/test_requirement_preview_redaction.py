@@ -177,6 +177,7 @@ def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch,
 @pytest.mark.parametrize(
     "strain",
     [
+        "ARIAN",
         "ROSS_BROILER_2022",
         "ROSS_308",
         "ROSS_308_AP",
@@ -200,7 +201,11 @@ def test_pending_strain_profiles_never_pass_source_gate_via_nasem_fallback(monke
     # Product/source mapping is an independent gate and must still prevent a runnable result.
     stub_resolution(monkeypatch, decision(approved=True, license_status="commercial_permitted"))
     request = payload().model_copy(
-        update={"strain_profile_id": strain, "include_research_preview_values": True}
+        update={
+            "strain_profile_id": strain,
+            "include_research_preview_values": True,
+            "proxy_acknowledged": strain == "ARIAN",
+        }
     )
     result = asyncio.run(main.resolve_requirement_set(request, principal()))
 
