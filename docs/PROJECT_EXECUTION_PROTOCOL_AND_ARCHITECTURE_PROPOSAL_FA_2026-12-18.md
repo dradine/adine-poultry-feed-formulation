@@ -226,3 +226,33 @@ Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
 - مسیر research-preview از نظر Backend موجود است، اما برای اجرا نیازمند ترکیب واقعی user-entered/literature/lab، قیمت مشخص و profile/requirement provenance قابل تطبیق است. این مسیر نباید به‌عنوان تولید عملیاتی معرفی شود.
 - گام بعد: نتیجه CI را روی SHA بالا بررسی کنید؛ خطاها را رفع کنید. سپس ماتریس data readiness و workflow import/review/approval را تکمیل کنید. تا قبل از ایجاد داده‌های واقعی/مجاز، خروجی operational را با داده ساختگی فعال نکنید.
 - `production_eligible=false` حفظ شده است.
+
+
+## 10) تکمیل مسیر تحلیل و حل‌گر — وضعیت آزمون‌شده ۲۰۲۶-۱۲-۱۸
+
+### Endpoint و سازگاری
+- مسیر قبلی `POST /v1/rations/analyze` به‌عنوان Legacy compatibility حفظ شده است.
+- مسیر جدید `POST /v1/rations/analyze/v1.6.3` برای تحلیل دقیق فرمول به Manual Workbench v1.6.3 متصل است.
+- UI تحلیل دقیق به endpoint جدید متصل است؛ پاسخ آن با قرارداد نمایشی UI شامل `nutrients[]`, `mass_balance`, `cost_per_kg_as_fed`, `currency`, `compliance_status` سازگار است.
+- خروجی تحلیل، inclusions اصلی را عیناً بازمی‌گرداند؛ `formula_changed=false` و `optimization_performed=false`.
+- درخواست تحلیل ارز صریح می‌فرستد؛ برای سازگاری payloadهای قدیمی، مدل Pydantic مقدار پیش‌فرض IRR دارد.
+- مسیر پیش‌فرض فرمولاسیون UI و `formulationEndpoint()` برابر `/v1/rations/formulate/v1.6.3-preview` است؛ Legacy فقط با انتخاب صریح در دسترس است.
+- نتیجه LP همچنان `candidate_only` و `production_eligible=false` است؛ پیش‌نمایش، مجوز تولید نیست.
+
+### SHA و CI
+- آخرین SHA کد آزموده‌شده: `e03c951088259494dbb908d2e01d032483d76f50`.
+- Backend: 1,011 passed؛ compile، dependency audit، OpenAPI export و API image build/smoke test موفق.
+- Frontend: 64 passed در 8 فایل تست؛ PWA build، PWA verify، HiGHS WASM smoke و 4 Playwright E2E موفق.
+- Stage 8 local Supabase clean migration/seed و inventory concurrency verification موفق.
+- Vendor v1.6.3: compile، manifest/SQL validation، core-engine suite، Iranian Ingredient Bank validation و API image build موفق.
+- Workflowها:
+  - CI: [50317292580](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/50317292580)
+  - Stage 8 DB: [50317302560](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/50317302560)
+  - Vendor v1.6.3: [50317292571](https://github.com/dradine/adine-poultry-feed-formulation/actions/runs/50317292571)
+
+### محدودیت باقی‌مانده برای خروجی واقعی
+- تست‌ها، API را در محیط CI و با fixtureهای صریح اثبات می‌کنند؛ هنوز درخواست واقعی با JWT و tenant کاربر در Railway اثبات نشده است.
+- در Supabase زنده، 60 source_versions، 19 requirement_profiles و 10 strain_profile_versions هنوز Draft هستند؛ یک lot unverified است؛ صفر ingredient_analyses و صفر ingredient_use_policies ثبت شده‌اند.
+- بنابراین operational formulation به‌درستی تا زمان approval منبع/پروفایل، lot assay معتبر، قیمت و policy مصرف متوقف می‌ماند. این گیت‌ها را با داده فرضی دور نزنید.
+- Research Preview مسیر جداگانه است و فقط با پروفایل/نیازمندی قابل تطبیق، ترکیب صریح user-entered/literature/lab و قیمت مشخص می‌تواند candidate پژوهشی بدهد؛ خروجی آن operational نیست.
+- پس از CI، کد روی Railway باید deploy و با verifier بررسی شود. سپس برای E2E واقعی نیاز به ورود کاربر مجاز و حداقل دو lot با شواهد معتبر است.
