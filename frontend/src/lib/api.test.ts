@@ -56,8 +56,8 @@ describe("fetchV11LotMatrixPreview", () => {
 
 
 describe("formulationEndpoint", () => {
-  it("keeps the existing formulation route as the default", () => {
-    expect(formulationEndpoint()).toBe("/v1/rations/formulate");
+  it("uses the v1.6.3 engine as the default and keeps legacy explicit", () => {
+    expect(formulationEndpoint()).toBe("/v1/rations/formulate/v1.6.3-preview");
     expect(formulationEndpoint("legacy")).toBe("/v1/rations/formulate");
   });
 
