@@ -6,15 +6,15 @@
 
 - Repository: `dradine/adine-poultry-feed-formulation`
 - Branch فعال استقرار: `integration/v1.6.3-engine`
-- Runtime source commit آزموده‌شده: `65ea5c907e76611e36e65322a4cc46bac4662b59`؛ commitهای بعدی این سند فقط مستندات را تغییر می‌دهند.
-- Root CI run `50192545543`: SUCCESS.
-  - Backend: **1002 passed**.
+- Runtime source commit آزموده‌شده و مستقر Frontend: `fb0df42da9690645575ddc983daeee308d468929`؛ commitهای قبلی `6308fa5...` و `e8a1279...` اصلاح UI و آزمون‌های انتهایی را اضافه کردند.
+- Root CI run `50302509830`: SUCCESS.
+  - Backend: **1009 passed**.
   - Frontend/Vitest: **64 passed در 8 فایل**.
-  - Playwright: **3 passed**؛ شامل نمایش مسیرهای تحلیل/ساخت جیره، تفکیک Candidate عملیاتی و پیش‌نمایش پژوهشی، و آزمون HiGHS worker و PWA آفلاین.
+  - Playwright: **4 passed**؛ شامل نمایش و دسترسی به مسیرهای تحلیل/ساخت جیره در دسکتاپ و موبایل، تفکیک Candidate عملیاتی و پیش‌نمایش پژوهشی، و آزمون HiGHS worker و PWA آفلاین.
   - PWA precache: هشت فایل موجود و تأییدشده.
   - HiGHS WASM smoke: حل نمونه با `x=2, y=2, objective=10`.
   - Archive/scientific asset integrity: موفق؛ PDF اصلی NASEM 2026 با 701 صفحه و بسته‌های continuity بررسی شدند.
-- Vendor workflow run `50192545551`: SUCCESS.
+- Vendor workflow run `50302509828`: SUCCESS.
 - Stage 8 database workflow run `50191751657`: SUCCESS؛ اجرای migrationها روی Supabase محلی پاک، pgTAP، race test مستقل و backup/restore round-trip موفق.
 - این نتایج، آزمون نرم‌افزار/زیرساخت‌اند؛ جایگزین آزمون میدانی، کارخانه‌ای، آزمایشگاه یا تأیید تغذیه‌ای نیستند. پس از یک اجرای موازی flaky در CI، Playwright به یک worker سریالی تغییر کرد؛ اجرای نهایی روی HEAD فوق هر سه E2E را پاس کرد و در صورت شکست، diagnostics به‌صورت artifact ذخیره می‌شود.
 
@@ -24,11 +24,11 @@
 
 | سرویس | دامنه | آخرین deployment | وضعیت |
 |---|---|---|---|
-| Frontend | https://adineh-frontend-production.up.railway.app | `cb2a6264-de35-4b4c-a34f-c2390978a2d1` | SUCCESS / Online |
-| API | https://adineh-api-production.up.railway.app | `e71b8cb6-7d5e-4553-8130-7029e443da3a` | SUCCESS / Online |
+| Frontend | https://adineh-frontend-production.up.railway.app | `8f54ce86-d611-4421-95a4-25cf718d6b3d` | SUCCESS / Online |
+| API | https://adineh-api-production.up.railway.app | `3d1f3709-df39-4fbc-af60-b273a0ab63b1` | SUCCESS / Online |
 
 - هر سرویس یک replica فعال در منطقه `ams` دارد.
-- Frontend deployment از commit `fef9bbaea852716f59d9bea9d7729580de85d220` و API deployment از HEAD `65ea5c907e76611e36e65322a4cc46bac4662b59` ساخته شده‌اند؛ تغییرات HEAD اخیر فقط آزمون/CI بوده و کد runtime Frontend تغییر نکرده است.
+- Frontend deployment از commit `fb0df42da9690645575ddc983daeee308d468929` ساخته شده است؛ API deployment از commit `f117c7fef180576f389daa284b5e1adeec9e1b1c` ساخته شده و به‌صورت Online است. API پس از تغییرات اخیر UI نیازی به redeploy نداشت.
 - Railway environment status در آخرین بررسی: دو سرویس Online، صفر replica crashed، صفر warning/critical فعال و صفر deployment failure اخیر.
 - API endpoint مستقل `/ready` اکنون healthcheck اصلی Railway API است. لاگ deployment `e71b8cb6-7d5e-4553-8130-7029e443da3a` پاسخ `GET /ready` برابر 200 و درخواست Supabase REST برابر 200 را ثبت کرده و healthcheck succeeded شده است. کلید service-role فقط از سمت سرور استفاده می‌شود و مقدار آن در گزارش درج نشده است.
 - فقط دامنه‌های Railway در سرویس‌ها ثبت شده‌اند؛ custom domain به Railway متصل نیست.
@@ -92,13 +92,17 @@
 
 ## 5) وضعیت دکمه‌ها و خروجی
 
-در کد Frontend و آزمون E2E:
-- دکمه‌های «تحلیل جیره موجود» و «ساخت جیره جدید» قابل مشاهده‌اند.
-- مسیر تحلیل، دکمه «اجرای تحلیل جیره موجود» دارد.
-- مسیر ساخت، دکمه «ساخت جیره عملیاتی و مقایسه سناریوها» دارد.
-- «پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید» مسیر مجزا دارد.
-- آزمون E2E بررسی می‌کند کلیک ساخت Candidate عملیاتی در صورت ناقص‌بودن گیت‌ها پیام مسدودکننده نشان دهد؛ خروجی پژوهشی نباید با Candidate عملیاتی اشتباه شود.
-- کد و همین build روی Railway با commit فوق deploy شده‌اند؛ آزمون UI در مرورگر CI است، نه آزمون روی دستگاه واقعی کاربر.
+در اصلاح UI commit `fb0df42da9690645575ddc983daeee308d468929`:
+- دکمه‌های انتخاب حالت «تحلیل جیره موجود» و «ساخت جیره جدید» در ابتدای صفحه حفظ شده‌اند.
+- دکمه اجرای تحلیل و دکمه تولید چندسناریویی در بخش بالای فرم باقی مانده‌اند.
+- یک نوار اجرای نهایی در **انتهای فرم** اضافه شده است تا کاربر پس از تکمیل اطلاعات مجبور نباشد به ابتدای صفحه برگردد.
+- در حالت ساخت، دکمه **«تولید خروجی جیره»** و دکمه مجزای **«پیش‌نمایش پژوهشی (غیرعملیاتی)»** نمایش داده می‌شوند.
+- در حالت تحلیل، دکمه **«تحلیل و دریافت گزارش جیره»** نمایش داده می‌شود.
+- پیام وضعیت/علت توقف در کنار دکمه انتهایی نمایش داده می‌شود.
+- طراحی نوار اجرا برای موبایل به حالت تمام‌عرض و چندردیفه تنظیم شده است.
+- آزمون E2E جدید وجود دکمه‌های انتهایی را بررسی می‌کند؛ CI نهایی روی commit فوق: Vitest **64/64** و Playwright **4/4** موفق.
+- Railway browser verifier روی deployment `8f54ce86-d611-4421-95a4-25cf718d6b3d`، نمایش دکمه خروجی نهایی و دکمه تحلیل را **VERIFIED** کرد. verifier قدیمی‌تر نیز مسیر اولیه دکمه‌های ساخت/تحلیل را در deployment قبلی بررسی کرده بود.
+- Railway API `/ready` با پاسخ HTTP 200 و `supabase=ok` از طریق verifier تأیید شد.
 
 ## 6) موانع غیرقابل دور زدن
 
