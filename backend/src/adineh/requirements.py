@@ -199,6 +199,39 @@ def _nasem_eligible(profile: dict[str, Any], ctx: RequirementContext) -> bool:
     return True
 
 
+
+def eligible_requirement_ids(
+    *,
+    context: RequirementContext,
+    breeder_profiles: Iterable[dict[str, Any]],
+    nasem_profiles: Iterable[dict[str, Any]] = (),
+) -> tuple[str, ...]:
+    """Return the server-source nutrient contract for this exact context.
+
+    The contract is derived only from in-scope source rows that the resolver itself
+    treats as constraints. Reference-only rows are excluded. This does not invent
+    nutrient values and does not claim that a profile marked partial is complete;
+    callers must still enforce the profile coverage gate.
+    """
+    eligible_profiles = [
+        profile for profile in breeder_profiles
+        if _scope_matches(profile, context)
+    ]
+    eligible_profiles.extend(
+        profile for profile in nasem_profiles
+        if _nasem_eligible(profile, context)
+    )
+    nutrient_ids: set[str] = set()
+    for profile in eligible_profiles:
+        for row in profile.get("values", []):
+            if (
+                row.get("constraint_role", "reference_only") != "reference_only"
+                and _row_matches(row, context)
+            ):
+                nutrient_ids.add(str(row["nutrient_id"]))
+    return tuple(sorted(nutrient_ids))
+
+
 def resolve_requirements(
     *,
     context: RequirementContext,
