@@ -660,6 +660,12 @@ export default function App() {
           body: requestBody,
           signal: AbortSignal.timeout(60000)
         });
+        if ([502, 503, 504].includes(response.status) && attempt < 2) {
+          await response.body?.cancel();
+          response = null;
+          await new Promise((resolve) => window.setTimeout(resolve, (attempt + 1) * 2500));
+          continue;
+        }
         break;
       } catch (error) {
         lastNetworkError = error;
