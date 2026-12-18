@@ -1595,6 +1595,7 @@ async def analyze_ration(
     payload: RationAnalysisRequest,
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
+    """Analyze the exact entered formula with v1.6.3; never optimize or normalize it."""
     can_analyze = principal.role in {"owner", "nutritionist"} or (
         principal.role == "developer" and principal.auth_mode == "development_api_key"
         and os.getenv("APP_ENV", "production").lower() in {"development", "test"}
@@ -1603,8 +1604,56 @@ async def analyze_ration(
         raise HTTPException(status_code=403, detail="Only owners and nutritionists may analyze rations.")
     try:
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
-        result = analyze(payload)
-        resolved_strain = "ROSS_308" if payload.strain_profile_id == "ARIAN" else payload.strain_profile_id
+        from adineh_v163.manual_workbench import analyze_manual_formula
+
+        if set(payload.inclusions) != {item.ingredient_id for item in payload.ingredients}:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "ANALYSIS_INGREDIENT_SET_MISMATCH",
+                        "message": "Formula inclusions must cover exactly the selected server-resolved ingredients."},
+            )
+        if any(
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(value) or value < 0 or value > 1
+            for value in payload.inclusions.values()
+        ):
+            raise HTTPException(status_code=422, detail={"code": "INVALID_FORMULA_INCLUSIONS"})
+        if not math.isclose(sum(payload.inclusions.values()), 1.0, rel_tol=0, abs_tol=1e-8):
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "FORMULA_MASS_BALANCE_INVALID",
+                        "message": "Exact-formula analysis requires mass balance of 1.0; the input is never auto-normalized."},
+            )
+
+        _validate_active_metadata(payload)
+        (
+            _formulation_error,
+            V163Ingredient,
+            NutrientConstraint,
+            NutrientMeta,
+            RatioConstraint,
+            _solve_least_cost,
+            _validate_formula,
+        ) = _v163_runtime()
+        resolved_ingredients = _v163_build_ingredients(
+            payload, "SCENARIO" if payload.requirement_policy == "synthetic" else "OPERATIONAL",
+            V163Ingredient, NutrientMeta,
+        )
+        constraints, ratios = _v163_build_constraints(
+            payload, NutrientConstraint, RatioConstraint
+        )
+        analysis = analyze_manual_formula(
+            payload.inclusions,
+            resolved_ingredients,
+            constraints,
+            ratio_constraints=ratios,
+            input_unit="FRACTION",
+        )
+        resolved_strain = (
+            payload.strain_profile_id
+            if payload.strain_profile_id != "ARIAN"
+            else requirement_resolution.get("resolved_strain_profile_id", "ROSS_308")
+        )
         policy_context = RequirementContext(
             strain_profile_id=resolved_strain,
             sex_basis=payload.sex_basis,
@@ -1648,24 +1697,53 @@ async def analyze_ration(
                     "evidence_locator": policy.get("evidence_locator"),
                 }
                 if not within:
-                    policy_warnings.append(f"Ingredient {ingredient.ingredient_id} is outside its approved inclusion policy; exact-formula analysis was retained without changing the entered inclusion.")
+                    policy_warnings.append(
+                        f"Ingredient {ingredient.ingredient_id} is outside its approved inclusion policy; exact-formula analysis retained the entered inclusion unchanged."
+                    )
             policy_assessments.append(assessment)
-        result["ingredient_use_policy_assessment"] = policy_assessments
-        result["warnings"] = list(result.get("warnings", [])) + policy_warnings
-        result["requirement_resolution"] = requirement_resolution
-        result.update({
+
+        result = {
+            **analysis,
+            "status": "ANALYSIS_ONLY_NO_FORMULA_CHANGE",
+            "result_class": "analysis",
+            "compliance_status": analysis.get("status"),
+            "inclusions": dict(payload.inclusions),
+            "ingredient_use_policy_assessment": policy_assessments,
+            "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings,
+            "requirement_resolution": requirement_resolution,
             "source_snapshot_hash": request_snapshot_hash(payload),
-            "engine_version": __version__,
+            "engine_id": "manual_formula_analysis_v163",
+            "engine_version": "1.6.3",
+            "application_version": __version__,
             "tenant_id": principal.tenant_id,
-        })
-        return await _persist_response(payload, result, principal, engine_id="ration_analysis", result_class="analysis")
+            "production_eligible": False,
+            "approval_required": True,
+            "formula_changed": False,
+            "optimization_performed": False,
+        }
+        return await _persist_response(
+            payload, result, principal,
+            engine_id="manual_formula_analysis_v163",
+            result_class="analysis",
+        )
+    except V163AdapterError as exc:
+        status_code = 503 if exc.code == "V163_RUNTIME_UNAVAILABLE" else 422
+        raise HTTPException(
+            status_code=status_code,
+            detail={"code": exc.code, "message": str(exc)},
+        ) from exc
     except AdinehError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except HTTPException:
         raise
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "EXACT_FORMULA_ANALYSIS_INVALID", "message": str(exc)},
+        ) from exc
     except Exception as exc:
-        logger.exception("Unexpected analysis error")
-        raise HTTPException(status_code=500, detail="Internal engine error") from exc
+        logger.exception("Unexpected v1.6.3 exact formula analysis error")
+        raise HTTPException(status_code=503, detail="v1.6.3 exact formula analysis engine is unavailable.") from exc
 
 
 @app.post("/v1/rations/formulate", tags=["ration"])
