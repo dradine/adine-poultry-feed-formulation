@@ -6,6 +6,8 @@
 
 **استخراج مستقل Cobb800 2026:** [گزارش محدودیت‌ها و تطبیق جداول صفحات 20–21](docs/COBB800_2026_SOURCE_EXTRACT_AUDIT_FA.md) · [CSV مرجع 140 ردیفی](backend/vendor/adineh_v163/overrides/package/core_engine/data/cobb800_2026_reference_extract.csv). این داده‌ها reference-only هستند و به Resolver/LP وصل نشده‌اند؛ روز 50 و چند مبنای تغذیه‌ای همچنان مسدودند.
 
+**استخراج مستقل All-Plant 2022:** [گزارش Ross و Arbor Acres](docs/AVIAGEN_ALL_PLANT_2022_SOURCE_EXTRACT_AUDIT_FA.md) · [CSV مرجع 512 ردیفی](backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv). مبانی SID، ME-WPSA، Total Ca و classical avP حفظ شده‌اند؛ تمام ردیف‌ها reference-only و solver_eligible=false هستند.
+
 **اتصال رسمی واریانت‌های Aviagen:** صفحات محصول Ross 308، Ross 708 و Arbor Acres Plus / Plus S مستقیماً اسناد تغذیه‌ای Broiler و نسخه‌های All-Plant را لینک می‌کنند. این اتصال در رجیستری به‌صورت صریح و بدون proxy ثبت شده؛ هنوز alias خودکار Resolver فعال نشده است.
 
 **اصلاح مبنای منابع Aviagen:** در PDFهای Ross 2022 و Arbor Acres 2022، روش SID برای اسیدهای آمینه و classical availability برای avP صریح است. مرز دقیق وزن 2.0 kg در مقدمه و عنوان Table 1 تعارض دارد؛ انتخاب خودکار کلاس برای 2.0 kg ممنوع است. جزئیات در رجیستری منابع ثبت شده است.
