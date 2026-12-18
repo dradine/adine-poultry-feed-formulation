@@ -632,27 +632,40 @@ export default function App() {
     setSelectedLotIds([]);
     setCandidateResult(null);
     setCandidateMessage("");
-    const response = await fetch(apiBaseUrl + "/v1/requirements/resolve", {
-      method: "POST",
-      headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
-      body: JSON.stringify({
-        strain_profile_id: draftStrain === "COBB800" ? "COBB_800" : draftStrain, sex_basis: draftSex, age_day: ageDay,
-        target_market_weight_g: targetWeight,
-        market_class: draftStrain === "COBB500" ? draftMarketClass : null,
-        live_weight_g: liveWeight, early_developing: earlyDeveloping,
-        proxy_acknowledged: arianProxyAcknowledged, allow_nasem_fallback: true,
-        digestibility_preference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference,
-        include_research_preview_values: true,
-        required_nutrients: [
-          ...(["COBB500", "COBB800", "INDIAN_RIVER"].includes(draftStrain) ? ["AMEn"] : ["ME"]),
-          "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
-          "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE",
-          ...(draftStrain === "HUBBARD_EFFICIENCY_PLUS" ? [] : ["SODIUM", "CHLORIDE", "POTASSIUM", "LINOLEIC_ACID"]),
-          ...(draftStrain === "ROSS_308_AP" || draftStrain === "ARBOR_ACRES_PLUS" || draftStrain === "COBB800" || draftStrain === "INDIAN_RIVER" ? ["CHOLINE"] : []),
-          ...(draftStrain === "INDIAN_RIVER" ? ["MAGNESIUM"] : [])
-        ]
-      })
+    const requestBody = JSON.stringify({
+      strain_profile_id: draftStrain === "COBB800" ? "COBB_800" : draftStrain, sex_basis: draftSex, age_day: ageDay,
+      target_market_weight_g: targetWeight,
+      market_class: draftStrain === "COBB500" ? draftMarketClass : null,
+      live_weight_g: liveWeight, early_developing: earlyDeveloping,
+      proxy_acknowledged: arianProxyAcknowledged, allow_nasem_fallback: true,
+      digestibility_preference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference,
+      include_research_preview_values: true,
+      required_nutrients: [
+        ...(["COBB500", "COBB800", "INDIAN_RIVER"].includes(draftStrain) ? ["AMEn"] : ["ME"]),
+        "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
+        "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE",
+        ...(draftStrain === "HUBBARD_EFFICIENCY_PLUS" ? [] : ["SODIUM", "CHLORIDE", "POTASSIUM", "LINOLEIC_ACID"]),
+        ...(draftStrain === "ROSS_308_AP" || draftStrain === "ARBOR_ACRES_PLUS" || draftStrain === "COBB800" || draftStrain === "INDIAN_RIVER" ? ["CHOLINE"] : []),
+        ...(draftStrain === "INDIAN_RIVER" ? ["MAGNESIUM"] : [])
+      ]
     });
+    let response: Response | null = null;
+    let lastNetworkError: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        response = await fetch(apiBaseUrl.replace(/\\/+$/, "") + "/v1/requirements/resolve", {
+          method: "POST",
+          headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
+          body: requestBody,
+          signal: AbortSignal.timeout(60000)
+        });
+        break;
+      } catch (error) {
+        lastNetworkError = error;
+        if (attempt < 2) await new Promise((resolve) => window.setTimeout(resolve, (attempt + 1) * 2500));
+      }
+    }
+    if (!response) throw lastNetworkError instanceof Error ? lastNetworkError : new Error("Requirement API did not respond.");
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       const detail = typeof body.detail === "string" ? body.detail : body.detail?.message ?? JSON.stringify(body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.");
@@ -673,6 +686,19 @@ export default function App() {
       } else {
         await localDb.settings.delete(requirementCacheKey);
       }
+    }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "ارتباط با سرور برقرار نشد.";
+      setRequirementPreview({
+        status: "CONNECTION_ERROR",
+        detail: "پس از سه تلاش و انتظار برای بیدارشدن سرویس، پاسخ API دریافت نشد. اتصال شبکه، نشانی API و وضعیت نشست را بررسی و دوباره تلاش کنید.",
+        technical_error: message,
+        error_code: "REQUIREMENT_PROFILE_SERVER_UNREACHABLE",
+        production_eligible: false,
+        source_gates_passed: false,
+        decisions: []
+      });
+      setDraftMessage("بارگذاری پروفایل نیازهای تغذیه‌ای ناموفق بود؛ پس از چند لحظه دوباره تلاش کنید.");
     }
   }
 
@@ -2289,8 +2315,12 @@ export default function App() {
                 <div>
                   <strong>{candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر"}</strong>
                   <p>{!requirementPreview
-                    ? "هنوز پاسخ سرور برای پروفایل نیازهای تغذیه‌ای دریافت نشده است؛ اتصال، ورود و بارگذاری پروفایل را بررسی کنید."
-                    : !requirementPreview.source_gates_passed
+                    ? "پروفایل نیازهای تغذیه‌ای هنوز بارگذاری نشده است؛ برای دریافت آن از سرور، دکمه بارگذاری را بزنید."
+                    : requirementPreview.status === "LOADING"
+                      ? "در حال دریافت پروفایل از سرور؛ در صورت خواب بودن سرویس رایگان، درخواست برای بیدارشدن آن تا ۶۰ ثانیه منتظر می‌ماند."
+                      : requirementPreview.status === "CONNECTION_ERROR"
+                        ? "ارتباط با API برقرار نشد. نشانی API، اتصال شبکه و نشست ورود را بررسی و دوباره تلاش کنید."
+                        : !requirementPreview.source_gates_passed
                       ? "گیت علمی پروفایل نیازهای تغذیه‌ای عبور نکرده است. فقط پروفایل‌های تأییدشده با نسخه و منبع قابل ردیابی می‌توانند وارد مسئله شوند."
                       : !sourceSnapshotFresh
                         ? "نسخه کش‌شده پروفایل نیازهای تغذیه‌ای منقضی یا ناموجود است؛ همگام‌سازی آنلاین لازم است."
@@ -2301,6 +2331,11 @@ export default function App() {
                             : !online || !apiBaseUrl || !session?.access_token
                               ? "ورودی‌ها آماده‌اند، اما اجرای موتور v1.6.3 به اتصال آنلاین و نشست معتبر نیاز دارد."
                               : "گیت‌های داده‌ای عبور کرده‌اند؛ از دکمه اجرای حل‌گر در بخش بالا استفاده کنید."}</p>
+                  {(!requirementPreview || requirementPreview.status === "CONNECTION_ERROR") && (
+                    <button type="button" className="secondary-button" onClick={handleResolveRequirements}>
+                      {requirementPreview ? "تلاش مجدد برای بارگذاری پروفایل" : "بارگذاری پروفایل نیازهای تغذیه‌ای"}
+                    </button>
+                  )}
                   {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
                   {selectedCandidateLots.map((lot) => {
                     const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
