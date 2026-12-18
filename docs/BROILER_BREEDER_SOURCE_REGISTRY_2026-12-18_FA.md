@@ -226,5 +226,6 @@ PDFهای All-Plant بالا اکنون به‌صورت دو source ID مستق�
 - Arbor Acres All-Plant 2022: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
 
 جدول‌های عددی در دامنه as-hatched و وزن هدف 1.70–3.50 kg بین این دو PDF یکسان‌اند؛ با این وجود هرکدام سند و source ID مستقل دارند. این نتیجه به سایر بازارها، وزن‌های هدف یا نسخه‌های بعدی تعمیم داده نمی‌شود.
+
 ## سازگاری شناسه‌های منبع در داده‌های جیره
 در ممیزی 2026-12-18 مشخص شد که فایل‌های breeder_nutrition_specs.csv و خروجی‌های generated از شناسه‌های قدیمی AVIAGEN_ROSS_2022 و AVIAGEN_ARBOR_ACRES_2022 استفاده می‌کنند، درحالی‌که شناسه‌های canonical عددی با پسوند _NUMERIC در رجیستری موجود بودند. برای حفظ provenance تاریخی و جلوگیری از تغییر شناسه 888 ردیف موجود، دو alias صریح به source_register.csv در هر دو مسیر package و override افزوده شد. این aliasها نسخه/انتشار مستقل نیستند و به‌ترتیب به AVIAGEN_ROSS_2022_NUMERIC و AVIAGEN_ARBOR_ACRES_2022_NUMERIC اشاره می‌کنند. آزمون خودکار اکنون پوشش می‌دهد که تمام source_idهای فایل پایه و دو فایل generated در رجیستری ثبت شده باشند. این اصلاح فقط یکپارچگی provenance است و هیچ پروفایل یا داده‌ای را approved یا solver-eligible نمی‌کند.
