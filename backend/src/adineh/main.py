@@ -1595,6 +1595,84 @@ async def analyze_ration(
     payload: RationAnalysisRequest,
     principal: TenantPrincipal = Depends(require_tenant_context),
 ):
+    can_analyze = principal.role in {"owner", "nutritionist"} or (
+        principal.role == "developer" and principal.auth_mode == "development_api_key"
+        and os.getenv("APP_ENV", "production").lower() in {"development", "test"}
+    )
+    if not can_analyze:
+        raise HTTPException(status_code=403, detail="Only owners and nutritionists may analyze rations.")
+    try:
+        requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
+        result = analyze(payload)
+        resolved_strain = "ROSS_308" if payload.strain_profile_id == "ARIAN" else payload.strain_profile_id
+        policy_context = RequirementContext(
+            strain_profile_id=resolved_strain,
+            sex_basis=payload.sex_basis,
+            age_day=payload.age_day,
+            target_market_weight_g=payload.target_market_weight_g,
+            live_weight_g=payload.live_weight_g,
+            market_class=payload.market_class,
+            early_developing=payload.early_developing,
+            allow_nasem_fallback=payload.requirement_policy in {"auto", "NASEM_minimum"} and payload.strain_profile_id != "ARIAN",
+            proxy_acknowledged=payload.strain_profile_id != "ARIAN" or bool(payload.proxy_declaration and payload.proxy_declaration.user_acknowledgement),
+            digestibility_preference=payload.digestibility_preference,
+        )
+        policy_rows = (
+            await preview_ingredient_use_policies(policy_context)
+            if payload.requirement_policy != "synthetic" else []
+        )
+        policy_assessments = []
+        policy_warnings = []
+        for ingredient in payload.ingredients:
+            matches = [row for row in policy_rows if row.get("ingredient_id") == ingredient.ingredient_id]
+            inclusion = float(payload.inclusions[ingredient.ingredient_id])
+            if not matches:
+                assessment = {"ingredient_id": ingredient.ingredient_id, "status": "NO_APPROVED_POLICY"}
+            elif len(matches) != 1:
+                assessment = {"ingredient_id": ingredient.ingredient_id, "status": "AMBIGUOUS_POLICY"}
+            else:
+                policy = matches[0]
+                minimum = float(policy["min_inclusion"])
+                maximum = float(policy["max_inclusion"])
+                within = minimum - 1e-8 <= inclusion <= maximum + 1e-8
+                assessment = {
+                    "ingredient_id": ingredient.ingredient_id,
+                    "status": "WITHIN_POLICY" if within else "OUTSIDE_POLICY",
+                    "inclusion_fraction": inclusion,
+                    "min_inclusion": minimum,
+                    "max_inclusion": maximum,
+                    "policy_id": policy.get("policy_id"),
+                    "policy_version": policy.get("policy_version"),
+                    "source_id": policy.get("source_id"),
+                    "source_version": policy.get("source_version"),
+                    "evidence_locator": policy.get("evidence_locator"),
+                }
+                if not within:
+                    policy_warnings.append(f"Ingredient {ingredient.ingredient_id} is outside its approved inclusion policy; exact-formula analysis was retained without changing the entered inclusion.")
+            policy_assessments.append(assessment)
+        result["ingredient_use_policy_assessment"] = policy_assessments
+        result["warnings"] = list(result.get("warnings", [])) + policy_warnings
+        result["requirement_resolution"] = requirement_resolution
+        result.update({
+            "source_snapshot_hash": request_snapshot_hash(payload),
+            "engine_version": __version__,
+            "tenant_id": principal.tenant_id,
+        })
+        return await _persist_response(payload, result, principal, engine_id="ration_analysis", result_class="analysis")
+    except AdinehError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Unexpected analysis error")
+        raise HTTPException(status_code=500, detail="Internal engine error") from exc
+
+
+@app.post("/v1/rations/analyze/v1.6.3", tags=["ration"])
+async def analyze_ration(
+    payload: RationAnalysisRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
     """Analyze the exact entered formula with v1.6.3; never optimize or normalize it."""
     can_analyze = principal.role in {"owner", "nutritionist"} or (
         principal.role == "developer" and principal.auth_mode == "development_api_key"
