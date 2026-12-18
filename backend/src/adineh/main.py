@@ -1780,12 +1780,52 @@ async def analyze_ration(
                     )
             policy_assessments.append(assessment)
 
+        validation = analysis.get("active_profile_validation", {})
+        nutrient_totals = dict(validation.get("nutrient_totals", {}))
+        nutrient_rows = []
+        for requirement in payload.requirements:
+            if requirement.ratio_energy_nutrient_id:
+                numerator = nutrient_totals.get(requirement.nutrient_id)
+                denominator = nutrient_totals.get(requirement.ratio_energy_nutrient_id)
+                supply = (
+                    float(numerator) * 1000.0 / float(denominator)
+                    if numerator is not None and denominator is not None and float(denominator) > 0
+                    else None
+                )
+            else:
+                raw_supply = nutrient_totals.get(requirement.nutrient_id)
+                supply = float(raw_supply) if raw_supply is not None else None
+            lower_ok = requirement.lower is None or (
+                supply is not None and supply >= requirement.lower - 1e-8
+            )
+            upper_ok = requirement.upper is None or (
+                supply is not None and supply <= requirement.upper + 1e-8
+            )
+            nutrient_rows.append({
+                "nutrient_id": requirement.nutrient_id,
+                "supply": supply,
+                "unit": requirement.unit,
+                "basis": requirement.basis,
+                "digestibility_system": requirement.digestibility_system,
+                "energy_system": requirement.energy_system,
+                "lower": requirement.lower,
+                "upper": requirement.upper,
+                "status": "MISSING" if supply is None else "WITHIN_RANGE" if lower_ok and upper_ok else "OUT_OF_RANGE",
+                "source_id": requirement.provenance.source_id,
+                "source_version": requirement.provenance.source_version,
+                "source_hash": requirement.provenance.source_hash,
+                "source_locator": requirement.provenance.locator,
+            })
         result = {
             **analysis,
             "status": "ANALYSIS_ONLY_NO_FORMULA_CHANGE",
             "result_class": "analysis",
             "compliance_status": analysis.get("status"),
             "inclusions": dict(payload.inclusions),
+            "nutrients": nutrient_rows,
+            "mass_balance": float(validation.get("mass_fraction", sum(payload.inclusions.values()))),
+            "cost_per_kg_as_fed": analysis.get("ingredient_cost_per_kg_feed"),
+            "currency": analysis.get("cost_currency") or payload.currency,
             "ingredient_use_policy_assessment": policy_assessments,
             "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings,
             "requirement_resolution": requirement_resolution,
