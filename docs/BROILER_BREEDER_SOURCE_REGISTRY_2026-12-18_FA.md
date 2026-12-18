@@ -33,7 +33,7 @@
 | لاین | سند | URL | وضعیت |
 |---|---|---|---|
 | Cobb500 | Cobb500 Broiler Performance & Nutrition Supplement (2022) | https://www.cobb-vantress.com/assets/Cobb-Files/product-guides/5502e86566/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf | منبع رسمی نسخه 2022؛ قبل از ورود داده، نسخه و جداول را از PDF اصلی بازبینی کنید |
-| Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ سال/نسخه چاپ از جلد PDF ثبت شود |
+| Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ عنوان و محتوای سند تأیید شد؛ سال/نسخه چاپ باید از جلد PDF ثبت و به رکورد canonical متصل شود |
 | Cobb800 | Cobb800 Broiler Performance Objectives and Nutrition Supplement 5-2026 | https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf | سند اختصاصی رسمی 2026-05؛ در دیتابیس به COBB800_2026 متصل است؛ اعداد و روش‌ها همچنان draft و نیازمند تطبیق صفحه/جدول‌اند |
 | Cobb Broiler Management | صفحه رسمی راهنماها | https://www.cobb-vantress.com/resource/managementguides | راهنمای مدیریت را از supplement تغذیه جدا نگه دارید |
 
