@@ -2109,8 +2109,8 @@ export default function App() {
     
                         {manualAnalysisResult && (
                           <div className="source-preview">
-                            <div className="draft-section-heading"><strong>گزارش تحلیل جیره</strong><span>{manualAnalysisResult.status}</span></div>
-                            <p>هزینه هر کیلو خوراک: <strong>{Number(manualAnalysisResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {manualAnalysisResult.currency}</strong></p>
+                            <div className="draft-section-heading"><strong>گزارش تحلیل جیره</strong><span>{manualAnalysisResult.compliance_status ?? manualAnalysisResult.status}</span></div>
+                            <p>هزینه هر کیلو خوراک: <strong>{manualAnalysisResult.cost_status === "COMPLETE" && manualAnalysisResult.cost_per_kg_as_fed !== null ? `${Number(manualAnalysisResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} ${manualAnalysisResult.currency}` : "قیمت کامل/قابل‌محاسبه نیست"}</strong></p>
                             <p>موازنه جرمی: <strong>{(Number(manualAnalysisResult.mass_balance) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</strong></p>
                             {(manualAnalysisResult.nutrients ?? []).map((item: Record<string, any>) => (
                               <div className="source-decision" key={item.nutrient_id}>
