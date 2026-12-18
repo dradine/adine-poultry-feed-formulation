@@ -1,0 +1,201 @@
+# پروپوزال معماری اجرایی و پروتکل تداوم پروژه آدینه
+تاریخ بازبینی: ۲۰۲۶-۱۲-۱۸  
+مخزن: `dradine/adine-poultry-feed-formulation`  
+شاخه مبنای توسعه: `integration/v1.6.3-engine`  
+HEAD بررسی‌شده: `dc26b1132cb6a04cc2e962d7771f6081ad3c5745`  
+PR اصلی توسعه: [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) — Draft / باز / merge نشده
+
+> این سند مرجع الزامی ادامه کار برای همه نشست‌ها و عامل‌های توسعه است. این سند جایگزین مستندات علمی، قراردادهای API یا گزارش‌های آزمون نیست؛ ترتیب استفاده از آن‌ها و شیوه تحویل بین نشست‌ها را تثبیت می‌کند.
+
+## 1) تصمیم اجرایی
+
+معماری علمی و موتور canonical پروژه از صفر بازطراحی نمی‌شود. بسته v1.6.3، مدل‌های تغذیه‌ای و مستندات موجود حفظ می‌شوند. مسئله اصلی کشف‌شده، **شکاف یکپارچه‌سازی و انتخاب مسیر اجرا** است: موتور جدید در مخزن موجود است، اما همه عملیات اصلی UI/API به آن متصل نشده‌اند؛ داده‌های مرجع واردشده نیز هنوز از workflow بازبینی و تأیید عبور نکرده‌اند تا Resolver عملیاتی بتواند آن‌ها را با مجوز درست مصرف کند.
+
+تصمیم‌های قطعی:
+1. دامنه فعلی فقط جوجه گوشتی است.
+2. بسته canonical موتور v1.6.3 و مستندات علمی قبلی مرجع باقی می‌مانند؛ بازنویسی موتور یا بازاستخراج بی‌دلیل اعداد علمی ممنوع است.
+3. هیچ مقدار ناقص، draft، synthetic، تخمینی یا license-unknown به داده تأییدشده عملیاتی تبدیل نمی‌شود.
+4. `production_eligible=false` تا عبور مستقل همه گیت‌های علمی، داده‌ای، مجوزی، امنیتی، کارخانه خوراک و فارم باقی می‌ماند.
+5. Railway sleep و محدودیت هزینه حفظ می‌شود؛ هیچ ارتقای پولی یا تغییر هزینه‌زا بدون تأیید مالک انجام نمی‌شود.
+6. Legacy فقط برای compatibility، مقایسه parity و rollback حفظ می‌شود؛ حذف آن یا تغییر default مسیرها فقط بعد از آزمون parity و قراردادهای API انجام می‌شود.
+
+## 2) یافته‌های اثبات‌شده در کد
+
+### 2.1 مسیر تحلیل فرمول موجود هنوز Legacy است
+- UI در `frontend/src/App.tsx` تابع `handleAnalyzeManualFormula` را اجرا می‌کند.
+- این تابع در حال حاضر `POST /v1/rations/analyze` را فراخوانی می‌کند.
+- Backend در `backend/src/adineh/main.py` مسیر `/v1/rations/analyze` را با `result = analyze(payload)` اجرا می‌کند؛ این تابع از موتور قدیمی `backend/src/adineh/engine.py` می‌آید.
+- بنابراین عنوان «تحلیل دقیق فرمول بدون تغییر» از نظر رفتار UI درست است که درصدها را ثابت نگه می‌دارد، اما backend آن هنوز مسیر تحلیل v1.6.3 Manual Workbench نیست.
+
+### 2.2 مسیرهای v1.6.3 جدا و ناقص از نظر orchestration هستند
+- مسیر `/v1/rations/formulate/v1.6.3-preview` برای preview نسخه 1.6.3 وجود دارد.
+- مسیر `/v1/rations/manual-workbench/reoptimize` منطق `analyze_manual_formula`، `prepare_manual_workbench` و `optimize_manual_workbench` را در جریان re-optimize استفاده می‌کند.
+- در کد بررسی‌شده، مسیر UI تحلیل پایه همچنان `/v1/rations/analyze` است؛ نباید صرف وجود تابع داخلی `analyze_manual_formula` را به معنی اتصال کامل دکمه تحلیل به v1.6.3 تلقی کرد.
+- `formulationEndpoint()` در `frontend/src/lib/api.ts` به‌طور پیش‌فرض `legacy` است؛ `handleRunCandidate()` نیز default برابر `legacy` دارد. UI دکمه Legacy و v1.6.3 preview جداگانه نشان می‌دهد.
+- این رفتار ریشه‌ای است و با تغییر متن دکمه یا پیام readiness حل نمی‌شود.
+
+### 2.3 خطر ناسازگاری هویت سویه در API تحلیل
+در مسیر `POST /v1/rations/analyze` backend مقدار `ARIAN` را برای `RequirementContext` به `ROSS_308` تبدیل می‌کند. UI فعلی برای آرین مانع می‌گذارد، اما این تبدیل در API یک مسیر خطرناک مستقل است. باید در قرارداد جدید حذف یا به proxy صریح، opt-in، دامنه‌دار و قابل ممیزی محدود شود. آرین بومی نباید بی‌اعلان به Ross 308 تبدیل شود.
+
+### 2.4 داده مرجع و داده عملیاتی دو مجموعه متفاوت‌اند
+محتوای vendor شامل موتور، مستندات، داده NASEM، کاتالوگ‌های breeder، بانک مواد اولیه و تست‌هاست؛ وجود آن‌ها به معنی approved بودن رکوردهای عملیاتی Supabase نیست.
+Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
+- `source_versions`: تعداد 60، همگی `draft`.
+- `requirement_profiles`: تعداد 19، همگی `draft`.
+- `strain_profile_versions`: تعداد 10، همگی `draft`.
+- `ingredient_lots`: یک محموله، `unverified`.
+- `ingredient_analyses`: صفر.
+- `ingredient_use_policies`: صفر.
+- `ingredient_lot_prices`: یک رکورد قیمت (این عدد به تنهایی اعتبار قیمت/محموله را اثبات نمی‌کند).
+این اعداد از query مستقیم شمارش شدند؛ آمار تخمینی `list_tables` جایگزین شمارش SQL نیست.
+
+نتیجه: بانک پژوهشی و منبع علمی در مخزن وجود دارد، اما شواهد عملیاتی lot/assay/policy در فضای کاری حاضر نیست. این دو نباید در گزارش‌ها با هم خلط شوند.
+
+## 3) معماری هدف (بدون بازطراحی علمی)
+
+لایه‌ها باید از هم جدا و با شناسه نسخه‌دار به هم متصل شوند:
+
+1. **Scientific Source Registry**  
+   سند، نسخه، hash، مجوز، locator دقیق (صفحه/جدول/ردیف)، تاریخ بازیابی، evidence class و دامنه استفاده.
+2. **Reference Data / Import Layer**  
+   مقادیر نیازمندی و ترکیب مواد با واحد، basis، سیستم انرژی و digestibility، جنس، سن، فاز، وزن/کلاس بازار، سویه و provenance ردیفی. Import قابل تکرار و idempotent باشد؛ هیچ import به خودی خود approval نیست.
+3. **Review & Approval Workflow**  
+   بازبینی منبع، پروفایل، ingredient-use policy و مجوز؛ actor/time/reason ثبت شود. نقش reviewer از نقش مالک tenant جداست؛ خودارتقایی مجاز نیست.
+4. **Resolver / Policy Engine**  
+   حل نیازمندی مستقل از حل lot؛ precedence و fallback صریح و قابل تست باشد. draft اولویت‌دار نباید بی‌دلیل NASEM fallback را قفل کند، اما fallback فقط در scope مجاز، با ثبت علت و بدون proxy بین سویه‌ها مجاز است. نبود داده صفر فرض نشود.
+5. **Operational Ingredient Evidence**  
+   کاتالوگ مرجع ← variant مشخص ← lot واقعی ← COA/assay همان lot ← قیمت معتبر همان lot. همه با واحد، basis، سیستم انرژی/هضم‌پذیری، زمان اعتبار و provenance سازگار باشند.
+6. **Canonical v1.6.3 Engine Adapter**  
+   تنها درگاه تبدیل request دامنه‌ای به موتور. تمام عملیات پاسخ دهند: `engine_id`, `engine_version`, source/profile snapshot IDs/hash, resolver decisions, validation report و result_class.
+7. **Independent Validator & Release Gate**  
+   validator مستقل از solver؛ mass balance، bounds، ratios، units/basis، precision/rounding و eligibility پس از گردکردن دوباره بررسی شود.
+8. **Persistence / Audit Trail**  
+   نسخه درخواست، ورودی مؤثر، خروجی، provenance، خطا، actor و زمان ذخیره شود؛ نتیجه candidate با توصیه/تولید واقعی اشتباه نشود.
+9. **UI / Offline Sync**  
+   UI یک action مشخص برای هر عملیات دارد؛ تحلیل دقیق و re-optimize دو action جدا هستند. Offline فقط draft/outbox است و مجوز اجرای عملیاتی یا تأیید علمی نیست.
+
+## 4) ترتیب پیاده‌سازی الزام‌آور
+
+### P0 — تثبیت قرارداد و Engine Registry
+- یک registry مرکزی برای engine ID/version/capability/result class بسازید؛ routeها و UI نباید رشته‌های پراکنده و defaultهای متناقض داشته باشند.
+- جدول عملیات مشخص کند هر action از کدام adapter و engine استفاده می‌کند.
+- تمام routeهای قدیمی با برچسب compatibility/deprecated و policy صریح مشخص شوند.
+- ابتدا golden/parity tests برای Legacy و v1.6.3 روی ورودی‌های یکسان ساخته شوند؛ اختلاف‌ها با دامنه و علت ثبت شوند.
+- تا پایان parity، default عملیاتی را کورکورانه تغییر ندهید؛ اما مسیر اصلی جدید باید به‌صورت نسخه‌دار و قابل آزمون آماده شود.
+
+### P1 — Manual Workbench درست
+- endpoint مستقل `Analyze Exact Formula` با v1.6.3 بسازید که `analyze_manual_formula` را اجرا کند.
+- این endpoint نباید درصدهای ورودی را normalize، round یا optimize کند؛ ورودی و خروجی inclusions باید دقیقاً قابل مقایسه باشند.
+- endpoint جداگانه `Re-optimize Formula` مجاز به تغییر فرمول است و باید تغییرات، دلیل تغییر و delta را برگرداند.
+- persistence و result_class برای analysis و optimized candidate متفاوت باشد.
+- UI باید دقیقاً به همین دو endpoint وصل شود؛ تست API + UI + Playwright لازم است.
+
+### P2 — Reference Import و Resolver
+- pipeline واردسازی ZIP/vendor/NASEM/breeder را با manifest و hash ایجاد/تکمیل کنید.
+- نسخه منبع و هر مقدار ردیفی به source_version مشخص متصل شود.
+- source/profile approval workflow و license gate کامل شود.
+- Resolver برای سویه/جنس/سن/فاز/وزن/market class و سیستم انرژی/هضم‌پذیری تست ماتریسی داشته باشد.
+- Indian River، Arian، Cobb 700/800، Ross 308/AP، Arbor Acres/Plus، Hubbard و سایر خطوط فقط در scope دارای داده مستقل فعال شوند؛ ثبت نام در selector به معنی operational coverage نیست.
+- Pre-Starter و Compensatory Growth فقط در دامنه داده و مدل مستندشده فعال باشند.
+
+### P3 — مواد اولیه و lot evidence
+- بانک پژوهشی مواد اولیه را از lotهای فارم جدا نگه دارید.
+- هیچ `ingredient_id` به `variant_id` به‌صورت حدسی نگاشت نشود.
+- COA، assay، price و lot باید هم‌مبنا و تأییدشده باشند.
+- ingredient-use policies از guidance خام استخراج خودکار نشوند؛ هر policy نیازمند evidence locator و reviewer مجاز است.
+
+### P4 — عملیات تکمیلی
+- Multi-Blend و Robust operational فقط با داده server-sourced و snapshot ثابت فعال شوند؛ ورودی synthetic/client-side فقط research preview.
+- Stock/procurement از ledger واقعی و lot/variant/site snapshot استفاده کند؛ موجودی نامعلوم unlimited یا صفر فرض نشود.
+- Mixing sheet پیش‌بینی‌شده با actual weighing و reconciliation یکی نیست؛ batch lifecycle، وزن واقعی، variance، tolerance و ledger اتمیک لازم است.
+
+### P5 — Release validation
+- CI روی SHA دقیق نهایی: backend، frontend، PWA/offline، vendor archive integrity، local Supabase clean replay/pgTAP، API integration، Playwright، concurrency، idempotency و cross-tenant isolation.
+- Golden tests برای تمام strain/sex/age/phaseهای پشتیبانی‌شده و breeder benchmark diets اجرا شوند.
+- پس از گردکردن، تمام قیود دوباره validate شوند.
+- live DB فقط بعد از backup/restore proof و مجوز rollout؛ production activation فقط با داده واقعی و approvalهای مستند.
+
+## 5) اولویت تست‌های غیرقابل مذاکره
+- Analyze Exact Formula: inclusions بدون تغییر حتی در precision.
+- Re-optimize: تغییر فقط طبق قیدها و گزارش delta.
+- Engine routing: هر action دقیقاً engine_id/version مورد انتظار را فراخوانی کند؛ تستی که فقط label UI را چک کند کافی نیست.
+- Provenance: source_version_id/hash/locator در request → resolver → engine → persisted result round-trip حفظ شود؛ client provenance authoritative نباشد.
+- Requirements: missing/null/non-finite/negative/inverted bounds، unit/basis mismatch، energy system mismatch، SID vs total AA، age/sex/market scope.
+- Formulation: feasible/infeasible، independent validator، mass balance، nutrient totals، ratio bounds، rounding precision و post-rounding validation.
+- Strain matrix: هر سویه مستقل؛ no silent proxy؛ fallback فقط با rule و trace.
+- Ingredient: lot/variant binding، COA/assay/price freshness، policy inclusion bounds.
+- Tenant: دو tenant و دو actor مستقل؛ cross-tenant read/write باید fail شود.
+- Offline: outbox idempotency، stale snapshot، conflict resolution و چند دستگاه.
+- Operations: Multi-Blend، Robust، stock/procurement، mixing actual reconciliation.
+
+## 6) محدودیت دسترسی و داده‌ای که چت نمی‌تواند جعل کند
+
+اتصال GitHub مخزن را با سطح دسترسی admin گزارش کرده و Supabase متصل امکان خواندن schema و اجرای SQL خواندنی را داده است. اما این دسترسی‌ها جایگزین موارد زیر نیست:
+- ورود credential واقعی کاربر/فارم یا داده آزمایشگاه و COA واقعی.
+- تأیید مستقل scientific reviewer / platform source reviewer.
+- اجرای backup/restore واقعی از دستگاه مالک و اثبات بازیابی کامل Auth/Storage/secrets.
+- آزمون واقعی Safari/iOS و Android با حساب و دستگاه مالک.
+- مجوز حقوقی NASEM یا هر سندی که وضعیت license آن unknown است.
+
+در این نشست Supabase فقط خوانده شد؛ هیچ migration، DDL، seed، approval، role change یا داده‌ای تغییر نکرد. هیچ live deploy جدیدی انجام نشد.
+
+## 7) پروتکل الزامی برای همه چت‌های بعدی
+
+### پیش از هر تغییر
+1. این سند را کامل بخوانید.
+2. `HANDOFF.md` و آخرین checkpoint/audit لینک‌شده را بخوانید.
+3. از GitHub، HEAD واقعی شاخه `integration/v1.6.3-engine`، PR #4، وضعیت PRها و workflowها را تازه‌سازی کنید؛ SHA قدیمی را فرض نکنید.
+4. فقط روی شاخه فعال موجود کار کنید؛ شاخه جدید نسازید مگر دلیل فنی مستند.
+5. ابتدا مشخص کنید موضوع در کدام لایه است؛ معماری علمی را دوباره طراحی نکنید.
+6. پیش از تغییر فایل، همان فایل و تست‌های مرتبط را بخوانید. تغییرهای هم‌زمان در یک فایل/مسیر را موازی اجرا نکنید.
+
+### حین کار
+1. یک تغییر کوچک و قابل برگشت در هر گام.
+2. تست failing را قبل از fix بازتولید کنید؛ پس از fix همان تست و regressionهای مرتبط را اجرا کنید.
+3. تست یا workflow را فقط وقتی PASS بنویسید که نتیجه واقعی برای همان SHA دیده شده باشد.
+4. داده synthetic، draft یا preview را با داده operational اشتباه نگیرید.
+5. هیچ live migration، DDL، approval، تغییر نقش، تغییر secret، deploy هزینه‌زا یا production activation بدون گیت و مجوز صریح انجام نشود.
+6. تصمیم معماری، دلیل انتخاب، فایل‌های تغییرکرده، commit SHA، تست‌ها و blockers همان روز ثبت شوند.
+
+### هنگام نزدیک‌شدن به انتهای هر چت (الزامی)
+پیش از پایان نشست یا رسیدن به محدودیت زمینه:
+1. آخرین اصلاحات کد/SQL/docs را commit کنید.
+2. همین سند را در بخش «تاریخچه نشست‌ها» به‌روز کنید.
+3. `HANDOFF.md` را با SHA جدید و لینک همین سند به‌روز کنید.
+4. آخرین commit SHA، branch، PR، workflow run IDs و وضعیت واقعی PASS/FAIL/PENDING را درج کنید.
+5. فایل‌ها/توابع/خطوط تغییرکرده، علت تغییر، تصمیم‌های بسته‌شده، موارد حل‌نشده و دستور دقیق گام بعد را بنویسید.
+6. هر ادعای تست را به run ID و SHA وصل کنید؛ اگر CI هنوز اجرا نشده، صریحاً PENDING بماند.
+7. چت بعدی باید از آخرین commit و همین handoff شروع کند، نه از ابتدا و نه با بازطراحی مجدد.
+
+### قالب حداقلی ثبت تحویل
+- تاریخ و زمان:
+- Branch / HEAD:
+- PR:
+- هدف نشست:
+- تغییرهای انجام‌شده (path + خلاصه):
+- commit SHA:
+- تست‌های اجراشده و نتیجه دقیق:
+- workflow run IDs:
+- وضعیت deploy (اگر انجام شد):
+- وضعیت Supabase (read-only / migration / write؛ دقیقاً چه چیزی):
+- تصمیم‌های جدید و دلیل:
+- موانع واقعی و مالک اقدام:
+- گام بعدی دقیق:
+- تأیید اینکه `production_eligible=false` حفظ شده یا با مجوز مستقل تغییر کرده است:
+
+## 8) تاریخچه نشست‌ها
+
+### ۲۰۲۶-۱۲-۱۸ — ممیزی مسیر موتور و وضعیت داده
+- Branch: `integration/v1.6.3-engine`
+- HEAD بررسی‌شده: `dc26b1132cb6a04cc2e962d7771f6081ad3c5745`
+- PR #4: Draft، باز و merge نشده.
+- تأیید شد: UI exact-analysis → `/v1/rations/analyze` → backend `analyze(payload)` (Legacy).
+- تأیید شد: `formulationEndpoint()` و `handleRunCandidate()` default=legacy؛ v1.6.3 preview route جداست.
+- تأیید شد: Manual Workbench reoptimize از v1.6.3 استفاده می‌کند، اما action تحلیل دقیق UI هنوز endpoint legacy را صدا می‌زند.
+- خطر ثبت‌شده: API تحلیل `ARIAN` را در RequirementContext به `ROSS_308` map می‌کند.
+- Supabase SQL read-only: 60 source versions draft، 19 requirement profiles draft، 10 strain profile versions draft، یک lot unverified، صفر analyses و صفر ingredient-use policies.
+- دسترسی‌ها: GitHub repo access و Supabase read/query در دسترس بود؛ binary archive/PDF را در این نشست از طریق GitHub text API باز نکردیم، اما extracted vendor package، manifestها و مستندات داخل repo در دسترس‌اند. برای فایل باینری/داده بیرون repo یا اقدام owner-run محدودیت واقعی وجود دارد.
+- هیچ کد اجرایی، migration، داده زنده، role یا deployment تغییر نکرد.
+- اقدام بعدی: P0/P1 از بخش 4، با contract tests و parity؛ سپس import/resolver pipeline. ابتدا مسیر exact analysis را به v1.6.3 وصل کنید بدون تغییر درصدها؛ re-optimize مستقل بماند.
+- Production remains NO-GO.
+
