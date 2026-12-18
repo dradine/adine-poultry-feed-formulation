@@ -44,7 +44,7 @@
 ## Hubbard
 | لاین | سند | URL | وضعیت |
 |---|---|---|---|
-| Hubbard Efficiency Plus | Broiler Guide and Nutrient Specifications (2022) | https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf | نسخه ثبت‌شده در دیتابیس و PDF رسمی قابل دسترسی؛ ساختار g/kg per 1000 kcal ME و ستون‌های total/digestible باید دقیق حفظ شوند |
+| Hubbard Efficiency Plus | Broiler Guide and Nutrient Specifications (2022-05) | https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf | نسخه رسمی با revision چاپی V/P-2022-05؛ رجیستری محلی HUBBARD_EP_2022 به این فایل اشاره می‌کند؛ مبنای g/kg per 1000 kcal ME و ستون‌های total/digestible باید دقیق حفظ شوند |
 | Hubbard Efficiency Plus | Broiler Performance Objectives / صفحه رسمی اسناد | https://www.hubbardbreeders.com/conventional/hubbard-efficiency-plus/ | صفحه رسمی جاری؛ اهداف عملکردی 2025 با نیازهای تغذیه‌ای یکی نیستند |
 | Hubbard EDGE | سند تغذیه‌ای اختصاصی EDGE | https://www.hubbardbreeders.com/ | در بررسی دیتابیس منبع اختصاصی متصل پیدا نشد؛ منبع رسمی نسخه‌دار باید دریافت شود؛ تا آن زمان EP به EDGE تعمیم داده نشود |
 
@@ -84,8 +84,10 @@
 8. منبع ناقص/نامنطبق/متعارض به وضعیت BLOCKED یا DRAFT می‌رود؛ fallback عمومی NASEM فقط در دامنه و قواعد ثبت‌شده خود مجاز است.
 9. هیچ منبع یا پروفایل draft به‌طور خودکار approved یا production eligible نمی‌شود.
 
-## اختلاف URL نسخه Hubbard
-در دیتابیس locator نسخه HUBBARD_NUTRITION_2022 به فایل 2022-03-25 اشاره می‌کند و همین PDF رسمی قابل دسترسی است. فایل دیگری با نام 2022-05-03 نیز در وب دیده می‌شود؛ تا مقایسه جلد، محتوای جداول، revision و hash واقعی، آن را نسخه جایگزین یا جدیدتر فرض نکنید.
+## کنترل نسخه و تطبیق منبع Hubbard
+دو فایل رسمی Efficiency Plus با نام‌های 2022-03-25 و 2022-05-03 وجود دارند. جلد/پایان فایل مارس revision چاپی V/P-2022-03 و فایل مه revision چاپی V/P-2022-05 را نشان می‌دهد. مقایسه متن استخراج‌شده از جدول اصلی توصیه‌های تغذیه‌ای در صفحه ۸، مقادیر قابل مشاهده را یکسان نشان می‌دهد؛ بااین‌حال این دو PDF از نظر revision یکی نیستند و این مقایسه، تطبیق کامل تمام صفحات/محتوای مدیریتی یا hash باینری محسوب نمی‌شود.
+
+رجیستری محلی HUBBARD_EP_2022 به نسخه مه 2022 متصل است. در ممیزی قبلی، locator منبع متصل در دیتابیس به نسخه مارس اشاره می‌کرد؛ بنابراین metadata دیتابیس و رجیستری فایل فعلاً ناسازگارند. تا بررسی بایت‌به‌بایت و برنامه اصلاح جداگانه، رکورد دیتابیس را overwrite نکنید، دو revision را یکی فرض نکنید و نسخه مارس را جایگزین خاموش نسخه مه نکنید. هر دو URL و revision باید برای provenance تاریخی حفظ شوند.
 
 ## سیاست منابع قدیمی و مشکوک
 **هیچ منبع قبلی را در این مرحله حذف نکنید.** حذف منبع می‌تواند provenance داده‌های قبلی، FKها، گزارش‌های تاریخی و بازتولید runهای قبلی را بشکند. روش صحیح:
@@ -220,3 +222,5 @@ PDFهای All-Plant بالا اکنون به‌صورت دو source ID مستق�
 - Arbor Acres All-Plant 2022: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
 
 جدول‌های عددی در دامنه as-hatched و وزن هدف 1.70–3.50 kg بین این دو PDF یکسان‌اند؛ با این وجود هرکدام سند و source ID مستقل دارند. این نتیجه به سایر بازارها، وزن‌های هدف یا نسخه‌های بعدی تعمیم داده نمی‌شود.
+## سازگاری شناسه‌های منبع در داده‌های جیره
+در ممیزی 2026-12-18 مشخص شد که فایل‌های breeder_nutrition_specs.csv و خروجی‌های generated از شناسه‌های قدیمی AVIAGEN_ROSS_2022 و AVIAGEN_ARBOR_ACRES_2022 استفاده می‌کنند، درحالی‌که شناسه‌های canonical عددی با پسوند _NUMERIC در رجیستری موجود بودند. برای حفظ provenance تاریخی و جلوگیری از تغییر شناسه 888 ردیف موجود، دو alias صریح به source_register.csv در هر دو مسیر package و override افزوده شد. این aliasها نسخه/انتشار مستقل نیستند و به‌ترتیب به AVIAGEN_ROSS_2022_NUMERIC و AVIAGEN_ARBOR_ACRES_2022_NUMERIC اشاره می‌کنند. آزمون خودکار اکنون پوشش می‌دهد که تمام source_idهای فایل پایه و دو فایل generated در رجیستری ثبت شده باشند. این اصلاح فقط یکپارچگی provenance است و هیچ پروفایل یا داده‌ای را approved یا solver-eligible نمی‌کند.
