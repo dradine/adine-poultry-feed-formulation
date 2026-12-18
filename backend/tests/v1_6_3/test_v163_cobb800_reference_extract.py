@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 from pathlib import Path
 
 
@@ -140,3 +141,46 @@ def test_ross_308_ap_generic_ross_source_remains_scope_blocked():
     assert row["profile_status"] == "BLOCKED_SCOPE_UNVERIFIED"
     assert row["proxy_allowed"] == "false"
     assert "not a broiler" in row["notes"].lower()
+
+def test_updated_vendor_package_manifests_match_changed_assets():
+    root = Path(__file__).parents[2]
+    package = root / "vendor/adineh_v163/package"
+    override = root / "vendor/adineh_v163/overrides/package"
+
+    def digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def manifest(path, key):
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            return {row[key]: row for row in csv.DictReader(stream)}
+
+    package_core = package / "core_engine"
+    package_core_manifest_path = package_core / "MANIFEST_SHA256.csv"
+    package_core_manifest = manifest(package_core_manifest_path, "path")
+    for rel in (
+        "data/strain_product_registry.csv",
+        "docs/ARIAN_CATALOG_EXTRACTION_FA.md",
+        "sources/arian/Arian_Broiler_Rearing_Guide_1399_user_supplied.pdf",
+    ):
+        assert digest(package_core / rel) == package_core_manifest[rel]["sha256"]
+
+    package_root_manifest = manifest(package / "MANIFEST_SHA256.csv", "relative_path")
+    assert digest(package_core_manifest_path) == package_root_manifest["core_engine/MANIFEST_SHA256.csv"]["sha256"]
+    assert (package_core_manifest_path.stat().st_size ==
+            int(package_root_manifest["core_engine/MANIFEST_SHA256.csv"]["size_bytes"]))
+
+    override_core = override / "core_engine"
+    override_core_manifest_path = override_core / "MANIFEST_SHA256.csv"
+    override_core_manifest = manifest(override_core_manifest_path, "path")
+    for rel in (
+        "data/strain_product_registry.csv",
+        "data/cobb800_2026_reference_extract.csv",
+    ):
+        assert digest(override_core / rel) == override_core_manifest[rel]["sha256"]
+
+    override_root_manifest = manifest(override / "MANIFEST_SHA256.csv", "relative_path")
+    assert digest(override_core_manifest_path) == override_root_manifest["core_engine/MANIFEST_SHA256.csv"]["sha256"]
+    assert digest(override_core / "data/cobb800_2026_reference_extract.csv") == override_root_manifest["core_engine/data/cobb800_2026_reference_extract.csv"]["sha256"]
+    assert (override_core / "data/cobb800_2026_reference_extract.csv").stat().st_size == int(
+        override_root_manifest["core_engine/data/cobb800_2026_reference_extract.csv"]["size_bytes"]
+    )
