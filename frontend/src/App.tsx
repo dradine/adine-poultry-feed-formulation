@@ -13,6 +13,7 @@ import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
+import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "inventory" | "settings";
 
@@ -2408,6 +2409,7 @@ export default function App() {
                     <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>مرز استفاده علمی</strong><p>{referenceLibrary.notice}</p></div></div>
                   </>}
               </section>
+              <ResearchIngredientBank apiBaseUrl={apiBaseUrl} accessToken={session?.access_token ?? null} tenantId={workspace?.tenantId ?? null} />
               {showIngredientForm && (
                 <form className="ingredient-form" onSubmit={handleSaveIngredient}>
                   <label>ماده مرجع<select value={ingredientId} onChange={(event) => setIngredientId(event.target.value)} required>{ingredientCatalog.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}</select></label>
