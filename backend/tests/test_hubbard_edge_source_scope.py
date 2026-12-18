@@ -39,6 +39,7 @@ def test_hubbard_edge_product_page_is_reference_only_not_a_nutrient_source():
     source = sources["HUBBARD_EDGE_PRODUCT_PAGE_2026"]
 
     assert source["doi_or_url"] == "https://www.hubbardbreeders.com/hubbard-edge"
+    assert source["year"] == "Undated (accessed 2026)"
     assert "available only in USA and Canada" in source["scope_used"]
     assert "no nutrient values extracted" in source["license_status"]
     assert "Reference-only" in source["adoption_policy"]
