@@ -34,12 +34,12 @@
 |---|---|---|---|
 | Cobb500 | Cobb500 Broiler Performance & Nutrition Supplement (2022) | https://www.cobb-vantress.com/assets/Cobb-Files/product-guides/5502e86566/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf | منبع رسمی نسخه 2022؛ قبل از ورود داده، نسخه و جداول را از PDF اصلی بازبینی کنید |
 | Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ عنوان و محتوای سند تأیید شد؛ سال/نسخه چاپ باید از جلد PDF ثبت و به رکورد canonical متصل شود |
-| Cobb800 | Cobb800 Broiler Performance Objectives and Nutrition Supplement 5-2026 | https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf | سند اختصاصی رسمی 2026-05؛ در دیتابیس به COBB800_2026 متصل است؛ اعداد و روش‌ها همچنان draft و نیازمند تطبیق صفحه/جدول‌اند |
+| Cobb800 | Cobb800 Broiler Nutrition and Management Supplement 2026 | https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf | سند اختصاصی رسمی Cobb، نسخه 2026؛ عنوان واقعی جلد «Broiler Nutrition and Management Supplement» است. رکورد دیتابیس COBB800_2026 عنوان را نادقیق ثبت کرده؛ اعداد و روش‌ها همچنان draft و نیازمند تطبیق صفحه/جدول‌اند |
 | Cobb Broiler Management | صفحه رسمی راهنماها | https://www.cobb-vantress.com/resource/managementguides | راهنمای مدیریت را از supplement تغذیه جدا نگه دارید |
 
 **هشدار رکورد تکراری/مشکوک Cobb500:** در دیتابیس رکورد `COBB500_NUTRITION_2024` با URL میزبان ثالث `appec-h.com` و سال 2024 ثبت شده است. نسخه قابل مشاهده همان PDF در منبع ثالث روی جلد/متن «Revised April 2012» دارد؛ بنابراین سال 2024 به‌عنوان سال انتشار سند قابل قبول نیست و این رکورد نباید برای حل‌گر استفاده شود تا فایل با سند رسمی Cobb و نسخه 2022 تطبیق داده شود. رکورد را حذف نکنید؛ پس از ثبت شواهد، با وضعیت invalidated/not_for_solver و علت دقیق علامت‌گذاری شود. مرجع رسمی Cobb500 2022 در جدول بالا جداگانه حفظ شود.
 
-## Hubbard
+**یادداشت عنوان Cobb800 در دیتابیس:** عنوان فعلی source_document برابر «Cobb800 Broiler Performance Objectives and Nutrition Supplement 5-2026» است؛ عنوان جلد PDF رسمی «Cobb800 Broiler Nutrition and Management Supplement 2026» است. عنوان رکورد باید در اصلاح metadata بعدی تصحیح شود، بدون تغییر source_id یا حذف version/profile. PDF شامل performance objectives و توصیه‌های تغذیه‌ای نیز هست.\n\n## Hubbard
 | لاین | سند | URL | وضعیت |
 |---|---|---|---|
 | Hubbard Efficiency Plus | Broiler Guide and Nutrient Specifications (2022) | https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf | راهنمای رسمی دارای توصیه‌های تغذیه‌ای؛ ساختار g/kg per 1000 kcal ME باید دقیق حفظ شود |
@@ -82,7 +82,7 @@
 8. منبع ناقص/نامنطبق/متعارض به وضعیت BLOCKED یا DRAFT می‌رود؛ fallback عمومی NASEM فقط در دامنه و قواعد ثبت‌شده خود مجاز است.
 9. هیچ منبع یا پروفایل draft به‌طور خودکار approved یا production eligible نمی‌شود.
 
-## سیاست منابع قدیمی و مشکوک
+## اختلاف URL نسخه Hubbard\nدر دیتابیس locator نسخه HUBBARD_NUTRITION_2022 به فایل 2022-03-25 اشاره می‌کند، درحالی‌که صفحه رسمی فعلی/جست‌وجو یک فایل 2022-05-03 نیز ارائه می‌کند. این دو فایل را یکسان فرض نکنید؛ ابتدا جلد، محتوای جداول، revision و hash واقعی مقایسه شوند. تا آن زمان locator نسخه موجود حفظ و لینک جدید صرفاً به‌عنوان alternate candidate ثبت شود.\n\n## سیاست منابع قدیمی و مشکوک
 **هیچ منبع قبلی را در این مرحله حذف نکنید.** حذف منبع می‌تواند provenance داده‌های قبلی، FKها، گزارش‌های تاریخی و بازتولید runهای قبلی را بشکند. روش صحیح:
 - منبع موجود و قابل ردیابی: حفظ با همان ID؛ در صورت نیاز status به superseded، archived یا not_for_solver تغییر کند.
 - منبع اشتباه/نامرتبط: حفظ رکورد و evidence تاریخی؛ برچسب invalidated/withdrawn و دلیل، تاریخ، بازبین و دامنه اثر ثبت شود.
