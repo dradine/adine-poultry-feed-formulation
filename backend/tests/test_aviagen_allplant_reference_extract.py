@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 from pathlib import Path
 
 
@@ -117,3 +118,49 @@ def test_aviagen_allplant_footnotes_preserve_source_constraints():
     assert "withdrawal" in text
     assert "limestone" in text
     assert "sex-separate" in text
+
+
+
+def test_aviagen_allplant_numeric_rows_match_between_distinct_sources():
+    data = rows()
+    identity_fields = {"source_id", "source_url", "document_title"}
+    ross = [
+        tuple((key, value) for key, value in row.items() if key not in identity_fields)
+        for row in data
+        if row["source_id"] == "ROSS_ALL_PLANT_2022"
+    ]
+    arbor = [
+        tuple((key, value) for key, value in row.items() if key not in identity_fields)
+        for row in data
+        if row["source_id"] == "ARBOR_ACRES_ALL_PLANT_2022"
+    ]
+    assert ross == arbor
+
+
+def test_aviagen_allplant_package_and_override_assets_and_manifests_match():
+    root = Path(__file__).parents[1]
+    package = root / "vendor/adineh_v163/package"
+    override = root / "vendor/adineh_v163/overrides/package"
+    rel = Path("core_engine/data/aviagen_allplant_2022_reference_extract.csv")
+    package_csv = package / rel
+    override_csv = override / rel
+    assert package_csv.read_bytes() == override_csv.read_bytes()
+
+    def read_manifest(path, path_field):
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            return {row[path_field]: row for row in csv.DictReader(stream)}
+
+    digest = hashlib.sha256(package_csv.read_bytes()).hexdigest()
+    size = package_csv.stat().st_size
+    for package_root in (package, override):
+        root_manifest = read_manifest(
+            package_root / "MANIFEST_SHA256.csv", "relative_path"
+        )
+        entry = root_manifest["core_engine/data/aviagen_allplant_2022_reference_extract.csv"]
+        assert entry["sha256"] == digest
+        assert int(entry["size_bytes"]) == size
+
+        core_manifest = read_manifest(
+            package_root / "core_engine/MANIFEST_SHA256.csv", "path"
+        )
+        assert core_manifest["data/aviagen_allplant_2022_reference_extract.csv"]["sha256"] == digest
