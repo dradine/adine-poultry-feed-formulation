@@ -187,3 +187,41 @@ Aviagen در اطلاعیه رسمی 8 آوریل 2025 تصریح می‌کند 
 
 ---
 **نتیجه:** این ممیزی نشان می‌دهد منابع کافی برای شروع یک import pipeline کنترل‌شده برای Cobb500، Cobb700، Cobb800، Ross، Arbor Acres، Indian River و Hubbard Efficiency Plus وجود دارد؛ اما این به معنی آماده بودن همه پروفایل‌ها برای تولید جیره نیست. Hash واقعی، بررسی کامل صفحات، تعیین applicability و بازبینی مستقل هنوز دروازه‌های باز هستند.
+
+
+## 7) الحاقیه تکمیلی پس از بررسی بیشتر صفحات (2026-12-18)
+
+### 7.1 Indian River Nutrition Supplement 2025 — نکات مهم برای مدل
+
+منبع رسمی:
+https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf
+
+بررسی صفحات 5، 6 و 11 نشان می‌دهد این Supplement فقط متن عمومی نیست و برای پیاده‌سازی سیاست تغذیه‌ای و applicability اطلاعات مهمی دارد:
+- مفهوم **Balanced Protein (BP)** را با سطح digestible lysine و ideal amino-acid profile مرتبط می‌کند؛ نمونه منبع: 100% BP در Starter برابر 1.32% digestible lysine و 110% BP برابر 1.45% است. این مثال را نباید به‌عنوان الزام عمومی همه بازارها یا همه سویه‌ها ثبت کرد.
+- ideal amino-acid profile نسبت هر AA به lysine=100 را ارائه می‌کند؛ نسبت‌ها باید در مدل داده با nutrient concentration و minimum requirement اشتباه نشوند.
+- Supplement توصیه می‌کند digestible AA همراه با عوامل مؤثر بر intake، از جمله انرژی، feed management و feed form، ارزیابی شود؛ قیمت نهاده و ارزش محصول/بازار در انتخاب nutrient density دخیل‌اند.
+- Supplement به امکان برنامه‌های تغذیه‌ای جدا برای نر و ماده اشاره می‌کند؛ روش عملی پیشنهادی می‌تواند کوتاه کردن دوره Grower ماده‌ها باشد. این یک تصمیم feed-program/sex applicability است و به‌تنهایی یک جدول عددی requirement جداگانه برای هر جنس تولید نمی‌کند.
+- کیفیت مواد اولیه و به‌روزرسانی ماتریس مواد با آنالیزهای روتین را برجسته می‌کند؛ این راهنما جای COA/assay واقعی محموله را نمی‌گیرد.
+- در نتیجه، مدل باید سه لایه مستقل داشته باشد: numeric nutrient specification، ideal AA ratio/BP strategy، و feeding program/sex/market policy.
+
+### 7.2 Hubbard Efficiency Plus — نسخه جایگزین مورخ 2022-05-03
+
+URL رسمی جایگزین:
+https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf
+
+جست‌وجوی متن این URL نشان می‌دهد این هم سند رسمی Efficiency Plus Broiler Guide است و همان واحد g/kg per 1,000 kcal ME و همان فصل 5.2 Nutrient Recommendations را معرفی می‌کند. با این حال، تا دریافت باینری و مقایسه checksum و جدول‌ها:
+- دو URL باید به‌عنوان دو source artifact/locator مجزا باقی بمانند؛
+- نباید صرفاً بر اساس شباهت عنوان، یکی را duplicate یا superseding اعلام کرد؛
+- رکورد DB فعلی 2022-03-25 را حذف یا خودکار به 2022-05-03 تغییر ندهید؛
+- تاریخ 2022-05-03 در نام URL به‌تنهایی تاریخ revision روی جلد را ثابت نمی‌کند.
+
+### 7.3 Cobb700 — وضعیت نسخه
+
+صفحه رسمی Cobb700، جدول nutrient و صراحت SID تأیید شده‌اند؛ با این حال، تاریخ/edition دقیق PDF باید از جلد فایل باینری تأیید شود. سابقه اطلاعیه Cobb در 2020 به عرضه supplement Cobb700 اشاره می‌کند، اما این اطلاعیه به‌تنهایی ثابت نمی‌کند فایل فعلی PDF همان نسخه 2020 است. سال انتشار را از metadata یا سن نتیجه جست‌وجو استنتاج نکنید.
+
+### 7.4 وضعیت hash و استخراج
+
+در محیط کاری فعلی دریافت مستقیم PDF با ابزار runtime ممکن نشد (عدم دسترسی DNS/شبکه از محیط فایل). بنابراین:
+- هیچ SHA-256 فایل PDF در این ممیزی ثبت نشده است؛
+- هش metadata/URL یا hash محتوای استخراج‌شده جایگزین هش باینری نیست؛
+- جداول نقل‌شده در این سند، شواهد استخراج متنی از صفحات PDF رسمی و نمایه‌شده هستند و باید در مرحله بعد با فایل باینری و تصویر صفحه مقابله شوند.
