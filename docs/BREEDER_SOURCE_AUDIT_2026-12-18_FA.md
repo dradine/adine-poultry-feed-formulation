@@ -69,8 +69,11 @@
 6. Cobb700 باید منبع رسمی مستقل و profile version اختصاصی داشته باشد؛ از Cobb500 copy نشود.
 7. عنوان source_document مربوط به COBB800_2026 باید با عنوان واقعی جلد «Cobb800 Broiler Nutrition and Management Supplement 2026» تصحیح شود؛ source_id و تاریخچه version/profile حفظ شوند.
 8. دو فایل رسمی Hubbard از نظر revision متفاوت‌اند: مارس V/P-2022-03 و مه V/P-2022-05. متن استخراج‌شده از جدول اصلی توصیه‌های تغذیه‌ای صفحه ۸، مقادیر قابل مشاهده را یکسان نشان می‌دهد؛ اما تمام صفحات و تفاوت‌های مدیریتی byte-level تطبیق نشده‌اند و hash باینری PDFها در دسترس نیست. رجیستری محلی HUBBARD_EP_2022 به فایل مه اشاره می‌کند، درحالی‌که locator منبع متصل در snapshot دیتابیس به فایل مارس اشاره داشته است؛ این ناسازگاری metadata باز است و نباید با overwrite یا ادغام revisionها پنهان شود.
-9. Ross 308، Ross 708 و Arbor Acres Plus / Plus S اکنون از طریق صفحات رسمی محصول به مشخصات عمومی Broiler 2022 و نسخه All-Plant متصل شده‌اند؛ این mapping باید صریح و غیر-proxy باقی بماند. Ross 308 AP و Hubbard EDGE همچنان نیازمند سند تغذیه‌ای اختصاصی/تأیید دامنه هستند.
+9. Ross 308، Ross 708 و Arbor Acres Plus / Plus S اکنون از طریق صفحات رسمی محصول به مشخصات عمومی Broiler 2022 و نسخه All-Plant متصل شده‌اند؛ این mapping باید صریح و غیر-proxy باقی بماند. Ross 308 AP همچنان نیازمند تأیید دامنه سند اختصاصی است. Hubbard EDGE فقط در USA/Canada عرضه می‌شود و هنوز سند تغذیه‌ای broiler-specific تأییدشده ندارد.
 10. هیچ status از draft به reviewed/approved تغییر نکند؛ این اقدام نیازمند بررسی صفحه‌به‌صفحه و reviewer واجد صلاحیت است.
+
+## Hubbard EDGE — قفل دامنه بازار و سند تغذیه‌ای
+صفحه رسمی محصول Hubbard EDGE صریحاً availability را به USA و Canada محدود می‌کند و Broiler Performance Objectives را فهرست می‌کند. کتابخانه رسمی Hubbard، سند Broiler Performance Objectives – Edge را جدا از PS Nutrition Recommendations – Hubbard EDGE Females & M77/M99 Males نشان می‌دهد؛ سند دوم مربوط به parent stock است و نمی‌تواند نیازهای تغذیه‌ای جوجه گوشتی را تأمین کند. در فهرست رسمی بررسی‌شده، Broiler Nutrition Guide/Specifications اختصاصی EDGE پیدا نشد. شناسه مرجع `HUBBARD_EDGE_PRODUCT_PAGE_2026` فقط برای هویت محصول و market scope ثبت شده است؛ `HUBBARD_EDGE` همچنان BLOCKED می‌ماند و نباید برای بازار ایران به‌عنوان گزینه عملیاتی عرضه شود. این تغییر فقط metadata است و region-aware UI gating هنوز پیاده‌سازی نشده؛ هیچ داده‌ای از Efficiency Plus به آن منتقل نمی‌شود.
 
 ## چک‌لیست مرحله بعد
 - [ ] استخراج کامل 15 canonical strain ID و تمام source_versions و requirement_profiles مرتبط، با شمارش قابل تکرار.
