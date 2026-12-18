@@ -199,3 +199,30 @@ Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
 - اقدام بعدی: P0/P1 از بخش 4، با contract tests و parity؛ سپس import/resolver pipeline. ابتدا مسیر exact analysis را به v1.6.3 وصل کنید بدون تغییر درصدها؛ re-optimize مستقل بماند.
 - Production remains NO-GO.
 
+
+
+## 9) اصلاحات اجرایی نشست بعد از ممیزی — ۲۰۲۶-۱۲-۱۸
+
+### پیاده‌سازی انجام‌شده
+- مسیر `POST /v1/rations/analyze` از فراخوانی موتور Legacy خارج شد و اکنون به `adineh_v163.manual_workbench.analyze_manual_formula` متصل است.
+- مسیر تحلیل دقیق، درصدها را در قالب fraction دریافت می‌کند، جمع ۱۰۰٪ را کنترل می‌کند و هیچ نرمال‌سازی/بهینه‌سازی انجام نمی‌دهد.
+- پاسخ تحلیل دارای `engine_id=manual_formula_analysis_v163`، `engine_version=1.6.3`، `result_class=analysis`، `formula_changed=false` و `optimization_performed=false` است.
+- ارز صریح به قرارداد `RationAnalysisRequest` اضافه و از UI ارسال می‌شود تا قیمت/محموله با ارز مشخص resolve شود.
+- انتخاب پیش‌فرض فرمولاسیون در UI و `formulationEndpoint()` به v1.6.3 تغییر کرد؛ Legacy فقط به‌صورت مسیر سازگاری/مقایسه باقی است.
+- دکمه اصلی ساخت جیره اکنون «ساخت جیره با موتور v1.6.3» است و دکمه Legacy جداگانه با برچسب compatibility باقی مانده است.
+- تست API برای اتصال تحلیل به v1.6.3، حفظ عین درصدها، عدم بهینه‌سازی و رد mass balance نامعتبر اضافه شد.
+
+### Commit chain
+- `2d7feafa9d9ed03ba6197de015d754625666a10b` — اتصال exact analysis به v1.6.3.
+- `43fff79c94d7d35161f1b2bd96d89db50cf9e009` — افزودن currency به schema.
+- `a5d7f6ca91b04f98bebfc656d4650673ecd62844` — اتصال UI تحلیل و default engine به v1.6.3.
+- `bf097964d1a8963ca49babbe0a35d9f3f733ec3a` — default endpoint در api helper.
+- `93fcd78a464c98b522ed7aa0e2c42ea9fa7fdf07` — تست API exact analysis.
+
+### وضعیت تست و محدودیت
+- تست جدید به مخزن اضافه شده است؛ CI و vendor validation برای SHA نهایی `93fcd78a464c98b522ed7aa0e2c42ea9fa7fdf07` در زمان ثبت این یادداشت هنوز در حال اجرا هستند؛ نتیجه PASS اعلام نشده است.
+- هنوز هیچ درخواست واقعی با JWT کاربر/tenant به محیط deploy شده اجرا نشده و Railway deploy جدید انجام نشده است.
+- تولید عملیاتی همچنان به profile/sourceهای approved، lot assay معتبر و ingredient-use policies وابسته است. Snapshot زنده قبلی: 60 source versions، 19 requirement profiles و 10 strain profile versions در وضعیت draft؛ یک lot unverified؛ صفر ingredient analyses و صفر ingredient-use policies.
+- مسیر research-preview از نظر Backend موجود است، اما برای اجرا نیازمند ترکیب واقعی user-entered/literature/lab، قیمت مشخص و profile/requirement provenance قابل تطبیق است. این مسیر نباید به‌عنوان تولید عملیاتی معرفی شود.
+- گام بعد: نتیجه CI را روی SHA بالا بررسی کنید؛ خطاها را رفع کنید. سپس ماتریس data readiness و workflow import/review/approval را تکمیل کنید. تا قبل از ایجاد داده‌های واقعی/مجاز، خروجی operational را با داده ساختگی فعال نکنید.
+- `production_eligible=false` حفظ شده است.
