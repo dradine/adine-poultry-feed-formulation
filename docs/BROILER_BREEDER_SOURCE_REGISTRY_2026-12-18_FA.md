@@ -32,7 +32,7 @@
 ## Cobb
 | لاین | سند | URL | وضعیت |
 |---|---|---|---|
-| Cobb500 | Cobb500 Broiler Performance & Nutrition Supplement (2022) | https://www.cobb-vantress.com/assets/Cobb-Files/product-guides/5502e86566/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf | منبع رسمی نسخه 2022؛ قبل از ورود داده، نسخه و جداول را از PDF اصلی بازبینی کنید |
+| Cobb500 | Cobb500 Broiler Performance & Nutrition Supplement (2022) | https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf | PDF رسمی 2022؛ جداول نیاز تغذیه‌ای برای small و medium/large جدا هستند؛ دامنه بازار و مبنای هر جدول باید مستقل ثبت شود |
 | Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ عنوان و محتوای سند تأیید شد؛ سال/نسخه چاپ باید از جلد PDF ثبت و به رکورد canonical متصل شود |
 | Cobb800 | Cobb800 Broiler Nutrition and Management Supplement 2026 | https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf | سند اختصاصی رسمی Cobb، نسخه 2026؛ عنوان واقعی جلد «Broiler Nutrition and Management Supplement» است. رکورد دیتابیس COBB800_2026 عنوان را نادقیق ثبت کرده؛ اعداد و روش‌ها همچنان draft و نیازمند تطبیق صفحه/جدول‌اند |
 | Cobb Broiler Management | صفحه رسمی راهنماها | https://www.cobb-vantress.com/resource/managementguides | راهنمای مدیریت را از supplement تغذیه جدا نگه دارید |
@@ -44,7 +44,7 @@
 ## Hubbard
 | لاین | سند | URL | وضعیت |
 |---|---|---|---|
-| Hubbard Efficiency Plus | Broiler Guide and Nutrient Specifications (2022) | https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf | راهنمای رسمی دارای توصیه‌های تغذیه‌ای؛ ساختار g/kg per 1000 kcal ME باید دقیق حفظ شود |
+| Hubbard Efficiency Plus | Broiler Guide and Nutrient Specifications (2022) | https://www.hubbardbreeders.com/media/broiler_guide_efficiency_plus_en_20220325_ld.pdf | نسخه ثبت‌شده در دیتابیس و PDF رسمی قابل دسترسی؛ ساختار g/kg per 1000 kcal ME و ستون‌های total/digestible باید دقیق حفظ شوند |
 | Hubbard Efficiency Plus | Broiler Performance Objectives / صفحه رسمی اسناد | https://www.hubbardbreeders.com/conventional/hubbard-efficiency-plus/ | صفحه رسمی جاری؛ اهداف عملکردی 2025 با نیازهای تغذیه‌ای یکی نیستند |
 | Hubbard EDGE | سند تغذیه‌ای اختصاصی EDGE | https://www.hubbardbreeders.com/ | در بررسی دیتابیس منبع اختصاصی متصل پیدا نشد؛ منبع رسمی نسخه‌دار باید دریافت شود؛ تا آن زمان EP به EDGE تعمیم داده نشود |
 
@@ -85,7 +85,7 @@
 9. هیچ منبع یا پروفایل draft به‌طور خودکار approved یا production eligible نمی‌شود.
 
 ## اختلاف URL نسخه Hubbard
-در دیتابیس locator نسخه HUBBARD_NUTRITION_2022 به فایل 2022-03-25 اشاره می‌کند، درحالی‌که صفحه رسمی فعلی/جست‌وجو یک فایل 2022-05-03 نیز ارائه می‌کند. این دو فایل را یکسان فرض نکنید؛ ابتدا جلد، محتوای جداول، revision و hash واقعی مقایسه شوند. تا آن زمان locator نسخه موجود حفظ و لینک جدید صرفاً به‌عنوان alternate candidate ثبت شود.
+در دیتابیس locator نسخه HUBBARD_NUTRITION_2022 به فایل 2022-03-25 اشاره می‌کند و همین PDF رسمی قابل دسترسی است. فایل دیگری با نام 2022-05-03 نیز در وب دیده می‌شود؛ تا مقایسه جلد، محتوای جداول، revision و hash واقعی، آن را نسخه جایگزین یا جدیدتر فرض نکنید.
 
 ## سیاست منابع قدیمی و مشکوک
 **هیچ منبع قبلی را در این مرحله حذف نکنید.** حذف منبع می‌تواند provenance داده‌های قبلی، FKها، گزارش‌های تاریخی و بازتولید runهای قبلی را بشکند. روش صحیح:
