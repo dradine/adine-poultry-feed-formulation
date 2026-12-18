@@ -206,6 +206,25 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             },
         )
 
+    if request.strain_profile_id == "COBB500" and request.digestibility_preference != "digestible":
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH",
+                "required_system": "digestible",
+                "message": "The linked Cobb500 2022 source specifies digestible amino acids; SID or total values cannot be substituted.",
+            },
+        )
+    if request.strain_profile_id == "HUBBARD_EFFICIENCY_PLUS" and request.digestibility_preference not in {"digestible", "total"}:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "BLOCKED_DIGESTIBILITY_SYSTEM_SELECTION_REQUIRED",
+                "allowed_systems": ["digestible", "total"],
+                "message": "Hubbard Efficiency Plus publishes separate total and digestible amino-acid columns; select one consistent system explicitly.",
+            },
+        )
+
     request.ingredients = await fetch_approved_lot_inputs(
         tenant_id=tenant_id,
         supplied_ingredients=request.ingredients,
