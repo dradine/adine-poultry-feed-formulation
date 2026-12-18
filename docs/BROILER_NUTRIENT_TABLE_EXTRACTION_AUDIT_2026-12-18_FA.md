@@ -83,7 +83,7 @@ URL رسمی: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-Broile
 - Digestible lysine: 1.32، 1.18، 1.08، 1.02 درصد.
 - Total calcium: 0.95، 0.75، 0.65، 0.60 درصد؛ available phosphorus: 0.50، 0.42، 0.36، 0.34 درصد.
 - برای >3.5 kg، جدول 3 دارای پنج مرحله است و Finisher 3 از روز 52 تا بازار ادامه دارد؛ نباید جدول سه/چهارمرحله‌ای به آن تعمیم یابد.
-- در جدول 2022 amino acids با عنوان digestible آمده‌اند؛ روش SID در صفحات/جداولی که بررسی شد تصریح نشده، پس basis فقط «digestible (source wording)» ثبت شود.
+- مقدمه سند صریحاً می‌گوید مقادیر digestible amino acids بر پایه آزمون‌های Standardized Ileal Digestibility (SID) هستند؛ بنابراین تمام مقادیر AA این سند با basis برابر SID ثبت شوند. همچنین energy system بر اساس آزمون‌های ME منتشرشده توسط WPSA است و available P با classical availability system تعریف شده است.
 - Appendix 1 نسبت‌های balanced protein را بر پایه lysine=100% می‌دهد؛ این نسبت‌ها باید به‌عنوان ratio/derived specification جدا ذخیره شوند، نه مقدار درصدی اسیدآمینه.
 
 ### 2.5 Arbor Acres Broiler Nutrition Specifications (2022)
@@ -96,7 +96,7 @@ URL رسمی: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-Broil
 - Digestible lysine: 1.32، 1.18، 1.08 درصد؛ digestible Met+Cys: 1.00، 0.92، 0.86 درصد.
 - CP به‌صورت 23.0، 21.5، 19.5 درصد درج شده، اما footnote سند تصریح می‌کند CP هدف مستقل الزام‌آور نیست؛ تمرکز باید بر پروفایل amino acid کافی باشد و این سطوح می‌توانند در جیره‌های مبتنی بر corn/wheat و soybean meal حاصل شوند.
 - Total calcium: 0.95، 0.75، 0.65 درصد؛ available phosphorus: 0.50، 0.42، 0.36 درصد.
-- سند برای بازارهای وزنی دیگر جداول جداگانه دارد؛ جدول 1 به کل Arbor Acres تعمیم داده نشود.
+- مقدمه سند صریحاً می‌گوید مقادیر digestible amino acids بر پایه آزمون‌های SID هستند و available P بر مبنای classical availability system تعریف شده است؛ این دو متادیتا باید برای همه جداول AA/P این سند حفظ شوند. سند برای بازارهای وزنی دیگر جداول جداگانه دارد؛ جدول 1 به کل Arbor Acres تعمیم داده نشود.
 
 ### 2.6 Indian River Broiler Nutrition Specifications (2022)
 
@@ -141,7 +141,7 @@ Aviagen در اطلاعیه رسمی 8 آوریل 2025 تصریح می‌کند 
 | وزن هدف بازار | Ross ≤2، 2–3.5، >3.5 kg؛ Cobb500 small vs medium/large | market_weight_band اجباری در source applicability |
 | فازهای سنی | Indian River پنج مرحله؛ Ross >3.5 پنج مرحله؛ Hubbard فاز وابسته به وزن بازار | phase boundaries باید از منبع حفظ شوند؛ merge فازها ممنوع مگر transformation ثبت‌شده |
 | انرژی | AME در برخی Aviagen specs؛ AMEn صریح در Cobb | energy_system enum و raw source value نگهداری شود |
-| اسیدآمینه | Digestible عمومی، SID صریح در Cobb700 | digestibility_basis باید nullable و source-grounded باشد |
+| اسیدآمینه | SID صریح در Ross 2022، Arbor Acres 2022 و Cobb700؛ روش نامشخص در Cobb500 و Cobb800 | digestibility_basis باید برای هر سند مستقل و source-grounded باشد |
 | فسفر | Available P با روش تعریف‌نشده در برخی اسناد | phosphorus_basis و method جدا؛ تبدیل به dP ممنوع بدون منبع/روش |
 | CP | footnote Arbor Acres می‌گوید CP الزام مستقل نیست | constraint type = advisory/achievable، نه hard minimum خودکار |
 | جنس | performance objectives جدا برای male/female/as-hatched؛ جدول nutrient ممکن است جدا نباشد | performance profile و nutrient profile دو موجودیت مستقل |
@@ -225,3 +225,16 @@ https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-
 - هیچ SHA-256 فایل PDF در این ممیزی ثبت نشده است؛
 - هش metadata/URL یا hash محتوای استخراج‌شده جایگزین هش باینری نیست؛
 - جداول نقل‌شده در این سند، شواهد استخراج متنی از صفحات PDF رسمی و نمایه‌شده هستند و باید در مرحله بعد با فایل باینری و تصویر صفحه مقابله شوند.
+
+
+## 8) اصلاحات تطبیق منبع و داده موجود (2026-12-18)
+
+بازبینی مستقیم مقدمه PDFهای رسمی Ross 2022 و Arbor Acres 2022 نشان داد هر دو سند صراحتاً مبنای **SID assays** را برای digestible amino acids بیان می‌کنند. همچنین هر دو سند سیستم classical availability را برای available phosphorus توضیح می‌دهند. بنابراین عبارت قبلی این گزارش درباره نامشخص بودن روش SID برای Ross نادرست بود و با این نسخه اصلاح شد. مقادیر موجود در فایل‌های داده موتور که برای Ross و Arbor Acres با `SID` ثبت شده‌اند از این جهت با متن منبع سازگارند.
+
+**مرز وزن دقیق 2.0 kg نیازمند احتیاط جداگانه است:** مقدمه هر دو سند جدول 1 را برای `≤2.0 kg` و جدول 2 را برای `2.0–3.5 kg` معرفی می‌کند، اما عنوان چاپی Table 1 در صفحات جدول از عبارت `<2.0 kg` استفاده می‌کند و Table 2 از 2.0 kg آغاز می‌شود. در نتیجه exact 2.0 kg در متن دو بخش هم‌پوشانی/ابهام دارد. هیچ key داخلی مثل `<2.0kg` نباید این تعارض را با تفسیر «شامل 2.0» حل کند. انتخاب جدول برای وزن دقیق 2.0 kg تا تأیید کتبی breeder یا اصلاح رسمی سند باید مسدود بماند.
+
+منابع شواهد:
+- Ross 2022 introduction, pp. 2–3: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf
+- Arbor Acres 2022 introduction, pp. 2–3: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf
+- Cobb700 official nutrient table and SID footnote: https://www.cobbgenetics.com/assets/Cobb-Files/Cobb700_Broiler_Supplement.pdf#page=10
+
