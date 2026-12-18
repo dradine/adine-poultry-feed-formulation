@@ -197,3 +197,15 @@ PDF کاربرارائه‌شده در مخزن (4,507,860 bytes) از روی ب
 `ad7986dcaad758a978c1ac1caf21b4e8676fb38d699fab746bb25f3606bfbbdd`
 
 این فقط هویت فایل منبع را تثبیت می‌کند؛ تأیید علمی یا جاری‌بودن نیازهای نسخه 1399 نیست. جزئیات استخراج و ابهام سنی در [گزارش ممیزی آرین](../backend/vendor/adineh_v163/package/core_engine/docs/ARIAN_CATALOG_EXTRACTION_FA.md) ثبت شده است.
+
+
+### وضعیت استخراج All-Plant برای Ross و Arbor Acres
+
+PDFهای All-Plant بالا اکنون به‌صورت دو source ID مستقل در reference extract ثبت شده‌اند:
+- `ROSS_ALL_PLANT_2022`
+- `ARBOR_ACRES_ALL_PLANT_2022`
+
+فایل خام:
+`backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
+
+این فایل 512 ردیف شامل فازهای سنی، مواد مغذی، اسیدهای آمینه SID، نسبت‌های Appendix، عناصر کم‌مقدار و ویتامین‌های افزوده و پاورقی‌ها دارد. همه ردیف‌ها `solver_eligible=false` هستند و هنوز به‌عنوان source_document مستقل در Supabase ثبت یا به Resolver/LP متصل نشده‌اند. برای جزئیات به [گزارش ممیزی استخراج All-Plant](AVIAGEN_ALL_PLANT_2022_SOURCE_EXTRACT_AUDIT_FA.md) مراجعه کنید.
