@@ -68,7 +68,7 @@
 5. مکمل Indian River 2025 باید به‌عنوان source document مستقل ثبت شود؛ آن را به source version مشخصات 2022 ادغام نکنید.
 6. Cobb700 باید منبع رسمی مستقل و profile version اختصاصی داشته باشد؛ از Cobb500 copy نشود.
 7. عنوان source_document مربوط به COBB800_2026 باید با عنوان واقعی جلد «Cobb800 Broiler Nutrition and Management Supplement 2026» تصحیح شود؛ source_id و تاریخچه version/profile حفظ شوند.
-7. locator نسخه Hubbard 2022-03-25 با فایل رسمی 2022-05-03 که اکنون نیز در سایت دیده می‌شود مقایسه شود؛ تا قبل از مقایسه hash و جداول، آن‌ها را یک نسخه تلقی نکنید.
+8. locator نسخه Hubbard 2022-03-25 با فایل رسمی 2022-05-03 که اکنون نیز در سایت دیده می‌شود مقایسه شود؛ تا قبل از مقایسه hash و جداول، آن‌ها را یک نسخه تلقی نکنید.
 9. Ross 708، Hubbard EDGE، Arbor Acres Plus S و general Arbor Acres/Ross به اسناد رسمی اختصاصی یا تصمیم مستند «عدم پشتیبانی فعلی» نیاز دارند.
 10. هیچ status از draft به reviewed/approved تغییر نکند؛ این اقدام نیازمند بررسی صفحه‌به‌صفحه و reviewer واجد صلاحیت است.
 
