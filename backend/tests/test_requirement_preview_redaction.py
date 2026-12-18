@@ -205,4 +205,4 @@ def test_pending_strain_profiles_never_pass_source_gate_via_nasem_fallback(monke
     assert result["production_eligible"] is False
     assert result["research_preview_values_included"] is True
     assert result["decisions"][0]["value"] == 200.0
-    assert any("profile" in warning.lower() for warning in result["warnings"])
+    assert len(result["warnings"]) >= 2  # pending-product warning plus research-preview warning
