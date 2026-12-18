@@ -8,7 +8,7 @@ test("ration actions stay visible, distinguish production from research, and exp
   });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "فرمولاسیون جیره" }).click();
+  await page.locator(".nav-item").filter({ hasText: "فرمولاسیون جیره" }).click();
 
   await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
@@ -31,7 +31,7 @@ test("ration actions stay visible, distinguish production from research, and exp
   const lotSetupAction = page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" });
   await expect(lotSetupAction).toBeVisible();
   await lotSetupAction.click();
-  await expect(page.getByRole("heading", { name: "بانک مواد اولیه" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "بانک مواد اولیه" }).first()).toBeVisible();
   await page.getByRole("button", { name: "فرمولاسیون جیره" }).click();
 
   await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
