@@ -709,10 +709,9 @@ export default function App() {
           await localDb.settings.delete(requirementCacheKey);
         }
       } catch (cacheError) {
-        setRequirementPreview((current) => current ? {
-          ...current,
-          offline_cache_warning: cacheError instanceof Error ? cacheError.message : "ذخیره آفلاین پروفایل انجام نشد."
-        } : current);
+        setDraftMessage(cacheError instanceof Error
+          ? `پروفایل از سرور دریافت شد، اما ذخیره آفلاین آن انجام نشد: ${cacheError.message}`
+          : "پروفایل از سرور دریافت شد، اما ذخیره آفلاین آن انجام نشد.");
       }
     }
   }
