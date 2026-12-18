@@ -800,3 +800,7 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - Profile inventory snapshot: Cobb500 medium/large 85 rows / 16 constraint nutrient IDs / 5 phases; Cobb500 small 68 / 16 / 4; Hubbard EP 1.8–2.2 kg 60 / 11 / 3; Hubbard EP 2.2–3.0 kg 80 / 11 / 4. These counts describe current records only and do not establish completeness.
 - No new numeric nutrient values, scientific approvals, DB migrations, Supabase live changes, deployments, or PR merge were made.
 - Full audit: `docs/audit/SERVER_OWNED_NUTRIENT_CONTRACT_IMPLEMENTATION_2026-12-19_FA.md`.
+
+
+- Additional source-system guard: Cobb500 requires `digestible` for breeder/auto policy, but explicit `SID` for `NASEM_minimum`; Hubbard EP requires an explicit `digestible` or `total` choice. No conversion or silent mixture is permitted. Existing UI auto preference sends `digestible` for Cobb500/Hubbard EP.
+- Added regression tests for invalid system selections and independent Hubbard total/digestible source columns. Detailed rationale is in `docs/audit/SERVER_OWNED_NUTRIENT_CONTRACT_IMPLEMENTATION_2026-12-19_FA.md`.
