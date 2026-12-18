@@ -118,3 +118,15 @@ https://aviagen.com/ap/brands/indian-river/products/indian-river-meat
 - All-Plant 2022: https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
 
 در این بررسی، این دو فایل نباید به‌عنوان نسخه‌های تکراری یا interchangeable تلقی شوند. All-Plant جدول پنج‌مرحله‌ای برای وزن هدف 1.70–3.50 kg دارد؛ Standard جداول بازار وزنی مستقل دارد. وجود منبع standard در DB به معنی ثبت خودکار All-Plant نیست؛ برای All-Plant source_document و source_version جدا لازم است.
+
+
+### وضعیت extraction اسناد All-Plant Ross و Arbor Acres
+
+دو PDF رسمی All-Plant که در صفحات محصول Ross 308، Ross 708 و Arbor Acres Plus/Plus S لینک شده‌اند، به‌صورت مستقل استخراج شدند:
+- `ROSS_ALL_PLANT_2022`
+- `ARBOR_ACRES_ALL_PLANT_2022`
+
+فایل reference extract:
+`backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
+
+این فایل 512 ردیف دارد: 10 phase definition، 390 nutrient specification، 90 balanced-AA ratio و 22 footnote. مبانی ME-WPSA، SID، Total Ca و classical avP از متن مقدمه هر دو PDF ثبت شده‌اند. CP به‌عنوان advisory و Added Vitamins/Trace Minerals به‌عنوان supplemental additions نگهداری شده‌اند. همه ردیف‌ها solver_eligible=false هستند؛ هیچ migration یا DB source_document جدیدی ایجاد نشده است.
