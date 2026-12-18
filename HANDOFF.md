@@ -682,3 +682,15 @@ Do not merge the draft PR as a production release or enable these profiles in th
 - Live Supabase: 60 source versions draft، 19 requirement profiles draft، 10 strain profile versions draft؛ یک lot unverified؛ صفر ingredient analyses و صفر ingredient-use policies. پس operational solver به‌درستی gate می‌شود.
 - گام بعد: deploy SHA نهایی به هر دو Railway service (بدون تغییر sleep/limits)، verifier برای API و frontend، سپس تست JWT/tenant واقعی در صورت دسترسی. برای خروجی operational، ابتدا باید source/profileها توسط reviewer مجاز تأیید شوند و حداقل دو lot با assay و قیمت معتبر و policy مصرف تأییدشده وجود داشته باشد. Research Preview با داده user-entered/literature/lab مسیر جدا و غیرعملیاتی است.
 - `production_eligible=false` حفظ شود.
+
+
+## استقرار آخرین کد آزموده‌شده — ۲۰۲۶-۱۲-۱۸
+- API و Frontend روی Railway مستقر شدند؛ commit هر دو: `e03c951088259494dbb908d2e01d032483d76f50`.
+- API deployment: `9b7978db-a4b4-447f-b10c-e6f559b93042`؛ `/ready=200`، healthcheck موفق، Supabase REST=200.
+- Frontend deployment: `ff4a0789-a0ab-441b-a748-8fbf7347ea12`؛ سرور در لاگ Railway running است.
+- هر دو سرویس sleep mode دارند و حفظ شده‌اند؛ هیچ limit/plan/cost تغییر نکرد.
+- URL رابط: https://adineh-frontend-production.up.railway.app
+- URL API: https://adineh-api-production.up.railway.app
+- این بررسی authenticated user/tenant E2E نیست. برای تست کامل تحلیل و ساخت candidate، ورود کاربر مجاز لازم است.
+- آخرین SHA branch بعد از ثبت وضعیت استقرار در پروتکل: به‌روزرسانی شود؛ SHA مستقر همان `e03c951088259494dbb908d2e01d032483d76f50` است.
+- وضعیت داده عملیاتی unchanged و `production_eligible=false` است.
