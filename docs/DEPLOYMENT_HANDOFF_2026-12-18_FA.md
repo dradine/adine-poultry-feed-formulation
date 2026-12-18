@@ -6,17 +6,17 @@
 
 - Repository: `dradine/adine-poultry-feed-formulation`
 - Branch فعال استقرار: `integration/v1.6.3-engine`
-- HEAD تأییدشده: `fef9bbaea852716f59d9bea9d7729580de85d220`
-- Root CI run `50191742701`: SUCCESS.
+- HEAD تأییدشده: `65ea5c907e76611e36e65322a4cc46bac4662b59`
+- Root CI run `50192545543`: SUCCESS.
   - Backend: **1002 passed**.
   - Frontend/Vitest: **64 passed در 8 فایل**.
   - Playwright: **3 passed**؛ شامل نمایش مسیرهای تحلیل/ساخت جیره، تفکیک Candidate عملیاتی و پیش‌نمایش پژوهشی، و آزمون HiGHS worker و PWA آفلاین.
   - PWA precache: هشت فایل موجود و تأییدشده.
   - HiGHS WASM smoke: حل نمونه با `x=2, y=2, objective=10`.
   - Archive/scientific asset integrity: موفق؛ PDF اصلی NASEM 2026 با 701 صفحه و بسته‌های continuity بررسی شدند.
-- Vendor workflow run `50191742659`: SUCCESS.
+- Vendor workflow run `50192545551`: SUCCESS.
 - Stage 8 database workflow run `50191751657`: SUCCESS؛ اجرای migrationها روی Supabase محلی پاک، pgTAP، race test مستقل و backup/restore round-trip موفق.
-- این نتایج، آزمون نرم‌افزار/زیرساخت‌اند؛ جایگزین آزمون میدانی، کارخانه‌ای، آزمایشگاه یا تأیید تغذیه‌ای نیستند.
+- این نتایج، آزمون نرم‌افزار/زیرساخت‌اند؛ جایگزین آزمون میدانی، کارخانه‌ای، آزمایشگاه یا تأیید تغذیه‌ای نیستند. پس از یک اجرای موازی flaky در CI، Playwright به یک worker سریالی تغییر کرد؛ اجرای نهایی روی HEAD فوق هر سه E2E را پاس کرد و در صورت شکست، diagnostics به‌صورت artifact ذخیره می‌شود.
 
 ## 2) استقرار Railway
 
@@ -28,10 +28,10 @@
 | API | https://adineh-api-production.up.railway.app | `69a9557b-4034-47ff-be92-7a66678ffc01` | SUCCESS / Online |
 
 - هر سرویس یک replica فعال در منطقه `ams` دارد.
-- هر دو deployment از commit `fef9bbaea852716f59d9bea9d7729580de85d220` ساخته شده‌اند.
+- Frontend deployment از commit `fef9bbaea852716f59d9bea9d7729580de85d220` و API deployment از HEAD `65ea5c907e76611e36e65322a4cc46bac4662b59` ساخته شده‌اند؛ تغییرات HEAD اخیر فقط آزمون/CI بوده و کد runtime Frontend تغییر نکرده است.
 - Railway environment status در آخرین بررسی: دو سرویس Online، صفر replica crashed، صفر warning/critical فعال و صفر deployment failure اخیر.
-- healthcheck پیکربندی‌شده API روی `/health` است و لاگ Railway پاسخ `200 OK` را نشان می‌دهد.
-- API endpoint مستقل `/ready` برای بررسی اتصال Supabase افزوده شده و تست‌های آن در Backend CI پاس شده‌اند؛ درخواست مستقیم عمومی به `/ready` در این ممیزی ثبت نشده و نباید آن را live-verified اعلام کرد.
+- healthcheck پیکربندی‌شده API روی `/ready` است؛ لاگ Railway پاسخ `200 OK` از API و Supabase را نشان می‌دهد.
+- API endpoint مستقل `/ready` اکنون healthcheck اصلی Railway API است. لاگ deployment `e71b8cb6-7d5e-4553-8130-7029e443da3a` پاسخ `GET /ready` برابر 200 و درخواست Supabase REST برابر 200 را ثبت کرده و healthcheck succeeded شده است. کلید service-role فقط از سمت سرور استفاده می‌شود و مقدار آن در گزارش درج نشده است.
 - فقط دامنه‌های Railway در سرویس‌ها ثبت شده‌اند؛ custom domain به Railway متصل نیست.
 - نام متغیرهای `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGINS` در API و `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` در Frontend وجود دارند. مقادیر secret خوانده یا در Git/گزارش منتشر نشده‌اند.
 
