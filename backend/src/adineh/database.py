@@ -634,7 +634,7 @@ async def fetch_ingredient_use_policy_review_queue() -> list[dict[str, Any]]:
         "select": (
             "policy_id,ingredient_id,policy_version,source_version_id,approval_status,scope,"
             "scope_fingerprint,min_inclusion,max_inclusion,evidence_locator,policy_label,created_by,creation_note,"
-            "source_versions!inner(version_label,sha256,approval_status,"
+            "source_versions!inner(version_label,sha256,approval_status,hash_scope,"
             "source_documents!inner(source_id,license_status))"
         ),
         "approval_status": "in.(draft,reviewed)",
@@ -662,6 +662,7 @@ async def fetch_ingredient_use_policy_review_queue() -> list[dict[str, Any]]:
             "source_id": source.get("source_id", ""),
             "source_version": version.get("version_label", ""),
             "source_hash": version.get("sha256", ""),
+            "hash_scope": version.get("hash_scope", "unknown"),
             "source_version_approval_status": version.get("approval_status", "unknown"),
             "license_status": source.get("license_status", "unknown"),
         })
