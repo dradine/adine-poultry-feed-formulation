@@ -9,7 +9,7 @@ from fastapi import HTTPException
 
 from .database import fetch_approved_lot_inputs, fetch_ingredient_use_policies, fetch_requirement_profiles
 from .provenance import sha256_snapshot
-from .requirements import RequirementContext, resolve_requirements
+from .requirements import RequirementContext, eligible_requirement_ids, resolve_requirements
 from .schemas import FormulationRequest
 
 # Only these product identities currently have an approved operational resolver mapping.
@@ -288,6 +288,29 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         breeder_profiles = []
     elif policy == "breeder_recommendation" or is_arian_proxy:
         nasem_profiles = []
+
+    # A formulation must contain the complete nutrient set derivable from the
+    # server-owned, in-scope source rows. Client payload membership is not proof
+    # of completeness. Analysis-only requests may still inspect selected nutrients.
+    if isinstance(request, FormulationRequest):
+        expected_ids = set(eligible_requirement_ids(
+            context=context,
+            breeder_profiles=breeder_profiles,
+            nasem_profiles=nasem_profiles,
+        ))
+        supplied_ids = {item.nutrient_id for item in request.requirements}
+        missing_ids = sorted(expected_ids - supplied_ids)
+        unexpected_ids = sorted(supplied_ids - expected_ids)
+        if not expected_ids or missing_ids or unexpected_ids:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "BLOCKED_INCOMPLETE_REQUIREMENT_SET",
+                    "missing_nutrients": missing_ids,
+                    "unsupported_nutrients": unexpected_ids,
+                    "message": "Formulation requirements must exactly match the complete in-scope server source contract; selected client rows cannot define completeness.",
+                },
+            )
 
     nutrient_compatibility = {}
     for requirement in request.requirements:
