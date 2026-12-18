@@ -632,6 +632,7 @@ export default function App() {
     setSelectedLotIds([]);
     setCandidateResult(null);
     setCandidateMessage("");
+    try {
     const requestBody = JSON.stringify({
       strain_profile_id: draftStrain === "COBB800" ? "COBB_800" : draftStrain, sex_basis: draftSex, age_day: ageDay,
       target_market_weight_g: targetWeight,
@@ -653,7 +654,7 @@ export default function App() {
     let lastNetworkError: unknown = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        response = await fetch(apiBaseUrl.replace(/\\/+$/, "") + "/v1/requirements/resolve", {
+        response = await fetch(apiBaseUrl.replace(/\/+$/, "") + "/v1/requirements/resolve",
           method: "POST",
           headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
           body: requestBody,
