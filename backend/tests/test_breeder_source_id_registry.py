@@ -18,10 +18,18 @@ def _rows(name):
 
 
 def test_every_breeder_nutrition_row_has_a_registered_source_id():
-    specs = _rows("breeder_nutrition_specs.csv")
     registry = _rows("source_register.csv")
     registered_ids = {row["source_id"] for row in registry}
-    referenced_ids = {row["source_id"] for row in specs}
+    source_files = (
+        "breeder_nutrition_specs.csv",
+        "breeder_nutrition_specs_generated.csv",
+        "breeder_nutrition_specs_2022_generated.csv",
+    )
+    referenced_ids = {
+        row["source_id"]
+        for filename in source_files
+        for row in _rows(filename)
+    }
     assert referenced_ids <= registered_ids, (
         "Unregistered breeder source IDs: "
         + ", ".join(sorted(referenced_ids - registered_ids))
