@@ -2,6 +2,10 @@
 
 **مرجع واحد اسناد سویه‌های گوشتی:** [رجیستری رسمی منابع و نسخه‌ها](docs/BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md) · [ممیزی تطبیق با Supabase زنده](docs/BREEDER_SOURCE_AUDIT_2026-12-18_FA.md). پیش از افزودن یا اصلاح هر پروفایل سویه، ابتدا این دو سند و سپس فایل PDF رسمی را بررسی کنید. منابع قبلی حذف نشوند؛ خطاها با provenance و وضعیت superseded/invalidated ثبت شوند.
 
+**استخراج مستقل Cobb800 2026:** [گزارش محدودیت‌ها و تطبیق جداول صفحات 20–21](docs/COBB800_2026_SOURCE_EXTRACT_AUDIT_FA.md) · [CSV مرجع 140 ردیفی](backend/vendor/adineh_v163/overrides/package/core_engine/data/cobb800_2026_reference_extract.csv). این داده‌ها reference-only هستند و به Resolver/LP وصل نشده‌اند؛ روز 50 و چند مبنای تغذیه‌ای همچنان مسدودند.
+
+**اصلاح مبنای منابع Aviagen:** در PDFهای Ross 2022 و Arbor Acres 2022، روش SID برای اسیدهای آمینه و classical availability برای avP صریح است. مرز دقیق وزن 2.0 kg در مقدمه و عنوان Table 1 تعارض دارد؛ انتخاب خودکار کلاس برای 2.0 kg ممنوع است. جزئیات در رجیستری منابع ثبت شده است.
+
 **شاخه توسعه فعال:** `integration/v1.6.3-engine` · **PR:** [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) · **وضعیت:** Research / Candidate-only
 
 - محدوده فعلی محصول فقط جیره گوشتی است. نسخه اصلی موتور v1.6.3 و معماری فعلی حفظ می‌شوند؛ بازنویسی موتور یا تغییر خودسرانه نیازهای تغذیه‌ای مجاز نیست.
