@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 from uuid import UUID
 
 import scipy
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -56,6 +56,13 @@ from .database import (
     update_ingredient_variant_draft,
     assign_ingredient_variant_reviewer,
     fetch_inventory_stock_snapshot,
+)
+from .research_bank import (
+    get_iran_bank_summary,
+    get_iran_bank_variants,
+    get_iran_bank_sources,
+    get_iran_bank_observations,
+    get_iran_bank_records,
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
@@ -1234,6 +1241,71 @@ async def ingredient_reference_library(
     if ingredient_id is not None and not re.fullmatch(r"[A-Z0-9_]{2,64}", ingredient_id):
         raise HTTPException(status_code=422, detail="Invalid ingredient_id.")
     return await fetch_ingredient_reference_library(ingredient_id)
+
+
+@app.get("/v1/research/iran-ingredient-bank/summary", tags=["research"])
+async def iran_ingredient_bank_summary(
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Authenticated, read-only inventory of the bundled Iranian research bank; never solver eligible."""
+    return get_iran_bank_summary()
+
+
+@app.get("/v1/research/iran-ingredient-bank/variants", tags=["research"])
+async def iran_ingredient_bank_variants(
+    ingredient_id: str | None = None,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if ingredient_id is not None and not re.fullmatch(r"[A-Z0-9_]{2,64}", ingredient_id):
+        raise HTTPException(status_code=422, detail="Invalid ingredient_id.")
+    return {"items": get_iran_bank_variants(ingredient_id=ingredient_id), "solver_eligible": False, "production_eligible": False}
+
+
+@app.get("/v1/research/iran-ingredient-bank/sources", tags=["research"])
+async def iran_ingredient_bank_sources(
+    source_id: str | None = None,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    if source_id is not None and not re.fullmatch(r"[A-Z0-9_]{2,96}", source_id):
+        raise HTTPException(status_code=422, detail="Invalid source_id.")
+    return {"items": get_iran_bank_sources(source_id=source_id), "solver_eligible": False, "production_eligible": False}
+
+
+@app.get("/v1/research/iran-ingredient-bank/observations", tags=["research"])
+async def iran_ingredient_bank_observations(
+    ingredient_id: str | None = None,
+    variant_id: str | None = None,
+    source_id: str | None = None,
+    analyte: str | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    for value, label in ((ingredient_id, "ingredient_id"), (variant_id, "variant_id"), (source_id, "source_id")):
+        if value is not None and not re.fullmatch(r"[A-Z0-9_]{2,96}", value):
+            raise HTTPException(status_code=422, detail=f"Invalid {label}.")
+    if analyte is not None and (not analyte.strip() or len(analyte) > 96):
+        raise HTTPException(status_code=422, detail="Invalid analyte.")
+    return {
+        "items": get_iran_bank_observations(
+            ingredient_id=ingredient_id, variant_id=variant_id, source_id=source_id,
+            analyte=analyte, limit=limit,
+        ),
+        "solver_eligible": False,
+        "production_eligible": False,
+    }
+
+
+@app.get("/v1/research/iran-ingredient-bank/records", tags=["research"])
+async def iran_ingredient_bank_records(
+    kind: str,
+    limit: int = Query(default=100, ge=1, le=500),
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    try:
+        items = get_iran_bank_records(kind=kind, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"items": items, "solver_eligible": False, "production_eligible": False}
 
 
 @app.post("/v1/ingredients/use-policies", tags=["ingredients"])
