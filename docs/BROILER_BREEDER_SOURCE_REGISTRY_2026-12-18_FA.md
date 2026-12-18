@@ -119,6 +119,10 @@
 | `HUBBARD_EFFICIENCY_PLUS` | Hubbard Efficiency Plus | راهنمای رسمی تغذیه/پرورش 2022؛ draft؛ مبنای g/kg per 1000 kcal ME باید حفظ شود |
 | `HUBBARD_EDGE` | Hubbard EDGE | منبع/نسخه اختصاصی متصل یافت نشد؛ EP قابل تعمیم خودکار نیست |
 
+### تفاوت رجیستری سویه‌های دیتابیس و رجیستری محصول موتور
+snapshot دیتابیس بالا شامل 15 شناسه canonical در strain_profiles است؛ اما فایل engine یعنی strain_product_registry.csv دارای 17 ردیف product است. این دو فهرست هم‌معنا یا یک‌به‌یک نیستند و تعداد 17 نباید به‌عنوان 17 گزینه selectable در UI گزارش شود. در رجیستری موتور، COBB_MVx500 با وضعیت RESEARCH_ONLY و HUBBARD_REDBRO و HUBBARD_MINI با وضعیت BLOCKED هستند؛ COBB_800 نیز فقط reference-extract و BLOCKED است. سایر ردیف‌ها هم conditional هستند، نه approved/production.
+اختلاف شناسه نیز وجود دارد: شناسه‌های موتور COBB_500 و COBB_700 با canonical IDهای دیتابیس COBB500 و COBB700 یکسان نیستند؛ همچنین ARIAN proxy در snapshot دیتابیس، ردیف مستقل در strain_product_registry ندارد و نباید با ARIAN_BROILER ادغام شود. تا زمانی که crosswalk صریح، تست resolver و تست عدم نشت بین strainها ثبت نشده، هیچ alias یا نگاشت خودکاری فرض نشود. این اختلاف در این مرحله فقط مستند شده و تغییری در UI یا DB اعمال نشده است.
+
 ### یافته‌های مهم در داده منبع موجود
 - `COBB500_NUTRITION_2024` به میزبان ثالث `appec-h.com` اشاره می‌کند و عنوان 2024 دارد، درحالی‌که PDF در دسترس با متن «Revised April 2012» شناخته می‌شود. سال/میزبان این رکورد قابل اتکا نیست؛ تا بررسی byte-level و مقایسه با نسخه رسمی، `not_for_solver` لازم است.
 - `COBB500_2022` با URL رسمی Cobb ثبت شده و باید به‌عنوان رکورد مستقل نگهداری شود.
