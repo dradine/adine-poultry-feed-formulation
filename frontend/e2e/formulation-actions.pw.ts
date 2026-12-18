@@ -28,6 +28,11 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(operationalAction).toBeEnabled();
   await operationalAction.click({ timeout: 10000 });
   await expect(page.locator(".inline-message").last()).toBeVisible();
+  const lotSetupAction = page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" });
+  await expect(lotSetupAction).toBeVisible();
+  await lotSetupAction.click();
+  await expect(page.getByRole("heading", { name: "بانک مواد اولیه" })).toBeVisible();
+  await page.getByRole("button", { name: "فرمولاسیون جیره" }).click();
 
   await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
   const analysisAction = page.getByRole("button", { name: "اجرای تحلیل جیره موجود" });
