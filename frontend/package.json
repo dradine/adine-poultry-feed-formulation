@@ -17,6 +17,7 @@
     "test": "vitest run",
     "smoke:solver": "node scripts/smoke-highs.mjs",
     "e2e:worker": "playwright test e2e/solver-worker.pw.ts",
+    "e2e": "playwright test",
     "verify:pwa": "node scripts/verify-pwa.mjs"
   },
   "dependencies": {

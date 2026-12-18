@@ -532,4 +532,4 @@ jobs:
           npm run verify:pwa
           npm run smoke:solver
           npm run test
-          npm run e2e:worker
+          npm run e2e
