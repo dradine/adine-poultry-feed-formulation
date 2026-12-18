@@ -140,7 +140,7 @@ def test_ross_308_ap_generic_ross_source_remains_scope_blocked():
     row = rows["ROSS_308_AP"]
     assert row["profile_status"] == "BLOCKED_SCOPE_UNVERIFIED"
     assert row["proxy_allowed"] == "false"
-    assert "not a broiler" in row["notes"].lower()
+    assert "not broiler nutrient requirements" in row["notes"].lower()
 
 def test_updated_vendor_package_manifests_match_changed_assets():
     root = Path(__file__).parents[2]
