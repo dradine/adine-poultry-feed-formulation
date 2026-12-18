@@ -632,6 +632,7 @@ export default function App() {
     setSelectedLotIds([]);
     setCandidateResult(null);
     setCandidateMessage("");
+    let response: Response | null = null;
     try {
     const requestBody = JSON.stringify({
       strain_profile_id: draftStrain === "COBB800" ? "COBB_800" : draftStrain, sex_basis: draftSex, age_day: ageDay,
@@ -650,7 +651,6 @@ export default function App() {
         ...(draftStrain === "INDIAN_RIVER" ? ["MAGNESIUM"] : [])
       ]
     });
-    let response: Response | null = null;
     let lastNetworkError: unknown = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
