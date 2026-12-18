@@ -927,6 +927,7 @@ async def resolve_requirement_set(
             "ARBOR_ACRES_PLUS_S": "Arbor Acres Plus S is registered, but no independently approved numeric broiler profile or exact source-to-product mapping is available.",
             "INDIAN_RIVER": "Indian River source tables are present in the v1.6.3 package, but their independent profile/phase adapter is not yet connected to the operational requirement resolver and approval registry.",
             "ARIAN_BROILER": "Arian 1399 numeric tables are present in the v1.6.3 catalogue, but the native Arian profile is not yet connected to the operational requirement resolver. No Ross proxy is applied.",
+            "ARIAN": "Legacy Arian selection can explicitly request a Ross 308 proxy; acknowledgement does not convert that proxy into Arian-specific evidence or production approval.",
             "COBB700": "Cobb 700 source specifications are present in the v1.6.3 catalogue, but the exact source-version profile is not yet loaded into the operational approval registry.",
             "ROSS_708": "No exact, source-versioned Ross 708 broiler nutrition specification is currently approved in the operational registry.",
             "COBB_800": "Cobb 800 2026 source-backed nutrient specifications are present, but the exact source-version profile remains draft and is not approved for operational use.",
