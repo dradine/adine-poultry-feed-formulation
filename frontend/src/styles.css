@@ -288,6 +288,18 @@ td strong { color: #263f31; }
 
 
 .candidate-launch-panel { margin-top: 20px; padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcfb; }
+.formulation-output-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding: 16px; border: 1px solid #cbded0; border-radius: 14px; background: #f3f8f4; }
+.formulation-output-copy { display: flex; flex: 1 1 220px; flex-direction: column; gap: 5px; }
+.formulation-output-copy strong { color: #204b38; font-size: 13px; }
+.formulation-output-copy small, .formulation-output-message { color: #65796c; font-size: 10px; line-height: 1.8; }
+.formulation-output-buttons { display: flex; flex: 1 1 300px; flex-wrap: wrap; gap: 9px; }
+.formulation-output-buttons button { flex: 1 1 180px; min-height: 46px; }
+.formulation-output-message { flex: 1 1 100%; margin: 0; padding-top: 8px; border-top: 1px solid #dce9df; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .formulation-output-actions { align-items: stretch; padding: 13px; }
+  .formulation-output-buttons { flex-basis: 100%; flex-direction: column; }
+  .formulation-output-buttons button { width: 100%; flex-basis: auto; }
+}
 .candidate-lot-list { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
 .candidate-lot-row { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid #e8eee9; border-radius: 10px; background: #fff; cursor: pointer; }
 .candidate-lot-row:has(input:disabled) { opacity: .68; cursor: not-allowed; }
