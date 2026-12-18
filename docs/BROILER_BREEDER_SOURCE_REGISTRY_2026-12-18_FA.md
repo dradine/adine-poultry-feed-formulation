@@ -33,8 +33,8 @@
 | لاین | سند | URL | وضعیت |
 |---|---|---|---|
 | Cobb500 | Cobb500 Broiler Performance & Nutrition Supplement (2022) | https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf | PDF رسمی 2022؛ جداول نیاز تغذیه‌ای برای small و medium/large جدا هستند؛ دامنه بازار و مبنای هر جدول باید مستقل ثبت شود |
-| Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ عنوان و محتوای سند تأیید شد؛ سال/نسخه چاپ باید از جلد PDF ثبت و به رکورد canonical متصل شود |
-| Cobb800 | Cobb800 Broiler Nutrition and Management Supplement 2026 | https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf | سند اختصاصی رسمی Cobb، نسخه 2026؛ عنوان واقعی جلد «Broiler Nutrition and Management Supplement» است. رکورد دیتابیس COBB800_2026 عنوان را نادقیق ثبت کرده؛ اعداد و روش‌ها همچنان draft و نیازمند تطبیق صفحه/جدول‌اند |
+| Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobbgenetics.com/assets/Cobb-Files/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ عنوان و محتوای سند تأیید شد؛ سال/نسخه چاپ باید از جلد PDF ثبت و به رکورد canonical متصل شود |
+| Cobb800 | Cobb800 Broiler Nutrition and Management Supplement 2026 | https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf | سند اختصاصی رسمی Cobb، نسخه 2026؛ عنوان واقعی جلد «Cobb800 Broiler Nutrition and Management Supplement 2026» است. جداول عددی صفحات 20–21 در فایل reference extract جداگانه ثبت شده‌اند؛ روز 50، روش digestibility، مبنای Ca/avP و applicability جنس/وزن هدف حل‌نشده‌اند؛ solver-eligible نیست |
 | Cobb Broiler Management | صفحه رسمی راهنماها | https://www.cobb-vantress.com/resource/managementguides | راهنمای مدیریت را از supplement تغذیه جدا نگه دارید |
 
 **هشدار رکورد تکراری/مشکوک Cobb500:** در دیتابیس رکورد `COBB500_NUTRITION_2024` با URL میزبان ثالث `appec-h.com` و سال 2024 ثبت شده است. نسخه قابل مشاهده همان PDF در منبع ثالث روی جلد/متن «Revised April 2012» دارد؛ بنابراین سال 2024 به‌عنوان سال انتشار سند قابل قبول نیست و این رکورد نباید برای حل‌گر استفاده شود تا فایل با سند رسمی Cobb و نسخه 2022 تطبیق داده شود. رکورد را حذف نکنید؛ پس از ثبت شواهد، با وضعیت invalidated/not_for_solver و علت دقیق علامت‌گذاری شود. مرجع رسمی Cobb500 2022 در جدول بالا جداگانه حفظ شود.
@@ -134,3 +134,24 @@
 4. بررسی صفحه‌به‌صفحه و ورود اعداد فقط با page/table/footnote، unit، basis، sex، age، market-weight scope.
 5. اجرای تست resolver برای هر strain × sex scope × market-weight × phase و آزمون عدم نشت بین strainها.
 6. تأیید علمی مستقل و مجوز منبع پیش از تغییر وضعیت از draft به approved.
+
+
+## اصلاحات مرجع و مرزهای کاربرد — بازبینی 2026-12-18
+
+### Ross و Arbor Acres: روش اسیدهای آمینه و مرز وزن
+
+مقدمه هر دو PDF رسمی 2022 صراحتاً می‌گوید digestible amino acid specifications بر اساس آزمون‌های Standardized Ileal Digestibility (SID) هستند. هر دو سند همچنین available phosphorus را با classical availability system تعریف می‌کنند. بنابراین ثبت SID و classical available P در داده‌های فعلی Ross و Arbor Acres با متن منبع سازگار است.
+
+با این حال، مرز وزن دقیق 2.0 kg در متن دو بخش سند یکسان نیست: مقدمه Table 1 را برای ≤2.0 kg معرفی می‌کند، ولی عنوان چاپی خود Table 1 عبارت <2.0 kg دارد و Table 2 از 2.0 kg شروع می‌شود. در نتیجه exact 2.0 kg تا تأیید کتبی breeder یا اصلاح رسمی سند باید ambiguous/blocked بماند. کلید قدیمی `<2.0kg` نباید با تفسیر داخلی «شامل 2.0» این تعارض را پنهان کند.
+
+### Cobb800: منبع عددی اکنون استخراج شده است
+
+PDF رسمی Cobb800 نسخه 2026 در صفحات 20 و 21 به‌ترتیب جدول تغذیه‌ای و نسبت‌های متعادل اسیدهای آمینه را دارد. استخراج خام 140 ردیفی در مسیر زیر ثبت شده است:
+
+`backend/vendor/adineh_v163/overrides/package/core_engine/data/cobb800_2026_reference_extract.csv`
+
+گزارش محدودیت‌ها و موانع اتصال:
+[ممیزی استخراج منبع Cobb800 2026](COBB800_2026_SOURCE_EXTRACT_AUDIT_FA.md)
+
+این استخراج صرفاً reference-only است. روز 50 در برنامه سنی منبع پوشش ندارد؛ Digestible AA به SID تبدیل نشده؛ calcium و available-P method unknown باقی مانده‌اند؛ و جدول تغذیه‌ای دامنه جنس/وزن بازار را صریحاً تعیین نمی‌کند. هیچ ردیفی برای Solver فعال نشده است.
+
