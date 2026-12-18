@@ -85,11 +85,12 @@ def test_exact_analysis_uses_v163_and_preserves_input_inclusions(monkeypatch):
         assert constraints == ["resolved-constraints"]
         return {
             "status": "PASS",
-            "active_profile_validation": {"passed": True, "nutrient_totals": {"CP": 270}},
+            "active_profile_validation": {"passed": True, "mass_fraction": 1.0, "nutrient_totals": {"CP": 270}},
             "ingredient_breakdown": {"A": {"inclusion_fraction": 0.65}, "B": {"inclusion_fraction": 0.35}},
             "nutrient_totals": {"CP": 270},
             "ingredient_cost_per_kg_feed": 1350,
             "cost_status": "COMPLETE",
+            "cost_currency": "IRR",
             "production_eligible": False,
         }
 
@@ -128,6 +129,11 @@ def test_exact_analysis_uses_v163_and_preserves_input_inclusions(monkeypatch):
     assert body["formula_changed"] is False
     assert body["optimization_performed"] is False
     assert body["inclusions"] == {"A": 0.65, "B": 0.35}
+    assert body["mass_balance"] == 1.0
+    assert body["cost_per_kg_as_fed"] == 1350
+    assert body["currency"] == "IRR"
+    assert body["nutrients"][0]["supply"] == 270
+    assert body["nutrients"][0]["status"] == "WITHIN_RANGE"
     assert captured["inclusions"] == {"A": 0.65, "B": 0.35}
     assert captured["kwargs"]["input_unit"] == "FRACTION"
 
