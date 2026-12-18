@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+
+DATA = (
+    Path(__file__).parents[1]
+    / "vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv"
+)
+
+
+def rows():
+    with DATA.open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def test_aviagen_allplant_extract_inventory_and_solver_gate():
+    data = rows()
+    assert len(data) == 512
+    counts = {}
+    for row in data:
+        counts[row["record_type"]] = counts.get(row["record_type"], 0) + 1
+    assert counts == {
+        "phase_definition": 10,
+        "nutrient_specification": 390,
+        "balanced_aa_ratio": 90,
+        "footnote": 22,
+    }
+    assert {row["source_id"] for row in data} == {
+        "ROSS_ALL_PLANT_2022",
+        "ARBOR_ACRES_ALL_PLANT_2022",
+    }
+    assert all(row["solver_eligible"] == "false" for row in data)
+
+
+def test_aviagen_allplant_sources_remain_distinct_and_keep_scope():
+    data = rows()
+    expected = {
+        "ROSS_ALL_PLANT_2022": (
+            "https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
+            "Ross Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022",
+        ),
+        "ARBOR_ACRES_ALL_PLANT_2022": (
+            "https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
+            "Arbor Acres Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022",
+        ),
+    }
+    for source_id, (url, title) in expected.items():
+        subset = [row for row in data if row["source_id"] == source_id]
+        assert len(subset) == 256
+        assert {row["source_url"] for row in subset} == {url}
+        assert {row["document_title"] for row in subset} == {title}
+        assert {row["sex_scope"] for row in subset} == {"as-hatched"}
+        assert {row["market_weight_scope"] for row in subset} == {"1.70-3.50 kg"}
+        assert {row["source_scope"] for row in subset} == {"all_plant_protein_based"}
+
+
+def test_aviagen_allplant_phase_boundaries_are_exact_and_shared():
+    data = rows()
+    expected = {
+        "STARTER": ("0-10", "0", "10"),
+        "GROWER1": ("11-20", "11", "20"),
+        "GROWER2": ("21-30", "21", "30"),
+        "FINISHER1": ("31-40", "31", "40"),
+        "FINISHER2": ("41-market", "41", ""),
+    }
+    for source in ("ROSS_ALL_PLANT_2022", "ARBOR_ACRES_ALL_PLANT_2022"):
+        phases = {
+            row["stage"]: (row["age_range_source"], row["age_min_day"], row["age_max_day"])
+            for row in data
+            if row["source_id"] == source and row["record_type"] == "phase_definition"
+        }
+        assert phases == expected
+
+
+def test_aviagen_allplant_energy_aa_ca_and_p_bases_are_source_grounded():
+    data = rows()
+    energy = [r for r in data if r["source_label"] == "Energy per kg (kcal)"]
+    aa = [r for r in data if r["source_label"].startswith("Digestible ")]
+    ca = [r for r in data if r["source_label"] == "Total Calcium"]
+    phosphorus = [r for r in data if r["source_label"] == "Available Phosphorus"]
+    assert len(energy) == 10
+    assert {r["basis_or_method"] for r in energy} == {"ME_WPSA"}
+    assert len(aa) == 90
+    assert {r["basis_or_method"] for r in aa} == {"SID"}
+    assert len(ca) == 10
+    assert {r["basis_or_method"] for r in ca} == {"total_calcium"}
+    assert len(phosphorus) == 10
+    assert {r["basis_or_method"] for r in phosphorus} == {"classical_availability"}
+
+
+def test_aviagen_allplant_cp_and_supplemental_micro_nutrients_are_not_hard_constraints():
+    data = rows()
+    cp = [r for r in data if r["source_label"] == "Crude Protein"]
+    added = [r for r in data if r["source_semantics"] == "supplemental_addition_reference"]
+    minimums = [r for r in data if r["source_semantics"] == "minimum_specification_reference"]
+    assert len(cp) == 10
+    assert {r["source_semantics"] for r in cp} == {"advisory_reference"}
+    assert len(added) == 180
+    assert len(minimums) == 20
+    assert all("Added" in r["source_label"] for r in added)
+
+
+def test_aviagen_allplant_aa_ratios_are_not_concentrations():
+    ratios = [r for r in rows() if r["record_type"] == "balanced_aa_ratio"]
+    assert len(ratios) == 90
+    assert {r["basis_or_method"] for r in ratios} == {"ratio_to_digestible_lysine"}
+    assert {r["source_semantics"] for r in ratios} == {"ratio_reference_only"}
+
+
+def test_aviagen_allplant_footnotes_preserve_source_constraints():
+    footnotes = [r for r in rows() if r["record_type"] == "footnote"]
+    assert len(footnotes) == 22
+    text = " ".join(r["raw_value"].lower() for r in footnotes)
+    assert "not a requirement per se" in text
+    assert "withdrawal" in text
+    assert "limestone" in text
+    assert "sex-separate" in text
