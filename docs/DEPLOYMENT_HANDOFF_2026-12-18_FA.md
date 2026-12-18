@@ -6,7 +6,7 @@
 
 - Repository: `dradine/adine-poultry-feed-formulation`
 - Branch فعال استقرار: `integration/v1.6.3-engine`
-- HEAD تأییدشده: `65ea5c907e76611e36e65322a4cc46bac4662b59`
+- Runtime source commit آزموده‌شده: `65ea5c907e76611e36e65322a4cc46bac4662b59`؛ commitهای بعدی این سند فقط مستندات را تغییر می‌دهند.
 - Root CI run `50192545543`: SUCCESS.
   - Backend: **1002 passed**.
   - Frontend/Vitest: **64 passed در 8 فایل**.
@@ -25,12 +25,11 @@
 | سرویس | دامنه | آخرین deployment | وضعیت |
 |---|---|---|---|
 | Frontend | https://adineh-frontend-production.up.railway.app | `cb2a6264-de35-4b4c-a34f-c2390978a2d1` | SUCCESS / Online |
-| API | https://adineh-api-production.up.railway.app | `69a9557b-4034-47ff-be92-7a66678ffc01` | SUCCESS / Online |
+| API | https://adineh-api-production.up.railway.app | `e71b8cb6-7d5e-4553-8130-7029e443da3a` | SUCCESS / Online |
 
 - هر سرویس یک replica فعال در منطقه `ams` دارد.
 - Frontend deployment از commit `fef9bbaea852716f59d9bea9d7729580de85d220` و API deployment از HEAD `65ea5c907e76611e36e65322a4cc46bac4662b59` ساخته شده‌اند؛ تغییرات HEAD اخیر فقط آزمون/CI بوده و کد runtime Frontend تغییر نکرده است.
 - Railway environment status در آخرین بررسی: دو سرویس Online، صفر replica crashed، صفر warning/critical فعال و صفر deployment failure اخیر.
-- healthcheck پیکربندی‌شده API روی `/ready` است؛ لاگ Railway پاسخ `200 OK` از API و Supabase را نشان می‌دهد.
 - API endpoint مستقل `/ready` اکنون healthcheck اصلی Railway API است. لاگ deployment `e71b8cb6-7d5e-4553-8130-7029e443da3a` پاسخ `GET /ready` برابر 200 و درخواست Supabase REST برابر 200 را ثبت کرده و healthcheck succeeded شده است. کلید service-role فقط از سمت سرور استفاده می‌شود و مقدار آن در گزارش درج نشده است.
 - فقط دامنه‌های Railway در سرویس‌ها ثبت شده‌اند؛ custom domain به Railway متصل نیست.
 - نام متغیرهای `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGINS` در API و `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` در Frontend وجود دارند. مقادیر secret خوانده یا در Git/گزارش منتشر نشده‌اند.
