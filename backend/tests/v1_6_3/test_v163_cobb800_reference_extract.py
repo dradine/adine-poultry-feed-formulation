@@ -101,3 +101,21 @@ def test_cobb800_rows_retain_official_document_and_page_locators():
         "Cobb800 Broiler Nutrition and Management Supplement 2026"
     }
     assert {row["printed_page"] for row in data} == {"20", "21"}
+
+def test_aviagen_product_page_links_are_explicit_and_non_proxy():
+    root = Path(__file__).parents[2]
+    override = root / "vendor/adineh_v163/overrides/package/core_engine/data/strain_product_registry.csv"
+    package = root / "vendor/adineh_v163/package/core_engine/data/strain_product_registry.csv"
+
+    def read_registry(path):
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            return {row["strain_product_id"]: row for row in csv.DictReader(stream)}
+
+    override_rows = read_registry(override)
+    package_rows = read_registry(package)
+    assert override_rows == package_rows
+    for strain in ("ROSS_308", "ROSS_708", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S"):
+        row = override_rows[strain]
+        assert row["profile_status"] == "CONDITIONAL_OFFICIAL_PRODUCT_LINKED"
+        assert row["proxy_allowed"] == "false"
+        assert "product page" in row["notes"].lower() or "product-page" in row["notes"].lower()
