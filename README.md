@@ -2,6 +2,8 @@
 
 **مرجع واحد اسناد سویه‌های گوشتی:** [رجیستری رسمی منابع و نسخه‌ها](docs/BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md) · [ممیزی تطبیق با Supabase زنده](docs/BREEDER_SOURCE_AUDIT_2026-12-18_FA.md). پیش از افزودن یا اصلاح هر پروفایل سویه، ابتدا این دو سند و سپس فایل PDF رسمی را بررسی کنید. منابع قبلی حذف نشوند؛ خطاها با provenance و وضعیت superseded/invalidated ثبت شوند.
 
+**ممیزی استخراج جداول تغذیه‌ای سویه‌ها:** [گزارش استخراج و تطبیق صفحات/مراحل/مبنای مواد مغذی](docs/BROILER_NUTRIENT_TABLE_EXTRACTION_AUDIT_2026-12-18_FA.md). این گزارش برای Cobb500 (دو بازار وزنی)، Cobb700، Cobb800، Ross، Arbor Acres، Indian River و Hubbard Efficiency Plus شواهد صفحه‌ای و قواعد جلوگیری از اختلاط پروفایل‌ها را ثبت می‌کند. استخراج هنوز draft است؛ فایل‌های PDF باینری و SHA-256 واقعی، بازبینی مستقل و مجوز فعال‌سازی Solver باقی مانده‌اند.
+
 **شاخه توسعه فعال:** `integration/v1.6.3-engine` · **PR:** [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) · **وضعیت:** Research / Candidate-only
 
 - محدوده فعلی محصول فقط جیره گوشتی است. نسخه اصلی موتور v1.6.3 و معماری فعلی حفظ می‌شوند؛ بازنویسی موتور یا تغییر خودسرانه نیازهای تغذیه‌ای مجاز نیست.
