@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from adineh.requirements import RequirementContext, resolve_requirements
+from adineh.requirements import RequirementContext, eligible_requirement_ids, resolve_requirements
 
 HASH = "a" * 64
 
@@ -427,3 +427,58 @@ def test_upper_only_source_requirement_is_resolved_without_inventing_a_lower_bou
     assert result.decisions[0].lower_value is None
     assert result.decisions[0].target_value is None
     assert result.decisions[0].upper_value == 0.20
+
+
+
+def test_server_requirement_contract_includes_all_in_scope_constraint_rows_only():
+    breeder = profile(
+        "COBB500_STARTER", "breeder_recommendation", "COBB500",
+        {"bird_class": "broiler", "sex_basis": "any",
+         "market_weight_min_g": 1000, "market_weight_max_g": 3000},
+        [
+            row("AMEn", 3000, age_min=1, age_max=10, digestibility="not_applicable", unit="kcal/kg"),
+            row("LYSINE", 1.25, age_min=1, age_max=10),
+            {**row("CRUDE_PROTEIN", 22.0, age_min=1, age_max=10), "constraint_role": "reference_only"},
+            row("OUT_OF_PHASE", 0.5, age_min=11, age_max=24),
+        ],
+        source="COBB500_2022", version="2022-01",
+    )
+    context = RequirementContext(
+        "COBB500", "as_hatched", 7, target_market_weight_g=2200
+    )
+    assert eligible_requirement_ids(
+        context=context, breeder_profiles=[breeder]
+    ) == ("AMEn", "LYSINE")
+
+
+def test_server_requirement_contract_respects_hubbard_market_weight_boundary():
+    low = profile(
+        "HUBBARD_18_22", "breeder_recommendation", "HUBBARD_EFFICIENCY_PLUS",
+        {"bird_class": "broiler", "sex_basis": "any",
+         "market_weight_min_g": 1800, "market_weight_max_g": 2200},
+        [row("LYSINE", 1.1, age_min=1, age_max=10)],
+        source="HUBBARD_NUTRITION_2022", version="2022-03-25", priority=10,
+    )
+    high = profile(
+        "HUBBARD_22_30", "breeder_recommendation", "HUBBARD_EFFICIENCY_PLUS",
+        {"bird_class": "broiler", "sex_basis": "any",
+         "market_weight_min_g": 2201, "market_weight_max_g": 3000},
+        [row("LYSINE", 1.0, age_min=1, age_max=10)],
+        source="HUBBARD_NUTRITION_2022", version="2022-03-25", priority=20,
+    )
+    for weight, expected in ((2200, "HUBBARD_18_22"), (2201, "HUBBARD_22_30")):
+        context = RequirementContext(
+            "HUBBARD_EFFICIENCY_PLUS", "as_hatched", 7,
+            target_market_weight_g=weight,
+        )
+        chosen = [p for p in (low, high) if p["requirement_profile_id"] in {
+            d.profile_id for d in resolve_requirements(
+                context=context, required_nutrients=["LYSINE"],
+                breeder_profiles=[low, high],
+            ).decisions
+        }]
+        assert len(chosen) == 1
+        assert chosen[0]["requirement_profile_id"] == expected
+        assert eligible_requirement_ids(
+            context=context, breeder_profiles=[low, high]
+        ) == ("LYSINE",)
