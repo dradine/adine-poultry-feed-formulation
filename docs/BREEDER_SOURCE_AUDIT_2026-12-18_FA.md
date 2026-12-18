@@ -41,7 +41,7 @@
 | IR_NUTR_2022_STD | Indian River Nutrition Specifications 2022؛ extract 2022، draft | منبع عددی اصلی فعلی؛ اعداد و scope باید صفحه‌به‌صفحه بررسی شوند |
 | COBB500_2022 | Cobb500 supplement 2022؛ URL رسمی Cobb؛ draft | منبع نسخه‌دار مناسب برای ادامه بررسی؛ هیچ داده‌ای به‌طور خودکار approved نیست |
 | COBB500_NUTRITION_2024 | URL میزبان ثالث appec-h.com؛ publication_year=2024؛ metadata hash | مشکوک/ناسازگار: PDF در دسترس با «Revised April 2012» شناخته می‌شود. سال 2024 و canonical URL فعلی قابل اتکا نیست؛ not_for_solver تا تعیین تکلیف |
-| COBB800_2026 | Cobb800 Performance Objectives & Nutrition Supplement 5-2026؛ متصل به COBB_800؛ draft | سند اختصاصی رسمی؛ profile خودش صراحتاً digestibility method و available-P method را نامشخص می‌داند؛ این عدم‌قطعیت باید حفظ شود |
+| COBB800_2026 | Cobb800 Broiler Nutrition and Management Supplement 2026؛ متصل به COBB_800؛ draft | سند اختصاصی رسمی؛ عنوان ثبت‌شده در DB نادقیق است و باید به عنوان واقعی جلد تصحیح شود. منبع مقدار AMEn را صریح دارد؛ «digestible amino acids» را بیان می‌کند اما روش digestibility و روش available-P را مشخص نمی‌کند؛ این عدم‌قطعیت باید حفظ شود |
 | HUBBARD_NUTRITION_2022 | Hubbard Efficiency Plus Broiler Guide 2022؛ متصل به EP؛ draft | راهنمای رسمی دارای nutrient recommendations؛ مبنای g/kg per 1000 kcal ME و ستون‌های total/digestible نباید عوض شوند |
 | ROSS_BROILER_NUTRITION_2022 | Ross Broiler Nutrition Specifications 2022؛ رکورد عمومی؛ profile اتصال‌یافته ندارد | احتمال alias/duplicate با رکورد Ross 2022 دیگر؛ قبل از حذف/ادغام canonical URL و scope تطبیق شود |
 | ROSS_NUTRITION_2022 | Ross 308 AP Nutrition Specifications؛ locator به همان Ross 2022 PDF؛ profile AP متصل؛ draft | سند Ross 2022 برای AP استفاده شده؛ تأیید شود سند رسمی و متن دقیقاً AP را پوشش می‌دهد، نه صرفاً Ross 308 عمومی |
@@ -65,7 +65,7 @@
 3. ARIAN_BROILER_GUIDE_1399: به‌عنوان user-supplied source باقی بماند؛ تا تحلیل جدول‌ها به requirement constraint تبدیل نشود.
 4. AVIAGEN_IR_POCKET_GUIDE_2025: source type آن management/pocket guide ثبت شود و از جایگاه nutrition specification خارج بماند.
 5. مکمل Indian River 2025 باید به‌عنوان source document مستقل ثبت شود؛ آن را به source version مشخصات 2022 ادغام نکنید.
-6. Cobb700 باید منبع رسمی مستقل و profile version اختصاصی داشته باشد؛ از Cobb500 copy نشود.
+6. Cobb700 باید منبع رسمی مستقل و profile version اختصاصی داشته باشد؛ از Cobb500 copy نشود.\n7. عنوان source_document مربوط به COBB800_2026 باید با عنوان واقعی جلد «Cobb800 Broiler Nutrition and Management Supplement 2026» تصحیح شود؛ source_id و تاریخچه version/profile حفظ شوند.\n8. locator نسخه Hubbard 2022-03-25 با فایل رسمی 2022-05-03 که اکنون نیز در سایت دیده می‌شود مقایسه شود؛ تا قبل از مقایسه hash و جداول، آن‌ها را یک نسخه تلقی نکنید.
 7. Ross 708، Hubbard EDGE، Arbor Acres Plus S و general Arbor Acres/Ross به اسناد رسمی اختصاصی یا تصمیم مستند «عدم پشتیبانی فعلی» نیاز دارند.
 8. هیچ status از draft به reviewed/approved تغییر نکند؛ این اقدام نیازمند بررسی صفحه‌به‌صفحه و reviewer واجد صلاحیت است.
 
