@@ -972,7 +972,7 @@ export default function App() {
       return;
     }
     if (engine !== "legacy" && engine !== "research" && !candidateCanRun) {
-      setCandidateMessage("برای اجرای موتور آنلاین v1.6.3 اتصال اینترنت و API لازم است؛ Candidate آفلاین جایگزین اجرای آنلاین و بازاعتبارسنجی قیمت/منبع نیست.");
+      setCandidateMessage("ساخت Candidate عملیاتی متوقف شد: برای اجرای موتور آنلاین v1.6.3 اتصال اینترنت و API لازم است؛ Candidate آفلاین جایگزین اجرای آنلاین و بازاعتبارسنجی قیمت/منبع نیست.");
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
@@ -1014,7 +1014,7 @@ export default function App() {
         return;
       }
     } else if (!decisions.length || selectedCandidateLots.length < 2) {
-      setCandidateMessage("برای ساخت جیره عملیاتی، حداقل دو ماده اولیه متمایز با محموله، آنالیز، سیاست مصرف و قیمت تأییدشده لازم است.");
+      setCandidateMessage("ساخت Candidate عملیاتی متوقف شد: حداقل دو ماده اولیه متمایز با محموله، آنالیز، سیاست مصرف و قیمت تأییدشده لازم است.");
       return;
     }
     const sourceProvenance = (decision: Record<string, any>) => ({
@@ -1046,7 +1046,7 @@ export default function App() {
       && profileVersionMatch.source?.source_id
     );
     if (!matchedProfileVersion && (engine !== "research" || draftStrain === "ARIAN")) {
-      setCandidateMessage("نسخه و منبع پروفایل سویه با منبع انتخاب‌شده تطبیق ندارد؛ اجرای محاسبه متوقف شد.");
+      setCandidateMessage("ساخت Candidate عملیاتی متوقف شد: نسخه و منبع پروفایل سویه با منبع انتخاب‌شده تطبیق ندارد.");
       return;
     }
     const profileVersionRow = profileVersionMatch?.strain ?? { version_label: "USER_SELECTED_PREVIEW" };
