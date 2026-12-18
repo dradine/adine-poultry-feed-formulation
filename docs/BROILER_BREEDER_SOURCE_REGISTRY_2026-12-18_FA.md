@@ -21,7 +21,7 @@
 | برند/لاین | مشخصات تغذیه‌ای (جدول اعداد) | مکمل تغذیه 2025 | راهنمای مدیریت 2025 | وضعیت ثبت |
 |---|---|---|---|---|
 | Ross Broiler / Ross 308 / Ross 708 | 2022 standard: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen-ROSS-Broiler-Handbook-EN.pdf | Ross 308 و Ross 708 product pages به‌طور رسمی هر دو Nutrition Specifications و All-Plant PDF را لینک می‌کنند؛ منبع 2022 عمومی است، نه جدول مجزای هر واریانت |
-| Indian River | 2022: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen-IR-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025؛ اعداد 2022 را به 2025 نسبت ندهید |
+| Indian River | 2022 standard: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen-IR-Broiler-Handbook-EN.pdf | صفحه رسمی Indian River هر دو PDF استاندارد و All-Plant را در بخش Broiler لینک می‌کند؛ دو scope جدا هستند و مکمل 2025 همراه است |
 | Arbor Acres / Arbor Acres Plus / Plus S | 2022 standard: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf | صفحه رسمی Arbor Acres Plus بخش Broiler برای Plus S / Plus همین دو سند Broiler را لینک می‌کند؛ اسناد Parent Stock جدا هستند |
 
 منبع رسمی تاریخ انتشار مجموعه 2025: https://aviagen.com/en/news-room/press-releases/latest-arbor-acres-indian-river-and-ross-broiler-management-advice-now-available
@@ -176,3 +176,15 @@ PDF رسمی Cobb800 نسخه 2026 در صفحات 20 و 21 به‌ترتیب ج
 این اسناد جدا از جداول standard هستند؛ تنها زمانی انتخاب شوند که جیره واقعاً با scope «All Plant Protein-Based Feeds» منطبق باشد. برای هر دو سند، مقدمه روش SID و classical available phosphorus را صریحاً بیان می‌کند.
 
 **Ross 308 AP:** صفحه محصول Ross 308 که در این ممیزی بررسی شد Ross 308 / Ross 308 FF را معرفی می‌کند، نه Ross 308 AP. سند Parent Stock مربوط به Ross 308 AP یا Performance Objectives اختصاصی آن جایگزین Nutrition Specifications گوشتی نیست. بنابراین Ross 308 AP همچنان تا پیدا شدن لینک رسمی اختصاصی یا تأیید کتبی Aviagen جدا و blocked می‌ماند.
+
+
+### Indian River: دو منبع عددی مستقل
+
+صفحه رسمی Indian River Broiler در Aviagen، در بخش Document Downloads به‌طور جداگانه «Broiler Nutrition Specifications» و «Broiler Nutrition Specifications (All plant-protein based feeds)» را فهرست می‌کند و Nutrition Supplement را نیز جداگانه نشان می‌دهد:
+https://aviagen.com/ap/brands/indian-river/products/indian-river-meat
+
+بنابراین این دو سند 2022 نباید در یک منبع یا profile واحد ادغام شوند:
+- Standard: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf
+- All-Plant: https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+
+نسخه All-Plant در جدول مورد بررسی دامنه وزن 1.70–3.50 kg و پنج مرحله Starter/Grower 1/Grower 2/Finisher 1/Finisher 2 دارد. منبع standard ساختار و دامنه‌های بازار جداگانه دارد. هر دو باید source_version مستقل داشته باشند و هیچ مقدار از یکی به دیگری کپی نشود.
