@@ -264,3 +264,25 @@ def test_only_cobb500_and_hubbard_efficiency_plus_are_current_operational_strain
         "COBB500",
         "HUBBARD_EFFICIENCY_PLUS",
     }
+
+
+
+@pytest.mark.parametrize("strain,preference,expected_code", [
+    ("COBB500", None, "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH"),
+    ("COBB500", "SID", "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH"),
+    ("COBB500", "total", "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH"),
+    ("HUBBARD_EFFICIENCY_PLUS", None, "BLOCKED_DIGESTIBILITY_SYSTEM_SELECTION_REQUIRED"),
+    ("HUBBARD_EFFICIENCY_PLUS", "SID", "BLOCKED_DIGESTIBILITY_SYSTEM_SELECTION_REQUIRED"),
+])
+def test_operational_profiles_reject_ambiguous_or_incompatible_digestibility_system(
+    strain, preference, expected_code
+):
+    request = SimpleNamespace(
+        requirement_policy="auto",
+        strain_profile_id=strain,
+        digestibility_preference=preference,
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == expected_code
