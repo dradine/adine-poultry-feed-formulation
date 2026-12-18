@@ -673,6 +673,20 @@ export default function App() {
       }
     }
     if (!response) throw lastNetworkError instanceof Error ? lastNetworkError : new Error("Requirement API did not respond.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "ارتباط با سرور برقرار نشد.";
+      setRequirementPreview({
+        status: "CONNECTION_ERROR",
+        detail: "پس از سه تلاش و انتظار برای بیدارشدن سرویس، پاسخ API دریافت نشد. اتصال شبکه، نشانی API و وضعیت نشست را بررسی و دوباره تلاش کنید.",
+        technical_error: message,
+        error_code: "REQUIREMENT_PROFILE_SERVER_UNREACHABLE",
+        production_eligible: false,
+        source_gates_passed: false,
+        decisions: []
+      });
+      setDraftMessage("بارگذاری پروفایل نیازهای تغذیه‌ای ناموفق بود؛ پس از چند لحظه دوباره تلاش کنید.");
+      return;
+    }
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       const detail = typeof body.detail === "string" ? body.detail : body.detail?.message ?? JSON.stringify(body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.");
@@ -693,19 +707,6 @@ export default function App() {
       } else {
         await localDb.settings.delete(requirementCacheKey);
       }
-    }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "ارتباط با سرور برقرار نشد.";
-      setRequirementPreview({
-        status: "CONNECTION_ERROR",
-        detail: "پس از سه تلاش و انتظار برای بیدارشدن سرویس، پاسخ API دریافت نشد. اتصال شبکه، نشانی API و وضعیت نشست را بررسی و دوباره تلاش کنید.",
-        technical_error: message,
-        error_code: "REQUIREMENT_PROFILE_SERVER_UNREACHABLE",
-        production_eligible: false,
-        source_gates_passed: false,
-        decisions: []
-      });
-      setDraftMessage("بارگذاری پروفایل نیازهای تغذیه‌ای ناموفق بود؛ پس از چند لحظه دوباره تلاش کنید.");
     }
   }
 
