@@ -130,3 +130,13 @@ def test_indian_river_standard_and_all_plant_are_separate_sources():
     assert "All Plant Protein-Based Nutrition Specifications 2022" in row["available_source"]
     assert "separate source documents" in row["source_scope"]
     assert row["proxy_allowed"] == "false"
+
+def test_ross_308_ap_generic_ross_source_remains_scope_blocked():
+    root = Path(__file__).parents[2]
+    registry = root / "vendor/adineh_v163/overrides/package/core_engine/data/strain_product_registry.csv"
+    with registry.open(encoding="utf-8-sig", newline="") as stream:
+        rows = {row["strain_product_id"]: row for row in csv.DictReader(stream)}
+    row = rows["ROSS_308_AP"]
+    assert row["profile_status"] == "BLOCKED_SCOPE_UNVERIFIED"
+    assert row["proxy_allowed"] == "false"
+    assert "not a broiler" in row["notes"].lower()
