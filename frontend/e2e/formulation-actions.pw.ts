@@ -1,0 +1,33 @@
+import { expect, test } from "@playwright/test";
+
+test("ration actions stay visible, distinguish production from research, and explain blocked gates", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") pageErrors.push(message.text());
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "فرمولاسیون جیره" }).click();
+
+  await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
+
+  await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
+  const operationalAction = page.getByRole("button", { name: "ساخت جیره عملیاتی و مقایسه سناریوها" });
+  const researchAction = page.getByRole("button", { name: "پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید" });
+  await expect(operationalAction).toBeVisible();
+  await expect(researchAction).toBeVisible();
+  await expect(page.locator("p.field-error").filter({ hasText: "پیش‌نیازهای باقی‌مانده برای جیره عملیاتی" })).toBeVisible();
+
+  await operationalAction.click();
+  await expect(page.locator(".inline-message").filter({ hasText: "ساخت Candidate عملیاتی متوقف شد" })).toBeVisible();
+
+  await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
+  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toBeVisible();
+
+  await page.getByRole("button", { name: "استانداردهای تغذیه‌ای" }).click();
+  await expect(page.getByText("سیاست‌های مصرف مواد اولیه")).toBeVisible();
+  await expect(page.getByText("دسترسی بازبینی سیاست فعال نیست")).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
