@@ -1,0 +1,106 @@
+# رجیستری مرجع منابع رسمی سویه‌های جوجه گوشتی
+آخرین بازبینی: 2026-12-18
+وضعیت: پژوهشی / در انتظار تطبیق صفحه‌به‌صفحه و تأیید منبع
+دامنه: فقط جوجه گوشتی؛ این رجیستری به مرغ مادر، تخم‌گذار یا بوقلمون تعمیم داده نمی‌شود.
+
+## هدف و قاعده استفاده
+این فایل نقطه شروع واحد برای یافتن اسناد شرکت‌های اصلاح نژاد است تا توسعه‌دهندگان و گفتگوهای بعدی از جست‌وجوی تکراری، انتخاب نسخه اشتباه و اختلاط راهنمای پرورش با نیاز تغذیه‌ای جلوگیری کنند. این فهرست «ثبت منبع» است، نه تأیید خودکار محتوای عددی یا مجوز استفاده تجاری.
+
+**هیچ PDF دارای حق نشر در این مخزن کپی نشده است.** لینک‌ها به صفحات یا فایل‌های رسمی ناشر/شرکت هدایت می‌شوند. در صورت تغییر URL، نسخه جدید این رجیستری باید به‌روزرسانی شود. برای هر سند دانلودشده در محیط مجاز، SHA-256، تاریخ دریافت، عنوان دقیق، نسخه/تاریخ چاپ و وضعیت مجوز باید در رجیستری دیتابیس ثبت شود.
+
+## تفکیک نوع سند
+- **Nutrition Specifications / Nutrient Recommendations:** منبع مستقیم اهداف یا حداقل/حداکثرهای تغذیه‌ای؛ فقط در دامنه دقیق لاین، جنس، سن، وزن هدف و شرایط اعلام‌شده.
+- **Nutrition Supplement:** تفسیر علمی و راهنمای تصمیم‌گیری تغذیه؛ جایگزین جدول عددی مشخصات نیست مگر سند صریحاً مقدار/جدول مشخصی ارائه کند.
+- **Management Guide / Handbook / Pocket Guide:** مدیریت، پرورش، فرم خوراک، محیط، آب، سلامت و عملکرد؛ به‌خودی‌خود منبع نیاز عددی جیره نیست.
+- **Performance Objectives:** وزن، مصرف خوراک، FCR و بازده؛ استاندارد نیاز غذایی نیست.
+- **Research / NASEM:** مرجع علمی عمومی یا مکمل در محدوده‌ای که سند شرکت پوشش نمی‌دهد؛ جایگزین خودکار توصیه اختصاصی لاین نیست.
+
+## مجموعه رسمی Aviagen: Ross، Indian River و Arbor Acres
+اطلاعیه رسمی Aviagen در 2025-04-08 اعلام می‌کند Handbookهای مدیریت 2025 و Nutrition Supplementهای جداگانه برای هر سه برند منتشر شده‌اند. اطلاعیه: https://aviagen.com/en/news-room/press-releases/latest-arbor-acres-indian-river-and-ross-broiler-management-advice-now-available
+
+| برند/لاین | مشخصات تغذیه‌ای (جدول اعداد) | مکمل تغذیه 2025 | راهنمای مدیریت 2025 | وضعیت ثبت |
+|---|---|---|---|---|
+| Ross Broiler / Ross 308 family | 2022: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen-ROSS-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025؛ تطبیق لاین/نسخه لازم |
+| Indian River | 2022: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen-IR-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025؛ اعداد 2022 را به 2025 نسبت ندهید |
+| Arbor Acres | 2022: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025 |
+
+منبع رسمی تاریخ انتشار مجموعه 2025: https://aviagen.com/en/news-room/press-releases/latest-arbor-acres-indian-river-and-ross-broiler-management-advice-now-available
+صفحه جست‌وجوی رسمی Aviagen Tech Center: https://aviagen.com/ap/tech-center/search?Language=21&ResourceGeneration=3&Subject=3&Type=6
+
+**هشدار نسخه:** عنوان/تاریخ سند باید از جلد PDF و صفحه رسمی استخراج شود؛ سال خبر یا handbook به‌معنی سال Nutrition Specifications نیست. در جست‌وجوی فعلی، مشخصات عددی مستقل Ross، Indian River و Arbor Acres با تاریخ 2022 یافت شد، درحالی‌که مکمل‌های تغذیه و راهنماهای مدیریت 2025 جداگانه منتشر شده‌اند.
+
+## Cobb
+| لاین | سند | URL | وضعیت |
+|---|---|---|---|
+| Cobb500 | Cobb500 Broiler Performance & Nutrition Supplement (2022) | https://www.cobb-vantress.com/assets/Cobb-Files/product-guides/5502e86566/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf | منبع رسمی نسخه 2022؛ قبل از ورود داده، نسخه و جداول را از PDF اصلی بازبینی کنید |
+| Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ سال/نسخه چاپ از جلد PDF ثبت شود |
+| Cobb800 | منبع اختصاصی Cobb800 | https://www.cobb-vantress.com/resource/managementguides | فایل مستقیم مشخصات تغذیه‌ای مستقل در این بررسی قطعی نشد؛ تا یافتن سند رسمی اختصاصی، هیچ مقدار Cobb500/700 به Cobb800 منتقل نشود |
+| Cobb Broiler Management | صفحه رسمی راهنماها | https://www.cobb-vantress.com/resource/managementguides | راهنمای مدیریت را از supplement تغذیه جدا نگه دارید |
+
+## Hubbard
+| لاین | سند | URL | وضعیت |
+|---|---|---|---|
+| Hubbard Efficiency Plus | Broiler Guide and Nutrient Specifications (2022) | https://www.hubbardbreeders.com/media/broiler-guide-efficiency-plus-en-20220503-ld.pdf | راهنمای رسمی دارای توصیه‌های تغذیه‌ای؛ ساختار g/kg per 1000 kcal ME باید دقیق حفظ شود |
+| Hubbard Efficiency Plus | Broiler Performance Objectives / صفحه رسمی اسناد | https://www.hubbardbreeders.com/conventional/hubbard-efficiency-plus/ | صفحه رسمی جاری؛ اهداف عملکردی 2025 با نیازهای تغذیه‌ای یکی نیستند |
+| Hubbard EDGE | سند تغذیه‌ای اختصاصی EDGE | https://www.hubbardbreeders.com/ | منبع اختصاصی و نسخه‌دار باید از صفحه رسمی/نماینده دریافت شود؛ تا آن زمان EP به EDGE تعمیم داده نشود |
+
+## سایر لاین‌های انتخاب‌پذیر فعلی در اپ
+بر اساس آخرین handoff مورخ 2026-12-18، رجیستری نرم‌افزار 15 سویه selectable دارد. نام‌های زیر باید با شناسه canonical موجود در دیتابیس تطبیق داده شوند؛ نام نمایشی به‌تنهایی کلید اتصال نیست:
+- Arbor Acres Broiler
+- Arbor Acres Plus / Arbor Acres Plus S
+- Arian Broiler (proxy)
+- Cobb500
+- Cobb700
+- Cobb800
+- Hubbard Efficiency Plus
+- Hubbard EDGE
+- Indian River
+- Ross Broiler
+- Ross 308
+- Ross 308 AP
+- Ross 708
+- سایر رکوردهای انتخاب‌پذیر باید از registry زنده استخراج و در این سند تکمیل شوند؛ حدس یا ادغام نام‌ها ممنوع است.
+
+### گیت‌های اختصاصی برای لاین‌هایی که سند رسمی اختصاصی آن‌ها در این بررسی تثبیت نشد
+- **Arian:** فقط داده رسمی/تحقیقاتی معتبر مربوط به سویه آرین؛ «proxy» باید صریحاً proxy بماند و هرگز به‌عنوان توصیه رسمی آرین عرضه نشود.
+- **Ross 708:** سند Ross عمومی را فقط در صورت تصریح دامنه و تأیید Aviagen برای Ross 708 قابل استفاده بدانید؛ Ross 308 را خودکار معادل Ross 708 فرض نکنید.
+- **Cobb800:** مشخصات Cobb500 یا Cobb700 جایگزین سند Cobb800 نیست.
+- **Hubbard EDGE:** مشخصات Efficiency Plus را بدون سند رسمی اختصاصی EDGE منتقل نکنید.
+- **Arbor Acres Plus S:** سند Parent Stock با سند Broiler اشتباه نشود. نام Plus S به‌تنهایی مجوز استفاده از سند مرغ مادر نیست.
+- **Ross 308 AP:** با Ross 308 معمولی یکی فرض نشود؛ سند AP و دامنه جغرافیایی/بازاری آن جداگانه ثبت شود.
+
+## قانون استفاده در Resolver و Solver
+1. منبع شرکت فقط وقتی اولویت دارد که species, product class (broiler), strain, sex, age range, target live weight/market class, feeding phase, nutrient definition, unit و basis با سناریو منطبق باشند.
+2. توصیه‌های شرکت برای as-hatched را به male/female جداگانه تبدیل نکنید مگر سند تفکیک جنس ارائه کند.
+3. «Digestible AA» را بدون شواهد سند، SID فرض نکنید؛ تعریف digestibility و روش را از متن منبع ثبت کنید.
+4. AME و AMEn، total و digestible amino acids، available و digestible phosphorus، total و added vitamins/minerals قابل جایگزینی خاموش نیستند.
+5. مقادیر هدف، حداقل، حداکثر، بازه، و اطلاعات صرفاً توضیحی در نقش constraint/reference جدا بمانند.
+6. جدول‌های market weight مختلف یک سند را پروفایل‌های جدا با scope دقیق تشکیل می‌دهند.
+7. مکمل 2025 می‌تواند تفسیر و نکته‌های تغذیه‌ای را پشتیبانی کند؛ اما مقدار عددی جدول 2022 را به نسخه 2025 ارتقا نمی‌دهد مگر خود منبع چنین تجدیدنظری را صریحاً اعلام کند.
+8. منبع ناقص/نامنطبق/متعارض به وضعیت BLOCKED یا DRAFT می‌رود؛ fallback عمومی NASEM فقط در دامنه و قواعد ثبت‌شده خود مجاز است.
+9. هیچ منبع یا پروفایل draft به‌طور خودکار approved یا production eligible نمی‌شود.
+
+## سیاست منابع قدیمی و مشکوک
+**هیچ منبع قبلی را در این مرحله حذف نکنید.** حذف منبع می‌تواند provenance داده‌های قبلی، FKها، گزارش‌های تاریخی و بازتولید runهای قبلی را بشکند. روش صحیح:
+- منبع موجود و قابل ردیابی: حفظ با همان ID؛ در صورت نیاز status به superseded، archived یا not_for_solver تغییر کند.
+- منبع اشتباه/نامرتبط: حفظ رکورد و evidence تاریخی؛ برچسب invalidated/withdrawn و دلیل، تاریخ، بازبین و دامنه اثر ثبت شود.
+- نسخه جدید: source_version جدید بسازید؛ رکورد قبلی را overwrite نکنید.
+- داده استخراج‌شده نادرست: مقدار جدید با provenance تازه وارد و مقدار قدیمی supersede شود؛ حذف فیزیکی فقط در صورت خطای حریم خصوصی/امنیتی یا الزام قانونی.
+- داده‌ای که منبعش نامعلوم است: به منبع معتبر نسبت داده نشود؛ DRAFT/BLOCKED بماند.
+- هیچ‌گاه تنها بر اساس جدیدتر بودن سال، سند قدیمی را باطل نکنید؛ ابتدا مشخص کنید آیا نسخه جدید واقعاً همان سند و همان دامنه را جایگزین کرده است.
+
+## وضعیت موجودی سویه در زمان ثبت
+طبق handoff مورخ 2026-12-18:
+- 15 سویه selectable؛ 8 سویه دارای strain_profile_version و requirement profile؛ 7 سویه بدون نسخه پروفایل.
+- تمام نسخه‌های موجود draft هستند.
+- هفت مورد بدون نسخه پروفایل گزارش‌شده: Arbor Acres Broiler 2022، Arbor Acres Plus S، Arian (proxy)، Cobb700، Hubbard EDGE، Ross 708 و Ross Broiler 2022.
+- هشت مورد دارای نسخه گزارش‌شده: Arbor Acres Plus، Arian Broiler، Cobb800، Cobb500، Hubbard Efficiency Plus، Indian River، Ross 308 و Ross 308 AP.
+این snapshot باید قبل از هر migration با دیتابیس زنده دوباره تأیید شود.
+
+## اقدام بعدی اجباری
+1. خواندن کامل source_documents/source_versions و requirement_profiles زنده و استخراج همه 15 strain canonical.
+2. تطبیق هر رکورد موجود با فهرست بالا و لینک/عنوان/نسخه واقعی؛ گزارش duplicate, wrong-line, parent-stock-vs-broiler, management-vs-nutrition و unsupported.
+3. دریافت/بررسی PDFهای رسمی در محیط مجاز و ثبت SHA-256 و metadata؛ عدم commit فایل PDF دارای حق نشر.
+4. بررسی صفحه‌به‌صفحه و ورود اعداد فقط با page/table/footnote، unit، basis، sex، age، market-weight scope.
+5. اجرای تست resolver برای هر strain × sex scope × market-weight × phase و آزمون عدم نشت بین strainها.
+6. تأیید علمی مستقل و مجوز منبع پیش از تغییر وضعیت از draft به approved.
