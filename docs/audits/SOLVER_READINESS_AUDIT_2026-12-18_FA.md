@@ -50,3 +50,71 @@
 - Operational strain profile approvals: BLOCKED (all 10 strain profile versions and 19 requirement profiles draft).
 - Real ingredient input readiness: BLOCKED (1 unverified lot, 0 analyses).
 - Production ration solver readiness: BLOCKED. No claim of production readiness is made.
+
+
+---
+
+## الحاقیه ممیزی معماری و منشأ داده — 2026-12-18
+
+این الحاقیه، نتیجه بازبینی عمیق‌تر ZIP مرجع، namespace موتور v1.6.3، مسیرهای API/UI و تمایز داده پژوهشی از داده عملیاتی است. برداشت «داده علمی وجود ندارد» دقیق نیست و باید اصلاح شود.
+
+### 1) دارایی علمی و نرم‌افزاری موجود است
+- بسته مرجع `Adineh_Broiler_Ration_Developer_Package_v1_6_3_CompGrowth_PreStarter_Final.zip` در مخزن، در مسیر `backend/vendor/adineh_v163/package/` نگهداری شده است.
+- `backend/vendor/adineh_v163/package/README_FA.md` وجود هسته Python، solver، independent validator، PriceBook، Multi-Blend، Robust، Manual Workbench، داده‌های بانک مواد اولیه ایران، مستندات و migrations مرجع را تأیید می‌کند.
+- `TEST_RESULTS_FA.md` گزارش می‌کند: Core Engine 439 passed، بانک مواد اولیه ایران 5 passed، 84 ردیف انرژی قرنطینه، 12 جیره مطالعه‌ای با موازنه جرم 100%، و آزمون‌های Starter/Pre-Starter با ماتریس مصنوعی.
+- داده پژوهشی بسته طبق handoffهای پیشین شامل 41 variant، 35 source و حدود 449 observation است. این داده‌ها research/reference evidence هستند و نباید با lot assay عملیاتی یکی گرفته شوند.
+- PDF کاری NASEM 2026 در چرخه vendor CI به‌عنوان دارایی علمی مرجع استفاده شده و جدول‌ها/صفحات کلیدی آن برای ممیزی استخراج/بازبینی شده‌اند. PDF منبع علمی است؛ صرف حضور آن در مخزن، به‌تنهایی runtime profile تأییدشده ایجاد نمی‌کند.
+
+### 2) علت قطعی استفاده از موتور قدیمی در تحلیل جیره
+- `frontend/src/App.tsx` تابع تحلیل دستی را به `POST /v1/rations/analyze` متصل می‌کند.
+- `backend/src/adineh/main.py` در route فوق صریحاً `result = analyze(payload)` را اجرا می‌کند.
+- `analyze` از `backend/src/adineh/engine.py` وارد شده است؛ بنابراین تحلیل جیره موجود هنوز موتور legacy است.
+- در مقابل، `POST /v1/rations/manual-workbench` (در backend) از `adineh_v163.manual_workbench`، `analyze_manual_formula`، `prepare_manual_workbench` و `optimize_manual_workbench` استفاده می‌کند؛ اما UI تحلیل دستی موجود، این مسیر را برای تحلیل پایه فراخوانی نمی‌کند.
+- نتیجه: موتور جدید برای قابلیت Manual Workbench موجود است، اما UI فعلی برای Analyze Existing Formula به آن route متصل نشده است.
+
+### 3) علت قطعی اینکه فرمولاسیون عادی هنوز Legacy است
+- `frontend/src/lib/api.ts` نوع `FormulationEngine` را با دو گزینه `legacy | v163` تعریف کرده است.
+- `formulationEndpoint(engine = "legacy")` به‌صورت پیش‌فرض `/v1/rations/formulate` را برمی‌گرداند؛ فقط انتخاب صریح `v163` مسیر `/v1/rations/formulate/v1.6.3-preview` را انتخاب می‌کند.
+- `frontend/src/App.tsx` نیز `handleRunCandidate(engine = "legacy")` را با پیش‌فرض legacy تعریف کرده و دو دکمه جداگانه «حل‌گر Legacy» و «پیش‌نمایش تک‌جیره v1.6.3» نمایش می‌دهد.
+- Backend برای v1.6.3 endpoint مجزای preview دارد و آن را صریحاً isolated candidate preview می‌نامد؛ این endpoint engine id برابر `ration_lp_v163_preview` و result class برابر `candidate_only` دارد.
+- بنابراین deployment جدید، engine v1.6.3 را در خود دارد اما آن را به موتور پیش‌فرض کل عملیات تبدیل نکرده است. این یک تصمیم/وضعیت integration است، نه فقدان فایل ZIP یا نبودن کد solver.
+
+### 4) علت توقف هر دو مسیر در داده‌های فعلی
+- v1.6.3 preview هم پیش از فراخوانی solver، `resolve_request_requirements(payload, tenant_id)` را اجرا می‌کند.
+- این resolver از جداول live Supabase می‌خواند: `fetch_requirement_profiles(include_draft=True)`، lot/assay/price تأییدشده و ingredient-use policies. سپس صریحاً approval وضعیت profile، source version و strain profile را کنترل می‌کند.
+- اگر منبع/پروفایل انتخاب‌شده draft باشد، resolver با `SOURCE_PROFILE_NOT_APPROVED` متوقف می‌شود؛ NASEM fallback هم برای دور زدن source breeder معلق استفاده نمی‌شود.
+- vendor ZIP و داده‌های NASEM/برویدر در `backend/vendor/adineh_v163/package` نگهداری می‌شوند، اما این داده‌ها به‌صورت خودکار به رکوردهای approved در live Supabase یا به resolver عملیاتی تبدیل نمی‌شوند.
+- این جداسازی در طراحی فعلی عمدی بوده تا fixture پژوهشی/داده تست و source archive بدون review وارد تولید نشوند؛ بااین‌حال اتصال لازم میان registry داده مرجع، approval workflow و resolver عملیاتی تکمیل نشده است.
+
+### 5) تمایز سه نوع داده که قبلاً با هم خلط شده‌اند
+1. **Scientific/reference data:** جداول NASEM، breeder catalog، بانک 41 variant و مطالعات داخل ZIP؛ موجود در بسته/مخزن، با محدودیت‌های منبع و دامنه.
+2. **Approved operational reference records:** source_versions، strain_profile_versions، requirement_profiles و ingredient-use policies در Supabase؛ در snapshot فعلی همه source_versions (60)، strain_profile_versions (10) و requirement_profiles (19) وضعیت draft دارند.
+3. **Farm/lot operational evidence:** tenant membership، lot واقعی، COA/assay و price جاری؛ snapshot فعلی یک lot تأییدنشده، صفر ingredient analyses و یک price ثبت‌شده دارد.
+- «صفر ingredient_analyses» به معنی نبودن بانک پژوهشی ایران یا نبودن reference observations در ZIP نیست؛ فقط به معنی نبودن assay تأییدشده برای lotهای واقعی در مسیر عملیاتی فعلی است.
+- snapshot live فعلی با شمارش‌های تاریخی PR تفاوت دارد؛ برای تصمیم‌گیری باید آخرین query زنده مرجع باشد و تاریخ snapshot ثبت شود.
+
+### 6) سایر نشانه‌های integration ناقص
+- Backend علاوه بر v1.6.3 preview، برخی adapterها را import می‌کند (Indian River و BreederSpecResolver)؛ اما وجود import/preview route معادل اتصال کامل همه پروفایل‌ها به requirement resolver و LP نیست.
+- API routeهای Manual Workbench/Multi-Scenario/Robust و stock/mixing در بخش‌هایی وجود دارند، اما وجود route به معنی UI orchestration کامل، منبع داده server-side، و end-to-end pass نیست.
+- package README خودش تصریح می‌کند اتصال Frontend، migration در staging، RBAC، COA واقعی، آزمون کارخانه/فارم و تأیید متخصص gateهای بیرونی‌اند.
+- تست‌های 439/5 بسته و CIهای vendor، صحت همان هسته و fixtureها را نشان می‌دهند؛ آن‌ها اثبات اتصال برنامه زنده یا صحت جیره واقعی نیستند.
+
+### 7) اصلاحات معماری لازم — بدون بازنویسی از صفر
+1. ساخت یک Engine Registry واحد با انتخاب نسخه صریح، default کنترل‌شده و engine/version در هر نتیجه؛ هیچ route خاموش یا دکمه legacy نباید ناخواسته در مسیر اصلی باقی بماند.
+2. انتقال Analyze Existing Formula به v1.6.3 Manual Workbench: `analyze_manual_formula` باید بدون normalize/تغییر درصدها، نتیجه مستقل و قابل ردیابی تولید کند؛ سپس همان formula بهینه‌سازی فقط با اقدام جداگانه کاربر انجام شود.
+3. اتصال UI فرمولاسیون اصلی به v1.6.3 adapter؛ endpoint preview فعلی پس از تکمیل parity/contract و release gate باید به endpoint اصلی نسخه‌دار تبدیل شود، نه اینکه صرفاً label دکمه عوض شود.
+4. طراحی یک Reference Data Import/Sync pipeline نسخه‌دار از vendor ZIP/NASEM/breeder assets به DB: hash، locator، page/table، unit، basis، digestibility/energy system، sex/age/phase scope، evidence class، approval actor/time و source lineage حفظ شود.
+5. ساخت adapterهای مستقل برای سویه‌ها و mappingهای nutrient/system؛ عدم proxy خودکار برای Arian/Indian River یا تبدیل بدون مستندات.
+6. تفکیک profile reference approval از lot assay approval: بانک علمی برای ساخت/تحلیل سناریوهای research/reference قابل استفاده باشد؛ فرمول عملیاتی فقط با lot/COA/assay/price و سیاست مصرف معتبر مجاز شود.
+7. افزودن تست contract و end-to-end که ثابت کند UI هر عملیات به engine مورد انتظار می‌رسد؛ پاسخ باید `engine_id`، `engine_version`، source/profile snapshot و validation report را برگرداند.
+8. اجرای parity suite میان Legacy و v1.6.3 برای موارد قابل مقایسه؛ اختلاف‌ها با منشأ ریاضی/علمی triage شوند. بعد از تأیید، legacy فقط در مسیر compatibility/rollback باقی بماند و default مسیر اصلی نباشد.
+
+### حکم اصلاح‌شده
+- Scientific assets and v1.6.3 core engine: **EXIST / retained / vendor-tested**.
+- v1.6.3 solver deployed as explicit preview: **YES**.
+- Default formulation engine: **LEGACY**.
+- Existing-ration analysis engine: **LEGACY**.
+- v1.6.3 manual workbench UI integration: **INCOMPLETE**.
+- Vendor scientific/reference data -> live approved resolver pipeline: **INCOMPLETE**.
+- Live lot/COA/assay/price readiness: **BLOCKED**.
+- Production release: **NO-GO**, without discarding the existing scientific assets or rebuilding the engine from scratch.
