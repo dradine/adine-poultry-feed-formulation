@@ -163,7 +163,9 @@ def test_aviagen_allplant_package_and_override_assets_and_manifests_match():
         core_manifest = read_manifest(
             package_root / "core_engine/MANIFEST_SHA256.csv", "path"
         )
-        assert core_manifest["data/aviagen_allplant_2022_reference_extract.csv"]["sha256"] == digest
+        core_entry = core_manifest["data/aviagen_allplant_2022_reference_extract.csv"]
+        assert core_entry["sha256"] == digest
+        assert package_csv.stat().st_size == size
 
 
 
@@ -173,10 +175,16 @@ def test_aviagen_allplant_sources_are_registered_in_both_source_registers():
         "ROSS_ALL_PLANT_2022": "https://ross-na.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
         "ARBOR_ACRES_ALL_PLANT_2022": "https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
     }
-    for package_root in (
+    package_roots = (
         root / "vendor/adineh_v163/package",
         root / "vendor/adineh_v163/overrides/package",
-    ):
+    )
+    registers = [
+        (package_root / "core_engine/data/source_register.csv").read_bytes()
+        for package_root in package_roots
+    ]
+    assert registers[0] == registers[1]
+    for package_root in package_roots:
         register = package_root / "core_engine/data/source_register.csv"
         with register.open(encoding="utf-8-sig", newline="") as stream:
             records = list(csv.DictReader(stream))
