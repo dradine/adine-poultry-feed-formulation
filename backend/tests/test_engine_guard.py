@@ -129,6 +129,7 @@ def test_explicit_nasem_minimum_policy_resolves_scoped_nasem_profile(monkeypatch
     with pytest.raises(HTTPException) as out_of_scope:
         asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
     assert out_of_scope.value.status_code == 422
+    assert out_of_scope.value.detail["code"] == "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED"
 
 
 def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypatch):
