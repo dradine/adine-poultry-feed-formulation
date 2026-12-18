@@ -702,10 +702,17 @@ export default function App() {
     const savedAt = new Date().toISOString();
     setRequirementPreview({ ...body, offline_cached_at: savedAt });
     if (requirementCacheKey) {
-      if (body.source_gates_passed) {
-        await localDb.settings.put({ key: requirementCacheKey, value: { contextKey: requirementContextKey, preview: body, savedAt } });
-      } else {
-        await localDb.settings.delete(requirementCacheKey);
+      try {
+        if (body.source_gates_passed) {
+          await localDb.settings.put({ key: requirementCacheKey, value: { contextKey: requirementContextKey, preview: body, savedAt } });
+        } else {
+          await localDb.settings.delete(requirementCacheKey);
+        }
+      } catch (cacheError) {
+        setRequirementPreview((current) => current ? {
+          ...current,
+          offline_cache_warning: cacheError instanceof Error ? cacheError.message : "ذخیره آفلاین پروفایل انجام نشد."
+        } : current);
       }
     }
   }
