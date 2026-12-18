@@ -860,6 +860,7 @@ export default function App() {
       early_developing: earlyDeveloping,
       digestibility_preference: digestibilityPreference,
       requirement_policy: "auto",
+      currency: selectedCurrencies[0],
       inclusions: Object.fromEntries(percentages.map(({ lot, value }) => [lot.ingredientId, value / 100])),
       ingredients: percentages.map(({ lot }) => ({
         ingredient_id: lot.ingredientId,
@@ -1005,7 +1006,7 @@ export default function App() {
     }
   }
 
-  async function handleRunCandidate(engine: "legacy" | "v163" | "multi" | "research" = "legacy") {
+  async function handleRunCandidate(engine: "legacy" | "v163" | "multi" | "research" = "v163") {
     if (engine !== "research" && (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id)) {
       setCandidateMessage("ساخت Candidate عملیاتی متوقف شد: " + (candidateReadinessBlockers.length
         ? candidateReadinessBlockers.join("؛ ")
@@ -2139,8 +2140,8 @@ export default function App() {
                     <div className="panel-footer">
                       <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
 
-                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("legacy")}>حل‌گر Legacy</button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("v163")}>پیش‌نمایش تک‌جیره v1.6.3</button>
+                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("v163")}>ساخت جیره با موتور v1.6.3</button>
+                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("legacy")}>Legacy (سازگاری و مقایسه)</button>
 
                     </div>
                     {candidateResult && (
