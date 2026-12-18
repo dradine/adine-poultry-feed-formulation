@@ -119,3 +119,14 @@ def test_aviagen_product_page_links_are_explicit_and_non_proxy():
         assert row["profile_status"] == "CONDITIONAL_OFFICIAL_PRODUCT_LINKED"
         assert row["proxy_allowed"] == "false"
         assert "product page" in row["notes"].lower() or "product-page" in row["notes"].lower()
+
+def test_indian_river_standard_and_all_plant_are_separate_sources():
+    root = Path(__file__).parents[2]
+    registry = root / "vendor/adineh_v163/overrides/package/core_engine/data/strain_product_registry.csv"
+    with registry.open(encoding="utf-8-sig", newline="") as stream:
+        rows = {row["strain_product_id"]: row for row in csv.DictReader(stream)}
+    row = rows["INDIAN_RIVER"]
+    assert "Standard Nutrition Specifications 2022" in row["available_source"]
+    assert "All Plant Protein-Based Nutrition Specifications 2022" in row["available_source"]
+    assert "separate source documents" in row["source_scope"]
+    assert row["proxy_allowed"] == "false"
