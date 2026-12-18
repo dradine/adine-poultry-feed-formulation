@@ -2308,6 +2308,31 @@ export default function App() {
                   })}
                 </div>
               </div>
+              <div className="formulation-output-actions" aria-label="اجرای نهایی فرمولاسیون">
+                <div className="formulation-output-copy">
+                  <strong>اجرای نهایی و دریافت نتیجه</strong>
+                  <small>{formulationMode === "analyze" ? "درصدهای فرمول ثابت می‌مانند و گزارش تحلیل نمایش داده می‌شود." : "پس از تکمیل داده‌ها، خروجی حل‌گر در همین صفحه نمایش داده می‌شود."}</small>
+                </div>
+                <div className="formulation-output-buttons">
+                  {formulationMode === "analyze" ? (
+                    <button type="button" className="primary-button" disabled={manualAnalysisLoading} onClick={() => void handleAnalyzeManualFormula()}>
+                      {manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل و دریافت گزارش جیره"}
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("multi")}>
+                        {candidateLoading ? "در حال محاسبه..." : "تولید خروجی جیره"}
+                      </button>
+                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("research")}>
+                        پیش‌نمایش پژوهشی (غیرعملیاتی)
+                      </button>
+                    </>
+                  )}
+                </div>
+                {(formulationMode === "analyze" ? manualAnalysisMessage : candidateMessage) && (
+                  <p className="formulation-output-message" role="status">{formulationMode === "analyze" ? manualAnalysisMessage : candidateMessage}</p>
+                )}
+              </div>
             </section>
           )}
 
