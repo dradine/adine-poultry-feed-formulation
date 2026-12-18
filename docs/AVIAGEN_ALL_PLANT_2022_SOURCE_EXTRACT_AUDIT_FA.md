@@ -22,7 +22,7 @@
 فایل مرجع خام:
 `backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv`
 
-SHA-256 فایل CSV مرجع: `9ffde2a086cba1391ad986126176ddb442850817ebb17a79e74127168f199f16` · اندازه: `261,798` بایت. این هش مربوط به CSV استخراج‌شده است؛ هش PDFهای رسمی خارجی هنوز جداگانه تأیید نشده است.
+SHA-256 فایل CSV مرجع: `beb72313b3238b7cb119a9bc78c993cfaa30f2dc8bcaaff48db6e98d48d3ed3b` · اندازه: `261,798` بایت. این هش مربوط به CSV استخراج‌شده است؛ هش PDFهای رسمی خارجی هنوز جداگانه تأیید نشده است.
 
 **512 ردیف استخراج‌شده؛ همه solver_eligible=false**
 
