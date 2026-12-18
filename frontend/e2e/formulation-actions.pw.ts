@@ -32,6 +32,9 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(lotSetupAction).toBeVisible();
   await lotSetupAction.click();
   await expect(page.getByRole("heading", { name: "بانک مواد اولیه" }).first()).toBeVisible();
+  await page.locator("summary").filter({ hasText: "بانک پژوهشی ایران" }).click();
+  await expect(page.getByText("فقط پژوهشی · غیرعملیاتی")).toBeVisible();
+  await expect(page.getByText(/ابتدا با حساب کاربری و فضای کاری وارد سامانه شوید/)).toBeVisible();
   await page.locator(".nav-item").filter({ hasText: "فرمولاسیون جیره" }).click();
 
   await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
