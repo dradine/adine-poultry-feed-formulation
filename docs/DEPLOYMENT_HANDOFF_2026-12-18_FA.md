@@ -2,6 +2,15 @@
 
 این سند مرجع جاری است و بر سند تاریخی `DEPLOYMENT_HANDOFF_2026-12-17_FA.md` تقدم دارد. قبل از ادامه، HEAD، CI، وضعیت Railway و تاریخچه Migration زنده را دوباره بررسی کنید.
 
+## رجیستری یکپارچه منابع سویه‌های گوشتی — 2026-12-18
+
+- نقطه شروع واحد برای اسناد شرکت‌ها: [BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md](BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md).
+- نتیجه تطبیق read-only با Supabase و ایرادهای provenance: [BREEDER_SOURCE_AUDIT_2026-12-18_FA.md](BREEDER_SOURCE_AUDIT_2026-12-18_FA.md).
+- Supabase دارای 15 strain canonical است؛ handoffهای قدیمی که 8 پروفایل را گزارش می‌کنند snapshot تاریخی‌اند و باید با شناسه‌های زنده تطبیق داده شوند.
+- مورد پرریسک: `COBB500_NUTRITION_2024` به URL میزبان ثالث و سال 2024 ثبت شده، اما PDF قابل مشاهده متن `Revised April 2012` دارد؛ تا تطبیق با فایل رسمی Cobb، برای Solver استفاده نشود. رکورد حذف نشود.
+- `COBB800_2026` منبع اختصاصی رسمی 5-2026 دارد. مکمل‌های Aviagen 2025 برای Ross/Indian River/Arbor Acres، سند مکمل هستند و با Nutrition Specifications عددی 2022 یکی نیستند.
+- هیچ source/profile از draft به approved ارتقا نیابد و هیچ منبع قدیمی حذف نشود؛ اصلاح فقط با source version جدید و audit trail انجام شود.
+
 ## 1) وضعیت واقعی کد و آزمون‌ها
 
 - Repository: `dradine/adine-poultry-feed-formulation`
