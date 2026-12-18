@@ -8,14 +8,14 @@
 دو PDF رسمی و مستقل بررسی شده‌اند:
 
 1. **Ross Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022**  
-   https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf  
+   https://ross-na.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf  
    Source ID پیشنهادی: `ROSS_ALL_PLANT_2022`
 
 2. **Arbor Acres Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022**  
-   https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf  
+   https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf  
    Source ID پیشنهادی: `ARBOR_ACRES_ALL_PLANT_2022`
 
-صفحات رسمی محصول Ross 308، Ross 708 و Arbor Acres Plus / Plus S همین PDFهای All-Plant را در کنار مشخصات standard لینک می‌کنند. این اتصال، evidence رسمی محصول است؛ اما دو سند All-Plant باید از اسناد standard جدا بمانند.
+صفحات رسمی محصول مربوط به سویه‌های ذکرشده، در صورت لینک‌کردن سند عمومی All-Plant، فقط شاهد اتصال مستند به آن سند هستند؛ این اتصال به معنی وجود جدول عددی اختصاصی برای هر زیرسویه نیست. دامنه جدول، همان As-Hatched و وزن هدف چاپ‌شده در PDF باقی می‌ماند.
 
 ## 2) استخراج داده
 
@@ -90,8 +90,18 @@ SHA-256 فایل CSV مرجع: `beb72313b3238b7cb119a9bc78c993cfaa30f2dc8bcaaff4
 
 - هر 512 ردیف `solver_eligible=false` دارند.
 - هیچ ردیفی به breeder requirements عملیاتی یا LP متصل نشده است.
-- دو source ID پیشنهادی هنوز source_document مستقل تأییدشده در Supabase نیستند؛ ثبت DB باید جداگانه و با حفظ standard/all-plant distinction انجام شود.
-- PDFهای خارجی هنوز در محیط کاری به‌صورت باینری دریافت و SHA-256 نشده‌اند.
+- دو source ID در فایل source_register بسته اصلی و Override ثبت شده‌اند؛ source_document مستقل در Supabase هنوز ایجاد/تأیید نشده است. ثبت DB باید جداگانه و با حفظ standard/all-plant distinction انجام شود.
+- PDFهای خارجی در مرورگر اسناد رسمی بازبینی شده‌اند، اما دانلود باینری مستقل در محیط کاری و محاسبه SHA-256 فایل PDF هنوز انجام نشده است. هش CSV استخراجی، جایگزین هش PDF منبع نیست.
 - قبل از فعال‌سازی، فایل باینری، hash، صفحات/پاورقی‌ها، applicability و review مستقل باید تأیید شوند.
 
 **نتیجه:** دو سند رسمی All-Plant برای Ross و Arbor Acres اکنون به‌صورت مستقل و کامل در سطح reference extract ثبت شده‌اند. آن‌ها نه جایگزین مشخصات standard هستند و نه مجوز خودکار تولید جیره.
+
+
+## 8) اصلاحات ممیزی تکمیلی — 2026-12-18
+
+- URL هر دو سند در داده استخراجی به میزبان منطقه‌ای رسمیِ قابل‌بازشدن تغییر یافت: Ross به `ross-na.aviagen.com` و Arbor Acres به `aa-intl.aviagen.com`. شناسه سند، نسخه 2022 و محتوای عددی تغییر نکرده است.
+- دو رکورد `ROSS_ALL_PLANT_2022` و `ARBOR_ACRES_ALL_PLANT_2022` به `source_register.csv` بسته اصلی و Override اضافه شدند؛ قبلاً فایل extract شناسه‌ها را داشت، اما رجیستری منبع بسته این دو رکورد را نداشت.
+- آزمون جدید وجود هر دو رکورد و URL دقیق را در هر دو source register کنترل می‌کند.
+- SHA-256 و اندازه CSV و هر دو زنجیره Manifest بسته اصلی و Override به‌روزرسانی شدند.
+- تطبیق متنی PDFهای رسمی تأیید می‌کند که جداول عددی Table 1 در دو سند برای همین دامنه یکسان‌اند؛ Appendices نیز نسبت‌های AA متناظر را نشان می‌دهند. این تطبیق، دو سند را به یک منبع واحد تبدیل نمی‌کند.
+- فایل‌های PDF باینری هنوز در runner دریافت و هش نشده‌اند؛ بنابراین گیت PDF-hash و بازبینی مستقل انسانی همچنان باز است.

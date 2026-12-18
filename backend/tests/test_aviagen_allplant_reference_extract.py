@@ -39,11 +39,11 @@ def test_aviagen_allplant_sources_remain_distinct_and_keep_scope():
     data = rows()
     expected = {
         "ROSS_ALL_PLANT_2022": (
-            "https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
+            "https://ross-na.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
             "Ross Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022",
         ),
         "ARBOR_ACRES_ALL_PLANT_2022": (
-            "https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
+            "https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
             "Arbor Acres Broiler Nutrition Specifications (All Plant Protein-Based Feeds) 2022",
         ),
     }
@@ -163,4 +163,32 @@ def test_aviagen_allplant_package_and_override_assets_and_manifests_match():
         core_manifest = read_manifest(
             package_root / "core_engine/MANIFEST_SHA256.csv", "path"
         )
-        assert core_manifest["data/aviagen_allplant_2022_reference_extract.csv"]["sha256"] == digest
+        core_entry = core_manifest["data/aviagen_allplant_2022_reference_extract.csv"]
+        assert core_entry["sha256"] == digest
+
+
+
+def test_aviagen_allplant_sources_are_registered_in_both_source_registers():
+    root = Path(__file__).parents[1]
+    expected = {
+        "ROSS_ALL_PLANT_2022": "https://ross-na.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
+        "ARBOR_ACRES_ALL_PLANT_2022": "https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf",
+    }
+    package_roots = (
+        root / "vendor/adineh_v163/package",
+        root / "vendor/adineh_v163/overrides/package",
+    )
+    registers = [
+        (package_root / "core_engine/data/source_register.csv").read_bytes()
+        for package_root in package_roots
+    ]
+    assert registers[0] == registers[1]
+    for package_root in package_roots:
+        register = package_root / "core_engine/data/source_register.csv"
+        with register.open(encoding="utf-8-sig", newline="") as stream:
+            records = list(csv.DictReader(stream))
+        by_id = {row["source_id"]: row for row in records}
+        for source_id, url in expected.items():
+            assert source_id in by_id
+            assert by_id[source_id]["doi_or_url"] == url
+            assert "all-plant" in by_id[source_id]["adoption_policy"].lower()
