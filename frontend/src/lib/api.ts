@@ -89,7 +89,7 @@ export async function fetchNativeStrainCataloguePreview(
 
 export type FormulationEngine = "legacy" | "v163";
 
-export function formulationEndpoint(engine: FormulationEngine = "legacy"): string {
+export function formulationEndpoint(engine: FormulationEngine = "v163"): string {
   return engine === "v163"
     ? "/v1/rations/formulate/v1.6.3-preview"
     : "/v1/rations/formulate";
