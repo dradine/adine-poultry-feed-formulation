@@ -2,6 +2,15 @@
 
 این سند مرجع جاری است و بر سند تاریخی `DEPLOYMENT_HANDOFF_2026-12-17_FA.md` تقدم دارد. قبل از ادامه، HEAD، CI، وضعیت Railway و تاریخچه Migration زنده را دوباره بررسی کنید.
 
+## تکمیل ثبت منابع Aviagen All-Plant — 2026-12-18
+
+- PR #17 ادغام شد: https://github.com/dradine/adine-poultry-feed-formulation/pull/17؛ merge commit `f8587ef0616b18a4a9bac23278fc0ed5ff1aa50d`.
+- دو منبع رسمی مستقل با شناسه‌های `ROSS_ALL_PLANT_2022` و `ARBOR_ACRES_ALL_PLANT_2022` در source_register بسته اصلی و Override ثبت شده‌اند. URLهای پین‌شده: Ross `https://ross-na.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf`؛ Arbor Acres `https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf`.
+- CSV استخراجی 512 ردیف دارد؛ SHA-256 `cc56099d50a3d8f6f82f2a48d5e8f7115ac48308ea93dd7c5f10e631ad8079ce` و اندازه 265,894 بایت. هر دو زنجیره Manifest بسته اصلی و Override همگام شده‌اند.
+- CI PR: Backend **1035 passed**، Frontend/PWA و archive integrity موفق. Vendor workflow پس از merge (`50369471069`) موفق شد؛ source register و CSV در بسته تولیدشده باقی ماندند و validation، SQL static checks، suite موتور و build تصویر API موفق شدند.
+- هر 512 ردیف `solver_eligible=false` باقی مانده‌اند؛ منبع‌ها در Supabase ثبت/تأیید نشده‌اند، Solver/Resolver تغییر نکرده و هیچ deploy عملیاتی جدیدی انجام نشده است.
+- هش باینری PDFهای رسمی و بازبینی مستقل انسانی هنوز gate باز هستند؛ هش CSV، هش PDF محسوب نمی‌شود.
+
 ## رجیستری یکپارچه منابع سویه‌های گوشتی — 2026-12-18
 
 - نقطه شروع واحد برای اسناد شرکت‌ها: [BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md](BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md).
