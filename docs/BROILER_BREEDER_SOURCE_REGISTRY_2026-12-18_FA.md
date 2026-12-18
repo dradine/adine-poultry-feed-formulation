@@ -20,9 +20,9 @@
 
 | برند/لاین | مشخصات تغذیه‌ای (جدول اعداد) | مکمل تغذیه 2025 | راهنمای مدیریت 2025 | وضعیت ثبت |
 |---|---|---|---|---|
-| Ross Broiler / Ross 308 family | 2022: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen-ROSS-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025؛ تطبیق لاین/نسخه لازم |
-| Indian River | 2022: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen-IR-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025؛ اعداد 2022 را به 2025 نسبت ندهید |
-| Arbor Acres | 2022: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf | مشخصات 2022؛ مکمل و هندبوک 2025 |
+| Ross Broiler / Ross 308 / Ross 708 | 2022 standard: https://en.aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen_Ross_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/Ross_Broiler/Aviagen-ROSS-Broiler-Handbook-EN.pdf | Ross 308 و Ross 708 product pages به‌طور رسمی هر دو Nutrition Specifications و All-Plant PDF را لینک می‌کنند؛ منبع 2022 عمومی است، نه جدول مجزای هر واریانت |
+| Indian River | 2022 standard: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen_IR_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/LIR_Broiler/Aviagen-IR-Broiler-Handbook-EN.pdf | صفحه رسمی Indian River هر دو PDF استاندارد و All-Plant را در بخش Broiler لینک می‌کند؛ دو scope جدا هستند و مکمل 2025 همراه است |
+| Arbor Acres / Arbor Acres Plus / Plus S | 2022 standard: https://aa-intl.aviagen.com/assets/Tech_Center/AA_Broiler/AA-BroilerNutritionSpecifications2022-EN.pdf · 2022 all-plant: https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen_AA_BroilerNutritionSupplement.pdf | https://aviagen.com/assets/Tech_Center/AA_Broiler/Aviagen-AA-Broiler-Handbook-EN.pdf | صفحه رسمی Arbor Acres Plus بخش Broiler برای Plus S / Plus همین دو سند Broiler را لینک می‌کند؛ اسناد Parent Stock جدا هستند |
 
 منبع رسمی تاریخ انتشار مجموعه 2025: https://aviagen.com/en/news-room/press-releases/latest-arbor-acres-indian-river-and-ross-broiler-management-advice-now-available
 صفحه جست‌وجوی رسمی Aviagen Tech Center: https://aviagen.com/ap/tech-center/search?Language=21&ResourceGeneration=3&Subject=3&Type=6
@@ -33,8 +33,8 @@
 | لاین | سند | URL | وضعیت |
 |---|---|---|---|
 | Cobb500 | Cobb500 Broiler Performance & Nutrition Supplement (2022) | https://www.cobbgenetics.com/assets/Cobb-Files/2022-Cobb500-Broiler-Performance-Nutrition-Supplement.pdf | PDF رسمی 2022؛ جداول نیاز تغذیه‌ای برای small و medium/large جدا هستند؛ دامنه بازار و مبنای هر جدول باید مستقل ثبت شود |
-| Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobb-vantress.com/assets/Cobb-Files/c7c812114a/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ عنوان و محتوای سند تأیید شد؛ سال/نسخه چاپ باید از جلد PDF ثبت و به رکورد canonical متصل شود |
-| Cobb800 | Cobb800 Broiler Nutrition and Management Supplement 2026 | https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf | سند اختصاصی رسمی Cobb، نسخه 2026؛ عنوان واقعی جلد «Broiler Nutrition and Management Supplement» است. رکورد دیتابیس COBB800_2026 عنوان را نادقیق ثبت کرده؛ اعداد و روش‌ها همچنان draft و نیازمند تطبیق صفحه/جدول‌اند |
+| Cobb700 | Cobb700 Broiler Performance & Nutrition Supplement | https://www.cobbgenetics.com/assets/Cobb-Files/Cobb700_Broiler_Supplement.pdf | سند رسمی موجود؛ عنوان و محتوای سند تأیید شد؛ سال/نسخه چاپ باید از جلد PDF ثبت و به رکورد canonical متصل شود |
+| Cobb800 | Cobb800 Broiler Nutrition and Management Supplement 2026 | https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf | سند اختصاصی رسمی Cobb، نسخه 2026؛ عنوان واقعی جلد «Cobb800 Broiler Nutrition and Management Supplement 2026» است. جداول عددی صفحات 20–21 در فایل reference extract جداگانه ثبت شده‌اند؛ روز 50، روش digestibility، مبنای Ca/avP و applicability جنس/وزن هدف حل‌نشده‌اند؛ solver-eligible نیست |
 | Cobb Broiler Management | صفحه رسمی راهنماها | https://www.cobb-vantress.com/resource/managementguides | راهنمای مدیریت را از supplement تغذیه جدا نگه دارید |
 
 **هشدار رکورد تکراری/مشکوک Cobb500:** در دیتابیس رکورد `COBB500_NUTRITION_2024` با URL میزبان ثالث `appec-h.com` و سال 2024 ثبت شده است. نسخه قابل مشاهده همان PDF در منبع ثالث روی جلد/متن «Revised April 2012» دارد؛ بنابراین سال 2024 به‌عنوان سال انتشار سند قابل قبول نیست و این رکورد نباید برای حل‌گر استفاده شود تا فایل با سند رسمی Cobb و نسخه 2022 تطبیق داده شود. رکورد را حذف نکنید؛ پس از ثبت شواهد، با وضعیت invalidated/not_for_solver و علت دقیق علامت‌گذاری شود. مرجع رسمی Cobb500 2022 در جدول بالا جداگانه حفظ شود.
@@ -67,10 +67,10 @@
 
 ### گیت‌های اختصاصی برای لاین‌هایی که سند رسمی اختصاصی آن‌ها در این بررسی تثبیت نشد
 - **Arian:** فقط داده رسمی/تحقیقاتی معتبر مربوط به سویه آرین؛ «proxy» باید صریحاً proxy بماند و هرگز به‌عنوان توصیه رسمی آرین عرضه نشود.
-- **Ross 708:** سند Ross عمومی را فقط در صورت تصریح دامنه و تأیید Aviagen برای Ross 708 قابل استفاده بدانید؛ Ross 308 را خودکار معادل Ross 708 فرض نکنید.
+- **Ross 708:** صفحه رسمی Ross 708 در بخش Broiler، فایل‌های Ross Broiler Nutrition Specifications 2022، All-Plant 2022 و Supplement 2025 را مستقیماً لینک می‌کند. این اتصال رسمی صفحه محصول است، نه proxy از Ross 308؛ بااین‌حال فایل‌های نیاز عمومی Ross هستند و جدول مستقل Ross708 نیستند. scope/بازار/سن همان سند باید حفظ شود.
 - **Cobb800:** مشخصات Cobb500 یا Cobb700 جایگزین سند Cobb800 نیست.
 - **Hubbard EDGE:** مشخصات Efficiency Plus را بدون سند رسمی اختصاصی EDGE منتقل نکنید.
-- **Arbor Acres Plus S:** سند Parent Stock با سند Broiler اشتباه نشود. نام Plus S به‌تنهایی مجوز استفاده از سند مرغ مادر نیست.
+- **Arbor Acres Plus / Plus S:** صفحه رسمی Arbor Acres Plus در بخش «Arbor Acres Plus S / Arbor Acres Plus Broiler» اسناد Broiler Nutrition Specifications 2022، All-Plant 2022 و Supplement 2025 را لینک می‌کند. این اتصال رسمی برای هر دو نام Plus و Plus S است؛ اسناد Parent Stock همچنان جدا هستند و نباید جایگزین شوند.
 - **Ross 308 AP:** با Ross 308 معمولی یکی فرض نشود؛ سند AP و دامنه جغرافیایی/بازاری آن جداگانه ثبت شود.
 
 ## قانون استفاده در Resolver و Solver
@@ -134,3 +134,66 @@
 4. بررسی صفحه‌به‌صفحه و ورود اعداد فقط با page/table/footnote، unit، basis، sex، age، market-weight scope.
 5. اجرای تست resolver برای هر strain × sex scope × market-weight × phase و آزمون عدم نشت بین strainها.
 6. تأیید علمی مستقل و مجوز منبع پیش از تغییر وضعیت از draft به approved.
+
+
+## اصلاحات مرجع و مرزهای کاربرد — بازبینی 2026-12-18
+
+### Ross و Arbor Acres: روش اسیدهای آمینه و مرز وزن
+
+مقدمه هر دو PDF رسمی 2022 صراحتاً می‌گوید digestible amino acid specifications بر اساس آزمون‌های Standardized Ileal Digestibility (SID) هستند. هر دو سند همچنین available phosphorus را با classical availability system تعریف می‌کنند. بنابراین ثبت SID و classical available P در داده‌های فعلی Ross و Arbor Acres با متن منبع سازگار است.
+
+با این حال، مرز وزن دقیق 2.0 kg در متن دو بخش سند یکسان نیست: مقدمه Table 1 را برای ≤2.0 kg معرفی می‌کند، ولی عنوان چاپی خود Table 1 عبارت <2.0 kg دارد و Table 2 از 2.0 kg شروع می‌شود. در نتیجه exact 2.0 kg تا تأیید کتبی breeder یا اصلاح رسمی سند باید ambiguous/blocked بماند. کلید قدیمی `<2.0kg` نباید با تفسیر داخلی «شامل 2.0» این تعارض را پنهان کند.
+
+### Cobb800: منبع عددی اکنون استخراج شده است
+
+PDF رسمی Cobb800 نسخه 2026 در صفحات 20 و 21 به‌ترتیب جدول تغذیه‌ای و نسبت‌های متعادل اسیدهای آمینه را دارد. استخراج خام 140 ردیفی در مسیر زیر ثبت شده است:
+
+`backend/vendor/adineh_v163/overrides/package/core_engine/data/cobb800_2026_reference_extract.csv`
+
+گزارش محدودیت‌ها و موانع اتصال:
+[ممیزی استخراج منبع Cobb800 2026](COBB800_2026_SOURCE_EXTRACT_AUDIT_FA.md)
+
+این استخراج صرفاً reference-only است. روز 50 در برنامه سنی منبع پوشش ندارد؛ Digestible AA به SID تبدیل نشده؛ calcium و available-P method unknown باقی مانده‌اند؛ و جدول تغذیه‌ای دامنه جنس/وزن بازار را صریحاً تعیین نمی‌کند. هیچ ردیفی برای Solver فعال نشده است.
+
+
+
+## نگاشت رسمی صفحه محصول به مشخصات تغذیه‌ای — بازبینی 2026-12-18
+
+این بررسی، صفحه محصول شرکت را نیز به‌عنوان evidence از ارتباط سند عمومی با محصول ثبت می‌کند. این evidence با proxy یا تشابه نام یکسان نیست:
+
+| شناسه محصول | صفحه رسمی محصول | سند Broiler Nutrition Specifications | سند All-Plant |
+|---|---|---|---|
+| Ross 308 / Ross 308 FF | https://aviagen.com/tmea/brands/ross/products/ross-308 | Ross 2022 standard | Ross 2022 All Plant Protein-Based |
+| Ross 708 | https://aviagen.com/na/brands/ross/products/ross-708 | Ross 2022 standard | Ross 2022 All Plant Protein-Based |
+| Arbor Acres Plus / Arbor Acres Plus S | https://aviagen.com/eu/brands/arbor-acres/products/arbor-acres-plus | Arbor Acres 2022 standard | Arbor Acres 2022 All Plant Protein-Based |
+
+صفحات محصول در بخش Broiler لینک مستقیم به فایل‌های PDF می‌دهند. بنابراین این محصولات از نظر منبع رسمی «بدون هیچ پیوند تغذیه‌ای» نیستند؛ اما چون فایل‌های عمومی‌اند و جدول اختصاصی جدا برای هر زیرلاین ندارند، پیاده‌سازی باید به‌صورت source-linkage صریح و قابل ممیزی باشد، نه کپی بی‌ردپا یا fallback خودکار.
+
+**منابع All-Plant مستقل:**
+- Ross: https://aviagen.com/assets/Tech_Center/Ross_Broiler/Ross-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+- Arbor Acres: https://aviagen.com/assets/Tech_Center/AA_Broiler/AA-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+
+این اسناد جدا از جداول standard هستند؛ تنها زمانی انتخاب شوند که جیره واقعاً با scope «All Plant Protein-Based Feeds» منطبق باشد. برای هر دو سند، مقدمه روش SID و classical available phosphorus را صریحاً بیان می‌کند.
+
+**Ross 308 AP:** صفحه محصول Ross 308 که در این ممیزی بررسی شد Ross 308 / Ross 308 FF را معرفی می‌کند، نه Ross 308 AP. سند Parent Stock مربوط به Ross 308 AP یا Performance Objectives اختصاصی آن جایگزین Nutrition Specifications گوشتی نیست. بنابراین Ross 308 AP همچنان تا پیدا شدن لینک رسمی اختصاصی یا تأیید کتبی Aviagen جدا و blocked می‌ماند.
+
+
+### Indian River: دو منبع عددی مستقل
+
+صفحه رسمی Indian River Broiler در Aviagen، در بخش Document Downloads به‌طور جداگانه «Broiler Nutrition Specifications» و «Broiler Nutrition Specifications (All plant-protein based feeds)» را فهرست می‌کند و Nutrition Supplement را نیز جداگانه نشان می‌دهد:
+https://aviagen.com/ap/brands/indian-river/products/indian-river-meat
+
+بنابراین این دو سند 2022 نباید در یک منبع یا profile واحد ادغام شوند:
+- Standard: https://ross-intl.aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf
+- All-Plant: https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf
+
+نسخه All-Plant در جدول مورد بررسی دامنه وزن 1.70–3.50 kg و پنج مرحله Starter/Grower 1/Grower 2/Finisher 1/Finisher 2 دارد. منبع standard ساختار و دامنه‌های بازار جداگانه دارد. هر دو باید source_version مستقل داشته باشند و هیچ مقدار از یکی به دیگری کپی نشود.
+
+
+### Arian 1399: hash واقعی فایل موجود در مخزن
+
+PDF کاربرارائه‌شده در مخزن (4,507,860 bytes) از روی بایت‌های واقعی GitHub دریافت و SHA-256 آن مستقل محاسبه شد؛ نتیجه با `backend/vendor/adineh_v163/package/core_engine/MANIFEST_SHA256.csv` تطابق دارد:
+
+`ad7986dcaad758a978c1ac1caf21b4e8676fb38d699fab746bb25f3606bfbbdd`
+
+این فقط هویت فایل منبع را تثبیت می‌کند؛ تأیید علمی یا جاری‌بودن نیازهای نسخه 1399 نیست. جزئیات استخراج و ابهام سنی در [گزارش ممیزی آرین](../backend/vendor/adineh_v163/package/core_engine/docs/ARIAN_CATALOG_EXTRACTION_FA.md) ثبت شده است.

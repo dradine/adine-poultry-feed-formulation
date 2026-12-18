@@ -4,6 +4,12 @@
 
 **ممیزی استخراج جداول تغذیه‌ای سویه‌ها:** [گزارش استخراج و تطبیق صفحات/مراحل/مبنای مواد مغذی](docs/BROILER_NUTRIENT_TABLE_EXTRACTION_AUDIT_2026-12-18_FA.md). این گزارش برای Cobb500 (دو بازار وزنی)، Cobb700، Cobb800، Ross، Arbor Acres، Indian River و Hubbard Efficiency Plus شواهد صفحه‌ای و قواعد جلوگیری از اختلاط پروفایل‌ها را ثبت می‌کند. استخراج هنوز draft است؛ فایل‌های PDF باینری و SHA-256 واقعی، بازبینی مستقل و مجوز فعال‌سازی Solver باقی مانده‌اند.
 
+**استخراج مستقل Cobb800 2026:** [گزارش محدودیت‌ها و تطبیق جداول صفحات 20–21](docs/COBB800_2026_SOURCE_EXTRACT_AUDIT_FA.md) · [CSV مرجع 140 ردیفی](backend/vendor/adineh_v163/overrides/package/core_engine/data/cobb800_2026_reference_extract.csv). این داده‌ها reference-only هستند و به Resolver/LP وصل نشده‌اند؛ روز 50 و چند مبنای تغذیه‌ای همچنان مسدودند.
+
+**اتصال رسمی واریانت‌های Aviagen:** صفحات محصول Ross 308، Ross 708 و Arbor Acres Plus / Plus S مستقیماً اسناد تغذیه‌ای Broiler و نسخه‌های All-Plant را لینک می‌کنند. این اتصال در رجیستری به‌صورت صریح و بدون proxy ثبت شده؛ هنوز alias خودکار Resolver فعال نشده است.
+
+**اصلاح مبنای منابع Aviagen:** در PDFهای Ross 2022 و Arbor Acres 2022، روش SID برای اسیدهای آمینه و classical availability برای avP صریح است. مرز دقیق وزن 2.0 kg در مقدمه و عنوان Table 1 تعارض دارد؛ انتخاب خودکار کلاس برای 2.0 kg ممنوع است. جزئیات در رجیستری منابع ثبت شده است.
+
 **شاخه توسعه فعال:** `integration/v1.6.3-engine` · **PR:** [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) · **وضعیت:** Research / Candidate-only
 
 - محدوده فعلی محصول فقط جیره گوشتی است. نسخه اصلی موتور v1.6.3 و معماری فعلی حفظ می‌شوند؛ بازنویسی موتور یا تغییر خودسرانه نیازهای تغذیه‌ای مجاز نیست.
