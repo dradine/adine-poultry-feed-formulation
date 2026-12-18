@@ -219,3 +219,47 @@ def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypa
     assert isinstance(exc.value.detail, dict), repr(exc.value.detail)
     assert exc.value.detail["code"] == "SOURCE_PROFILE_NOT_APPROVED"
     assert exc.value.detail["source_ids"] == ["COBB500_GUIDE"]
+
+
+@pytest.mark.parametrize(
+    "strain",
+    [
+        "ARIAN",
+        "ARIAN_BROILER",
+        "INDIAN_RIVER",
+        "ROSS_BROILER_2022",
+        "ROSS_308",
+        "ROSS_308_AP",
+        "ROSS_708",
+        "ARBOR_ACRES_BROILER_2022",
+        "ARBOR_ACRES_PLUS",
+        "ARBOR_ACRES_PLUS_S",
+        "COBB700",
+        "COBB_700",
+        "COBB_800",
+        "COBB_MVx500",
+        "HUBBARD_EDGE",
+        "HUBBARD_REDBRO",
+        "HUBBARD_MINI",
+        "UNREGISTERED_FUTURE_STRAIN",
+    ],
+)
+def test_non_operational_strain_id_is_blocked_before_lot_or_solver_access(strain):
+    request = SimpleNamespace(
+        requirement_policy="auto",
+        strain_profile_id=strain,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED"
+    assert exc.value.detail["strain_profile_id"] == strain
+
+
+def test_only_cobb500_and_hubbard_efficiency_plus_are_current_operational_strain_ids():
+    assert engine_guard.OPERATIONAL_STRAIN_PROFILE_IDS == {
+        "COBB500",
+        "HUBBARD_EFFICIENCY_PLUS",
+    }
