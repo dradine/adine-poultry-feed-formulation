@@ -120,7 +120,7 @@
 | `HUBBARD_EDGE` | Hubbard EDGE | منبع/نسخه اختصاصی متصل یافت نشد؛ EP قابل تعمیم خودکار نیست |
 
 ### تفاوت رجیستری سویه‌های دیتابیس و رجیستری محصول موتور
-snapshot دیتابیس بالا شامل 15 شناسه canonical در strain_profiles است؛ اما فایل engine یعنی strain_product_registry.csv دارای 17 ردیف product است. این دو فهرست هم‌معنا یا یک‌به‌یک نیستند و تعداد 17 نباید به‌عنوان 17 گزینه selectable در UI گزارش شود. در رجیستری موتور، COBB_MVx500 با وضعیت RESEARCH_ONLY و HUBBARD_REDBRO و HUBBARD_MINI با وضعیت BLOCKED هستند؛ COBB_800 نیز فقط reference-extract و BLOCKED است. سایر ردیف‌ها هم conditional هستند، نه approved/production.
+snapshot دیتابیس بالا شامل 15 شناسه canonical در strain_profiles است؛ اما فایل engine یعنی strain_product_registry.csv دارای 17 ردیف product است. این دو فهرست هم‌معنا یا یک‌به‌یک نیستند و تعداد 17 نباید به‌عنوان 17 گزینه selectable در UI گزارش شود. در رجیستری موتور، COBB_MVx500 با وضعیت RESEARCH_ONLY و HUBBARD_REDBRO و HUBBARD_MINI با وضعیت BLOCKED هستند؛ COBB_800 نیز فقط reference-extract و BLOCKED است. ردیف‌های دیگر ترکیبی از conditional، conditional_official_product_linked، conditional_source_version_locked و blocked_scope_unverified هستند؛ هیچ‌کدام approved/production نیستند.
 اختلاف شناسه نیز وجود دارد: شناسه‌های موتور COBB_500 و COBB_700 با canonical IDهای دیتابیس COBB500 و COBB700 یکسان نیستند؛ همچنین ARIAN proxy در snapshot دیتابیس، ردیف مستقل در strain_product_registry ندارد و نباید با ARIAN_BROILER ادغام شود. تا زمانی که crosswalk صریح، تست resolver و تست عدم نشت بین strainها ثبت نشده، هیچ alias یا نگاشت خودکاری فرض نشود. این اختلاف در این مرحله فقط مستند شده و تغییری در UI یا DB اعمال نشده است.
 
 ### یافته‌های مهم در داده منبع موجود
