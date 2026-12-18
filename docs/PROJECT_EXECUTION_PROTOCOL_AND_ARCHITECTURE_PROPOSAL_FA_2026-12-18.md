@@ -256,3 +256,18 @@ Snapshot خواندنی SQL در ۲۰۲۶-۱۲-۱۸:
 - بنابراین operational formulation به‌درستی تا زمان approval منبع/پروفایل، lot assay معتبر، قیمت و policy مصرف متوقف می‌ماند. این گیت‌ها را با داده فرضی دور نزنید.
 - Research Preview مسیر جداگانه است و فقط با پروفایل/نیازمندی قابل تطبیق، ترکیب صریح user-entered/literature/lab و قیمت مشخص می‌تواند candidate پژوهشی بدهد؛ خروجی آن operational نیست.
 - پس از CI، کد روی Railway باید deploy و با verifier بررسی شود. سپس برای E2E واقعی نیاز به ورود کاربر مجاز و حداقل دو lot با شواهد معتبر است.
+
+
+## 11) استقرار Railway و سلامت اولیه — ۲۰۲۶-۱۲-۱۸
+
+- دو سرویس API و Frontend از commit آزموده‌شده `e03c951088259494dbb908d2e01d032483d76f50` روی محیط production مستقر شدند:
+  - API deployment: `9b7978db-a4b4-447f-b10c-e6f559b93042`
+  - Frontend deployment: `ff4a0789-a0ab-441b-a748-8fbf7347ea12`
+- API لاگ زنده: startup کامل؛ `GET /ready` پاسخ 200؛ healthcheck موفق؛ اتصال Supabase REST به جدول tenants پاسخ 200.
+- Frontend لاگ زنده: سرور شروع به کار کرده و `server running` گزارش شده است.
+- Railway sleep mode برای هر دو سرویس فعال باقی مانده؛ API با `sleepApplication=true` و limit همان 1 CPU / 500MB؛ هیچ limit یا هزینه‌ای تغییر نکرده است.
+- وضعیت Railway در لحظه بررسی برای هر دو deployment برابر `SLEEPING` (بدون failure) بود؛ این وضعیت با تنظیم serverless/sleep سازگار است و failure گزارش نشده است.
+- هنوز درخواست کاربر احراز هویت‌شده به endpoint تحلیل/فرمولاسیون اجرا نشده؛ readiness و Supabase dependency check معادل authenticated end-to-end نیست.
+- URLها: `https://adineh-api-production.up.railway.app` و `https://adineh-frontend-production.up.railway.app`.
+- آخرین SHA شاخه پس از مستندات استقرار: `89f0329bd0f4b248e6f716c0136a7e6cbd69a8ce`؛ SHA مستقر و آزموده‌شده کد: `e03c951088259494dbb908d2e01d032483d76f50`.
+- CIهای مستندات در حال اجرا هستند و باید به‌عنوان PENDING تلقی شوند؛ CI موفق کد همان SHA مستقر، در بخش ۱۰ ثبت شده است.
