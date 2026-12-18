@@ -40,3 +40,16 @@ def test_legacy_ross_2022_source_id_is_an_explicit_alias():
     assert row["doi_or_url"].endswith(
         "/Ross-BroilerNutritionSpecifications2022-EN.pdf"
     )
+
+def test_legacy_arbor_acres_2022_source_id_is_an_explicit_alias():
+    aliases = {
+        row["source_id"]: row
+        for row in _rows("source_register.csv")
+    }
+    row = aliases["AVIAGEN_ARBOR_ACRES_2022"]
+    assert row["year"] == "2022"
+    assert "alias" in row["title"].lower()
+    assert "AVIAGEN_ARBOR_ACRES_2022_NUMERIC" in row["scope_used"]
+    assert row["doi_or_url"].endswith(
+        "/AA-BroilerNutritionSpecifications2022-EN.pdf"
+    )
