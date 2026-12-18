@@ -1904,6 +1904,16 @@ export default function App() {
                 {formulationMode === "build" && candidateReadinessBlockers.length > 0 && (
                   <p className="field-error">پیش‌نیازهای باقی‌مانده برای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</p>
                 )}
+                {selectedCandidateLots.length === 0 && (
+                  <div className="row-actions">
+                    <button type="button" className="secondary-button" onClick={() => { setPage("ingredients"); setShowIngredientForm(true); }}>
+                      ثبت محموله و آنالیز مواد اولیه
+                    </button>
+                    <button type="button" className="secondary-button" onClick={() => setPage("profiles")}>
+                      بررسی منبع و پروفایل نیازها
+                    </button>
+                  </div>
+                )}
                 <p className="muted-note">{formulationMode === "analyze"
                   ? manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "دکمه تحلیل در دسترس است؛ منبع نیاز، محموله واقعی، آنالیز هم‌مبنا و درصد ورود هر ماده باید معتبر باشند. با فشردن دکمه، علت دقیق توقف نمایش داده می‌شود."
                   : researchPreviewCanRun ? "پیش‌نمایش پژوهشی آماده اجراست؛ نتیجه فقط Candidate پژوهشی است و مجوز تولید یا تغذیه نیست." : "ساخت عملیاتی فقط با منبع و پروفایل تأییدشده، سیاست مصرف مستند، محموله و آنالیز هم‌مبنا، قیمت معتبر و عبور از اعتبارسنج مستقل انجام می‌شود. پیش‌نمایش پژوهشی مسیر جداگانه‌ای دارد."}</p>
