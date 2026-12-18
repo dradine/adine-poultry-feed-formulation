@@ -206,15 +206,17 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             },
         )
 
-    if request.strain_profile_id == "COBB500" and request.digestibility_preference != "digestible":
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH",
-                "required_system": "digestible",
-                "message": "The linked Cobb500 2022 source specifies digestible amino acids; SID or total values cannot be substituted.",
-            },
-        )
+    if request.strain_profile_id == "COBB500":
+        required_cobb_system = "SID" if policy == "NASEM_minimum" else "digestible"
+        if request.digestibility_preference != required_cobb_system:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH",
+                    "required_system": required_cobb_system,
+                    "message": "Cobb500 breeder specifications use the source's digestible AA system; NASEM minimum lookup uses SID. These systems cannot be silently mixed or converted.",
+                },
+            )
     if request.strain_profile_id == "HUBBARD_EFFICIENCY_PLUS" and request.digestibility_preference not in {"digestible", "total"}:
         raise HTTPException(
             status_code=422,
