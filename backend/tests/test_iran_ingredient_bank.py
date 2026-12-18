@@ -33,7 +33,7 @@ def test_iran_bank_variant_and_source_filters_are_exact():
     assert variants
     assert all(row["ingredient_id"] == "MAIZE_GRAIN" for row in variants)
     assert all(row["solver_eligible_default"] is False for row in variants)
-    sources = get_iran_bank_sources(source_id="EVONIK_FEED_REPORT_2025")
+    sources = get_iran_bank_sources(source_id="NASEM_2026")
     assert len(sources) == 1
     assert sources[0]["solver_eligible"] is False
 
