@@ -44,6 +44,7 @@ test("ration actions stay visible, distinguish production from research, and exp
   await page.getByRole("button", { name: "تحلیل جیره موجود", exact: true }).click();
   const analysisAction = page.getByRole("button", { name: "اجرای تحلیل جیره موجود" });
   await expect(analysisAction).toBeVisible();
+  await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeVisible();
 
   await analysisAction.scrollIntoViewIfNeeded();
   await analysisAction.click({ timeout: 10000 });
