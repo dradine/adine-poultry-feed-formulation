@@ -13,6 +13,7 @@ import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
 import { isPositiveInclusion, percentToWeight, weightToPercent } from "./lib/rationInput";
+import { groupExistingRationItems } from "./lib/rationIngredientGroups";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 
@@ -263,18 +264,18 @@ export default function App() {
     }
     return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
   }, [candidateLotRows, ingredientCategoryById]);
+  const resolvedIngredientCategoryById = useMemo(() => ({
+    ...Object.fromEntries(ingredientCatalog.map((item) => [item.ingredient_id, item.ingredient_group])),
+    ...ingredientCategoryById
+  }), [ingredientCatalog, ingredientCategoryById]);
   const selectedCandidateLots = useMemo(
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
   );
-  const analysisIngredientGroups = useMemo(() => {
-    const groups = new Map<string, LocalIngredientLot[]>();
-    for (const lot of selectedCandidateLots) {
-      const category = ingredientGroupLabel(ingredientCategoryById[lot.ingredientId]?.trim());
-      groups.set(category, [...(groups.get(category) ?? []), lot]);
-    }
-    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
-  }, [selectedCandidateLots, ingredientCategoryById]);
+  const analysisIngredientGroups = useMemo(
+    () => groupExistingRationItems(selectedCandidateLots, (lot) => resolvedIngredientCategoryById[lot.ingredientId]?.trim()),
+    [selectedCandidateLots, resolvedIngredientCategoryById]
+  );
   const manualBatchSize = Number(manualBatchSizeKg);
   const manualPercentageTotal = selectedCandidateLots.reduce((sum, lot) => {
     const raw = manualInclusionInputs[lot.id] ?? "";
@@ -1928,15 +1929,11 @@ export default function App() {
 
           {page === "formulation" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>تحلیل جیره موجود</h3><p>ترکیب فعلی خوراک را وارد کنید تا تناسب آن با سویه، جنس، سن، وزن و مرحله پرورش بررسی شود؛ فرمول ورودی بدون تغییر باقی می‌ماند.</p></div><span className="panel-icon"><Beaker size={18} /></span></div>
-              <section className="candidate-launch-panel" aria-label="اجرای تحلیل جیره موجود">
-                <div className="draft-section-heading"><strong>تحلیل فرمول ثابت</strong><span>بدون بهینه‌سازی یا تغییر درصدها</span></div>
+              <div className="panel-heading"><div><h3>تحلیل جیره موجود</h3><p>مواد و محموله‌های جیره فعلی را انتخاب کنید، مقدار هر قلم را به وزن یا درصد وارد کنید و سپس گزارش بگیرید؛ فرمول بدون تغییر می‌ماند.</p></div><span className="panel-icon"><Beaker size={18} /></span></div>
+              <section className="candidate-launch-panel" aria-label="ورود اطلاعات جیره موجود">
+                <div className="draft-section-heading"><strong>ورود اطلاعات جیره</strong><span>فرمول ثابت · بدون بهینه‌سازی</span></div>
                 <div className="form-grid">
-                  <button type="button" className="primary-button" disabled={manualAnalysisLoading}
-                    aria-label="اجرای تحلیل جیره موجود"
-                    onClick={() => void handleAnalyzeManualFormula()}>
-                    {manualAnalysisLoading ? "در حال تحلیل..." : "اجرای تحلیل جیره موجود"}
-                  </button>
+                  <p className="muted-note">ابتدا مشخصات گله و مواد اولیه را تکمیل کنید؛ دکمه تحلیل در انتهای بخش ترکیب جیره قرار دارد.</p>
                 </div>
                 {formulationMode === "analyze" && manualAnalysisMessage && <div className="inline-message"><Beaker size={17} />{manualAnalysisMessage}</div>}
                 {formulationMode === "build" && candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
@@ -2120,7 +2117,7 @@ export default function App() {
                         <div className="analysis-accordion-list">
                           {analysisIngredientGroups.map(([category, lots], groupIndex) => (
                             <details className="analysis-accordion" key={category} open={groupIndex === 0}>
-                              <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده</small></summary>
+                              <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده · جمع ورود: {lots.reduce((sum, lot) => { const raw = manualInclusionInputs[lot.id] ?? ""; const value = Number(raw); return sum + (raw.trim() && Number.isFinite(value) ? value : 0); }, 0).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</small></summary>
                               <div className="analysis-accordion-content">
                                 {lots.map((lot) => {
                                   const rawPercent = manualInclusionInputs[lot.id] ?? "";
