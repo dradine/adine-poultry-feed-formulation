@@ -2181,21 +2181,48 @@ export default function App() {
                             {(manualAnalysisResult.nutrients ?? []).map((item: Record<string, any>) => (
                               <div className="source-decision" key={item.nutrient_id}>
                                 <strong>{referenceNutrientLabel(item.nutrient_id)}</strong>
-                                <span className={item.status === "WITHIN_RANGE" ? "status-tag success" : "status-tag warn"}>{item.status === "WITHIN_RANGE" ? "در محدوده" : item.supply !== null && item.lower !== null && Number(item.supply) < Number(item.lower) ? "کمبود" : item.supply !== null && item.upper !== null && Number(item.supply) > Number(item.upper) ? "مازاد" : "خارج از محدوده"}</span>
-                                <small>مقدار جیره: {Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
+                                <span className={item.status === "WITHIN_RANGE" ? "status-tag success" : "status-tag warn"}>{item.status === "MISSING" ? "داده ناکافی" : item.status === "WITHIN_RANGE" ? "در محدوده" : item.supply !== null && item.lower !== null && Number(item.supply) < Number(item.lower) ? "کمبود" : item.supply !== null && item.upper !== null && Number(item.supply) > Number(item.upper) ? "مازاد" : "خارج از محدوده"}</span>
+                                <small>مقدار جیره: {item.supply === null ? "محاسبه‌نشده" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
                                 <small>محدوده مرجع: {item.lower ?? "—"} تا {item.upper ?? "—"} {item.unit}</small>
+                                {item.margin_to_lower !== null && item.margin_to_lower !== undefined && <small>فاصله از حداقل: {Number(item.margin_to_lower).toLocaleString("fa-IR")} {item.unit} · پوشش حداقل: {item.coverage_pct_of_lower === null ? "—" : `${Number(item.coverage_pct_of_lower).toLocaleString("fa-IR", { maximumFractionDigits: 2 })}٪`}</small>}
+                                {item.margin_to_upper !== null && item.margin_to_upper !== undefined && <small>فاصله تا حد بالا: {Number(item.margin_to_upper).toLocaleString("fa-IR")} {item.unit}</small>}
+                                {item.coverage_issue?.message && <small>علت محاسبه‌نشدن: {item.coverage_issue.message}</small>}
                                 <small>منبع: {item.source_id} · نسخه {item.source_version}</small>
                               </div>
                             ))}
+                            <div className="draft-section-heading"><strong>سهم مواد در تأمین مواد مغذی</strong><span>بر اساس همان درصدهای ورودی</span></div>
+                            {Object.entries(manualAnalysisResult.ingredient_breakdown ?? {}).map(([ingredientId, breakdown]: [string, any]) => {
+                              const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
+                              return (
+                                <div className="source-decision" key={ingredientId}>
+                                  <strong>{lot?.ingredientName ?? ingredientId}</strong>
+                                  <small>ورود: {Number(breakdown.inclusion_percent ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 5 })}٪ · مقدار در تن: {Number(breakdown.amount_kg_per_tonne ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 3 })} کیلوگرم</small>
+                                  {Object.entries(breakdown.nutrient_contribution ?? {}).map(([nutrientId, contribution]) => (
+                                    <small key={nutrientId}>{referenceNutrientLabel(nutrientId)}: {Number(contribution).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}</small>
+                                  ))}
+                                </div>
+                              );
+                            })}
                             {(manualAnalysisResult.ingredient_use_policy_assessment ?? []).map((item: Record<string, any>) => (
                               <small key={item.ingredient_id}>سیاست مصرف {item.ingredient_id}: {item.status === "OUTSIDE_POLICY" ? "خارج از محدوده مجاز مستند" : item.status === "NO_APPROVED_POLICY" ? "سیاست تأییدشده موجود نیست" : item.status === "AMBIGUOUS_POLICY" ? "سیاست مبهم است" : "در محدوده سیاست تأییدشده"}</small>
                             ))}
-                            <button type="button" className="secondary-button" disabled={!manualAnalysisResult.inclusions} onClick={() => {
-                              setCandidateResult(null);
-                              selectWorkbenchBase(manualAnalysisResult.inclusions, "فرمول دستی تحلیل‌شده");
-                              setFormulationMode("build");
-                            }}>انتقال همین فرمول به کارگاه ویرایش و بازبهینه‌سازی</button>
-                            <p className="muted-note">این گزارش فقط تحلیل فرمول ورودی است؛ تأیید تولید یا تضمین عملکرد فارم محسوب نمی‌شود.</p>
+                            {(manualAnalysisResult.analysis_suggestions ?? []).length > 0 && (
+                              <>
+                                <div className="draft-section-heading"><strong>اهرم‌های احتمالی اصلاح برای بررسی متخصص</strong><span>بدون تغییر فرمول</span></div>
+                                {manualAnalysisResult.analysis_suggestions.map((suggestion: Record<string, any>) => (
+                                  <div className="source-decision" key={suggestion.nutrient_id}>
+                                    <strong>{referenceNutrientLabel(suggestion.nutrient_id)} · {suggestion.issue === "DEFICIT" ? "کمبود" : "مازاد"}</strong>
+                                    <small>{suggestion.message}</small>
+                                    {(suggestion.candidate_ingredients ?? []).map((candidate: Record<string, any>) => {
+                                      const lot = selectedCandidateLots.find((item) => item.ingredientId === candidate.ingredient_id);
+                                      return <small key={candidate.ingredient_id}>{lot?.ingredientName ?? candidate.ingredient_id}: مشارکت فعلی {Number(candidate.nutrient_contribution).toLocaleString("fa-IR", { maximumFractionDigits: 4 })} · سیاست: {candidate.policy_status === "WITHIN_POLICY" ? "در محدوده تأییدشده" : candidate.policy_status === "OUTSIDE_POLICY" ? "خارج از سیاست" : "فاقد سیاست تأییدشده"}</small>;
+                                    })}
+                                    <small>{suggestion.warning}</small>
+                                  </div>
+                                ))}
+                              </>
+                            )}
+                            <p className="muted-note">این گزارش فقط تحلیل فرمول ورودی است؛ پیشنهادها مقدار اصلاحی یا مجوز تغییر/تولید نیستند و هر تغییر احتمالی نیازمند تحلیل مجدد و تأیید متخصص است.</p>
                           </div>
                         )}
                       </div>
