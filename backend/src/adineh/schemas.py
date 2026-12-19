@@ -164,6 +164,20 @@ class RationAnalysisRequest(StrictModel):
     ingredients: list[RationAnalysisIngredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
     proxy_declaration: ProxyDeclaration | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_existing_ingredient_models(cls, values):
+        if isinstance(values, dict):
+            values = dict(values)
+            ingredients = values.get("ingredients")
+            if isinstance(ingredients, list):
+                values["ingredients"] = [
+                    item.model_dump(mode="python") if isinstance(item, Ingredient) else item
+                    for item in ingredients
+                ]
+        return values
+
     @model_validator(mode="after")
     def validate_proxy_presence(self):
         if self.strain_profile_id == "ARIAN" and self.proxy_declaration is None:
