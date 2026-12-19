@@ -12,7 +12,7 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await page.getByRole("button", { name: "ساخت جیره جدید", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "ساخت جیره جدید" })).toBeVisible();
+  await expect(page.locator(".panel-heading h3")).toHaveText("ساخت جیره جدید");
   await expect(page.getByRole("button", { name: "تحلیل جیره موجود", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ساخت جیره جدید", exact: true })).toHaveCount(0);
   const operationalAction = page.getByRole("button", { name: "ساخت جیره عملیاتی و مقایسه سناریوها" });
@@ -40,7 +40,7 @@ test("ration actions stay visible, distinguish production from research, and exp
   await page.goto("/");
   await page.getByRole("button", { name: "تحلیل جیره موجود", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.locator(".panel-heading h3")).toHaveText("تحلیل جیره موجود");
   await expect(page.getByRole("button", { name: "تحلیل جیره موجود", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ساخت جیره جدید", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود", exact: true })).toHaveCount(0);
