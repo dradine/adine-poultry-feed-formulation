@@ -61,7 +61,7 @@ test("mobile entry screen shows only the two primary actions", async ({ page }) 
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await page.getByRole("button", { name: "تحلیل جیره موجود", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.locator(".panel-heading h3")).toHaveText("تحلیل جیره موجود");
   await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toBeVisible();
 });
