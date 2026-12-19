@@ -1697,11 +1697,17 @@ async def analyze_ration(
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         from adineh_v163.manual_workbench import analyze_manual_formula
 
-        if set(payload.inclusions) != {item.ingredient_id for item in payload.ingredients}:
+        ingredient_ids = [item.ingredient_id for item in payload.ingredients]
+        lot_ids = [str(item.lot_id) for item in payload.ingredients if item.lot_id]
+        if (
+            len(ingredient_ids) != len(set(ingredient_ids))
+            or len(lot_ids) != len(set(lot_ids))
+            or set(payload.inclusions) != set(ingredient_ids)
+        ):
             raise HTTPException(
                 status_code=422,
                 detail={"code": "ANALYSIS_INGREDIENT_SET_MISMATCH",
-                        "message": "Formula inclusions must cover exactly the selected server-resolved ingredients."},
+                        "message": "Formula inclusions must cover exactly one unique lot for each selected ingredient."},
             )
         if any(
             isinstance(value, bool) or not isinstance(value, (int, float))
@@ -1737,6 +1743,8 @@ async def analyze_ration(
                     lot.get("ingredient_id") != requested.ingredient_id
                     or catalog.get("ingredient_id") != requested.ingredient_id
                     or catalog.get("is_active") is not True
+                    or not isinstance(catalog.get("canonical_name"), str)
+                    or not catalog.get("canonical_name", "").strip()
                 ):
                     raise HTTPException(
                         status_code=422,
