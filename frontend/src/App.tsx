@@ -2119,7 +2119,12 @@ export default function App() {
                                       setCandidateResult(null); setCandidateMessage("");
                                       setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchPriceOverrides({}); setWorkbenchResult(null); setWorkbenchMessage("");
                                       setManualAnalysisResult(null); setManualAnalysisMessage("");
-                                      if (event.target.checked) setManualInclusionInputs((current) => ({ ...current, [lot.id]: current[lot.id] ?? "" }));
+                                      if (event.target.checked) {
+                                        const compositionRow = rationCompositionRows.find((row) => row.ingredientId === lot.ingredientId);
+                                        setManualInclusionInputs((current) => ({
+                                          ...current, [lot.id]: compositionRow?.percent ?? current[lot.id] ?? ""
+                                        }));
+                                      }
                                       setSelectedLotIds((current) => event.target.checked
                                         ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
                                         : current.filter((id) => id !== lot.id));
