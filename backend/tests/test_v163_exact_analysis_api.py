@@ -159,3 +159,105 @@ def test_exact_analysis_rejects_mass_imbalance_without_normalizing(monkeypatch):
 
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "FORMULA_MASS_BALANCE_INVALID"
+
+
+def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(monkeypatch):
+    payload = _payload().model_dump(mode="json")
+    payload["requirement_policy"] = "breeder_recommendation"
+    payload["profile_provenance"]["evidence_class"] = "breeder_recommendation"
+    for ingredient in payload["ingredients"]:
+        ingredient["lot_id"] = f"lot-{ingredient['ingredient_id']}"
+        ingredient.pop("cost_per_kg", None)
+        ingredient.pop("cost_currency", None)
+        ingredient.pop("cost_basis", None)
+        ingredient.pop("cost_provenance", None)
+        # Deliberately misleading client nutrient data must be ignored.
+        ingredient["nutrients"]["CP"]["value"] = 9999
+        ingredient["nutrients"]["CP"]["provenance"]["evidence_class"] = "user_entered"
+    for requirement in payload["requirements"]:
+        requirement["provenance"]["evidence_class"] = "breeder_recommendation"
+
+    def snapshot(lot_id, ingredient_id, cp):
+        return {
+            "lot": {
+                "lot_id": lot_id,
+                "tenant_id": "tenant-1",
+                "ingredient_id": ingredient_id,
+                "status": "verified",
+                "deleted_at": None,
+                "coa_document_ref": f"coa-{ingredient_id}",
+                "coa_review_status": "approved",
+            },
+            "analyses": [{
+                "analysis_id": f"analysis-{ingredient_id}",
+                "tenant_id": "tenant-1",
+                "lot_id": lot_id,
+                "nutrient_id": "CP",
+                "value": cp,
+                "unit": "g/kg",
+                "basis": "as_fed",
+                "digestibility_system": "total",
+                "energy_system": None,
+                "method": "NIR",
+                "lab_name": "Accredited Feed Lab",
+                "uncertainty": None,
+                "sample_date": "2026-01-01",
+                "source_version_id": f"source-version-{ingredient_id}",
+                "review_status": "approved",
+                "reviewed_by": "reviewer-1",
+                "reviewed_at": "2026-01-02T00:00:00Z",
+                "superseded_at": None,
+                "created_at": "2026-01-02T00:00:00Z",
+            }],
+            "cost_per_kg": None,
+            "cost_currency": None,
+            "price": None,
+        }
+
+    async def resolve(_payload, tenant_id):
+        assert tenant_id == "tenant-1"
+        return {"status": "RESOLVED", "resolved_strain_profile_id": "ROSS_308", "warnings": []}
+
+    async def policy_preview(_context):
+        return []
+
+    async def fetch_snapshot(*, tenant_id, lot_id, require_price=True):
+        assert tenant_id == "tenant-1"
+        assert require_price is False
+        ingredient_id = lot_id.removeprefix("lot-")
+        cp = {"A": 200, "B": 400}[ingredient_id]
+        return snapshot(lot_id, ingredient_id, cp)
+
+    async def persist(request, result, principal, **kwargs):
+        assert request.ingredients[0].nutrients["CP"].value == 200
+        assert request.ingredients[1].nutrients["CP"].value == 400
+        assert all(item.cost_per_kg is None for item in request.ingredients)
+        assert kwargs["engine_id"] == "manual_formula_analysis_v163"
+        return result
+
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: TenantPrincipal(
+        user_id="00000000-0000-0000-0000-000000000010",
+        tenant_id="tenant-1",
+        role="owner",
+        auth_mode="supabase_jwt",
+    ))
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    monkeypatch.setattr(main_module, "preview_ingredient_use_policies", policy_preview)
+    monkeypatch.setattr(main_module, "fetch_v1_1_lot_matrix_snapshot", fetch_snapshot)
+    monkeypatch.setattr(main_module, "_persist_response", persist)
+
+    try:
+        response = TestClient(app).post("/v1/rations/analyze/v1.6.3", json=payload)
+    finally:
+        app.dependency_overrides.pop(require_tenant_context, None)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+    assert body["inclusions"] == {"A": 0.65, "B": 0.35}
+    assert body["nutrients"][0]["supply"] == 270
+    assert body["cost_status"] == "INCOMPLETE"
+    assert body["cost_per_kg_as_fed"] is None
+    assert body["currency"] is None
+    assert body["formula_changed"] is False
+    assert body["optimization_performed"] is False
