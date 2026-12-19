@@ -41,6 +41,8 @@ test("ration actions stay visible, distinguish production from research, and exp
   await page.getByRole("button", { name: "تحلیل جیره موجود", exact: true }).click();
 
   await expect(page.locator(".panel-heading h3")).toHaveText("تحلیل جیره موجود");
+  await expect(page.locator(".analysis-context-accordion > summary")).toContainText("مشخصات گله و مبنای تحلیل");
+  await expect(page.locator(".analysis-context-accordion")).toHaveJSProperty("open", false);
   await expect(page.getByRole("button", { name: "تحلیل جیره موجود", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ساخت جیره جدید", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود", exact: true })).toHaveCount(0);
