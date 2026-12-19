@@ -804,3 +804,7 @@ Do not merge the draft PR as a production release or enable these profiles in th
 
 - Additional source-system guard: Cobb500 requires `digestible` for breeder/auto policy, but explicit `SID` for `NASEM_minimum`; Hubbard EP requires an explicit `digestible` or `total` choice. No conversion or silent mixture is permitted. Existing UI auto preference sends `digestible` for Cobb500/Hubbard EP.
 - Added regression tests for invalid system selections and independent Hubbard total/digestible source columns. Detailed rationale is in `docs/audit/SERVER_OWNED_NUTRIENT_CONTRACT_IMPLEMENTATION_2026-12-19_FA.md`.
+
+
+- New source audit: official Cobb500 2022 guide contains added vitamin/trace-mineral levels per tonne, but these 20 entries are absent from the current Cobb `supplements` seed; Hubbard's official guide says latest vitamin/mineral recommendations are available on request. Issue #24 and `docs/audit/COBB500_HUBBARD_ADDED_MICRONUTRIENT_SOURCE_AUDIT_2026-12-19_FA.md` record the exact source table, unit conversions, legal/COA caveats, range and cereal-scope requirements, and the immutable seed-versioning limitation.
+- No Cobb supplement values were inserted into the live or seed data yet. Vitamin A starter range and the current single-value supplement schema require a range-aware change; no midpoint is permitted. Hubbard micronutrient values must be obtained from Hubbard, not copied from Cobb or NASEM.
