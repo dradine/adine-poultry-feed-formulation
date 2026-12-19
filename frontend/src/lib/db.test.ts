@@ -88,6 +88,7 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.ingredientLots, "where").mockReturnValue(emptyRows as never);
     vi.spyOn(localDb.ingredientAnalyses, "where").mockReturnValue(emptyRows as never);
     vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue(emptyRows as never);
+    const catalogPut = vi.spyOn(localDb.ingredients, "bulkPut").mockResolvedValue([] as never);
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut").mockResolvedValue([] as never);
     const analysesPut = vi.spyOn(localDb.ingredientAnalyses, "bulkPut").mockResolvedValue([] as never);
     const draftsPut = vi.spyOn(localDb.formulaDrafts, "bulkPut").mockResolvedValue([] as never);
@@ -100,7 +101,7 @@ describe("cloud workspace snapshot merge", () => {
 
     const snapshot = {
       tenant_id: "tenant-1",
-      catalog: [{ ingredient_id: "MAIZE_GRAIN", canonical_name: "ذرت" }],
+      catalog: [{ ingredient_id: "MAIZE_GRAIN", canonical_name: "ذرت", ingredient_group: "grains" }],
       lots: [{
         lot_id: "lot-1", tenant_id: "tenant-1", ingredient_id: "MAIZE_GRAIN",
         lot_code: "M-1", supplier_name: "Supplier", status: "verified",
@@ -145,6 +146,7 @@ describe("cloud workspace snapshot merge", () => {
     const result = await mergeWorkspaceSyncSnapshot(snapshot, "tenant-1");
 
     expect(result).toEqual({ lots: 2, analyses: 1, drafts: 1, deletedLots: 0, deletedDrafts: 0, ambiguousPrices: 1 });
+    expect(catalogPut).toHaveBeenCalledWith([expect.objectContaining({ id: "MAIZE_GRAIN", name: "ذرت", category: "grains", tenantId: "tenant-1" })]);
     expect(lotsPut).toHaveBeenCalledWith(expect.arrayContaining([
       expect.objectContaining({
         id: "lot-1", ingredientName: "ذرت", pricePerKg: 250000,
@@ -192,6 +194,7 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue({
       equals: () => ({ toArray: async () => [] })
     } as never);
+    vi.spyOn(localDb.ingredients, "bulkPut").mockResolvedValue([] as never);
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
     vi.spyOn(localDb.ingredientLots, "bulkDelete");
     vi.spyOn(localDb.ingredientAnalyses, "bulkPut");
@@ -248,6 +251,7 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue({
       equals: () => ({ toArray: async () => [] })
     } as never);
+    vi.spyOn(localDb.ingredients, "bulkPut");
     const lotsDelete = vi.spyOn(localDb.ingredientLots, "bulkDelete");
     vi.spyOn(localDb.ingredientLots, "bulkPut");
     vi.spyOn(localDb.ingredientAnalyses, "bulkPut");

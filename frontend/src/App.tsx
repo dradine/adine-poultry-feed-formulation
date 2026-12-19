@@ -12,6 +12,7 @@ import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type 
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
+import { percentToWeight, weightToPercent } from "./lib/rationInput";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 
@@ -39,6 +40,20 @@ const pageTitles: Record<Page, string> = {
 
 
 const formatPersianDate = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+
+const ingredientGroupLabels: Record<string, string> = {
+  grains: "غلات و منابع انرژی",
+  byproducts: "سبوس و فرآورده‌های جانبی",
+  protein_meals: "منابع پروتئینی و کنجاله‌ها",
+  oils: "روغن و چربی",
+  minerals: "مواد معدنی و الکترولیت‌ها",
+  amino_acids: "اسیدهای آمینه",
+  premixes: "مکمل‌ها و پرمیکس‌ها",
+  additives: "افزودنی‌ها",
+  enzymes: "آنزیم‌ها",
+};
+const ingredientGroupLabel = (category: string | undefined) =>
+  category ? ingredientGroupLabels[category] ?? category : "دسته‌بندی نشده";
 
 const referenceNutrientLabels: Record<string, string> = {
   DRY_MATTER: "ماده خشک", CRUDE_PROTEIN: "پروتئین خام", CRUDE_FIBRE: "فیبر خام",
@@ -115,6 +130,7 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
   const [ingredients, setIngredients] = useState<LocalIngredientLot[]>([]);
+  const [ingredientCategoryById, setIngredientCategoryById] = useState<Record<string, string>>({});
   const [analysisRecords, setAnalysisRecords] = useState<LocalIngredientAnalysis[]>([]);
   const [conflictOperations, setConflictOperations] = useState<OutboxOperation[]>([]);
   const [showAnalysisForm, setShowAnalysisForm] = useState(false);
@@ -207,6 +223,7 @@ export default function App() {
   const [candidateResult, setCandidateResult] = useState<Record<string, any> | null>(null);
   const [formulationMode, setFormulationMode] = useState<"build" | "analyze">("build");
   const [manualInclusionInputs, setManualInclusionInputs] = useState<Record<string, string>>({});
+  const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [manualAnalysisResult, setManualAnalysisResult] = useState<Record<string, any> | null>(null);
@@ -238,10 +255,34 @@ export default function App() {
         || (getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId) ? "" : "سیاست مجاز و منبع‌دار حداقل/حداکثر مصرف این ماده برای دامنه فعلی ثبت نشده است.")
     }));
   }, [ingredients, analysisRecords, requirementPreview]);
+  const candidateIngredientGroups = useMemo(() => {
+    const groups = new Map<string, typeof candidateLotRows>();
+    for (const row of candidateLotRows) {
+      const category = ingredientGroupLabel(ingredientCategoryById[row.lot.ingredientId]?.trim());
+      groups.set(category, [...(groups.get(category) ?? []), row]);
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
+  }, [candidateLotRows, ingredientCategoryById]);
   const selectedCandidateLots = useMemo(
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
   );
+  const analysisIngredientGroups = useMemo(() => {
+    const groups = new Map<string, LocalIngredientLot[]>();
+    for (const lot of selectedCandidateLots) {
+      const category = ingredientGroupLabel(ingredientCategoryById[lot.ingredientId]?.trim());
+      groups.set(category, [...(groups.get(category) ?? []), lot]);
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
+  }, [selectedCandidateLots, ingredientCategoryById]);
+  const manualBatchSize = Number(manualBatchSizeKg);
+  const manualPercentageTotal = selectedCandidateLots.reduce((sum, lot) => {
+    const raw = manualInclusionInputs[lot.id] ?? "";
+    const value = Number(raw);
+    return sum + (raw.trim() && Number.isFinite(value) ? value : 0);
+  }, 0);
+  const manualWeightTotal = Number.isFinite(manualBatchSize) && manualBatchSize > 0
+    ? (manualPercentageTotal / 100) * manualBatchSize : 0;
   const selectedCurrencies = useMemo(
     () => Array.from(new Set(selectedCandidateLots.map((lot) => lot.currency))),
     [selectedCandidateLots]
@@ -437,8 +478,11 @@ export default function App() {
       const drafts = await getLocalFormulaDrafts(localScopeId);
       const analyses = await getLocalIngredientAnalyses(localScopeId);
       const conflicts = await getConflictOutbox(localScopeId);
+      const catalogRows = await localDb.ingredients.toArray();
+      const categoryMap = Object.fromEntries(catalogRows.map((item) => [item.id, item.category]));
       if (alive) {
         setCounts(next);
+        setIngredientCategoryById(categoryMap);
         setIngredients(rows);
         setFormulaDrafts(drafts);
         setAnalysisRecords(analyses);
@@ -2020,31 +2064,39 @@ export default function App() {
                     <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
                     <p className="muted-note">در مسیر عملیاتی فقط محموله و آنالیز تأییدشده پذیرفته می‌شود؛ برای پیش‌نمایش پژوهشی می‌توانید محموله دارای قیمت و آنالیز واردشده را نیز انتخاب کنید. وضعیت تأیید هر مورد جداگانه نمایش داده می‌شود.</p>
                     {candidateLotRows.length === 0 ? <EmptyState icon={Boxes} title="محموله‌ای ثبت نشده" text="ابتدا مواد اولیه و محموله‌های واقعی را در بانک مواد اولیه ثبت کنید." /> : (
-                      <div className="candidate-lot-list">
-                        {candidateLotRows.map(({ lot, reason }) => {
-                          const selected = selectedLotIds.includes(lot.id);
-                          const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
-                          const blockingReason = formulationMode === "analyze"
-                            ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false)
-                            : reason;
-                          const disabled = duplicate;
-                          return <label className="candidate-lot-row" key={lot.id}>
-                            <input type="checkbox" checked={selected} disabled={disabled && !selected}
-                              onChange={(event) => {
-                                setCandidateResult(null); setCandidateMessage("");
-                                setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchPriceOverrides({}); setWorkbenchResult(null); setWorkbenchMessage("");
-                                setManualAnalysisResult(null); setManualAnalysisMessage("");
-                                if (event.target.checked) setManualInclusionInputs((current) => ({ ...current, [lot.id]: current[lot.id] ?? "" }));
-                                setSelectedLotIds((current) => event.target.checked
-                                  ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
-                                  : current.filter((id) => id !== lot.id));
-                              }} />
-                            <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{blockingReason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : formulationMode === "analyze" ? "قابل استفاده برای تحلیل فرمول ثابت" : "آماده استفاده در Candidate")}</small></span>
-                            <span className="candidate-lot-price">{lot.pricePerKg?.toLocaleString("fa-IR") ?? "—"} {lot.currency}</span>
-                          </label>;
-                        })}
+                      <div className="analysis-accordion-list">
+                        {candidateIngredientGroups.map(([category, rows], groupIndex) => (
+                          <details className="analysis-accordion" key={category} open={groupIndex === 0}>
+                            <summary><span>{category}</span><small>{rows.length.toLocaleString("fa-IR")} محموله · {rows.filter(({ lot }) => selectedLotIds.includes(lot.id)).length.toLocaleString("fa-IR")} انتخاب‌شده</small></summary>
+                            <div className="candidate-lot-list">
+                              {rows.map(({ lot, reason }) => {
+                                const selected = selectedLotIds.includes(lot.id);
+                                const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
+                                const blockingReason = formulationMode === "analyze"
+                                  ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false)
+                                  : reason;
+                                const disabled = duplicate;
+                                return <label className="candidate-lot-row" key={lot.id}>
+                                  <input type="checkbox" checked={selected} disabled={disabled && !selected}
+                                    onChange={(event) => {
+                                      setCandidateResult(null); setCandidateMessage("");
+                                      setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchPriceOverrides({}); setWorkbenchResult(null); setWorkbenchMessage("");
+                                      setManualAnalysisResult(null); setManualAnalysisMessage("");
+                                      if (event.target.checked) setManualInclusionInputs((current) => ({ ...current, [lot.id]: current[lot.id] ?? "" }));
+                                      setSelectedLotIds((current) => event.target.checked
+                                        ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
+                                        : current.filter((id) => id !== lot.id));
+                                    }} />
+                                  <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{blockingReason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : formulationMode === "analyze" ? "قابل استفاده برای تحلیل فرمول ثابت" : "آماده استفاده در Candidate")}</small></span>
+                                  <span className="candidate-lot-price">{lot.pricePerKg?.toLocaleString("fa-IR") ?? "—"} {lot.currency}</span>
+                                </label>;
+                              })}
+                            </div>
+                          </details>
+                        ))}
                       </div>
                     )}
+                    {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {formulationMode === "build" && selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {formulationMode === "build" && selectedCandidateLots.length > 0 && (
                       <div className="draft-section">
@@ -2074,17 +2126,46 @@ export default function App() {
                       </div>
                     )}
                     {formulationMode === "analyze" && selectedCandidateLots.length > 0 && (
-                      <div className="candidate-result">
-                        <div className="draft-section-heading"><strong>درصدهای فرمول موجود</strong><span>جمع الزامی: ۱۰۰٪</span></div>
-                        <p className="muted-note">درصد هر ماده را دقیقاً مطابق فرمول فعلی وارد کنید. نرم‌افزار هیچ ماده‌ای را حذف، اضافه یا نرمال نمی‌کند.</p>
-                        {selectedCandidateLots.map((lot) => (
-                          <label className="candidate-result-row" key={lot.id}>
-                            <span>{lot.ingredientName}</span>
-                            <input type="number" min="0" max="100" step="0.000001" inputMode="decimal" value={manualInclusionInputs[lot.id] ?? ""} placeholder="درصد ورود" onChange={(event) => { setManualInclusionInputs((current) => ({ ...current, [lot.id]: event.target.value })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
-                            <strong>٪</strong>
+                      <div className="candidate-result analysis-formula-editor">
+                        <div className="draft-section-heading"><strong>ترکیب جیره موجود</strong><span>ورود بر اساس وزن یا درصد</span></div>
+                        <p className="muted-note">وزن بچ را مشخص کنید. با تغییر وزن هر ماده، درصد آن و با تغییر درصد، وزن آن به‌صورت خودکار محاسبه می‌شود. هیچ مقداری در فرمول اصلی نرمال یا اصلاح نمی‌شود.</p>
+                        <div className="form-grid analysis-batch-control">
+                          <label>وزن کل بچ (کیلوگرم)
+                            <input type="number" min="0.001" step="any" value={manualBatchSizeKg} onChange={(event) => setManualBatchSizeKg(event.target.value)} />
                           </label>
-                        ))}
-                        <button type="button" className="primary-button" disabled={manualAnalysisLoading} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل دقیق فرمول بدون تغییر"}</button>
+                          <div className="analysis-total-summary">
+                            <strong>جمع درصدهای واردشده: {manualPercentageTotal.toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</strong>
+                            <small>جمع وزن اقلام واردشده: {manualWeightTotal.toLocaleString("fa-IR", { maximumFractionDigits: 4 })} از {Number.isFinite(manualBatchSize) ? manualBatchSize.toLocaleString("fa-IR") : "—"} کیلوگرم</small><small>جمع مورد انتظار: ۱۰۰٪ · اختلاف: {(manualPercentageTotal - 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</small>
+                          </div>
+                        </div>
+                        {(!Number.isFinite(manualBatchSize) || manualBatchSize <= 0) && <p className="field-error">وزن کل بچ باید عددی بزرگ‌تر از صفر باشد.</p>}
+                        <div className="analysis-accordion-list">
+                          {analysisIngredientGroups.map(([category, lots], groupIndex) => (
+                            <details className="analysis-accordion" key={category} open={groupIndex === 0}>
+                              <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده</small></summary>
+                              <div className="analysis-accordion-content">
+                                {lots.map((lot) => {
+                                  const rawPercent = manualInclusionInputs[lot.id] ?? "";
+                                  const percent = rawPercent.trim() ? Number(rawPercent) : NaN;
+                                  const weight = Number.isFinite(percent) && percent >= 0 && percent <= 100 && Number.isFinite(manualBatchSize) && manualBatchSize > 0 ? percentToWeight(percent, manualBatchSize) : NaN;
+                                  return <div className="analysis-ingredient-input-row" key={lot.id}>
+                                    <div className="analysis-ingredient-name"><strong>{lot.ingredientName}</strong><small>{lot.lotCode}</small></div>
+                                    <label>وزن (کیلوگرم)
+                                      <input type="number" min="0" step="any" inputMode="decimal" value={Number.isFinite(weight) ? String(weight) : ""} placeholder="مثلاً ۵۸۸"
+                                        disabled={!Number.isFinite(manualBatchSize) || manualBatchSize <= 0}
+                                        onChange={(event) => { const raw = event.target.value; const parsed = Number(raw); if (raw.trim() !== "" && (!Number.isFinite(parsed) || parsed < 0)) { setManualAnalysisMessage(`وزن واردشده برای ${lot.ingredientName} معتبر نیست.`); return; } if (raw.trim() !== "" && parsed > manualBatchSize) { setManualAnalysisMessage(`وزن ${lot.ingredientName} از وزن کل بچ بیشتر است.`); return; } const nextPercent = raw.trim() === "" ? "" : String(weightToPercent(parsed, manualBatchSize)); setManualInclusionInputs((current) => ({ ...current, [lot.id]: nextPercent })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
+                                    </label>
+                                    <label>درصد (%)
+                                      <input type="number" min="0" max="100" step="any" inputMode="decimal" value={rawPercent} placeholder="مثلاً ۵۸٫۸"
+                                        onChange={(event) => { setManualInclusionInputs((current) => ({ ...current, [lot.id]: event.target.value })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
+                                    </label>
+                                  </div>;
+                                })}
+                              </div>
+                            </details>
+                          ))}
+                        </div>
+                        <button type="button" className="primary-button" disabled={manualAnalysisLoading || !Number.isFinite(manualBatchSize) || manualBatchSize <= 0} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل دقیق فرمول بدون تغییر"}</button>
     
                         {manualAnalysisResult && (
                           <div className="source-preview">
