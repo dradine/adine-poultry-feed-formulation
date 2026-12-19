@@ -1732,7 +1732,12 @@ async def analyze_ration(
                     require_price=False,
                 )
                 lot = snapshot["lot"]
-                if lot.get("ingredient_id") != requested.ingredient_id:
+                catalog = snapshot.get("catalog") or {}
+                if (
+                    lot.get("ingredient_id") != requested.ingredient_id
+                    or catalog.get("ingredient_id") != requested.ingredient_id
+                    or catalog.get("is_active") is not True
+                ):
                     raise HTTPException(
                         status_code=422,
                         detail={"code": "ANALYSIS_LOT_INGREDIENT_MISMATCH", "lot_id": requested.lot_id},
@@ -1790,7 +1795,7 @@ async def analyze_ration(
                 server_resolved_items.append(RationAnalysisIngredient(
                     ingredient_id=requested.ingredient_id,
                     lot_id=str(requested.lot_id),
-                    canonical_name=requested.canonical_name,
+                    canonical_name=str(catalog["canonical_name"]),
                     nutrients=nutrient_values,
                     cost_per_kg=snapshot.get("cost_per_kg"),
                     cost_currency=snapshot.get("cost_currency"),
