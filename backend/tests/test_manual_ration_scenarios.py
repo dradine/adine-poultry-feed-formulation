@@ -6,6 +6,7 @@ from adineh.engine import analyze, formulate
 from adineh.schemas import (
     FormulationRequest,
     RationAnalysisRequest,
+    RationAnalysisIngredient,
     MultiScenarioFormulationRequest,
     ManualWorkbenchRequest,
     Ingredient,
@@ -157,7 +158,7 @@ def test_exact_manual_ration_analysis_preserves_inclusions_and_reports_cost():
         sex_basis=formulation.sex_basis,
         requirement_policy="synthetic",
         inclusions=exact_inclusions,
-        ingredients=formulation.ingredients,
+        ingredients=[RationAnalysisIngredient.model_validate(item.model_dump()) for item in formulation.ingredients],
         requirements=formulation.requirements,
     )
     result = analyze(request)
@@ -178,7 +179,9 @@ def test_exact_manual_ration_analysis_rejects_mass_imbalance_without_normalizing
     candidate = formulate(formulation)
     exact_inclusions = candidate["rounded_inclusions"]
     ingredients = [
-        item.model_copy(update={"min_inclusion": 0.0, "max_inclusion": 1.0})
+        RationAnalysisIngredient.model_validate(
+            item.model_copy(update={"min_inclusion": 0.0, "max_inclusion": 1.0}).model_dump()
+        )
         for item in formulation.ingredients
     ]
     first_id = next(iter(exact_inclusions))
