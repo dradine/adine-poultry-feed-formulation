@@ -269,7 +269,7 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
     body = response.json()
     assert body["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
     assert len(body["inclusions"]) == 20
-    assert sum(body["inclusions"].values()) == pytest.approx(1.0)
+    assert abs(sum(body["inclusions"].values()) - 1.0) < 1e-12
     assert body["nutrients"][0]["supply"] == 200
     assert body["cost_status"] == "INCOMPLETE"
     assert body["cost_per_kg_as_fed"] is None
