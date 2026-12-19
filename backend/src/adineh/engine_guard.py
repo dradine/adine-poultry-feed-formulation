@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from .database import fetch_approved_lot_inputs, fetch_ingredient_use_policies, fetch_requirement_profiles
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, eligible_requirement_ids, resolve_requirements
-from .schemas import FormulationRequest
+from .schemas import FormulationRequest, RationAnalysisRequest
 
 # Only these product identities currently have an approved operational resolver mapping.
 # Research previews and source-catalogue previews use separate, non-production paths.
@@ -227,11 +227,12 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             },
         )
 
-    request.ingredients = await fetch_approved_lot_inputs(
-        tenant_id=tenant_id,
-        supplied_ingredients=request.ingredients,
-        currency=getattr(request, "currency", None),
-    )
+    if not isinstance(request, RationAnalysisRequest):
+        request.ingredients = await fetch_approved_lot_inputs(
+            tenant_id=tenant_id,
+            supplied_ingredients=request.ingredients,
+            currency=getattr(request, "currency", None),
+        )
 
     is_arian_proxy = request.strain_profile_id == "ARIAN"
     if is_arian_proxy and (
