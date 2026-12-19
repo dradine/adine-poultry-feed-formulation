@@ -168,11 +168,13 @@
 این تصمیم جدیدتر از checkpointهای قبلی است: کاربر صریحاً اعلام کرده تا تکمیل تحلیل جیره، فقط روی تحلیل کار شود؛ بنابراین صفحه دو‌دکمه‌ای قبلی دیگر الزام فعلی نیست.
 - شاخه کاری: `fix/analysis-only-entry-screen-v4-2026-12-19`
 - PR جاری: #47 — https://github.com/dradine/adine-poultry-feed-formulation/pull/47
-- head هنگام ایجاد PR: `6f38530dedbb99d0bf00fdb8102fccc85fb1f983`؛ base: `1590d5a1d8e750a26bd596080fc6a87115b2b098`.
+- head فعلی: `dbf255f2fbe52059ec35cfd2159575c99d60dad9`؛ base: `1590d5a1d8e750a26bd596080fc6a87115b2b098`.
 - صفحه آغازین مستقیم `formulation` با حالت `analyze` است؛ dashboard، launcher دو‌دکمه‌ای، انتخاب ساخت، sidebar و mobile navigation در صفحه تحلیل نمایش داده نمی‌شوند.
 - `AGENTS.md` و سند focus با این تصمیم هماهنگ شده‌اند؛ در هر چت بعدی ابتدا این اسناد را از شاخه `integration/v1.6.3-engine` بخوانید و از checkpointهای قدیمی‌تر که دو‌دکمه‌ای را الزام می‌کردند پیروی نکنید.
 - اصلاحات exact-analysis موجود در integration حفظ شده‌اند: فقط inclusion مثبت، blank/zero غیرفعال، گزارش MISSING، قیمت اختیاری و گیت‌های lot/COA/assay.
-- CI run `50422214407` و Stage 8 run `50422214412` برای head PR #47 در حال اجرا هستند؛ نتیجه فقط برای head نهایی معتبر است.
+- CI run `50422487973` و Stage 8 run `50422487949` برای head PR #47 در حال اجرا هستند؛ نتیجه فقط برای head نهایی معتبر است.
 - ادغام موازی PR #45 صفحه دو‌دکمه‌ای را به integration برگردانده بود؛ PR #47 آن را روی آخرین base اصلاح می‌کند. PR #44 stale و بسته شده است.
 - انتشار زنده هنوز تأیید نشده است. ابزار Railway در این نشست دسترسی viewer-only داد و درخواست دسترسی deployment ناموفق بود. پس از merge، دسترسی Railway صاحب/دارای مجوز لازم است تا deployment و ظاهر زنده desktop/mobile بررسی شود.
+
+- تکمیل آکاردئون در همین PR: گروه‌های ثابت «مواد اصلی»، «مکمل‌ها»، «افزودنی‌ها» و «سایر مواد اولیه» با ترتیب ثابت؛ جمع درصد هر گروه در سربرگ؛ تعداد مواد؛ و دکمه تحلیل در انتهای بخش ترکیب جیره. helper و unit tests در `frontend/src/lib/rationIngredientGroups.ts` و `.test.ts` قرار دارند.
 - گام بعد از تثبیت UI همچنان فقط تحلیل است: انتخاب ۱۵ تا ۲۰ ماده از catalog canonical مستقل از lot، resolver امن برای lot assay یا reference profile تأییدشده، و گزارش جزئی کمبود/مازاد/MISSING. هیچ توسعه‌ای روی ساخت جیره تا تأیید صریح کاربر انجام نشود.
