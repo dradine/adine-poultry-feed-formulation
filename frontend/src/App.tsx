@@ -71,7 +71,7 @@ const DEFAULT_INGREDIENTS = [
 ].map(([ingredient_id, canonical_name, ingredient_group]) => ({ ingredient_id, canonical_name, ingredient_group }));
 
 
-function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>, requirePrice = true) {
+function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>, requirePrice = true, requireCompleteNutrients = true) {
   if (lot.syncState !== "synced") return "ابتدا محموله را با سرور همگام کنید.";
   if (lot.status !== "verified") return "محموله هنوز توسط مسئول مجاز تأیید نشده است.";
   if (!lot.coaDocumentRef) return "برای ورود محموله به موتور، COA معتبر باید پیوست شود.";
@@ -85,21 +85,24 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (new Set(activeCohort.map((item) => item.nutrientId)).size !== activeCohort.length) {
     return "برای یک ماده مغذی چند آنالیز فعال وجود دارد؛ رکورد تکراری باید جایگزین یا supersede شود.";
   }
+  if (!activeCohort.length) return "هیچ آنالیز آزمایشگاهی تأییدشده‌ای برای این محموله ثبت نشده است.";
   if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
-  const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
-    analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
-      && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
-      && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
-  for (const decision of decisions) {
-    const numeratorUnit = decision.ratio_energy_nutrient_id ? decision.ratio_numerator_unit : decision.unit;
-    const numeratorEnergy = decision.ratio_energy_nutrient_id ? null : decision.energy_system ?? null;
-    if (!has(decision.nutrient_id, numeratorUnit, decision.basis, decision.digestibility_system, numeratorEnergy)) {
-      return `آنالیز تأییدشده و هم‌مبنا برای ${decision.nutrient_id} موجود نیست.`;
+  if (requireCompleteNutrients) {
+    const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
+      analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
+        && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
+        && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
+    for (const decision of decisions) {
+      const numeratorUnit = decision.ratio_energy_nutrient_id ? decision.ratio_numerator_unit : decision.unit;
+      const numeratorEnergy = decision.ratio_energy_nutrient_id ? null : decision.energy_system ?? null;
+      if (!has(decision.nutrient_id, numeratorUnit, decision.basis, decision.digestibility_system, numeratorEnergy)) {
+        return `آنالیز تأییدشده و هم‌مبنا برای ${decision.nutrient_id} موجود نیست.`;
+      }
+      if (decision.ratio_energy_nutrient_id && !has(
+        decision.ratio_energy_nutrient_id, decision.ratio_denominator_unit, decision.basis,
+        "not_applicable", decision.energy_system
+      )) return `آنالیز مخرج نسبت ${decision.ratio_energy_nutrient_id} با سیستم انرژی منتخب موجود نیست.`;
     }
-    if (decision.ratio_energy_nutrient_id && !has(
-      decision.ratio_energy_nutrient_id, decision.ratio_denominator_unit, decision.basis,
-      "not_applicable", decision.energy_system
-    )) return `آنالیز مخرج نسبت ${decision.ratio_energy_nutrient_id} با سیستم انرژی منتخب موجود نیست.`;
   }
   return "";
 }
@@ -264,7 +267,7 @@ export default function App() {
     && hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies)
     && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain) && selectedCandidateLots.length >= 2
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
-    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? [], false))
+    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? [], false, false))
   );
   const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
   const candidateReadinessBlockers = [
@@ -742,7 +745,7 @@ export default function App() {
       blockers.push("برای هر ماده فقط یک محموله یکتا انتخاب کنید.");
     }
     for (const lot of selectedCandidateLots) {
-      const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false);
+      const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false);
       if (reason) blockers.push(`${lot.ingredientName}: ${reason}`);
     }
     if (blockers.length) {
@@ -2355,7 +2358,9 @@ export default function App() {
                   )}
                   {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
                   {selectedCandidateLots.map((lot) => {
-                    const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+                    const reason = formulationMode === "analyze"
+                      ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false)
+                      : lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
                     return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
                   })}
                 </div>
