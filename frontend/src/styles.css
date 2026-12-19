@@ -396,3 +396,16 @@ td strong { color: #263f31; }
 .analysis-ingredient-input-row label { display: grid; gap: 5px; font-size: .88rem; }
 .analysis-ingredient-input-row input { width: 100%; min-width: 0; }
 @media (max-width: 680px) { .analysis-ingredient-input-row { grid-template-columns: 1fr 1fr; } .analysis-ingredient-name { grid-column: 1 / -1; padding-bottom: 0; } }
+
+/* Analysis-first workspace: keep the initial screen focused on the existing-ration workflow. */
+.analysis-only-shell .sidebar,
+.analysis-only-shell .mobile-bottom-nav { display: none !important; }
+.analysis-only-shell .main-area { margin-right: 0; width: 100%; }
+.analysis-only-shell .topbar .mobile-menu-button { display: none !important; }
+.analysis-only-shell .page-content { max-width: 1440px; width: 100%; margin-inline: auto; }
+.analysis-only-shell .workspace-panel > .panel-heading h3 { font-size: 1.2rem; }
+.analysis-only-shell .workspace-panel > .panel-heading p { max-width: 780px; }
+@media (max-width: 760px) {
+  .analysis-only-shell .topbar { padding-inline: 14px; }
+  .analysis-only-shell .page-content { padding-bottom: 28px; }
+}
