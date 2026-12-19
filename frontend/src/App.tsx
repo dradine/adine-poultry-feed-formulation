@@ -16,6 +16,7 @@ import { isPositiveInclusion, percentToWeight, weightToPercent } from "./lib/rat
 import { groupExistingRationItems } from "./lib/rationIngredientGroups";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
+import { RationCompositionEditor, type RationCompositionRow, type RationCatalogIngredient } from "./components/RationCompositionEditor";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "inventory" | "settings";
 
@@ -150,7 +151,7 @@ export default function App() {
   const [priceHistoryLoading, setPriceHistoryLoading] = useState(false);
   const [priceMessage, setPriceMessage] = useState("");
   const [coaFile, setCoaFile] = useState<File | null>(null);
-  const [ingredientCatalog, setIngredientCatalog] = useState<Array<{ ingredient_id: string; canonical_name: string; ingredient_group: string }>>([]);
+  const [ingredientCatalog, setIngredientCatalog] = useState<RationCatalogIngredient[]>([]);
   const [referenceLibrary, setReferenceLibrary] = useState<Record<string, any> | null>(null);
   const [referenceLoading, setReferenceLoading] = useState(false);
   const [referenceError, setReferenceError] = useState("");
@@ -211,6 +212,8 @@ export default function App() {
   const [formulationMode, setFormulationMode] = useState<"build" | "analyze">("analyze");
   const [manualInclusionInputs, setManualInclusionInputs] = useState<Record<string, string>>({});
   const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
+  const [rationCompositionRows, setRationCompositionRows] = useState<RationCompositionRow[]>([]);
+  const [rationCompositionRestored, setRationCompositionRestored] = useState(false);
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [manualAnalysisResult, setManualAnalysisResult] = useState<Record<string, any> | null>(null);
@@ -479,21 +482,27 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     const loadCatalog = async () => {
-      if (!supabase) {
-        setIngredientCatalog(DEFAULT_INGREDIENTS);
-        return;
+      let base: RationCatalogIngredient[] = DEFAULT_INGREDIENTS;
+      if (supabase) {
+        const { data, error } = await supabase.from("ingredient_catalog")
+          .select("ingredient_id,canonical_name,ingredient_group")
+          .eq("is_active", true)
+          .order("canonical_name");
+        if (!error && data?.length) base = data as RationCatalogIngredient[];
       }
-      const { data, error } = await supabase.from("ingredient_catalog")
-        .select("ingredient_id,canonical_name,ingredient_group")
-        .eq("is_active", true)
-        .order("canonical_name");
+      const customRows = workspace?.tenantId
+        ? await localDb.ingredients.where("tenantId").equals(workspace.tenantId).toArray()
+        : [];
       if (!alive) return;
-      if (error || !data?.length) setIngredientCatalog(DEFAULT_INGREDIENTS);
-      else setIngredientCatalog(data);
+      const custom: RationCatalogIngredient[] = customRows.map((row) => ({
+        ingredient_id: row.id, canonical_name: row.name, ingredient_group: row.category,
+        data_status: "ماده شخصی؛ آنالیز تغذیه‌ای تأیید نشده", custom: true
+      }));
+      setIngredientCatalog([...base, ...custom.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id))]);
     };
     void loadCatalog();
     return () => { alive = false; };
-  }, []);
+  }, [workspace?.tenantId]);
 
   useEffect(() => {
     if (page !== "ingredients") return;
@@ -2085,334 +2094,34 @@ export default function App() {
                         <div className="draft-section-heading"><strong>ترکیب جیره موجود</strong><span>ورود بر اساس وزن یا درصد</span></div>
                         <p className="muted-note">وزن بچ را مشخص کنید. با تغییر وزن هر ماده، درصد آن و با تغییر درصد، وزن آن به‌صورت خودکار محاسبه می‌شود. هیچ مقداری در فرمول اصلی نرمال یا اصلاح نمی‌شود.</p>
                         <p className="muted-note">وزن‌ها بر مبنای کیلوگرم محصول به‌صورت as-fed هستند. برای افزودنی‌های دوزمحور (مانند FTU، CFU یا mL/ton)، واحد مصرف و در صورت نیاز چگالی باید در مشخصات معتبر همان محصول تعریف شده باشد؛ تبدیل حدسی انجام نمی‌شود.</p>
-                        <div className="form-grid analysis-batch-control">
-                          <label>وزن کل بچ (کیلوگرم)
-                            <input type="number" min="0.001" step="any" value={manualBatchSizeKg} onChange={(event) => setManualBatchSizeKg(event.target.value)} />
-                          </label>
-                          <div className="analysis-total-summary">
-                            <strong>جمع درصدهای واردشده: {manualPercentageTotal.toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</strong>
-                            <small>جمع وزن اقلام واردشده: {manualWeightTotal.toLocaleString("fa-IR", { maximumFractionDigits: 4 })} از {Number.isFinite(manualBatchSize) ? manualBatchSize.toLocaleString("fa-IR") : "—"} کیلوگرم</small><small>جمع مورد انتظار: ۱۰۰٪ · اختلاف: {(manualPercentageTotal - 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</small>
-                          </div>
-                        </div>
-                        {(!Number.isFinite(manualBatchSize) || manualBatchSize <= 0) && <p className="field-error">وزن کل بچ باید عددی بزرگ‌تر از صفر باشد.</p>}
-                        <div className="analysis-accordion-list">
-                          {analysisIngredientGroups.map(([category, lots], groupIndex) => (
-                            <details className="analysis-accordion" key={category} open={groupIndex === 0}>
-                              <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده · جمع ورود: {lots.reduce((sum, lot) => { const raw = manualInclusionInputs[lot.id] ?? ""; const value = Number(raw); return sum + (raw.trim() && Number.isFinite(value) ? value : 0); }, 0).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</small></summary>
-                              <div className="analysis-accordion-content">
-                                {lots.length === 0 && <p className="muted-note">هنوز محموله‌ای در این دسته ثبت یا انتخاب نشده است.</p>}
-                                {lots.map((lot) => {
-                                  const rawPercent = manualInclusionInputs[lot.id] ?? "";
-                                  const percent = rawPercent.trim() ? Number(rawPercent) : NaN;
-                                  const weight = Number.isFinite(percent) && percent >= 0 && percent <= 100 && Number.isFinite(manualBatchSize) && manualBatchSize > 0 ? percentToWeight(percent, manualBatchSize) : NaN;
-                                  return <div className="analysis-ingredient-input-row" key={lot.id}>
-                                    <div className="analysis-ingredient-name"><strong>{lot.ingredientName}</strong><small>{lot.lotCode}</small></div>
-                                    <label>وزن (کیلوگرم)
-                                      <input type="number" min="0" step="any" inputMode="decimal" value={Number.isFinite(weight) ? String(weight) : ""} placeholder="مثلاً ۵۸۸"
-                                        disabled={!Number.isFinite(manualBatchSize) || manualBatchSize <= 0}
-                                        onChange={(event) => { const raw = event.target.value; const parsed = Number(raw); if (raw.trim() !== "" && (!Number.isFinite(parsed) || parsed < 0)) { setManualAnalysisMessage(`وزن واردشده برای ${lot.ingredientName} معتبر نیست.`); return; } if (raw.trim() !== "" && parsed > manualBatchSize) { setManualAnalysisMessage(`وزن ${lot.ingredientName} از وزن کل بچ بیشتر است.`); return; } const nextPercent = raw.trim() === "" ? "" : String(weightToPercent(parsed, manualBatchSize)); setManualInclusionInputs((current) => ({ ...current, [lot.id]: nextPercent })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
-                                    </label>
-                                    <label>درصد (%)
-                                      <input type="number" min="0" max="100" step="any" inputMode="decimal" value={rawPercent} placeholder="مثلاً ۵۸٫۸"
-                                        onChange={(event) => { setManualInclusionInputs((current) => ({ ...current, [lot.id]: event.target.value })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
-                                    </label>
-                                  </div>;
-                                })}
-                              </div>
-                            </details>
-                          ))}
-                        </div>
-                        {selectedCandidateLots.length === 0 && <p className="muted-note">برای شروع تحلیل، ابتدا محموله‌های مواد اولیه را در بانک مواد اولیه ثبت و از فهرست بالا انتخاب کنید.</p>}
-                        <button type="button" className="primary-button" disabled={manualAnalysisLoading || !Number.isFinite(manualBatchSize) || manualBatchSize <= 0 || manualIncludedLots.length === 0 || !Number.isFinite(manualPercentageTotal) || Math.abs(manualPercentageTotal - 100) > 0.000001 || selectedCandidateLots.some((lot) => { const raw = manualInclusionInputs[lot.id] ?? ""; const value = Number(raw); return raw.trim() !== "" && (!Number.isFinite(value) || value < 0 || value > 100); })} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل جیره موجود (بدون تغییر فرمول)"}</button>
-    
-                        {manualAnalysisResult && (
-                          <div className="source-preview">
-                            <div className="draft-section-heading"><strong>گزارش تحلیل جیره</strong><span>{manualAnalysisResult.compliance_status ?? manualAnalysisResult.status}</span></div>
-                            <p>هزینه هر کیلو خوراک: <strong>{manualAnalysisResult.cost_status === "COMPLETE" && manualAnalysisResult.cost_per_kg_as_fed !== null ? `${Number(manualAnalysisResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} ${manualAnalysisResult.currency}` : "قیمت کامل/قابل‌محاسبه نیست"}</strong></p>
-                            <p>موازنه جرمی: <strong>{(Number(manualAnalysisResult.mass_balance) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</strong></p>
-                            {(manualAnalysisResult.nutrients ?? []).map((item: Record<string, any>) => (
-                              <div className="source-decision" key={item.nutrient_id}>
-                                <strong>{referenceNutrientLabel(item.nutrient_id)}</strong>
-                                <span className={item.status === "WITHIN_RANGE" ? "status-tag success" : "status-tag warn"}>{item.status === "MISSING" ? "داده ناکافی" : item.status === "WITHIN_RANGE" ? "در محدوده" : item.supply !== null && item.lower !== null && Number(item.supply) < Number(item.lower) ? "کمبود" : item.supply !== null && item.upper !== null && Number(item.supply) > Number(item.upper) ? "مازاد" : "خارج از محدوده"}</span>
-                                <small>مقدار جیره: {item.supply === null ? "محاسبه‌نشده" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
-                                <small>محدوده مرجع: {item.lower ?? "—"} تا {item.upper ?? "—"} {item.unit}</small>
-                                {item.margin_to_lower !== null && item.margin_to_lower !== undefined && <small>فاصله از حداقل: {Number(item.margin_to_lower).toLocaleString("fa-IR")} {item.unit} · پوشش حداقل: {item.coverage_pct_of_lower === null ? "—" : `${Number(item.coverage_pct_of_lower).toLocaleString("fa-IR", { maximumFractionDigits: 2 })}٪`}</small>}
-                                {item.margin_to_upper !== null && item.margin_to_upper !== undefined && <small>فاصله تا حد بالا: {Number(item.margin_to_upper).toLocaleString("fa-IR")} {item.unit}</small>}
-                                {item.coverage_issue?.message && <small>علت محاسبه‌نشدن: {item.coverage_issue.message}</small>}
-                                <small>منبع: {item.source_id} · نسخه {item.source_version}</small>
-                              </div>
-                            ))}
-                            <div className="draft-section-heading"><strong>سهم مواد در تأمین مواد مغذی</strong><span>بر اساس همان درصدهای ورودی</span></div>
-                            {Object.entries(manualAnalysisResult.ingredient_breakdown ?? {}).map(([ingredientId, breakdown]: [string, any]) => {
-                              const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                              return (
-                                <div className="source-decision" key={ingredientId}>
-                                  <strong>{lot?.ingredientName ?? ingredientId}</strong>
-                                  <small>ورود: {Number(breakdown.inclusion_percent ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 5 })}٪ · مقدار در تن: {Number(breakdown.amount_kg_per_tonne ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 3 })} کیلوگرم</small>
-                                  {Object.entries(breakdown.nutrient_contribution ?? {}).map(([nutrientId, contribution]) => (
-                                    <small key={nutrientId}>{referenceNutrientLabel(nutrientId)}: {Number(contribution).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}</small>
-                                  ))}
-                                </div>
-                              );
-                            })}
-                            {(manualAnalysisResult.ingredient_use_policy_assessment ?? []).map((item: Record<string, any>) => (
-                              <small key={item.ingredient_id}>سیاست مصرف {item.ingredient_id}: {item.status === "OUTSIDE_POLICY" ? "خارج از محدوده مجاز مستند" : item.status === "NO_APPROVED_POLICY" ? "سیاست تأییدشده موجود نیست" : item.status === "AMBIGUOUS_POLICY" ? "سیاست مبهم است" : "در محدوده سیاست تأییدشده"}</small>
-                            ))}
-                            {(manualAnalysisResult.analysis_suggestions ?? []).length > 0 && (
-                              <>
-                                <div className="draft-section-heading"><strong>اهرم‌های احتمالی اصلاح برای بررسی متخصص</strong><span>بدون تغییر فرمول</span></div>
-                                {manualAnalysisResult.analysis_suggestions.map((suggestion: Record<string, any>) => (
-                                  <div className="source-decision" key={suggestion.nutrient_id}>
-                                    <strong>{referenceNutrientLabel(suggestion.nutrient_id)} · {suggestion.issue === "DEFICIT" ? "کمبود" : "مازاد"}</strong>
-                                    <small>{suggestion.message}</small>
-                                    {(suggestion.candidate_ingredients ?? []).map((candidate: Record<string, any>) => {
-                                      const lot = selectedCandidateLots.find((item) => item.ingredientId === candidate.ingredient_id);
-                                      return <small key={candidate.ingredient_id}>{lot?.ingredientName ?? candidate.ingredient_id}: مشارکت فعلی {Number(candidate.nutrient_contribution).toLocaleString("fa-IR", { maximumFractionDigits: 4 })} · سیاست: {candidate.policy_status === "WITHIN_POLICY" ? "در محدوده تأییدشده" : candidate.policy_status === "OUTSIDE_POLICY" ? "خارج از سیاست" : "فاقد سیاست تأییدشده"}</small>;
-                                    })}
-                                    <small>{suggestion.warning}</small>
-                                  </div>
-                                ))}
-                              </>
-                            )}
-                            <p className="muted-note">این گزارش فقط تحلیل فرمول ورودی است؛ پیشنهادها مقدار اصلاحی یا مجوز تغییر/تولید نیستند و هر تغییر احتمالی نیازمند تحلیل مجدد و تأیید متخصص است.</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    {formulationMode === "build" && <>
-
-
-                    <div className="panel-footer">
-                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-
-                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("v163")}>ساخت جیره با موتور v1.6.3</button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("legacy")}>Legacy (سازگاری و مقایسه)</button>
-
-                    </div>
-                    {candidateResult && (
-                      <div className="candidate-result">
-                        <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
-                        {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
-                        {Array.isArray(candidateResult.alternatives) ? candidateResult.alternatives.map((option: Record<string, any>) => (
-                          <div className="source-decision" key={option.label}>
-                            <strong>{option.label === "ECONOMIC_LEAST_COST" ? "جیره اقتصادی" : option.label === "BALANCED_SUPPLY_DIVERSIFIED" ? "جیره متعادل با تنوع تأمین" : option.label === "BALANCED_COST_QUALITY" ? "جیره متعادل با شاخص کیفیت" : option.label === "BALANCED_HIGHER_SPEC" ? "جیره متعادل با پروفایل سطح بالاتر" : option.label === "PREMIUM_HIGHER_SPEC" ? "جیره حرفه‌ای با پروفایل سطح بالاتر" : "جیره حرفه‌ای با شاخص کیفیت"}</strong>
-                            <span className={["VALIDATED", "VALIDATED_SCENARIO"].includes(option.status) ? "status-tag success" : "status-tag warn"}>{option.status}</span>
-                            {option.cost_per_kg !== null && option.cost_per_kg !== undefined && <small>هزینه هر کیلو: {Number(option.cost_per_kg).toLocaleString("fa-IR")} {option.cost_currency ?? selectedCurrencies[0]}</small>}
-                            {option.batch_cost !== null && option.batch_cost !== undefined && <small>هزینه بچ: {Number(option.batch_cost).toLocaleString("fa-IR")} {option.cost_currency ?? candidateResult.price_currency}</small>}
-                            {option.message && <small>{option.message}</small>}
-                            {Object.entries(option.nutrient_totals ?? {}).map(([nutrientId, supply]) => {
-                              const requirement = (requirementPreview?.decisions ?? []).find((item: Record<string, any>) => item.nutrient_id === nutrientId);
-                              return <small key={nutrientId}>{referenceNutrientLabel(nutrientId)}: {Number(supply).toLocaleString("fa-IR")} {requirement?.unit ?? ""}</small>;
-                            })}
-                            {Object.entries(option.inclusion_fraction ?? {}).map(([ingredientId, fraction]) => {
-                              const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                              return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
-                            })}
-                            {(option.warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
-                            {lastFormulationRequest && option.inclusion_fraction && Object.keys(option.inclusion_fraction).length > 0 && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(option.inclusion_fraction, option.label)}>انتخاب این جیره برای ویرایش دستی</button>}
-                          </div>
-                        )) : Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
-                          const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                          return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
-                        })}
-                        {!Array.isArray(candidateResult.alternatives) && (candidateResult.preview_only
-                          ? <small>نوع خروجی: پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · وضعیت ذخیره: {candidateResult.persistence?.persisted ? "سرور" : "ثبت نشده"}</small>
-                          : <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>)}
-                        {lastFormulationRequest && !Array.isArray(candidateResult.alternatives) && (candidateResult.rounded_inclusions || candidateResult.inclusions) && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(candidateResult.rounded_inclusions ?? candidateResult.inclusions, "Candidate فعلی")}>انتخاب این جیره برای ویرایش دستی</button>}
-                        {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
-                        <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
-                      </div>
-                    )}
-                    {workbenchBaseInclusions && (
-                      <div className="candidate-result">
-                        <div className="draft-section-heading"><strong>کارگاه ویرایش دستی جیره (Manual Workbench)</strong><span>نسخه پایه: {workbenchBaseLabel}</span></div>
-                        <p className="muted-note">نسخه پایه تغییر نمی‌کند. حذف، افزودن، جایگزینی، قفل درصد و تغییر حداقل/حداکثر به‌صورت یک اجرای جدید و با audit log ثبت می‌شود.</p>
-                        <strong>مواد موجود در فرمول پایه</strong>
-                        {workbenchBaseIds.map((ingredientId) => {
-                          const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                          const currentReplacement = workbenchReplaceMap[ingredientId] ?? "";
-                          const otherTargets = workbenchReplacementTargets.filter((id) => id !== currentReplacement);
-                          const replacementOptions = selectedCandidateLots.filter((item) =>
-                            !workbenchBaseIds.includes(item.ingredientId)
-                            && !unavailableIngredientIds.includes(item.ingredientId)
-                            && !workbenchAddIds.includes(item.ingredientId)
-                            && !otherTargets.includes(item.ingredientId)
-                          );
-                          return (
-                            <div className="source-decision" key={ingredientId}>
-                              <strong>{lot?.ingredientName ?? ingredientId}</strong>
-                              <small>درصد پایه: {(Number(workbenchBaseInclusions[ingredientId]) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</small>
-                              <label className="candidate-lot-row">
-                                <input type="checkbox" checked={workbenchRemoveIds.includes(ingredientId)} disabled={Boolean(currentReplacement)} onChange={(event) => {
-                                  setWorkbenchRemoveIds((current) => event.target.checked ? [...current, ingredientId] : current.filter((id) => id !== ingredientId));
-                                  setWorkbenchResult(null); setWorkbenchMessage("");
-                                }} />
-                                <span className="candidate-lot-main"><strong>حذف این ماده از فرمول</strong></span>
-                              </label>
-                              <label>جایگزینی با
-                                <select value={currentReplacement} disabled={workbenchRemoveIds.includes(ingredientId)} onChange={(event) => {
-                                  setWorkbenchReplaceMap((current) => {
-                                    const next = { ...current };
-                                    if (event.target.value) next[ingredientId] = event.target.value;
-                                    else delete next[ingredientId];
-                                    return next;
-                                  });
-                                  setWorkbenchResult(null); setWorkbenchMessage("");
-                                }}>
-                                  <option value="">بدون جایگزینی</option>
-                                  {replacementOptions.map((item) => <option key={item.ingredientId} value={item.ingredientId}>{item.ingredientName}</option>)}
-                                </select>
-                              </label>
-                            </div>
-                          );
-                        })}
-                        <strong>افزودن ماده جدید</strong>
-                        {selectedCandidateLots.filter((lot) => !workbenchBaseIds.includes(lot.ingredientId) && !unavailableIngredientIds.includes(lot.ingredientId)).map((lot) => (
-                          <label className="candidate-lot-row" key={lot.ingredientId}>
-                            <input type="checkbox" checked={workbenchAddIds.includes(lot.ingredientId)} disabled={workbenchReplacementTargets.includes(lot.ingredientId)} onChange={(event) => {
-                              setWorkbenchAddIds((current) => event.target.checked ? [...current, lot.ingredientId] : current.filter((id) => id !== lot.ingredientId));
-                              setWorkbenchResult(null); setWorkbenchMessage("");
-                            }} />
-                            <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>افزودن به مجموعه مواد قابل استفاده برای حل مجدد</small></span>
-                          </label>
-                        ))}
-                        <p className="muted-note">قیمت دستی فقط قیمت همان ماده را برای این سناریو تغییر می‌دهد؛ آنالیز آزمایشگاهی و ماتریس مواد مغذی را تغییر نمی‌دهد و نتیجه همچنان Scenario است.</p>
-                        <strong>قیدهای ورود مواد فعال</strong>
-                        {workbenchActiveIds.map((ingredientId) => {
-                          const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                          const bounds = workbenchBounds[ingredientId] ?? { min: "", max: "" };
-                          return (
-                            <div className="source-decision" key={ingredientId}>
-                              <strong>{lot?.ingredientName ?? ingredientId}</strong>
-                              <div className="form-grid">
-                                <label>حداقل ورود (%)
-                                  <input type="number" min="0" max="100" step="0.000001" value={bounds.min} onChange={(event) => {
-                                    setWorkbenchBounds((current) => ({ ...current, [ingredientId]: { ...(current[ingredientId] ?? { min: "", max: "" }), min: event.target.value } }));
-                                    setWorkbenchResult(null); setWorkbenchMessage("");
-                                  }} />
-                                </label>
-                                <label>حداکثر ورود (%)
-                                  <input type="number" min="0" max="100" step="0.000001" value={bounds.max} onChange={(event) => {
-                                    setWorkbenchBounds((current) => ({ ...current, [ingredientId]: { ...(current[ingredientId] ?? { min: "", max: "" }), max: event.target.value } }));
-                                    setWorkbenchResult(null); setWorkbenchMessage("");
-                                  }} />
-                                </label>
-                                <label>قفل درصد ورود (%)
-                                  <input type="number" min="0" max="100" step="0.000001" value={workbenchLockedInputs[ingredientId] ?? ""} onChange={(event) => {
-                                    setWorkbenchLockedInputs((current) => ({ ...current, [ingredientId]: event.target.value }));
-                                    setWorkbenchResult(null); setWorkbenchMessage("");
-                                  }} />
-                                </label>
-                              </div>
-                              <label>قیمت دستی هر کیلو ({selectedCurrencies[0] ?? "واحد پول"}) — اختیاری
-                                <input type="number" min="0" step="any" value={workbenchPriceOverrides[ingredientId] ?? ""} onChange={(event) => {
-                                  setWorkbenchPriceOverrides((current) => ({ ...current, [ingredientId]: event.target.value }));
-                                  setWorkbenchResult(null); setWorkbenchMessage("");
-                                }} />
-                              </label>
-                            </div>
-                          );
-                        })}
-                        <label>دلیل اصلاح متخصص
-                          <textarea rows={2} value={workbenchReason} onChange={(event) => { setWorkbenchReason(event.target.value); setWorkbenchResult(null); setWorkbenchMessage(""); }} placeholder="مثلاً حذف ماده ناموجود و جایگزینی بر اساس آنالیز lot تأییدشده" />
-                        </label>
-                        {workbenchBoundsInvalid && <p className="field-error">برای هر ماده‌ای که حد ورود تغییر می‌کند، حداقل و حداکثر معتبر وارد کنید.</p>}
-                        {workbenchLocksInvalid && <p className="field-error">درصد قفل‌شده باید بین صفر تا ۱۰۰ باشد.</p>}
-                        <button type="button" className="primary-button" disabled={!workbenchCanRun || workbenchLoading} onClick={() => void handleReoptimizeWorkbench()}>{workbenchLoading ? "در حال بازبهینه‌سازی..." : "بازبهینه‌سازی کل جیره"}</button>
-                        {workbenchMessage && <div className="inline-message"><Beaker size={17} />{workbenchMessage}</div>}
-                        {workbenchResult && (
-                          <div className="source-preview">
-                            <div className="draft-section-heading"><strong>نتیجه نسخه جدید Workbench</strong><span>{workbenchResult.status}</span></div>
-                            {workbenchResult.cost_per_kg !== undefined && <p>هزینه هر کیلو: <strong>{Number(workbenchResult.cost_per_kg).toLocaleString("fa-IR")} {workbenchResult.cost_currency ?? selectedCurrencies[0]}</strong></p>}
-                            {workbenchResult.batch_cost !== undefined && <p>هزینه کل بچ: <strong>{Number(workbenchResult.batch_cost).toLocaleString("fa-IR")} {workbenchResult.cost_currency ?? selectedCurrencies[0]}</strong></p>}
-                            {workbenchResult.base_formula_analysis?.validation && <small>اعتبارسنجی فرمول پایه: {workbenchResult.base_formula_analysis.validation.passed ? "منطبق با قیود فعال" : "دارای انحراف"}</small>}
-                            {workbenchResult.active_profile_validation && <small>اعتبارسنجی نسخه جدید: {workbenchResult.active_profile_validation.passed ? "منطبق با پروفایل فعال" : "غیرمنطبق"}</small>}
-                            {workbenchResult.original_profile_validation && <small>اعتبارسنجی نسبت به پروفایل اولیه: {workbenchResult.original_profile_validation.passed ? "منطبق" : "دارای انحراف از پروفایل اولیه"}</small>}
-                            {Object.entries(workbenchResult.nutrient_totals ?? {}).map(([nutrientId, supply]) => {
-                              const requirement = (requirementPreview?.decisions ?? []).find((item: Record<string, any>) => item.nutrient_id === nutrientId);
-                              return <small key={nutrientId}>{referenceNutrientLabel(nutrientId)}: {Number(supply).toLocaleString("fa-IR")} {requirement?.unit ?? ""}</small>;
-                            })}
-                            {Object.entries(workbenchResult.ratio_values ?? {}).map(([ratioId, value]) => <small key={ratioId}>نسبت {ratioId}: {Number(value).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}</small>)}
-                            {Object.entries(workbenchResult.inclusion_fraction ?? {}).map(([ingredientId, fraction]) => {
-                              const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                              return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</strong></div>;
-                            })}
-                            {(workbenchResult.workbench_audit_log ?? []).map((event: Record<string, any>, index: number) => <small key={index}>ثبت تغییر: {event.action} · {event.ingredient_id ?? ""}</small>)}
-                            {(workbenchResult.workbench_warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
-                            {workbenchResult.infeasibility_diagnostic && <div className="source-decision">
-                              <strong>تشخیص علت عدم امکان ساخت جیره</strong>
-                              <small>{workbenchResult.infeasibility_diagnostic.status}</small>
-                              {(workbenchResult.infeasibility_diagnostic.candidate_relaxations ?? []).map((item: Record<string, any>, index: number) => <small key={index}>{item.constraint_row}: انحراف تخمینی {Number(item.estimated_absolute_relaxation).toLocaleString("fa-IR")} · نیازمند بازبینی متخصص</small>)}
-                              <small>هیچ قید تغذیه‌ای به‌صورت خودکار تغییر نکرده است.</small>
-                            </div>}
-                            <p className="muted-note">نسخه پایه و نسخه جدید جداگانه در سوابق ثبت می‌شوند؛ این Candidate مجوز تولید نیست.</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    </>}
-                  </section>
-                )}
-                {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
-                <div className="panel-footer">
-                  <span className="muted-note">پیش‌نویس محلی؛ اجرای موتور فقط پس از عبور از گیت‌های منبع و محموله</span>
-                  <button className="primary-button" type="submit"><Plus size={16} /> ذخیره پیش‌نویس</button>
-                </div>
-              </form>
-              {formulaDrafts.length > 0 && (
-                <div className="draft-section">
-                  <div className="draft-section-heading"><strong>پیش‌نویس‌های ذخیره‌شده</strong><span>{formulaDrafts.length.toLocaleString("fa-IR")} مورد</span></div>
-                  <div className="draft-list">
-                    {formulaDrafts.map((draft) => <div className="draft-row" key={draft.id}>
-                      <div><strong>{draft.name}</strong><small>{draft.strainProfileId.replaceAll("_", " ")} · روز {draft.ageDay.toLocaleString("fa-IR")} · {draft.phaseCode}</small></div>
-                      <span>{new Date(draft.updatedAt).toLocaleDateString("fa-IR")}</span>
-                    </div>)}
-                  </div>
-                </div>
-              )}
-              <div className="blocked-state">
-                <div className="blocked-icon"><CircleHelp size={22} /></div>
-                <div>
-                  <strong>{candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر"}</strong>
-                  <p>{!requirementPreview
-                    ? "پروفایل نیازهای تغذیه‌ای هنوز بارگذاری نشده است؛ برای دریافت آن از سرور، دکمه بارگذاری را بزنید."
-                    : requirementPreview.status === "LOADING"
-                      ? "در حال دریافت پروفایل از سرور؛ در صورت خواب بودن سرویس رایگان، درخواست برای بیدارشدن آن تا ۶۰ ثانیه منتظر می‌ماند."
-                      : requirementPreview.status === "CONNECTION_ERROR"
-                        ? "ارتباط با API برقرار نشد. نشانی API، اتصال شبکه و نشست ورود را بررسی و دوباره تلاش کنید."
-                        : !requirementPreview.source_gates_passed
-                      ? "گیت علمی پروفایل نیازهای تغذیه‌ای عبور نکرده است. فقط پروفایل‌های تأییدشده با نسخه و منبع قابل ردیابی می‌توانند وارد مسئله شوند."
-                      : !sourceSnapshotFresh
-                        ? "نسخه کش‌شده پروفایل نیازهای تغذیه‌ای منقضی یا ناموجود است؛ همگام‌سازی آنلاین لازم است."
-                        : !selectedCandidateLots.length
-                          ? "هنوز هیچ محموله‌ای برای مسئله انتخاب نشده است."
-                          : !candidateOfflineCanRun
-                            ? "یک یا چند محموله، قیمت، آنالیز هم‌مبنا یا سیاست مصرف مواد اولیه هنوز از گیت اعتبار عبور نکرده‌اند."
-                            : !online || !apiBaseUrl || !session?.access_token
-                              ? "ورودی‌ها آماده‌اند، اما اجرای موتور v1.6.3 به اتصال آنلاین و نشست معتبر نیاز دارد."
-                              : "گیت‌های داده‌ای عبور کرده‌اند؛ از دکمه اجرای حل‌گر در بخش بالا استفاده کنید."}</p>
-                  {(!requirementPreview || requirementPreview.status === "CONNECTION_ERROR") && (
-                    <button type="button" className="secondary-button" onClick={handleResolveRequirements}>
-                      {requirementPreview ? "تلاش مجدد برای بارگذاری پروفایل" : "بارگذاری پروفایل نیازهای تغذیه‌ای"}
-                    </button>
-                  )}
-                  {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
-                  {(formulationMode === "analyze" ? manualIncludedLots : selectedCandidateLots).map((lot) => {
-                    const reason = formulationMode === "analyze"
-                      ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false)
-                      : lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
-                    return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
-                  })}
-                </div>
-              </div>
-              <div className="formulation-output-actions" aria-label="اجرای نهایی فرمولاسیون">
-                <div className="formulation-output-copy">
-                  <strong>اجرای نهایی و دریافت نتیجه</strong>
-                  <small>{formulationMode === "analyze" ? "درصدهای فرمول ثابت می‌مانند و گزارش تحلیل نمایش داده می‌شود." : "پس از تکمیل داده‌ها، خروجی حل‌گر در همین صفحه نمایش داده می‌شود."}</small>
-                </div>
-                <div className="formulation-output-buttons">
-                  {formulationMode === "analyze" ? (
-                    <button type="button" className="primary-button" disabled={manualAnalysisLoading} onClick={() => void handleAnalyzeManualFormula()}>
+                        <RationCompositionEditor
+                          catalog={ingredientCatalog}
+                          batchSizeKg={Number(manualBatchSizeKg)}
+                          rows={rationCompositionRows}
+                          onBatchSizeChange={(value) => setManualBatchSizeKg(Number.isFinite(value) ? String(value) : "")}
+                          onRowsChange={(rows) => {
+                            setRationCompositionRows(rows);
+                            const next: Record<string, string> = {};
+                            for (const row of rows) {
+                              const lot = selectedCandidateLots.find((candidate) => candidate.ingredientId === row.ingredientId);
+                              if (lot) next[lot.id] = row.percent;
+                            }
+                            setManualInclusionInputs(next);
+                            setManualAnalysisResult(null);
+                          }}
+                          onCustomIngredientAdd={async (item) => {
+                            const tenantId = workspace?.tenantId ?? "local-only";
+                            await localDb.ingredients.put({
+                              id: item.ingredient_id, tenantId, name: item.canonical_name,
+                              category: item.ingredient_group, updatedAt: new Date().toISOString()
+                            });
+                            setIngredientCatalog((current) => current.some((row) => row.ingredient_id === item.ingredient_id)
+                              ? current : [...current, item]);
+                          }}
+                          disabled={manualAnalysisLoading}
+                        />
+                        <p className="muted-note mt-2">مواد جدید در حافظه محلی همین دستگاه ذخیره می‌شوند. تا اتصال همگام‌سازی فضای کاری، روی دستگاه دیگر ظاهر نمی‌شوند. ثبت ماده یا قیمت به‌تنهایی تأیید آنالیز تغذیه‌ای نیست.</p>
+                        <button type="button" className="primary-button" disabled={manualAnalysisLoading} onClick={() => void handleAnalyzeManualFormula()}>
                       {manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل و دریافت گزارش جیره"}
                     </button>
                   ) : (
