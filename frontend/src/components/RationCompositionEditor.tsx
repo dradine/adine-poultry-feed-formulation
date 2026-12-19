@@ -32,7 +32,8 @@ const numberOrNull = (value: string): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 const format = (value: number): string => Number(value.toFixed(6)).toString();
-const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(value);\nconst numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
+const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(value);
+const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
 
 export function RationCompositionEditor({
   catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, disabled = false
@@ -52,8 +53,9 @@ export function RationCompositionEditor({
     acc.percent += numberOrNull(row.percent) ?? 0;
     acc.weight += numberOrNull(row.weightKg) ?? 0;
     const price = numberOrNull(row.priceTomanPerKg);
-    if (price === null || !row.weightKg.trim()) acc.missingPrice = true;
-    else acc.cost += (numberOrNull(row.weightKg) ?? 0) * price;
+    const weight = numberOrNull(row.weightKg) ?? 0;
+    if (weight > 0 && price === null) acc.missingPrice = true;
+    else if (price !== null) acc.cost += weight * price;
     return acc;
   }, { percent: 0, weight: 0, cost: 0, missingPrice: false });
 
