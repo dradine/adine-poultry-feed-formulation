@@ -12,6 +12,10 @@ const rationGroups = [
 
 async function openExistingRationAnalysis(page: import("@playwright/test").Page) {
   await page.goto("/");
+  const localOnlyEntry = page.getByRole("button", { name: "ادامه فقط با حافظه محلی" });
+  if (await localOnlyEntry.isVisible().catch(() => false)) {
+    await localOnlyEntry.click();
+  }
   await expect(page.getByRole("heading", { name: "آدینه", level: 1 })).toBeVisible();
   await expect(page.locator(".dashboard-actions .dashboard-action")).toHaveCount(2);
   const launcher = page.getByRole("region", { name: "انتخاب عملیات اصلی" });
