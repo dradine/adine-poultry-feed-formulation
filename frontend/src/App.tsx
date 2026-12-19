@@ -2102,7 +2102,7 @@ export default function App() {
                           <details className="analysis-accordion" key={category} open={groupIndex === 0}>
                             <summary><span>{category}</span><small>{rows.length.toLocaleString("fa-IR")} محموله · {rows.filter(({ lot }) => selectedLotIds.includes(lot.id)).length.toLocaleString("fa-IR")} انتخاب‌شده</small></summary>
                             <div className="candidate-lot-list">
-                              {rows.length === 0 && <p className="muted-note">هنوز محموله‌ای در این دسته ثبت نشده است؛ پس از ثبت محموله، اقلام اینجا نمایش داده می‌شوند.</p>}
+                              {rows.length === 0 && <p className="muted-note">برای تحلیل علمی، هنوز محموله‌ای با آنالیز معتبر در این دسته موجود نیست؛ ثبت ماده در ترکیب جیره به محموله وابسته نیست.</p>}
                               {rows.map(({ lot, reason }) => {
                                 const selected = selectedLotIds.includes(lot.id);
                                 const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
