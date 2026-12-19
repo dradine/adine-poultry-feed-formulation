@@ -42,20 +42,6 @@ const pageTitles: Record<Page, string> = {
 
 const formatPersianDate = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
-const ingredientGroupLabels: Record<string, string> = {
-  grains: "غلات و منابع انرژی",
-  byproducts: "سبوس و فرآورده‌های جانبی",
-  protein_meals: "منابع پروتئینی و کنجاله‌ها",
-  oils: "روغن و چربی",
-  minerals: "مواد معدنی و الکترولیت‌ها",
-  amino_acids: "اسیدهای آمینه",
-  premixes: "مکمل‌ها و پرمیکس‌ها",
-  additives: "افزودنی‌ها",
-  enzymes: "آنزیم‌ها",
-};
-const ingredientGroupLabel = (category: string | undefined) =>
-  category ? ingredientGroupLabels[category] ?? category : "دسته‌بندی نشده";
-
 const referenceNutrientLabels: Record<string, string> = {
   DRY_MATTER: "ماده خشک", CRUDE_PROTEIN: "پروتئین خام", CRUDE_FIBRE: "فیبر خام",
   ETHER_EXTRACT: "چربی خام", ASH: "خاکستر", NDF: "NDF", ADF: "ADF", LIGNIN: "لیگنین",
@@ -256,18 +242,14 @@ export default function App() {
         || (getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId) ? "" : "سیاست مجاز و منبع‌دار حداقل/حداکثر مصرف این ماده برای دامنه فعلی ثبت نشده است.")
     }));
   }, [ingredients, analysisRecords, requirementPreview]);
-  const candidateIngredientGroups = useMemo(() => {
-    const groups = new Map<string, typeof candidateLotRows>();
-    for (const row of candidateLotRows) {
-      const category = ingredientGroupLabel(ingredientCategoryById[row.lot.ingredientId]?.trim());
-      groups.set(category, [...(groups.get(category) ?? []), row]);
-    }
-    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
-  }, [candidateLotRows, ingredientCategoryById]);
   const resolvedIngredientCategoryById = useMemo(() => ({
     ...Object.fromEntries(ingredientCatalog.map((item) => [item.ingredient_id, item.ingredient_group])),
     ...ingredientCategoryById
   }), [ingredientCatalog, ingredientCategoryById]);
+  const candidateIngredientGroups = useMemo(
+    () => groupExistingRationItems(candidateLotRows, (row) => resolvedIngredientCategoryById[row.lot.ingredientId]?.trim()),
+    [candidateLotRows, resolvedIngredientCategoryById]
+  );
   const selectedCandidateLots = useMemo(
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
