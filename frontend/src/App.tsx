@@ -12,7 +12,7 @@ import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type 
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
-import { isPositiveInclusion, percentToWeight, weightToPercent } from "./lib/rationInput";
+import { isPositiveInclusion } from "./lib/rationInput";
 import { groupExistingRationItems } from "./lib/rationIngredientGroups";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
@@ -258,18 +258,12 @@ export default function App() {
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
   );
-  const analysisIngredientGroups = useMemo(
-    () => groupExistingRationItems(selectedCandidateLots, (lot) => resolvedIngredientCategoryById[lot.ingredientId]?.trim()),
-    [selectedCandidateLots, resolvedIngredientCategoryById]
-  );
   const manualBatchSize = Number(manualBatchSizeKg);
   const manualPercentageTotal = selectedCandidateLots.reduce((sum, lot) => {
     const raw = manualInclusionInputs[lot.id] ?? "";
     const value = Number(raw);
     return sum + (raw.trim() && Number.isFinite(value) ? value : 0);
   }, 0);
-  const manualWeightTotal = Number.isFinite(manualBatchSize) && manualBatchSize > 0
-    ? (manualPercentageTotal / 100) * manualBatchSize : 0;
   const manualIncludedLots = selectedCandidateLots.filter((lot) => {
     const raw = manualInclusionInputs[lot.id] ?? "";
     const value = Number(raw);
