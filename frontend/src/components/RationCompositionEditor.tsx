@@ -31,7 +31,7 @@ const numberOrNull = (value: string): number | null => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
-const format = (value: number): string => Number(value.toFixed(6)).toString();
+const format = (value: number): string => value.toString();
 const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(value);
 const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
 
