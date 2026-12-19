@@ -5,7 +5,9 @@ import { RationCompositionEditor, type RationCatalogIngredient } from "./RationC
 
 const catalog: RationCatalogIngredient[] = [
   { ingredient_id: "MAIZE_GRAIN", canonical_name: "ذرت دانه‌ای", ingredient_group: "grains", data_status: "مرجع علمی موجود" },
+  { ingredient_id: "SOYBEAN_MEAL_44", canonical_name: "کنجاله سویا ۴۴٪", ingredient_group: "protein_meals", data_status: "نیازمند بررسی منبع" },
   { ingredient_id: "SOYBEAN_MEAL_46", canonical_name: "کنجاله سویا ۴۶٪", ingredient_group: "protein_meals", data_status: "نیازمند بررسی منبع" },
+  { ingredient_id: "SOYBEAN_MEAL_48", canonical_name: "کنجاله سویا ۴۸٪", ingredient_group: "protein_meals", data_status: "نیازمند بررسی منبع" },
 ];
 
 describe("RationCompositionEditor", () => {
@@ -17,7 +19,9 @@ describe("RationCompositionEditor", () => {
       expect(html).toContain(group);
     }
     expect(html).toContain("ذرت دانه‌ای");
+    expect(html).toContain("کنجاله سویا ۴۴٪");
     expect(html).toContain("کنجاله سویا ۴۶٪");
+    expect(html).toContain("کنجاله سویا ۴۸٪");
     expect(html).toContain("انتخاب و افزودن ماده");
     expect(html).not.toContain("محموله ثبت نشده");
   });
