@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
-  Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
+  Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
+  Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
@@ -2828,10 +2828,6 @@ export default function App() {
       </nav>
     </div>
   );
-}
-
-function StatCard({ icon: Icon, label, value, note }: { icon: typeof Home; label: string; value: string; note: string }) {
-  return <div className="stat-card"><span className="stat-icon"><Icon size={19} /></span><span className="stat-label">{label}</span><strong className="stat-value">{value}</strong><small>{note}</small></div>;
 }
 
 function EmptyState({ icon: Icon, title, text }: { icon: typeof Home; title: string; text: string }) {
