@@ -5,7 +5,9 @@
 1. `docs/CHAT_CONTINUITY_AND_LIVE_RELEASE_RULES_FA.md` — پروتکل اجرایی اجباری تداوم کار و انتشار.
 2. `docs/FORMULATION_CENTER_REBUILD_PLAN_FA.md` — معماری مصوب محصول و نقشه مراحل A تا I.
 3. قراردادهای canonical موتور در `backend/vendor/adineh_v163/package/core_engine/docs/` شامل USER_WORKFLOW، API_CONTRACT، MULTI_SCENARIO_FORMULATION_SPEC، MANUAL_WORKBENCH_AND_EXPERT_OVERRIDE و AVAILABILITY_AND_SUBSTITUTION.
-4. README و آخرین handoff/audit/TASK_TRACKER و وضعیت زنده GitHub Actions و Railway.
+4. `docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md` — دامنه فعلی تحلیل جیره و اولویت‌های باز.
+5. `docs/IDEA_TO_EXISTING_ENGINE_REUSE_POLICY_FA.md` — الزام بررسی قابلیت‌های موجود و جلوگیری از ساخت موازی.
+6. README و آخرین handoff/audit/TASK_TRACKER و وضعیت زنده GitHub Actions و Railway.
 
 ## قواعد غیرقابل مذاکره
 
@@ -32,10 +34,6 @@
 - API: https://adine-api-production.up.railway.app
 
 در صورت تعارض، وضعیت زنده GitHub/Railway و commitهای جدیدتر ملاک‌اند؛ اسناد تاریخی را با تاریخ مشخص نگه دارید و بی‌صدا بازنویسی نکنید.
-
-## روش اجباری ایده تا موتور موجود
-
-پیش از هر پیاده‌سازی، از [روش تطبیق ایده با موتور موجود](docs/IDEA_TO_EXISTING_ENGINE_REUSE_POLICY_FA.md) پیروی کنید: کشف قابلیت، تعیین reuse/connect/extend/build، مستندسازی شواهد، و تست اتصال قبل از ساخت محاسبه جدید.
 
 ## تمرکز اجرایی فعلی — فقط تحلیل جیره موجود
 
@@ -68,3 +66,10 @@
 8. قبل از commit، تست regression برای قابلیت موجود و تست جدید برای شکاف واقعی اضافه کند؛ در پایان، محل قابلیت reuseشده، شکاف بسته‌شده و موارد عمداً ساخته‌نشده را در handoff ثبت کند.
 
 **اصل کار:** کاربر ایده می‌دهد؛ دستیار ابتدا موتور و کل سامانه موجود را بررسی می‌کند، بعد فقط شکاف واقعی را تکمیل می‌کند. دوباره‌سازی قابلیت موجود، ساخت موتور موازی و تغییر معماری بدون ضرورت ممنوع است.
+## الزام صفحه ورود
+
+- مقدار اولیه page باید dashboard باشد؛ صفحه ورود نباید مستقیماً وارد فرم تحلیل یا ساخت شود.
+- داشبورد ورود فقط دو اقدام قابل مشاهده دارد: «تحلیل جیره موجود» و «ساخت جیره جدید». کارت آماری، میان‌بر، منوی کناری، topbar یا دکمه سوم در این صفحه ممنوع است.
+- انتخاب هر دکمه، formulationMode متناظر را تنظیم و سپس کاربر را به صفحه مسیر انتخاب‌شده می‌برد.
+- در صفحه ورود sidebar، topbar و mobile navigation مخفی می‌مانند.
+- تغییر default page به formulation یا حذف launcher بدون درخواست صریح کاربر ممنوع است.
