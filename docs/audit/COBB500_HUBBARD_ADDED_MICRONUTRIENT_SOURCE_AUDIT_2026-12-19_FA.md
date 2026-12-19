@@ -56,3 +56,11 @@ Issue #24 ایجاد شد: `[Scientific data gap] Import Cobb500 2022 added vita
 - هیچ supplement row جدیدی وارد production seed یا Supabase نشده است.
 - همه پروفایل‌های Cobb و Hubbard همچنان `partial` می‌مانند.
 - هیچ مجوز عملیاتی برای فرمولاسیون صادر نمی‌شود.
+
+
+## شکاف اتصال به موتور
+بازبینی کد runtime نشان داد:
+- `fetch_requirement_profiles()` در `backend/src/adineh/database.py` فقط `requirement_values` را می‌خواند و `added_supplement_specs` را select نمی‌کند.
+- `backend/src/adineh/engine_guard.py` هیچ مسیر resolution یا guard برای added-supplement specs ندارد.
+
+پس حتی seed کردن جدول supplements به‌تنهایی بر candidate formulation اثر نمی‌گذارد. برای استفاده واقعی، لازم است قرارداد API مستقل برای added amounts، تطبیق label/COA محصول یا پرمیکس، واحد و دوز، legal limits، قیمت و validator مستقل طراحی شود. تا آن زمان این داده‌ها صرفاً provenance/reference هستند و نباید در candidate یا توصیه تغذیه‌ای اعمال شوند.
