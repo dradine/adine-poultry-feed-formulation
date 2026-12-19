@@ -6,6 +6,10 @@ export type RationCatalogIngredient = {
   canonical_name: string;
   ingredient_group: string;
   data_status?: string;
+  aliases?: string[];
+  manufacturer?: string;
+  sku?: string;
+  custom?: boolean;
 };
 
 export type RationCompositionRow = {
@@ -23,6 +27,7 @@ type Props = {
   rows: RationCompositionRow[];
   onRowsChange: (rows: RationCompositionRow[]) => void;
   onBatchSizeChange: (value: number) => void;
+  onCustomIngredientAdd?: (ingredient: RationCatalogIngredient) => void | Promise<void>;
   disabled?: boolean;
 };
 
@@ -36,18 +41,25 @@ const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximu
 const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
 
 export function RationCompositionEditor({
-  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, disabled = false
+  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false
 }: Props) {
-  const [expanded, setExpanded] = useState<string[]>([...EXISTING_RATION_GROUP_ORDER]);
+  const [expanded, setExpanded] = useState<string[]>([]);
   const [search, setSearch] = useState<Record<string, string>>({});
+  const [showNew, setShowNew] = useState<Record<string, boolean>>({});
+  const [newName, setNewName] = useState<Record<string, string>>({});
+  const [newGrade, setNewGrade] = useState<Record<string, string>>({});
+  const [newManufacturer, setNewManufacturer] = useState<Record<string, string>>({});
+  const [newSku, setNewSku] = useState<Record<string, string>>({});
+  const [localCustom, setLocalCustom] = useState<RationCatalogIngredient[]>([]);
+  const allCatalog = useMemo(() => [...catalog, ...localCustom.filter((item) => !catalog.some((base) => base.ingredient_id === item.ingredient_id))], [catalog, localCustom]);
   const groupedCatalog = useMemo(() => {
     const groups = new Map<string, RationCatalogIngredient[]>();
-    for (const item of catalog) {
+    for (const item of allCatalog) {
       const group = existingRationGroupLabel(item.ingredient_group);
       groups.set(group, [...(groups.get(group) ?? []), item]);
     }
     return EXISTING_RATION_GROUP_ORDER.map((label) => [label, groups.get(label) ?? []] as const);
-  }, [catalog]);
+  }, [allCatalog]);
   const selectedIds = new Set(rows.map((row) => row.ingredientId));
   const totals = rows.reduce((acc, row) => {
     acc.percent += numberOrNull(row.percent) ?? 0;
@@ -80,6 +92,28 @@ export function RationCompositionEditor({
     }
     const percent = batchSizeKg > 0 ? weight * 100 / batchSizeKg : NaN;
     patch(index, { weightKg: value, percent: Number.isFinite(percent) ? format(percent) : "", basis: "weight" });
+  }
+  async function addCustom(group: string) {
+    const name = (newName[group] ?? "").trim();
+    const grade = (newGrade[group] ?? "").trim();
+    if (!name || (/(سویا|soybean|soya)/i.test(name) && !grade)) return;
+    const identity = /(سویا|soybean|soya)/i.test(name) ? `${name} ${grade}` : name;
+    const duplicate = allCatalog.some((item) => item.canonical_name.trim().toLocaleLowerCase() === identity.toLocaleLowerCase());
+    if (duplicate) return;
+    const ingredient: RationCatalogIngredient = {
+      ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
+      canonical_name: identity, ingredient_group: EXISTING_RATION_GROUP_ORDER.includes(group) ? group : "other",
+      data_status: "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده", aliases: [],
+      manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
+    };
+    setLocalCustom((current) => [...current, ingredient]);
+    await onCustomIngredientAdd?.(ingredient);
+    add(ingredient.ingredient_id);
+    setNewName((current) => ({ ...current, [group]: "" }));
+    setNewGrade((current) => ({ ...current, [group]: "" }));
+    setNewManufacturer((current) => ({ ...current, [group]: "" }));
+    setNewSku((current) => ({ ...current, [group]: "" }));
+    setShowNew((current) => ({ ...current, [group]: false }));
   }
   function add(ingredientId: string) {
     if (selectedIds.has(ingredientId)) return;
@@ -127,9 +161,8 @@ export function RationCompositionEditor({
         const isOpen = expanded.includes(group);
         const query = (search[group] ?? "").trim().toLocaleLowerCase();
         const available = items.filter((item) => !selectedIds.has(item.ingredient_id)
-          && (!query || item.canonical_name.toLocaleLowerCase().includes(query)
-            || item.ingredient_id.toLocaleLowerCase().includes(query)));
-        const groupRows = rows.map((row, index) => ({ row, index, item: catalog.find((item) => item.ingredient_id === row.ingredientId) }))
+          && (!query || [item.canonical_name, item.ingredient_id, item.manufacturer ?? "", item.sku ?? "", ...(item.aliases ?? [])].some((value) => value.toLocaleLowerCase().includes(query))));
+        const groupRows = rows.map((row, index) => ({ row, index, item: allCatalog.find((item) => item.ingredient_id === row.ingredientId) }))
           .filter(({ item }) => item && existingRationGroupLabel(item.ingredient_group) === group);
         return (
           <section key={group} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -146,6 +179,36 @@ export function RationCompositionEditor({
                   <option value="">انتخاب و افزودن ماده...</option>
                   {available.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}
                 </select>
+              </div>
+              <div className="rounded-lg border border-dashed border-slate-300 p-3">
+                <button type="button" className="text-sm font-medium text-emerald-800" aria-expanded={Boolean(showNew[group])}
+                  onClick={() => setShowNew((current) => ({ ...current, [group]: !current[group] }))} disabled={disabled}>
+                  {showNew[group] ? "بستن فرم ماده جدید −" : "+ افزودن ماده جدید به این دسته"}
+                </button>
+                {showNew[group] && <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="text-xs text-slate-600">نام ماده (اجباری)
+                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newName[group] ?? ""} placeholder="مثلاً کنجاله سویا"
+                      onChange={(event) => setNewName((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
+                  </label>
+                  {/(سویا|soybean|soya)/i.test(newName[group] ?? "") && <label className="text-xs text-slate-600">گرید سویا (اجباری)
+                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newGrade[group] ?? ""} placeholder="مثلاً ۴۶٪"
+                      onChange={(event) => setNewGrade((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
+                  </label>}
+                  <label className="text-xs text-slate-600">شرکت سازنده (اختیاری)
+                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newManufacturer[group] ?? ""}
+                      onChange={(event) => setNewManufacturer((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
+                  </label>
+                  <label className="text-xs text-slate-600">کد کالا / SKU (اختیاری)
+                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newSku[group] ?? ""}
+                      onChange={(event) => setNewSku((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
+                  </label>
+                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-amber-700">آنالیزهای تغذیه‌ای در این مرحله اجباری نیستند؛ ماده جدید تا زمان تأیید منبع، برای تحلیل علمی معتبر نیست.</p>
+                    <button type="button" className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white"
+                      disabled={disabled || !(newName[group] ?? "").trim() || (/(سویا|soybean|soya)/i.test(newName[group] ?? "") && !(newGrade[group] ?? "").trim())}
+                      onClick={() => void addCustom(group)}>ثبت و افزودن به ترکیب</button>
+                  </div>
+                </div>}
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-sm">
