@@ -20,6 +20,7 @@ describe("existing ration kg-percent conversion", () => {
   it("rejects invalid weights, percentages, and batch sizes", () => {
     expect(() => weightToPercent(-1, 1000)).toThrow(RangeError);
     expect(() => weightToPercent(1, 0)).toThrow(RangeError);
+    expect(() => weightToPercent(1001, 1000)).toThrow(RangeError);
     expect(() => percentToWeight(101, 1000)).toThrow(RangeError);
     expect(() => percentToWeight(1, Number.NaN)).toThrow(RangeError);
   });
