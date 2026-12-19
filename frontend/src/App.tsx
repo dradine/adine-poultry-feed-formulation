@@ -2076,8 +2076,11 @@ export default function App() {
                               {rows.map(({ lot, reason }) => {
                                 const selected = selectedLotIds.includes(lot.id);
                                 const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
+                                const enteredPercent = Number(manualInclusionInputs[lot.id] ?? "");
                                 const blockingReason = formulationMode === "analyze"
-                                  ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [])
+                                  ? enteredPercent > 0
+                                    ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false)
+                                    : null
                                   : reason;
                                 const disabled = duplicate;
                                 return <label className="candidate-lot-row" key={lot.id}>
@@ -2091,7 +2094,7 @@ export default function App() {
                                         ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
                                         : current.filter((id) => id !== lot.id));
                                     }} />
-                                  <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{blockingReason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : formulationMode === "analyze" ? "قابل استفاده برای تحلیل فرمول ثابت" : "آماده استفاده در Candidate")}</small></span>
+                                  <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{blockingReason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : formulationMode === "analyze" ? "درصد ورود را وارد کنید؛ ماده با درصد صفر در تحلیل لحاظ نمی‌شود." : "آماده استفاده در Candidate")}</small></span>
                                   <span className="candidate-lot-price">{lot.pricePerKg?.toLocaleString("fa-IR") ?? "—"} {lot.currency}</span>
                                 </label>;
                               })}
@@ -2100,7 +2103,7 @@ export default function App() {
                         ))}
                       </div>
                     )}
-                    {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
+                    {formulationMode === "build" && selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {formulationMode === "build" && selectedCandidateLots.length > 0 && (
                       <div className="draft-section">
                         <div className="draft-section-heading"><strong>هدف اقتصادی و دسترسی مواد</strong><span>اختیاری</span></div>
