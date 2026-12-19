@@ -54,7 +54,7 @@ export function RationCompositionEditor({
     acc.weight += numberOrNull(row.weightKg) ?? 0;
     const price = numberOrNull(row.priceTomanPerKg);
     const weight = numberOrNull(row.weightKg) ?? 0;
-    if (weight > 0 && price === null) acc.missingPrice = true;
+    if (((numberOrNull(row.percent) ?? 0) > 0 || weight > 0) && price === null) acc.missingPrice = true;
     else if (price !== null) acc.cost += weight * price;
     return acc;
   }, { percent: 0, weight: 0, cost: 0, missingPrice: false });
