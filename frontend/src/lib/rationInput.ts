@@ -10,3 +10,7 @@ export function percentToWeight(percent: number, batchSizeKg: number): number {
   if (!Number.isFinite(batchSizeKg) || batchSizeKg <= 0) throw new RangeError("Batch size must be a finite positive number.");
   return (percent / 100) * batchSizeKg;
 }
+
+export function isPositiveInclusion(value: number): boolean {
+  return Number.isFinite(value) && value > 0;
+}
