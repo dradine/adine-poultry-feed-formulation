@@ -1892,7 +1892,7 @@ export default function App() {
         {page !== "dashboard" && <header className="topbar">
           <div className="topbar-heading">
             <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu(true)} aria-label="بازکردن منو"><Menu size={20} /></button>
-            <div><span className="eyebrow">آدینه / {navigation.find((item) => item.id === page)?.label}</span><h1>{pageTitles[page]}</h1></div>
+            <div><span className="eyebrow">آدینه / {navigation.find((item) => item.id === page)?.label}</span><h1>{page === "formulation" ? (formulationMode === "analyze" ? "تحلیل جیره موجود" : "ساخت جیره جدید") : pageTitles[page]}</h1></div>
           </div>
           <div className="topbar-actions">
             <div className={`connection-pill ${online ? "online" : "offline"}`}>
