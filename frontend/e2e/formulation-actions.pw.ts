@@ -10,7 +10,8 @@ test("desktop opens directly into the existing-ration analysis workspace", async
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
-  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toHaveCount(0);
 
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ساخت جیره عملیاتی و مقایسه سناریوها" })).toHaveCount(0);
@@ -27,7 +28,8 @@ test("mobile opens directly into the same uncluttered analysis workspace", async
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
-  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toHaveCount(0);
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toHaveCount(0);
   await expect(page.locator(".sidebar")).toBeHidden();
