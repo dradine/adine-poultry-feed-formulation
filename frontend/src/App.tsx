@@ -2129,6 +2129,7 @@ export default function App() {
                       <div className="candidate-result analysis-formula-editor">
                         <div className="draft-section-heading"><strong>ترکیب جیره موجود</strong><span>ورود بر اساس وزن یا درصد</span></div>
                         <p className="muted-note">وزن بچ را مشخص کنید. با تغییر وزن هر ماده، درصد آن و با تغییر درصد، وزن آن به‌صورت خودکار محاسبه می‌شود. هیچ مقداری در فرمول اصلی نرمال یا اصلاح نمی‌شود.</p>
+                        <p className="muted-note">وزن‌ها بر مبنای کیلوگرم محصول به‌صورت as-fed هستند. برای افزودنی‌های دوزمحور (مانند FTU، CFU یا mL/ton)، واحد مصرف و در صورت نیاز چگالی باید در مشخصات معتبر همان محصول تعریف شده باشد؛ تبدیل حدسی انجام نمی‌شود.</p>
                         <div className="form-grid analysis-batch-control">
                           <label>وزن کل بچ (کیلوگرم)
                             <input type="number" min="0.001" step="any" value={manualBatchSizeKg} onChange={(event) => setManualBatchSizeKg(event.target.value)} />
