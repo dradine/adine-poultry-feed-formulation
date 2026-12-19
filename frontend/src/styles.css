@@ -396,3 +396,33 @@ td strong { color: #263f31; }
 .analysis-ingredient-input-row label { display: grid; gap: 5px; font-size: .88rem; }
 .analysis-ingredient-input-row input { width: 100%; min-width: 0; }
 @media (max-width: 680px) { .analysis-ingredient-input-row { grid-template-columns: 1fr 1fr; } .analysis-ingredient-name { grid-column: 1 / -1; padding-bottom: 0; } }
+
+
+/* Clear, predictable accordion affordance for the existing-ration workflow. */
+.analysis-accordion > summary {
+  direction: rtl;
+  list-style: none;
+  min-height: 48px;
+  background: var(--surface-muted, #f5f7f5);
+}
+.analysis-accordion > summary::-webkit-details-marker { display: none; }
+.analysis-accordion > summary::after {
+  content: "";
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-inline-start: 2px;
+  border-inline-start: 2px solid var(--muted, #68756e);
+  border-block-end: 2px solid var(--muted, #68756e);
+  transform: rotate(-45deg);
+  transition: transform .16s ease;
+}
+.analysis-accordion[open] > summary::after { transform: rotate(135deg); }
+.analysis-accordion > summary > span { flex: 1; min-width: 0; }
+.analysis-accordion > summary > small { text-align: left; }
+.analysis-accordion-content { direction: rtl; }
+.analysis-ingredient-input-row { direction: rtl; }
+@media (max-width: 680px) {
+  .analysis-accordion > summary { flex-wrap: wrap; }
+  .analysis-accordion > summary > small { flex: 1 1 100%; text-align: right; padding-inline-start: 20px; }
+}
