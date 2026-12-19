@@ -26,6 +26,5 @@ export function groupExistingRationItems<T>(
     groups.set(group, [...(groups.get(group) ?? []), item]);
   }
   return EXISTING_RATION_GROUP_ORDER
-    .filter((group) => groups.has(group))
-    .map((group): [ExistingRationGroup, T[]] => [group, groups.get(group)!]);
+    .map((group): [ExistingRationGroup, T[]] => [group, groups.get(group) ?? []]);
 }
