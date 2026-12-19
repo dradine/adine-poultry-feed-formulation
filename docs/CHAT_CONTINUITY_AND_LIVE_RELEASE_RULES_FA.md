@@ -178,3 +178,15 @@
 
 - تکمیل آکاردئون در همین PR: گروه‌های ثابت «مواد اصلی»، «مکمل‌ها»، «افزودنی‌ها» و «سایر مواد اولیه» با ترتیب ثابت؛ جمع درصد هر گروه در سربرگ؛ تعداد مواد؛ و دکمه تحلیل در انتهای بخش ترکیب جیره. helper و unit tests در `frontend/src/lib/rationIngredientGroups.ts` و `.test.ts` قرار دارند.
 - گام بعد از تثبیت UI همچنان فقط تحلیل است: انتخاب ۱۵ تا ۲۰ ماده از catalog canonical مستقل از lot، resolver امن برای lot assay یا reference profile تأییدشده، و گزارش جزئی کمبود/مازاد/MISSING. هیچ توسعه‌ای روی ساخت جیره تا تأیید صریح کاربر انجام نشود.
+
+## وضعیت نهایی پس از ادغام PR #47 — ۲۰۲۶-۱۲-۱۹
+
+- PR #47 با موفقیت به شاخه `integration/v1.6.3-engine` ادغام شد: merge commit `bd1cd360cd307be0fc49fbb25f0ac050a10b8a39`.
+- وضعیت integration پس از ادغام: ورود مستقیم به «تحلیل جیره موجود»؛ داشبورد دو‌دکمه‌ای و دکمه ساخت در UI پیش‌فرض نمایش داده نمی‌شوند؛ sidebar و mobile navigation در صفحه تحلیل مخفی‌اند.
+- آکاردئون‌ها با ترتیب ثابت «مواد اصلی»، «مکمل‌ها»، «افزودنی‌ها»، «سایر مواد اولیه» هستند؛ تعداد مواد و جمع درصد هر گروه نمایش داده می‌شود. وزن و درصد دوطرفه همگام‌اند و دکمه تحلیل در انتهای ترکیب جیره قرار دارد.
+- Adineh CI روی head PR `c96c322f8d1bd1f72832bf6a69872b25dcbad2eb` موفق شد: run `50422648074`.
+- Stage 8 روی همان head موفق شد: run `50422648060`.
+- آزمون‌های شاخه integration روی merge commit نیز موفق شدند: Adineh CI run `50423038677` و Stage 8 run `50423044908` هر دو PASS؛ vendor/core-engine validation run `50423038650` نیز PASS.
+- دامنه همچنان فقط تحلیل است. گام بعدی: جداکردن انتخاب ماده canonical از lot و استفاده امن از lot assay یا reference profile تأییدشده برای تحلیل ۱۵ تا ۲۰ ماده؛ تا تأیید کاربر هیچ توسعه‌ای روی ساخت جیره انجام نشود.
+- انتشار زنده هنوز تأیید نشده است: ابزار Railway برای پروژه خطای `You don't have the required role (viewer) on this resource` می‌دهد و URL عمومی از ابزار مرور این نشست قابل دسترسی نیست. merge به integration را نباید معادل deploy تلقی کرد. برای تأیید deployment و آزمون ظاهر زنده، دسترسی Railway با نقش Editor/Administrator لازم است.
+- چت بعدی باید پیش از هر تغییر، همین سند، `AGENTS.md`، `docs/FORMULATION_CENTER_REBUILD_PLAN_FA.md` و `docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md` را از شاخه integration بخواند؛ checkpointهای قدیمی‌تر که دو‌دکمه‌ای را الزام می‌کردند با تصمیم جدید جایگزین شده‌اند.
