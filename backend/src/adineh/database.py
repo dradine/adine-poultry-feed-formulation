@@ -1064,7 +1064,7 @@ async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
         )
         catalog_response = await client.get(
             f"{url}/rest/v1/ingredient_catalog",
-            params={"select": "ingredient_id,canonical_name", "order": "ingredient_id.asc"},
+            params={"select": "ingredient_id,canonical_name,ingredient_group,is_active", "order": "ingredient_id.asc"},
             headers=headers,
         )
         if catalog_response.status_code >= 400:
