@@ -85,7 +85,6 @@ export function RationCompositionEditor({
     onRowsChange(rows.map((row, i) => i === index ? { ...row, ...update } : row));
   }
   function changePercent(index: number, value: string) {
-    const row = rows[index];
     const percent = numberOrNull(value);
     if (percent === null) {
       patch(index, { percent: value, weightKg: "", basis: "percent" });
