@@ -2100,6 +2100,7 @@ export default function App() {
                             <details className="analysis-accordion" key={category} open={groupIndex === 0}>
                               <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده · جمع ورود: {lots.reduce((sum, lot) => { const raw = manualInclusionInputs[lot.id] ?? ""; const value = Number(raw); return sum + (raw.trim() && Number.isFinite(value) ? value : 0); }, 0).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</small></summary>
                               <div className="analysis-accordion-content">
+                                {lots.length === 0 && <p className="muted-note">هنوز محموله‌ای در این دسته ثبت یا انتخاب نشده است.</p>}
                                 {lots.map((lot) => {
                                   const rawPercent = manualInclusionInputs[lot.id] ?? "";
                                   const percent = rawPercent.trim() ? Number(rawPercent) : NaN;
