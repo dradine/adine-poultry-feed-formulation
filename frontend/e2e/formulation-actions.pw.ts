@@ -22,20 +22,28 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
   await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
-  await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toHaveCount(0);
 
-  const accordionLists = page.locator(".analysis-accordion-list");
-  await expect(accordionLists).toHaveCount(2);
-  for (let index = 0; index < 2; index += 1) {
-    await expect(
-      accordionLists.nth(index).locator(".analysis-accordion > summary > span")
-    ).toHaveText(rationGroups);
+  const lotAccordions = page.locator(".analysis-accordion-list");
+  await expect(lotAccordions).toHaveCount(1);
+  await expect(lotAccordions.locator(".analysis-accordion > summary > span")).toHaveText(rationGroups);
+
+  const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await expect(compositionEditor).toBeVisible();
+  await expect(compositionEditor.locator("section.overflow-hidden")).toHaveCount(7);
+  for (const group of rationGroups) {
+    await expect(compositionEditor.getByRole("button", { name: group })).toBeVisible();
   }
+  const baseGroup = compositionEditor.getByRole("button", { name: "مواد پایه و انرژی‌زا" });
+  await baseGroup.click();
+  await expect(compositionEditor.getByRole("button", { name: "+ افزودن ماده جدید به این دسته" })).toBeVisible();
+  await compositionEditor.getByRole("button", { name: "+ افزودن ماده جدید به این دسته" }).click();
+  await expect(compositionEditor.getByText("نام ماده (اجباری)")).toBeVisible();
+  await expect(compositionEditor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)")).toBeVisible();
 
   const analyzeButton = page.getByRole("button", { name: "تحلیل جیره موجود (بدون تغییر فرمول)" });
   await expect(analyzeButton).toBeVisible();
   await expect(analyzeButton).toBeDisabled();
-  await expect(page.getByText("برای شروع تحلیل، ابتدا محموله‌های مواد اولیه را در بانک مواد اولیه ثبت و از فهرست بالا انتخاب کنید.")).toBeVisible();
 }
 
 test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
