@@ -6,6 +6,7 @@ from fastapi import HTTPException
 
 from adineh import engine_guard
 from adineh.engine_guard import validate_formulation_coverage, validate_source_license
+from adineh.schemas import RationAnalysisRequest, RationAnalysisIngredient, NutrientRequirement, SourceProvenance
 
 
 def decision(*, license_status="commercial_permitted", coverage_status="complete", nutrient_id="CP", source_id="ROSS"):
@@ -286,3 +287,99 @@ def test_operational_profiles_reject_ambiguous_or_incompatible_digestibility_sys
         asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
     assert exc.value.status_code == 422
     assert exc.value.detail["code"] == expected_code
+
+
+def test_existing_ration_analysis_resolves_profile_without_solver_lot_price_gate(monkeypatch):
+    digest = "c" * 64
+    profile_source = SourceProvenance(
+        source_id="ROSS_GUIDE_2026",
+        source_version="2026",
+        source_hash=digest,
+        locator="Ross guide / starter / CP",
+        evidence_class="breeder_recommendation",
+    )
+    request = RationAnalysisRequest(
+        strain_profile_id="ROSS_308",
+        profile_version="ROSS-2026-v1",
+        profile_provenance=profile_source,
+        phase_code="STARTER",
+        age_day=14,
+        sex_basis="as_hatched",
+        requirement_policy="breeder_recommendation",
+        inclusions={"CORN": 1.0},
+        ingredients=[
+            RationAnalysisIngredient(
+                ingredient_id="CORN",
+                lot_id="lot-corn",
+                canonical_name="Corn",
+            )
+        ],
+        requirements=[
+            NutrientRequirement(
+                nutrient_id="CP",
+                unit="g/kg",
+                basis="as_fed",
+                digestibility_system="total",
+                lower=150,
+                upper=300,
+                provenance=profile_source,
+            )
+        ],
+    )
+    profile = {
+        "requirement_profile_id": "ROSS_308_STARTER_2026",
+        "evidence_class": "breeder_recommendation",
+        "strain_profile_id": "ROSS_308",
+        "strain_profile_versions": {
+            "strain_profile_id": "ROSS_308",
+            "version_label": "ROSS-2026-v1",
+            "approval_status": "approved",
+        },
+        "scope": {
+            "bird_class": "broiler",
+            "sex_basis": "as_hatched",
+            "age_day_min": 0,
+            "age_day_max": 21,
+            "coverage_status": "complete",
+        },
+        "values": [{
+            "nutrient_id": "CP",
+            "lower_value": 150,
+            "target_value": None,
+            "upper_value": 300,
+            "age_day_min": 0,
+            "age_day_max": 21,
+            "bw_g_min": None,
+            "bw_g_max": None,
+            "unit": "g/kg",
+            "basis": "as_fed",
+            "digestibility_system": "total",
+            "energy_system": None,
+            "source_locator": "Ross guide / starter / CP",
+        }],
+        "source_id": "ROSS_GUIDE_2026",
+        "source_version": "2026",
+        "source_hash": digest,
+        "approval_status": "approved",
+        "source_version_approval_status": "approved",
+        "strain_profile_approval_status": "approved",
+        "license_status": "unknown",
+        "priority": 10,
+        "policy_label": "Ross 308 starter",
+    }
+
+    async def forbidden_lot_solver_gate(**_kwargs):
+        raise AssertionError("analysis must not call the solver-only mandatory-price lot resolver")
+
+    async def approved_profiles(**_kwargs):
+        return [profile]
+
+    monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", forbidden_lot_solver_gate)
+    monkeypatch.setattr(engine_guard, "fetch_requirement_profiles", approved_profiles)
+
+    result = asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+
+    assert result["status"] == "READY_BREEDER_PROFILE"
+    assert result["decisions"][0]["nutrient_id"] == "CP"
+    assert result["decisions"][0]["source_id"] == "ROSS_GUIDE_2026"
+    assert result["warnings"] == []
