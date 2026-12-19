@@ -2135,13 +2135,13 @@ export default function App() {
                                 {lots.map((lot) => {
                                   const rawPercent = manualInclusionInputs[lot.id] ?? "";
                                   const percent = rawPercent.trim() ? Number(rawPercent) : NaN;
-                                  const weight = Number.isFinite(percent) && Number.isFinite(manualBatchSize) && manualBatchSize > 0 ? percentToWeight(percent, manualBatchSize) : NaN;
+                                  const weight = Number.isFinite(percent) && percent >= 0 && percent <= 100 && Number.isFinite(manualBatchSize) && manualBatchSize > 0 ? percentToWeight(percent, manualBatchSize) : NaN;
                                   return <div className="analysis-ingredient-input-row" key={lot.id}>
                                     <div className="analysis-ingredient-name"><strong>{lot.ingredientName}</strong><small>{lot.lotCode}</small></div>
                                     <label>وزن (کیلوگرم)
                                       <input type="number" min="0" step="any" inputMode="decimal" value={Number.isFinite(weight) ? String(weight) : ""} placeholder="مثلاً ۵۸۸"
                                         disabled={!Number.isFinite(manualBatchSize) || manualBatchSize <= 0}
-                                        onChange={(event) => { const raw = event.target.value; const nextPercent = raw.trim() === "" ? "" : String(weightToPercent(Number(raw), manualBatchSize)); setManualInclusionInputs((current) => ({ ...current, [lot.id]: nextPercent })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
+                                        onChange={(event) => { const raw = event.target.value; if (raw.trim() !== "" && Number(raw) > manualBatchSize) { setManualAnalysisMessage(`وزن ${lot.ingredientName} از وزن کل بچ بیشتر است.`); return; } const nextPercent = raw.trim() === "" ? "" : String(weightToPercent(Number(raw), manualBatchSize)); setManualInclusionInputs((current) => ({ ...current, [lot.id]: nextPercent })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
                                     </label>
                                     <label>درصد (%)
                                       <input type="number" min="0" max="100" step="any" inputMode="decimal" value={rawPercent} placeholder="مثلاً ۵۸٫۸"
