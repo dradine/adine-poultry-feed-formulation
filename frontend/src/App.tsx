@@ -768,6 +768,10 @@ export default function App() {
   }
 
   async function handleAnalyzeManualFormula() {
+    const percentages = selectedCandidateLots.map((lot) => {
+      const raw = manualInclusionInputs[lot.id];
+      return { lot, value: raw === undefined || raw.trim() === "" ? NaN : Number(raw) };
+    });
     const activePercentages = percentages.filter(({ value }) => Number.isFinite(value) && value > 0);
     const activeLots = activePercentages.map(({ lot }) => lot);
     const blockers: string[] = [];
@@ -813,10 +817,6 @@ export default function App() {
       setManualAnalysisMessage("ابتدا منبع نیازمندی‌ها را بررسی و حداقل یک ماده با درصد ورود بیشتر از صفر وارد کنید.");
       return;
     }
-    const percentages = selectedCandidateLots.map((lot) => {
-      const raw = manualInclusionInputs[lot.id];
-      return { lot, value: raw === undefined || raw.trim() === "" ? NaN : Number(raw) };
-    });
     if (percentages.some(({ value }) => !Number.isFinite(value) || value < 0 || value > 100)) {
       setManualAnalysisMessage("درصد ورود تمام مواد باید عددی معتبر بین صفر تا ۱۰۰ باشد.");
       return;
