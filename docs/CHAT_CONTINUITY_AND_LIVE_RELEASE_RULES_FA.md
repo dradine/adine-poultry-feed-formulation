@@ -157,3 +157,8 @@
 - شاخه استقرار: `integration/v1.6.3-engine`، commit `9801b3cb6231838375f6b2264fca62abedecf060`.
 - مرحله فعال بعدی همچنان catalog-first material selection و reference-profile fallback معتبر است؛ مسیر فعلی برای هر ماده فعال هنوز lot/COA/cohort آنالیز تأییدشده می‌خواهد.
 - انتشار زنده Railway هنوز از طریق ابزار دسترسی موجود قابل تأیید نشده است؛ تا زمان مشاهده deployment commit و بررسی نسخه عمومی، live deployment را قطعی اعلام نکنید.
+### یادداشت تکمیلی handoff — آخرین همگام‌سازی اسناد
+- commit عملکردی PR #45: `9801b3cb6231838375f6b2264fca62abedecf060`.
+- سند focus پس از ادغام با وضعیت قیمت اختیاری، MISSING، inclusion مثبت و شکاف catalog-first در commit `6e410f48ab8f8ba8e1f76dc49c1844da9e79f455` همگام شد.
+- شناسه `1633f16...` در بخش‌های قبلی، وضعیت تاریخی قبل از PR #45 است و دیگر آخرین commit عملکردی نیست.
+- Railway connector در این نشست دسترسی خواندن deployment نداد و URL عمومی Frontend نیز از ابزار مرور قابل دسترس نبود؛ بنابراین deployment زنده هنوز تأیید نشده است. CI/Stage 8 موفق به معنی تأیید deployment نیست.
