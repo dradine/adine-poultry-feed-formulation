@@ -943,3 +943,24 @@ This is automated software/database CI evidence only. It does **not** close the 
 - [ ] اتصال native Indian River و Arian به Resolver/LP فقط پس از تطبیق منبع و رفع تعارض‌ها با شواهد.
 - [ ] golden diets و independent validator برای هر product × market class × sex × age/phase boundary.
 - [ ] حفظ PR #4 به‌صورت Draft و عدم فعال‌سازی تولید تا عبور همه گیت‌ها.
+
+
+## به‌روزرسانی ۲۰۲۶-۱۲-۱۹ — قرارداد mandatory nutrients و مکمل‌های افزوده
+- [x] استخراج مجموعه nutrient IDهای قابل‌اعمال از source rows سمت سرور با همان scope predicates موتور Resolver؛ reference-only و ردیف خارج از فاز حذف می‌شود.
+- [x] الزام exact-set equality در FormulationRequest؛ nutrient حذف‌شده یا ناسازگار با خطای `BLOCKED_INCOMPLETE_REQUIREMENT_SET` و HTTP 422 رد می‌شود.
+- [x] مسیر analysis-only برای بررسی انتخابی فرمول موجود تغییر نکرد.
+- [x] کنترل سیستم قابلیت هضم: Cobb500 breeder/auto فقط digestible، Cobb500 با policy صریح NASEM minimum فقط SID؛ Hubbard EP فقط total یا digestible با انتخاب صریح.
+- [x] regression tests برای source contract، مرز وزن Hubbard 2200/2201g، حذف reference-only، phase scope و انتخاب مستقل ستون total/digestible.
+- [x] Vendor 1415 روی commit کد `6f841ddc4ce730b4d1e715a85244a0eb689f7859`: 1093 backend، 486 core engine و 5 ingredient-bank tests PASS.
+- [x] Root PR CI 4225: 64 frontend، 4 Playwright، PWA build، OpenAPI، API image و hardened container smoke PASS.
+- [x] Stage 8 DB run 912: migrations/seeds، pgTAP، independent-session race و backup/restore PASS.
+- [x] ممیزی رسمی Cobb 2022: 20 افزوده ویتامین/trace element per tonne در PDF page 11 وجود دارد اما در supplements seed فعلی Cobb وارد نشده؛ Issue #24 ثبت شد.
+- [x] ممیزی رسمی Hubbard: guide می‌گوید جدیدترین توصیه‌های vitamin/mineral در صورت درخواست دریافت شود؛ از Cobb یا NASEM به‌عنوان پروکسی استفاده نشود.
+- [x] ثبت محدودیت runtime: fetch_requirement_profiles فقط requirement_values را می‌خواند و engine_guard هنوز added_supplement_specs را resolve/validate نمی‌کند؛ seed به‌تنهایی solver را تغییر نمی‌دهد.
+- [ ] range-aware added-supplement schema برای Vitamin A starter range و حفظ cereal scope بیوتین.
+- [ ] version-aware immutable seed برای نسخه اصلاح‌شده Cobb؛ hash source version فعلی نباید overwrite شود.
+- [ ] طراحی API/validator end-to-end برای added amounts، label/COA پرمیکس، قیمت، legal limits و نسبت‌دادن دوز به محصول واقعی.
+- [ ] دریافت توصیه رسمی به‌روز Hubbard از نماینده/شرکت؛ تا آن زمان مقادیر ویتامین/مینرال Hubbard خالی باقی بماند.
+- [ ] تکمیل کامل mandatory nutrient matrix و تأیید علمی دو پروفایل Cobb/Hubbard؛ هر چهار پروفایل همچنان partial هستند و FormulationRequest در coverage gate مسدود می‌ماند.
+- [ ] PR #4 باز، Draft و unmerged؛ بدون deploy و بدون تغییر Supabase live.
+- اسناد: `docs/audit/SERVER_OWNED_NUTRIENT_CONTRACT_IMPLEMENTATION_2026-12-19_FA.md` و `docs/audit/COBB500_HUBBARD_ADDED_MICRONUTRIENT_SOURCE_AUDIT_2026-12-19_FA.md`.
