@@ -1928,35 +1928,22 @@ export default function App() {
 
           {page === "formulation" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>مرکز فرمولاسیون آدینه</h3><p>ابتدا مشخص کنید جیره موجود را تحلیل می‌کنید یا جیره جدید می‌سازید.</p></div><span className="panel-icon"><Wheat size={18} /></span></div>
-              <div className="form-grid">
-                <button type="button" className={formulationMode === "analyze" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("analyze"); setManualAnalysisResult(null); setManualAnalysisMessage(""); setCandidateMessage(""); setCandidateResult(null); }}>تحلیل جیره موجود</button>
-                <button type="button" className={formulationMode === "build" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("build"); setManualAnalysisResult(null); setManualAnalysisMessage(""); setCandidateMessage(""); setCandidateResult(null); }}>ساخت جیره جدید</button>
-              </div>
+              <div className="panel-heading"><div><h3>{formulationMode === "analyze" ? "تحلیل جیره موجود" : "ساخت جیره جدید"}</h3><p>{formulationMode === "analyze" ? "مشخصات گله، مواد اولیه و درصدهای فرمول فعلی را وارد کنید؛ فرمول بدون تغییر تحلیل می‌شود." : "مشخصات گله و مواد اولیه را تعیین کنید تا امکان ساخت جیره بررسی شود."}</p></div><span className="panel-icon">{formulationMode === "analyze" ? <Beaker size={18} /> : <Wheat size={18} />}</span></div>
+              
               <section className="candidate-launch-panel" aria-label="اجرای تحلیل یا تولید جیره">
-                <div className="draft-section-heading"><strong>اجرای عملیات</strong><span>{formulationMode === "analyze" ? "تحلیل فرمول ثابت" : "تولید جیره جدید"}</span></div>
-                <div className="form-grid">
-                  {formulationMode === "analyze" ? (
-                    <button type="button" className="primary-button" disabled={manualAnalysisLoading}
-                      aria-label="اجرای تحلیل جیره موجود"
-                      onClick={() => void handleAnalyzeManualFormula()}>
-                      {manualAnalysisLoading ? "در حال تحلیل..." : "اجرای تحلیل جیره موجود"}
-                    </button>
-                  ) : (
-                    <>
-                      <button type="button" className="primary-button" disabled={candidateLoading}
-                        aria-label="ساخت جیره عملیاتی و مقایسه سناریوها"
-                        onClick={() => void handleRunCandidate("multi")}>
-                        {candidateLoading ? "در حال محاسبه..." : "ساخت جیره عملیاتی و مقایسه سناریوها"}
-                      </button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading}
-                        aria-label="پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید"
-                        onClick={() => void handleRunCandidate("research")}>
-                        پیش‌نمایش پژوهشی (غیرقابل استفاده برای تولید)
-                      </button>
-                    </>
-                  )}
-                </div>
+                <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "پیش‌نیازهای تحلیل" : "اجرای عملیات"}</strong><span>{formulationMode === "analyze" ? "فرمول ثابت · بدون بهینه‌سازی" : "تولید جیره جدید"}</span></div>
+                {formulationMode === "build" && <div className="form-grid">
+                  <button type="button" className="primary-button" disabled={candidateLoading}
+                    aria-label="ساخت جیره عملیاتی و مقایسه سناریوها"
+                    onClick={() => void handleRunCandidate("multi")}>
+                    {candidateLoading ? "در حال محاسبه..." : "ساخت جیره عملیاتی و مقایسه سناریوها"}
+                  </button>
+                  <button type="button" className="secondary-button" disabled={candidateLoading}
+                    aria-label="پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید"
+                    onClick={() => void handleRunCandidate("research")}>
+                    پیش‌نمایش پژوهشی (غیرقابل استفاده برای تولید)
+                  </button>
+                </div>}
                 {formulationMode === "analyze" && manualAnalysisMessage && <div className="inline-message"><Beaker size={17} />{manualAnalysisMessage}</div>}
                 {formulationMode === "build" && candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                 {formulationMode === "build" && candidateReadinessBlockers.length > 0 && (
