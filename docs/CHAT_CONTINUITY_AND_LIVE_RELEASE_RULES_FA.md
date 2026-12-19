@@ -144,3 +144,16 @@
 ### انتشار زنده
 - آخرین commit شاخه استقرار: `1633f16fae5066c5eba78826d2e2f545c445dafd`.
 - وضعیت deployment Railway و مشاهده بصری نسخه عمومی هنوز در این handoff تأیید نشده است؛ تا دریافت شواهد deployment و بررسی live، ادعای انتشار/تغییر زنده نکنید.
+### تکمیل بعدی handoff — PR #45
+- PR #45 merged در commit `9801b3cb6231838375f6b2264fca62abedecf060`.
+- صفحه ورودی دوباره دقیقاً دو اقدام اصلی دارد؛ sidebar/topbar/mobile navigation و آمار در صفحه ورودی مخفی‌اند. مسیرهای داخلی حفظ شده‌اند.
+- تحلیل فقط inclusionهای مثبت و متناهی را به API می‌فرستد؛ مقدار صفر/خالی/منفی/NaN باعث فعال شدن ماده یا الزام COA/assay آن نمی‌شود. مجموع inclusionهای مثبت باید ۱۰۰٪ باشد؛ هیچ normalization انجام نمی‌شود.
+- گزارش status=`MISSING` را «داده ناکافی/محاسبه‌نشده» نشان می‌دهد و coverage_issue را نمایش می‌دهد؛ مقدار مفقود صفر یا کمبود قطعی تلقی نمی‌شود.
+- cohort فعال بر اساس status تأییدشده است؛ superseded وارد محاسبه نمی‌شود.
+- PR #45 Adineh CI run `50421516856`: success؛ Stage 8 database verification run `50421516925`: success.
+- PR #42 و #43 بسته شدند و در PR #45 یکپارچه شدند؛ PR #38 نیز بسته شد چون حذف دکمه ساخت با تصمیم دو‌دکمه‌ای کاربر سازگار نبود.
+
+### وضعیت فعلی بعد از PR #45
+- شاخه استقرار: `integration/v1.6.3-engine`، commit `9801b3cb6231838375f6b2264fca62abedecf060`.
+- مرحله فعال بعدی همچنان catalog-first material selection و reference-profile fallback معتبر است؛ مسیر فعلی برای هر ماده فعال هنوز lot/COA/cohort آنالیز تأییدشده می‌خواهد.
+- انتشار زنده Railway هنوز از طریق ابزار دسترسی موجود قابل تأیید نشده است؛ تا زمان مشاهده deployment commit و بررسی نسخه عمومی، live deployment را قطعی اعلام نکنید.
