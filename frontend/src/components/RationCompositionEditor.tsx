@@ -109,7 +109,7 @@ export function RationCompositionEditor({
     };
     const ingredient: RationCatalogIngredient = {
       ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
-      canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other",
+      canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other", grade: grade || undefined,
       data_status: "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده", aliases: [],
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
