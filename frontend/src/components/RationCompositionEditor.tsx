@@ -6,6 +6,7 @@ export type RationCatalogIngredient = {
   canonical_name: string;
   ingredient_group: string;
   data_status?: string;
+  grade?: string;
   aliases?: string[];
   manufacturer?: string;
   sku?: string;
