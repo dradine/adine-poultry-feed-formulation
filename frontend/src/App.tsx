@@ -111,7 +111,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
 
 export default function App() {
   const { workspace, workspaces, session, localOnly, signOut, selectWorkspace } = useAuthWorkspace();
-  const [page, setPage] = useState<Page>("formulation");
+  const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -2017,12 +2017,12 @@ export default function App() {
                   <section className="candidate-launch-panel">
                     <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
                     <p className="muted-note">در مسیر عملیاتی فقط محموله و آنالیز تأییدشده پذیرفته می‌شود؛ برای پیش‌نمایش پژوهشی می‌توانید محموله دارای قیمت و آنالیز واردشده را نیز انتخاب کنید. وضعیت تأیید هر مورد جداگانه نمایش داده می‌شود.</p>
-                    {candidateLotRows.length === 0 ? <EmptyState icon={Boxes} title="محموله‌ای ثبت نشده" text="ابتدا مواد اولیه و محموله‌های واقعی را در بانک مواد اولیه ثبت کنید." /> : (
-                      <div className="analysis-accordion-list">
+                    <div className="analysis-accordion-list">
                         {candidateIngredientGroups.map(([category, rows], groupIndex) => (
                           <details className="analysis-accordion" key={category} open={groupIndex === 0}>
                             <summary><span>{category}</span><small>{rows.length.toLocaleString("fa-IR")} محموله · {rows.filter(({ lot }) => selectedLotIds.includes(lot.id)).length.toLocaleString("fa-IR")} انتخاب‌شده</small></summary>
                             <div className="candidate-lot-list">
+                              {rows.length === 0 && <p className="muted-note">هنوز محموله‌ای در این دسته ثبت نشده است؛ پس از ثبت محموله، اقلام اینجا نمایش داده می‌شوند.</p>}
                               {rows.map(({ lot, reason }) => {
                                 const selected = selectedLotIds.includes(lot.id);
                                 const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
@@ -2052,7 +2052,6 @@ export default function App() {
                           </details>
                         ))}
                       </div>
-                    )}
                     {formulationMode === "build" && selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {formulationMode === "build" && selectedCandidateLots.length > 0 && (
                       <div className="draft-section">
