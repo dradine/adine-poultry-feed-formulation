@@ -92,7 +92,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (!lot.coaDocumentRef) return "برای ورود محموله به موتور، COA معتبر باید پیوست شود.";
   if (lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
   if (requirePrice && (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0)) return "قیمت معتبر و مثبت برای این محموله ثبت نشده است.";
-  const activeCohort = analyses.filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved");
+  const activeCohort = analyses.filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved" && item.reviewStatus !== "superseded");
   if (activeCohort.some((item) => !item.labName?.trim())) return "نام آزمایشگاه برای همه آنالیزهای تأییدشده باید ثبت شده باشد.";
   if (new Set(activeCohort.map((item) => item.sampleDate)).size > 1 || new Set(activeCohort.map((item) => item.labName?.trim())).size > 1) {
     return "آنالیزهای فعال از تاریخ نمونه‌گیری یا آزمایشگاه متفاوت‌اند؛ گروه قبلی باید با تأیید صریح جایگزین شود.";
@@ -104,7 +104,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
   if (requireCompleteNutrients) {
     const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
-      analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
+      analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved" && item.reviewStatus !== "superseded"
         && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
         && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
     for (const decision of decisions) {
@@ -762,6 +762,12 @@ export default function App() {
   }
 
   async function handleAnalyzeManualFormula() {
+    const percentages = selectedCandidateLots.map((lot) => {
+      const raw = manualInclusionInputs[lot.id];
+      return { lot, value: raw === undefined || raw.trim() === "" ? NaN : Number(raw) };
+    });
+    const activePercentages = percentages.filter(({ value }) => Number.isFinite(value) && value > 0);
+    const activeLots = activePercentages.map(({ lot }) => lot);
     const blockers: string[] = [];
     if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
       blockers.push("اتصال آنلاین، نشست معتبر و فضای کاری انتخاب‌شده لازم است.");
@@ -785,10 +791,10 @@ export default function App() {
     if (selectedCandidateLots.length === 0) {
       blockers.push("هیچ محموله‌ای انتخاب نشده است؛ ابتدا محموله واقعی را در بانک مواد اولیه ثبت و انتخاب کنید.");
     }
-    if (selectedCandidateLots.length !== new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size) {
-      blockers.push("برای هر ماده فقط یک محموله یکتا انتخاب کنید.");
+    if (activeLots.length !== new Set(activeLots.map((lot) => lot.ingredientId)).size) {
+      blockers.push("برای هر ماده واردشده با درصد مثبت فقط یک محموله یکتا انتخاب کنید.");
     }
-    for (const lot of selectedCandidateLots) {
+    for (const lot of activeLots) {
       const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false);
       if (reason) blockers.push(`${lot.ingredientName}: ${reason}`);
     }
@@ -801,14 +807,10 @@ export default function App() {
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
-    if (!decisions.length || !selectedCandidateLots.length) {
-      setManualAnalysisMessage("ابتدا منبع نیازمندی‌ها را بررسی و حداقل یک محموله را انتخاب کنید.");
+    if (!decisions.length || !activePercentages.length) {
+      setManualAnalysisMessage("ابتدا منبع نیازمندی‌ها را بررسی و حداقل یک ماده با درصد ورود بیشتر از صفر وارد کنید.");
       return;
     }
-    const percentages = selectedCandidateLots.map((lot) => {
-      const raw = manualInclusionInputs[lot.id];
-      return { lot, value: raw === undefined || raw.trim() === "" ? NaN : Number(raw) };
-    });
     if (percentages.some(({ value }) => !Number.isFinite(value) || value < 0 || value > 100)) {
       setManualAnalysisMessage("درصد ورود تمام مواد باید عددی معتبر بین صفر تا ۱۰۰ باشد.");
       return;
@@ -885,9 +887,9 @@ export default function App() {
       early_developing: earlyDeveloping,
       digestibility_preference: digestibilityPreference,
       requirement_policy: "auto",
-      currency: selectedCurrencies[0] ?? "IRR",
-      inclusions: Object.fromEntries(percentages.map(({ lot, value }) => [lot.ingredientId, value / 100])),
-      ingredients: percentages.map(({ lot }) => ({
+      currency: "IRR",
+      inclusions: Object.fromEntries(activePercentages.map(({ lot, value }) => [lot.ingredientId, value / 100])),
+      ingredients: activePercentages.map(({ lot }) => ({
         ingredient_id: lot.ingredientId,
         lot_id: lot.id,
         canonical_name: lot.ingredientName,
@@ -923,7 +925,7 @@ export default function App() {
       const workbenchRequest = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== "inclusions"));
       setLastFormulationRequest({
         ...workbenchRequest,
-        currency: selectedCurrencies[0] ?? "IRR",
+        currency: selectedCurrencies[0],
         decimals: Number(draftDecimals),
       });
       setManualAnalysisMessage(body.persistence?.persisted
@@ -2172,11 +2174,12 @@ export default function App() {
                             {(manualAnalysisResult.nutrients ?? []).map((item: Record<string, any>) => (
                               <div className="source-decision" key={item.nutrient_id}>
                                 <strong>{referenceNutrientLabel(item.nutrient_id)}</strong>
-                                <span className={item.status === "WITHIN_RANGE" ? "status-tag success" : "status-tag warn"}>{item.status === "WITHIN_RANGE" ? "در محدوده" : item.supply !== null && item.lower !== null && Number(item.supply) < Number(item.lower) ? "کمبود" : item.supply !== null && item.upper !== null && Number(item.supply) > Number(item.upper) ? "مازاد" : "خارج از محدوده"}</span>
-                                <small>مقدار جیره: {item.supply === null ? "ناموجود" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
+                                <span className={item.status === "WITHIN_RANGE" ? "status-tag success" : "status-tag warn"}>{item.status === "MISSING" ? "داده ناکافی" : item.status === "WITHIN_RANGE" ? "در محدوده" : item.supply !== null && item.lower !== null && Number(item.supply) < Number(item.lower) ? "کمبود" : item.supply !== null && item.upper !== null && Number(item.supply) > Number(item.upper) ? "مازاد" : "خارج از محدوده"}</span>
+                                <small>مقدار جیره: {item.supply === null ? "محاسبه‌نشده" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
                                 <small>محدوده مرجع: {item.lower ?? "—"} تا {item.upper ?? "—"} {item.unit}</small>
                                 {item.margin_to_lower !== null && item.margin_to_lower !== undefined && <small>فاصله از حداقل: {Number(item.margin_to_lower).toLocaleString("fa-IR")} {item.unit} · پوشش حداقل: {item.coverage_pct_of_lower === null ? "—" : `${Number(item.coverage_pct_of_lower).toLocaleString("fa-IR", { maximumFractionDigits: 2 })}٪`}</small>}
                                 {item.margin_to_upper !== null && item.margin_to_upper !== undefined && <small>فاصله تا حد بالا: {Number(item.margin_to_upper).toLocaleString("fa-IR")} {item.unit}</small>}
+                                {item.coverage_issue?.message && <small>علت محاسبه‌نشدن: {item.coverage_issue.message}</small>}
                                 <small>منبع: {item.source_id} · نسخه {item.source_version}</small>
                               </div>
                             ))}
@@ -2186,7 +2189,7 @@ export default function App() {
                               return (
                                 <div className="source-decision" key={ingredientId}>
                                   <strong>{lot?.ingredientName ?? ingredientId}</strong>
-                                  <small>ورود: {(Number(breakdown.inclusion_percent ?? 0)).toLocaleString("fa-IR", { maximumFractionDigits: 5 })}٪ · مقدار در تن: {Number(breakdown.amount_kg_per_tonne ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 3 })} کیلوگرم</small>
+                                  <small>ورود: {Number(breakdown.inclusion_percent ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 5 })}٪ · مقدار در تن: {Number(breakdown.amount_kg_per_tonne ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 3 })} کیلوگرم</small>
                                   {Object.entries(breakdown.nutrient_contribution ?? {}).map(([nutrientId, contribution]) => (
                                     <small key={nutrientId}>{referenceNutrientLabel(nutrientId)}: {Number(contribution).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}</small>
                                   ))}
