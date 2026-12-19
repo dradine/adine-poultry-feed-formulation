@@ -194,7 +194,7 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue({
       equals: () => ({ toArray: async () => [] })
     } as never);
-    vi.spyOn(localDb.ingredients, "bulkPut");
+    vi.spyOn(localDb.ingredients, "bulkPut").mockResolvedValue([] as never);
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
     vi.spyOn(localDb.ingredientLots, "bulkDelete");
     vi.spyOn(localDb.ingredientAnalyses, "bulkPut");
