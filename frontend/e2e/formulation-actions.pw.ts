@@ -8,8 +8,7 @@ test("ration actions stay visible, distinguish production from research, and exp
   });
 
   await page.goto("/");
-  await page.locator(".nav-item").filter({ hasText: "فرمولاسیون جیره" }).click();
-
+  await expect(page.getByRole("heading", { name: "مرکز فرمولاسیون آدینه" })).toBeVisible();
   await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
 
@@ -56,6 +55,8 @@ test("ration actions stay visible, distinguish production from research, and exp
 test("mobile navigation keeps ration analysis and generation actions reachable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
   await page.getByRole("button", { name: "بازکردن منو" }).click();
   await page.locator(".nav-item").filter({ hasText: "فرمولاسیون جیره" }).click();
 
