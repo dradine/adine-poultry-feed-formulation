@@ -191,6 +191,12 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
         payload["inclusions"][ingredient_id] = 0.05
     for requirement in payload["requirements"]:
         requirement["provenance"]["evidence_class"] = "breeder_recommendation"
+    payload["requirements"].append({
+        **payload["requirements"][0],
+        "nutrient_id": "EE",
+        "lower": 20,
+        "upper": 100,
+    })
 
     def snapshot(lot_id, ingredient_id, cp):
         return {
@@ -271,6 +277,8 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
     assert len(body["inclusions"]) == 20
     assert abs(sum(body["inclusions"].values()) - 1.0) < 1e-12
     assert body["nutrients"][0]["supply"] == 200
+    assert body["nutrients"][1]["status"] == "MISSING"
+    assert body["nutrients"][1]["coverage_issue"]["code"] == "V163_MISSING_NUTRIENT"
     assert body["cost_status"] == "INCOMPLETE"
     assert body["cost_per_kg_as_fed"] is None
     assert body["currency"] is None
