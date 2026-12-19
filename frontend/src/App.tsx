@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
-  Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
+  Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
+  Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
@@ -124,7 +124,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
 
 export default function App() {
   const { workspace, workspaces, session, localOnly, signOut, selectWorkspace } = useAuthWorkspace();
-  const [page, setPage] = useState<Page>("formulation");
+  const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -1845,8 +1845,8 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell" dir="rtl">
-      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+    <div className={`app-shell ${page === "dashboard" ? "app-shell-dashboard" : ""}`} dir="rtl">
+      {page !== "dashboard" && <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Sprout size={22} strokeWidth={2.2} /></div>
           <div>
@@ -1875,12 +1875,12 @@ export default function App() {
           <div className="safety-note"><ShieldCheck size={18} /><span>خروجی‌های محاسباتی تا تأیید متخصص، کاندیدا هستند.</span></div>
           <div className="sidebar-version"><span>نسخه توسعه</span><strong>0.10.2</strong></div>
         </div>
-      </aside>
+      </aside>}
 
-      {mobileMenu && <button className="scrim" onClick={() => setMobileMenu(false)} aria-label="بستن منو" />}
+      {page !== "dashboard" && mobileMenu && <button className="scrim" onClick={() => setMobileMenu(false)} aria-label="بستن منو" />}
 
       <main className="main-area">
-        <header className="topbar">
+        {page !== "dashboard" && <header className="topbar">
           <div className="topbar-heading">
             <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu(true)} aria-label="بازکردن منو"><Menu size={20} /></button>
             <div><span className="eyebrow">آدینه / {navigation.find((item) => item.id === page)?.label}</span><h1>{pageTitles[page]}</h1></div>
@@ -1895,39 +1895,35 @@ export default function App() {
             <div className="avatar">{session?.user.email?.slice(0, 1).toLocaleUpperCase("fa-IR") ?? "آ"}</div>
             {session && <button className="icon-button signout-button" onClick={() => void signOut()} aria-label="خروج از حساب" title="خروج"><LogOut size={17} /></button>}
           </div>
-        </header>
+        </header>}
 
-        <div className="page-content">
+        <div className={`page-content ${page === "dashboard" ? "dashboard-page-content" : ""}`}>
           {page === "dashboard" && (
-            <>
-              <section className="welcome-row">
-                <div><p className="eyebrow">محیط تخصصی تغذیه و فرمولاسیون</p><h2>سلام، به فضای کاری آدینه خوش آمدید</h2><p>اطلاعات مواد اولیه، پروفایل‌های تغذیه‌ای و فرمول‌های خود را در یک محیط یکپارچه مدیریت کنید.</p></div>
-                <div className="welcome-icon"><Leaf size={32} /></div>
-              </section>
-              <section className="stats-grid">
-                <StatCard icon={Boxes} label="مواد اولیه ثبت‌شده" value={counts.ingredients.toLocaleString("fa-IR")} note="ذخیره‌شده روی این دستگاه" />
-                <StatCard icon={Wheat} label="پیش‌نویس جیره‌ها" value={counts.drafts.toLocaleString("fa-IR")} note="فرمول‌های در حال تکمیل" />
-                <StatCard icon={Cloud} label="در صف همگام‌سازی" value={counts.pendingSync.toLocaleString("fa-IR")} note="عملیات منتظر ارسال" />
-                <StatCard icon={Activity} label="موتور محاسباتی" value="گیت علمی" note="هسته LP موجود؛ اجرای Candidate تا تأیید داده‌ها بسته است" />
-              </section>
-              <section className="content-grid">
-                <div className="panel quick-panel">
-                  <div className="panel-heading"><div><h3>شروع سریع</h3><p>کارهای اصلی سامانه</p></div><span className="panel-icon"><Sprout size={18} /></span></div>
-                  <div className="quick-actions">
-                    <button className="quick-action" onClick={() => { setPage("formulation"); }}><span className="quick-icon green"><Wheat size={19} /></span><span><strong>ساخت جیره جدید</strong><small>تعریف سویه، سن و نیازهای تغذیه‌ای</small></span><ChevronLeft size={17} /></button>
-                    <button className="quick-action" onClick={() => { setPage("ingredients"); setShowIngredientForm(true); }}><span className="quick-icon sand"><Plus size={19} /></span><span><strong>ثبت ماده اولیه</strong><small>افزودن قیمت و اطلاعات ترکیب</small></span><ChevronLeft size={17} /></button>
-                    <button className="quick-action" onClick={() => setPage("profiles")}><span className="quick-icon blue"><BookOpen size={19} /></span><span><strong>بررسی استانداردها</strong><small>مشاهده وضعیت منابع و پروفایل‌ها</small></span><ChevronLeft size={17} /></button>
-                  </div>
-                </div>
-                <div className="panel status-panel">
-                  <div className="panel-heading"><div><h3>وضعیت سامانه</h3><p>ذخیره‌سازی و اعتبار علمی</p></div><span className="panel-icon"><ShieldCheck size={18} /></span></div>
-                  <div className="status-row"><span className="status-indicator good" /><div><strong>حافظه محلی فعال</strong><small>ثبت داده بدون اینترنت امکان‌پذیر است.</small></div><span className="status-tag success">فعال</span></div>
-                  <div className="status-row"><span className="status-indicator warn" /><div><strong>همگام‌سازی ابری</strong><small>{syncStatus.detail}</small></div><span className={"status-tag " + (apiBaseUrl && session ? "success" : "pending")}>{apiBaseUrl && session ? "فعال" : "نیازمند اتصال"}</span></div>
-                  <div className="status-row"><span className="status-indicator warn" /><div><strong>پروفایل‌های عددی</strong><small>تا تأیید منبع و نسخه، برای تولید مسدودند.</small></div><span className="status-tag pending">محدود</span></div>
-                </div>
-              </section>
-              <section className="notice-banner"><ShieldCheck size={20} /><div><strong>اصل ایمنی علمی</strong><p>هیچ مقدار ناشناخته‌ای صفر فرض نمی‌شود؛ استانداردهای NASEM و توصیه‌های شرکت‌های ژنتیکی جدا نگه داشته می‌شوند.</p></div></section>
-            </>
+            <section className="dashboard-launcher" aria-label="انتخاب عملیات اصلی">
+              <div className="dashboard-brand">
+                <div className="dashboard-brand-mark"><Sprout size={28} strokeWidth={2.1} /></div>
+                <h1>آدینه</h1>
+                <p>سامانه تخصصی فرمولاسیون جیره گوشتی</p>
+              </div>
+              <div className="dashboard-actions">
+                <button type="button" className="dashboard-action dashboard-action-analysis" onClick={() => {
+                  setFormulationMode("analyze");
+                  setManualAnalysisResult(null); setManualAnalysisMessage("");
+                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
+                }}>
+                  <Beaker size={25} />
+                  <span>تحلیل جیره موجود</span>
+                </button>
+                <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
+                  setFormulationMode("build");
+                  setManualAnalysisResult(null); setManualAnalysisMessage("");
+                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
+                }}>
+                  <Wheat size={25} />
+                  <span>ساخت جیره جدید</span>
+                </button>
+              </div>
+            </section>
           )}
 
           {page === "formulation" && (
@@ -2129,6 +2125,7 @@ export default function App() {
                       <div className="candidate-result analysis-formula-editor">
                         <div className="draft-section-heading"><strong>ترکیب جیره موجود</strong><span>ورود بر اساس وزن یا درصد</span></div>
                         <p className="muted-note">وزن بچ را مشخص کنید. با تغییر وزن هر ماده، درصد آن و با تغییر درصد، وزن آن به‌صورت خودکار محاسبه می‌شود. هیچ مقداری در فرمول اصلی نرمال یا اصلاح نمی‌شود.</p>
+                        <p className="muted-note">وزن‌ها بر مبنای کیلوگرم محصول به‌صورت as-fed هستند. برای افزودنی‌های دوزمحور (مانند FTU، CFU یا mL/ton)، واحد مصرف و در صورت نیاز چگالی باید در مشخصات معتبر همان محصول تعریف شده باشد؛ تبدیل حدسی انجام نمی‌شود.</p>
                         <div className="form-grid analysis-batch-control">
                           <label>وزن کل بچ (کیلوگرم)
                             <input type="number" min="0.001" step="any" value={manualBatchSizeKg} onChange={(event) => setManualBatchSizeKg(event.target.value)} />
@@ -2917,10 +2914,6 @@ export default function App() {
       </nav>
     </div>
   );
-}
-
-function StatCard({ icon: Icon, label, value, note }: { icon: typeof Home; label: string; value: string; note: string }) {
-  return <div className="stat-card"><span className="stat-icon"><Icon size={19} /></span><span className="stat-label">{label}</span><strong className="stat-value">{value}</strong><small>{note}</small></div>;
 }
 
 function EmptyState({ icon: Icon, title, text }: { icon: typeof Home; title: string; text: string }) {
