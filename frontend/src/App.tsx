@@ -1845,7 +1845,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell" dir="rtl">
+    <div className={`app-shell ${page === "formulation" ? "analysis-only-shell" : ""}`} dir="rtl">
       <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Sprout size={22} strokeWidth={2.2} /></div>
@@ -1932,34 +1932,15 @@ export default function App() {
 
           {page === "formulation" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>مرکز فرمولاسیون آدینه</h3><p>ابتدا مشخص کنید جیره موجود را تحلیل می‌کنید یا جیره جدید می‌سازید.</p></div><span className="panel-icon"><Wheat size={18} /></span></div>
-              <div className="form-grid">
-                <button type="button" className={formulationMode === "analyze" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("analyze"); setManualAnalysisResult(null); setManualAnalysisMessage(""); setCandidateMessage(""); setCandidateResult(null); }}>تحلیل جیره موجود</button>
-                <button type="button" className={formulationMode === "build" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("build"); setManualAnalysisResult(null); setManualAnalysisMessage(""); setCandidateMessage(""); setCandidateResult(null); }}>ساخت جیره جدید</button>
-              </div>
-              <section className="candidate-launch-panel" aria-label="اجرای تحلیل یا تولید جیره">
-                <div className="draft-section-heading"><strong>اجرای عملیات</strong><span>{formulationMode === "analyze" ? "تحلیل فرمول ثابت" : "تولید جیره جدید"}</span></div>
+              <div className="panel-heading"><div><h3>تحلیل جیره موجود</h3><p>ترکیب فعلی خوراک را وارد کنید تا تناسب آن با سویه، جنس، سن، وزن و مرحله پرورش بررسی شود؛ فرمول ورودی بدون تغییر باقی می‌ماند.</p></div><span className="panel-icon"><Beaker size={18} /></span></div>
+              <section className="candidate-launch-panel" aria-label="اجرای تحلیل جیره موجود">
+                <div className="draft-section-heading"><strong>تحلیل فرمول ثابت</strong><span>بدون بهینه‌سازی یا تغییر درصدها</span></div>
                 <div className="form-grid">
-                  {formulationMode === "analyze" ? (
-                    <button type="button" className="primary-button" disabled={manualAnalysisLoading}
-                      aria-label="اجرای تحلیل جیره موجود"
-                      onClick={() => void handleAnalyzeManualFormula()}>
-                      {manualAnalysisLoading ? "در حال تحلیل..." : "اجرای تحلیل جیره موجود"}
-                    </button>
-                  ) : (
-                    <>
-                      <button type="button" className="primary-button" disabled={candidateLoading}
-                        aria-label="ساخت جیره عملیاتی و مقایسه سناریوها"
-                        onClick={() => void handleRunCandidate("multi")}>
-                        {candidateLoading ? "در حال محاسبه..." : "ساخت جیره عملیاتی و مقایسه سناریوها"}
-                      </button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading}
-                        aria-label="پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید"
-                        onClick={() => void handleRunCandidate("research")}>
-                        پیش‌نمایش پژوهشی (غیرقابل استفاده برای تولید)
-                      </button>
-                    </>
-                  )}
+                  <button type="button" className="primary-button" disabled={manualAnalysisLoading}
+                    aria-label="اجرای تحلیل جیره موجود"
+                    onClick={() => void handleAnalyzeManualFormula()}>
+                    {manualAnalysisLoading ? "در حال تحلیل..." : "اجرای تحلیل جیره موجود"}
+                  </button>
                 </div>
                 {formulationMode === "analyze" && manualAnalysisMessage && <div className="inline-message"><Beaker size={17} />{manualAnalysisMessage}</div>}
                 {formulationMode === "build" && candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
@@ -1976,9 +1957,7 @@ export default function App() {
                     </button>
                   </div>
                 )}
-                <p className="muted-note">{formulationMode === "analyze"
-                  ? manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "دکمه تحلیل در دسترس است؛ منبع نیاز، محموله واقعی، آنالیز هم‌مبنا و درصد ورود هر ماده باید معتبر باشند. با فشردن دکمه، علت دقیق توقف نمایش داده می‌شود."
-                  : researchPreviewCanRun ? "پیش‌نمایش پژوهشی آماده اجراست؛ نتیجه فقط Candidate پژوهشی است و مجوز تولید یا تغذیه نیست." : "ساخت عملیاتی فقط با منبع و پروفایل تأییدشده، سیاست مصرف مستند، محموله و آنالیز هم‌مبنا، قیمت معتبر و عبور از اعتبارسنج مستقل انجام می‌شود. پیش‌نمایش پژوهشی مسیر جداگانه‌ای دارد."}</p>
+                <p className="muted-note">{manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "برای تحلیل معتبر، سویه، سن، جنس، فاز، مواد و درصد ورود آن‌ها و شواهد ترکیب مغذی باید مشخص باشند. در صورت نبود داده معتبر، مورد نامشخص گزارش می‌شود و داده تخمینی جایگزین نخواهد شد."}</p>
               </section>
               <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند؛ تأمین مواد مغذی تحلیل می‌شود و هزینه فقط در صورت وجود قیمت معتبر گزارش خواهد شد. هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
               {["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت جیره مسدود است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت جیره مسدود می‌ماند." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "COBB700" ? "مشخصات Cobb 700 در کاتالوگ نسخه‌دار موجود است؛ رکوردهای منبع و تأیید در پایگاه عملیاتی هنوز متصل نشده‌اند." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
