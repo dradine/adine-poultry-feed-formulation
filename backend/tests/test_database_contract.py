@@ -153,6 +153,8 @@ def test_v1_1_lot_snapshot_reads_only_tenant_scoped_verified_source_rows(monkeyp
                     "reviewed_by": "reviewer-1", "reviewed_at": "2026-11-03T10:00:00Z",
                     "superseded_at": None,
                 }])
+            if url.endswith("/ingredient_catalog"):
+                return Response([{"ingredient_id": "MAIZE_GRAIN", "canonical_name": "Maize grain", "is_active": True}])
             if url.endswith("/ingredient_lot_prices"):
                 return Response([{
                     "price_id": "price-1", "tenant_id": "tenant-1", "lot_id": "lot-1",
@@ -169,10 +171,14 @@ def test_v1_1_lot_snapshot_reads_only_tenant_scoped_verified_source_rows(monkeyp
     assert result["cost_currency"] == "IRR"
     assert result["lot"]["tenant_id"] == "tenant-1"
     assert len(result["analyses"]) == 1
-    assert len(calls) == 3
-    for _url, params in calls:
-        assert params["tenant_id"] == "eq.tenant-1"
-        assert params["lot_id"] == "eq.lot-1"
+    assert len(calls) == 4
+    for url, params in calls:
+        if url.endswith(("/ingredient_lots", "/ingredient_analyses", "/ingredient_lot_prices")):
+            assert params["tenant_id"] == "eq.tenant-1"
+            assert params["lot_id"] == "eq.lot-1"
+        elif url.endswith("/ingredient_catalog"):
+            assert params["ingredient_id"] == "eq.MAIZE_GRAIN"
+            assert params["is_active"] == "eq.true"
     analysis_params = next(params for url, params in calls if url.endswith("/ingredient_analyses"))
     assert analysis_params["review_status"] == "eq.approved"
     assert analysis_params["superseded_at"] == "is.null"
@@ -198,9 +204,11 @@ def test_v1_1_lot_snapshot_rejects_missing_or_ambiguous_prices(monkeypatch):
 
         async def get(self, url, *, headers, params):
             if url.endswith("/ingredient_lots"):
-                return Response([{"lot_id": "lot-1"}])
+                return Response([{"lot_id": "lot-1", "ingredient_id": "MAIZE_GRAIN"}])
             if url.endswith("/ingredient_analyses"):
                 return Response([])
+            if url.endswith("/ingredient_catalog"):
+                return Response([{"ingredient_id": "MAIZE_GRAIN", "canonical_name": "Maize grain", "is_active": True}])
             if url.endswith("/ingredient_lot_prices"):
                 if self.ambiguous:
                     return Response([
