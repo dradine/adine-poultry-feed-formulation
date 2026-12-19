@@ -2418,8 +2418,10 @@ export default function App() {
                     </button>
                   )}
                   {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
-                  {selectedCandidateLots.map((lot) => {
-                    const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+                  {(formulationMode === "analyze" ? manualIncludedLots : selectedCandidateLots).map((lot) => {
+                    const reason = formulationMode === "analyze"
+                      ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false)
+                      : lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
                     return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
                   })}
                 </div>
