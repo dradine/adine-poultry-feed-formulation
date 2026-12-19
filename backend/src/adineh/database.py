@@ -845,7 +845,7 @@ async def fetch_ingredient_use_policies(
 async def fetch_v1_1_lot_matrix_snapshot(
     *, tenant_id: str, lot_id: str, require_price: bool = True
 ) -> dict[str, Any]:
-    """Fetch one tenant-scoped lot and its active approved assays; price may be optional for exact analysis."""
+    """Fetch a tenant-scoped lot and approved assays; price is optional for exact analysis."""
     if not tenant_id or not lot_id:
         raise HTTPException(status_code=400, detail="Tenant and lot IDs are required.")
     url, key = _admin_config()
@@ -885,8 +885,7 @@ async def fetch_v1_1_lot_matrix_snapshot(
         analysis_response.raise_for_status()
         analyses = analysis_response.json()
 
-        try:
-            catalog_response = await client.get(
+        catalog_response = await client.get(
             f"{url}/rest/v1/ingredient_catalog",
             headers=headers,
             params={
@@ -903,7 +902,8 @@ async def fetch_v1_1_lot_matrix_snapshot(
                 detail={"code": "BLOCKED_INACTIVE_OR_UNKNOWN_INGREDIENT", "ingredient_id": lot["ingredient_id"]},
             )
 
-        price_response = await client.get(
+        try:
+            price_response = await client.get(
                 f"{url}/rest/v1/ingredient_lot_prices",
                 headers=headers,
                 params={
@@ -946,6 +946,7 @@ async def fetch_v1_1_lot_matrix_snapshot(
         if valid_from <= now and (valid_until is None or valid_until > now):
             active_prices.append(row)
 
+    catalog = catalog_rows[0]
     if len(active_prices) != 1:
         if require_price:
             if not active_prices:
@@ -962,7 +963,7 @@ async def fetch_v1_1_lot_matrix_snapshot(
                 },
             )
         return {
-            "lot": lot, "catalog": catalog_rows[0], "analyses": analyses, "cost_per_kg": None,
+            "lot": lot, "catalog": catalog, "analyses": analyses, "cost_per_kg": None,
             "cost_currency": None, "price": None,
         }
 
@@ -970,7 +971,12 @@ async def fetch_v1_1_lot_matrix_snapshot(
     try:
         cost_per_kg = _validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)
         currency = price.get("currency")
-        if not isinstance(currency, str) or len(currency.strip()) != 3 or not currency.strip().isalpha() or not currency.strip().isupper():
+        if (
+            not isinstance(currency, str)
+            or len(currency.strip()) != 3
+            or not currency.strip().isalpha()
+            or not currency.strip().isupper()
+        ):
             raise HTTPException(
                 status_code=422,
                 detail={"code": "BLOCKED_PRICE_CURRENCY_MISSING", "lot_id": lot_id},
@@ -979,12 +985,12 @@ async def fetch_v1_1_lot_matrix_snapshot(
         if require_price:
             raise
         return {
-            "lot": lot, "analyses": analyses, "cost_per_kg": None,
+            "lot": lot, "catalog": catalog, "analyses": analyses, "cost_per_kg": None,
             "cost_currency": None, "price": None,
         }
     return {
         "lot": lot,
-        "catalog": catalog_rows[0],
+        "catalog": catalog,
         "analyses": analyses,
         "cost_per_kg": cost_per_kg,
         "cost_currency": currency,
