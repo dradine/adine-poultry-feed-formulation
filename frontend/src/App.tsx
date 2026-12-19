@@ -12,7 +12,7 @@ import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type 
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
-import { percentToWeight, weightToPercent } from "./lib/rationInput";
+import { isPositiveInclusion, percentToWeight, weightToPercent } from "./lib/rationInput";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 
@@ -770,9 +770,9 @@ export default function App() {
   async function handleAnalyzeManualFormula() {
     const percentages = selectedCandidateLots.map((lot) => {
       const raw = manualInclusionInputs[lot.id];
-      return { lot, value: raw === undefined || raw.trim() === "" ? NaN : Number(raw) };
+      return { lot, value: raw === undefined || raw.trim() === "" ? 0 : Number(raw) };
     });
-    const activePercentages = percentages.filter(({ value }) => Number.isFinite(value) && value > 0);
+    const activePercentages = percentages.filter(({ value }) => isPositiveInclusion(value));
     const activeLots = activePercentages.map(({ lot }) => lot);
     const blockers: string[] = [];
     if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
