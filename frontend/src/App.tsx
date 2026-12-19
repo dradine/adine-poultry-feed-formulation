@@ -2080,7 +2080,7 @@ export default function App() {
                         ))}
                       </div>
                     )}
-                    {formulationMode === "analyze" && selectedCandidateLots.length > 0 && (
+                    {formulationMode === "analyze" && (
                       <div className="candidate-result analysis-formula-editor">
                         <div className="draft-section-heading"><strong>ترکیب جیره موجود</strong><span>ورود بر اساس وزن یا درصد</span></div>
                         <p className="muted-note">وزن بچ را مشخص کنید. با تغییر وزن هر ماده، درصد آن و با تغییر درصد، وزن آن به‌صورت خودکار محاسبه می‌شود. هیچ مقداری در فرمول اصلی نرمال یا اصلاح نمی‌شود.</p>
