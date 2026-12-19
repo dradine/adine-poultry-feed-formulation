@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { RationCompositionEditor, type RationCatalogIngredient } from "./RationCompositionEditor";
+
+const catalog: RationCatalogIngredient[] = [
+  { ingredient_id: "MAIZE_GRAIN", canonical_name: "ذرت دانه‌ای", ingredient_group: "grains", data_status: "مرجع علمی موجود" },
+  { ingredient_id: "SOYBEAN_MEAL_46", canonical_name: "کنجاله سویا ۴۶٪", ingredient_group: "protein_meals", data_status: "نیازمند بررسی منبع" },
+];
+
+describe("RationCompositionEditor", () => {
+  it("renders all seven catalog groups without requiring physical lots", () => {
+    const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
+      catalog, batchSizeKg: 1000, rows: [], onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+    }));
+    for (const group of ["مواد پایه و انرژی‌زا", "مواد معدنی", "اسیدهای آمینه", "کنسانتره‌ها", "مکمل‌ها و پرمیکس‌ها", "افزودنی‌ها و آنزیم‌ها", "سایر مواد اولیه"]) {
+      expect(html).toContain(group);
+    }
+    expect(html).toContain("ذرت دانه‌ای");
+    expect(html).toContain("کنجاله سویا ۴۶٪");
+    expect(html).toContain("انتخاب و افزودن ماده");
+    expect(html).not.toContain("محموله ثبت نشده");
+  });
+
+  it("provides independent editable percent, weight and Toman price inputs", () => {
+    const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
+      catalog, batchSizeKg: 1000,
+      rows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "12500", basis: "percent" }],
+      onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+    }));
+    expect(html).toContain('aria-label="درصد ذرت دانه‌ای"');
+    expect(html).toContain('aria-label="وزن ذرت دانه‌ای"');
+    expect(html).toContain('aria-label="قیمت ذرت دانه‌ای به تومان"');
+    expect(html).toContain("هزینه ردیف (تومان)");
+    expect(html).toContain("جمع هزینه بچ");
+    expect(html).toContain("قیمت تمام‌شده هر کیلو");
+  });
+
+  it("keeps a catalog ingredient visible when nutrient data is not yet confirmed", () => {
+    const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
+      catalog, batchSizeKg: 1000,
+      rows: [{ ingredientId: "SOYBEAN_MEAL_46", percent: "40", weightKg: "400", priceTomanPerKg: "", basis: "percent" }],
+      onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+    }));
+    expect(html).toContain("کنجاله سویا ۴۶٪");
+    expect(html).toContain("نیازمند بررسی منبع");
+    expect(html).toContain("قیمت برخی مواد وارد نشده");
+  });
+});
