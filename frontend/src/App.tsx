@@ -2216,6 +2216,7 @@ export default function App() {
                           }}
                           disabled={manualAnalysisLoading}
                         />
+                        {rationCompositionRows.some((row) => !selectedCandidateLots.some((lot) => lot.ingredientId === row.ingredientId)) && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">یک یا چند ماده فقط در ترکیب جیره ثبت شده و هنوز به محموله و آنالیز تأییدشده متصل نیستند؛ هزینه‌گذاری انجام می‌شود، اما تحلیل علمی این اقلام تا تأیید داده و اتصال به محموله معتبر فعال نخواهد شد.</p>}
                         <div className="mt-3 flex flex-wrap items-center gap-3">
                           <button type="button" className="secondary-button" onClick={() => void saveRationCompositionToWorkspace()}
                             disabled={!workspace?.tenantId || !online || manualAnalysisLoading}>ذخیره ترکیب در فضای کاری</button>
