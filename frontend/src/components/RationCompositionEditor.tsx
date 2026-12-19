@@ -239,8 +239,12 @@ export function RationCompositionEditor({
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {[
                         ["moisture_pct","رطوبت (%)"],["crude_protein_pct","پروتئین خام (%)"],["ether_extract_pct","چربی خام (%)"],
-                        ["crude_fibre_pct","فیبر خام (%)"],["ash_pct","خاکستر (%)"],["calcium_pct","کلسیم کل (%)"],
-                        ["phosphorus_total_pct","فسفر کل (%)"],["amen_kcal_kg","AMEn (kcal/kg)"]
+                        ["crude_fibre_pct","فیبر خام (%)"],["NDF_pct","NDF (%)"],["ADF_pct","ADF (%)"],
+                        ["ash_pct","خاکستر (%)"],["calcium_pct","کلسیم کل (%)"],["phosphorus_total_pct","فسفر کل (%)"],
+                        ["available_phosphorus_pct","فسفر قابل استفاده (%)"],["sodium_pct","سدیم (%)"],["potassium_pct","پتاسیم (%)"],
+                        ["chloride_pct","کلر (%)"],["gross_energy_kcal_kg","انرژی ناخالص (kcal/kg)"],
+                        ["ame_kcal_kg","AME (kcal/kg)"],["amen_kcal_kg","AMEn (kcal/kg)"],
+                        ["total_lysine_pct","لیزین کل (%)"],["total_methionine_pct","متیونین کل (%)"],["total_cystine_pct","سیستین کل (%)"]
                       ].map(([key,label]) => <label key={key} className="text-xs text-slate-600">{label}
                         <input type="number" min="0" step="any" className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
                           value={nutrientValues[group]?.[key] ?? ""}
