@@ -41,6 +41,22 @@ create table if not exists public.tenant_ingredient_revisions (
   unique (tenant_id, tenant_ingredient_id, record_version)
 );
 
+create or replace function private.version_tenant_ingredient()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $$
+begin
+  if tg_op = 'UPDATE' then
+    new.record_version := old.record_version + 1;
+    new.updated_at := now();
+  else
+    new.record_version := 1;
+  end if;
+  return new;
+end;
+$$;
+
 create or replace function private.capture_tenant_ingredient_revision()
 returns trigger
 language plpgsql
@@ -48,36 +64,34 @@ security definer
 set search_path = pg_catalog, public
 as $$
 declare
-  next_version integer;
   kind text;
 begin
   if tg_op = 'INSERT' then
-    next_version := 1;
     kind := 'created';
+  elsif old.archived_at is null and new.archived_at is not null then
+    kind := 'archived';
+  elsif old.archived_at is not null and new.archived_at is null then
+    kind := 'restored';
   else
-    next_version := old.record_version + 1;
-    if old.archived_at is null and new.archived_at is not null then
-      kind := 'archived';
-    elsif old.archived_at is not null and new.archived_at is null then
-      kind := 'restored';
-    else
-      kind := 'updated';
-    end if;
-    new.record_version := next_version;
-    new.updated_at := now();
+    kind := 'updated';
   end if;
   insert into public.tenant_ingredient_revisions (
     tenant_id, tenant_ingredient_id, record_version, change_kind, snapshot, changed_by
   ) values (
-    new.tenant_id, new.tenant_ingredient_id, next_version, kind, to_jsonb(new), auth.uid()
+    new.tenant_id, new.tenant_ingredient_id, new.record_version, kind, to_jsonb(new), auth.uid()
   );
   return new;
 end;
 $$;
 
+drop trigger if exists tenant_ingredient_version on public.tenant_ingredients;
+create trigger tenant_ingredient_version
+  before insert or update on public.tenant_ingredients
+  for each row execute function private.version_tenant_ingredient();
+
 drop trigger if exists tenant_ingredient_revision_capture on public.tenant_ingredients;
 create trigger tenant_ingredient_revision_capture
-  before insert or update on public.tenant_ingredients
+  after insert or update on public.tenant_ingredients
   for each row execute function private.capture_tenant_ingredient_revision();
 
 alter table public.tenant_ingredients enable row level security;
