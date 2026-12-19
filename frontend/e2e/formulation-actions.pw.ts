@@ -8,7 +8,7 @@ test("desktop opens directly into the existing-ration analysis workspace", async
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
   await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toBeVisible();
 
@@ -26,7 +26,7 @@ test("mobile opens directly into the same uncluttered analysis workspace", async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
   await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toBeVisible();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toHaveCount(0);
