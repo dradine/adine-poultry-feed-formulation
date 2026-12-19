@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
-  Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
+  Activity, Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
+  Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Leaf, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
 import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
@@ -86,12 +86,12 @@ const DEFAULT_INGREDIENTS = [
 ].map(([ingredient_id, canonical_name, ingredient_group]) => ({ ingredient_id, canonical_name, ingredient_group }));
 
 
-function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>) {
+function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>, requirePrice = true, requireCompleteNutrients = true) {
   if (lot.syncState !== "synced") return "ابتدا محموله را با سرور همگام کنید.";
   if (lot.status !== "verified") return "محموله هنوز توسط مسئول مجاز تأیید نشده است.";
   if (!lot.coaDocumentRef) return "برای ورود محموله به موتور، COA معتبر باید پیوست شود.";
   if (lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
-  if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0) return "قیمت معتبر و مثبت برای این محموله ثبت نشده است.";
+  if (requirePrice && (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0)) return "قیمت معتبر و مثبت برای این محموله ثبت نشده است.";
   const activeCohort = analyses.filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved");
   if (activeCohort.some((item) => !item.labName?.trim())) return "نام آزمایشگاه برای همه آنالیزهای تأییدشده باید ثبت شده باشد.";
   if (new Set(activeCohort.map((item) => item.sampleDate)).size > 1 || new Set(activeCohort.map((item) => item.labName?.trim())).size > 1) {
@@ -100,21 +100,24 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (new Set(activeCohort.map((item) => item.nutrientId)).size !== activeCohort.length) {
     return "برای یک ماده مغذی چند آنالیز فعال وجود دارد؛ رکورد تکراری باید جایگزین یا supersede شود.";
   }
+  if (!activeCohort.length) return "هیچ آنالیز آزمایشگاهی تأییدشده‌ای برای این محموله ثبت نشده است.";
   if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
-  const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
-    analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
-      && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
-      && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
-  for (const decision of decisions) {
-    const numeratorUnit = decision.ratio_energy_nutrient_id ? decision.ratio_numerator_unit : decision.unit;
-    const numeratorEnergy = decision.ratio_energy_nutrient_id ? null : decision.energy_system ?? null;
-    if (!has(decision.nutrient_id, numeratorUnit, decision.basis, decision.digestibility_system, numeratorEnergy)) {
-      return `آنالیز تأییدشده و هم‌مبنا برای ${decision.nutrient_id} موجود نیست.`;
+  if (requireCompleteNutrients) {
+    const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
+      analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
+        && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
+        && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
+    for (const decision of decisions) {
+      const numeratorUnit = decision.ratio_energy_nutrient_id ? decision.ratio_numerator_unit : decision.unit;
+      const numeratorEnergy = decision.ratio_energy_nutrient_id ? null : decision.energy_system ?? null;
+      if (!has(decision.nutrient_id, numeratorUnit, decision.basis, decision.digestibility_system, numeratorEnergy)) {
+        return `آنالیز تأییدشده و هم‌مبنا برای ${decision.nutrient_id} موجود نیست.`;
+      }
+      if (decision.ratio_energy_nutrient_id && !has(
+        decision.ratio_energy_nutrient_id, decision.ratio_denominator_unit, decision.basis,
+        "not_applicable", decision.energy_system
+      )) return `آنالیز مخرج نسبت ${decision.ratio_energy_nutrient_id} با سیستم انرژی منتخب موجود نیست.`;
     }
-    if (decision.ratio_energy_nutrient_id && !has(
-      decision.ratio_energy_nutrient_id, decision.ratio_denominator_unit, decision.basis,
-      "not_applicable", decision.energy_system
-    )) return `آنالیز مخرج نسبت ${decision.ratio_energy_nutrient_id} با سیستم انرژی منتخب موجود نیست.`;
   }
   return "";
 }
@@ -305,8 +308,7 @@ export default function App() {
     && hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies)
     && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain) && selectedCandidateLots.length >= 2
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
-    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
-    && selectedCurrencies.length === 1
+    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? [], false, false))
   );
   const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
   const candidateReadinessBlockers = [
@@ -341,8 +343,7 @@ export default function App() {
     && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain)
     && selectedCandidateLots.length >= 1
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
-    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
-    && selectedCurrencies.length === 1
+    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? [], false))
   );
   const workbenchBaseIds = Object.keys(workbenchBaseInclusions ?? {});
   const workbenchReplacementSources = Object.keys(workbenchReplaceMap).filter((id) => Boolean(workbenchReplaceMap[id]));
@@ -1844,8 +1845,8 @@ export default function App() {
   }
 
   return (
-    <div className={`app-shell ${page === "dashboard" ? "app-shell-dashboard" : ""}`} dir="rtl">
-      {page !== "dashboard" && <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+    <div className="app-shell" dir="rtl">
+      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Sprout size={22} strokeWidth={2.2} /></div>
           <div>
@@ -1874,12 +1875,12 @@ export default function App() {
           <div className="safety-note"><ShieldCheck size={18} /><span>خروجی‌های محاسباتی تا تأیید متخصص، کاندیدا هستند.</span></div>
           <div className="sidebar-version"><span>نسخه توسعه</span><strong>0.10.2</strong></div>
         </div>
-      </aside>}
+      </aside>
 
-      {page !== "dashboard" && mobileMenu && <button className="scrim" onClick={() => setMobileMenu(false)} aria-label="بستن منو" />}
+      {mobileMenu && <button className="scrim" onClick={() => setMobileMenu(false)} aria-label="بستن منو" />}
 
       <main className="main-area">
-        {page !== "dashboard" && <header className="topbar">
+        <header className="topbar">
           <div className="topbar-heading">
             <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu(true)} aria-label="بازکردن منو"><Menu size={20} /></button>
             <div><span className="eyebrow">آدینه / {navigation.find((item) => item.id === page)?.label}</span><h1>{pageTitles[page]}</h1></div>
@@ -1894,35 +1895,39 @@ export default function App() {
             <div className="avatar">{session?.user.email?.slice(0, 1).toLocaleUpperCase("fa-IR") ?? "آ"}</div>
             {session && <button className="icon-button signout-button" onClick={() => void signOut()} aria-label="خروج از حساب" title="خروج"><LogOut size={17} /></button>}
           </div>
-        </header>}
+        </header>
 
-        <div className={`page-content ${page === "dashboard" ? "dashboard-page-content" : ""}`}>
+        <div className="page-content">
           {page === "dashboard" && (
-            <section className="dashboard-launcher" aria-label="انتخاب عملیات اصلی">
-              <div className="dashboard-brand">
-                <div className="dashboard-brand-mark"><Sprout size={28} strokeWidth={2.1} /></div>
-                <h1>آدینه</h1>
-                <p>سامانه تخصصی فرمولاسیون جیره گوشتی</p>
-              </div>
-              <div className="dashboard-actions">
-                <button type="button" className="dashboard-action dashboard-action-analysis" onClick={() => {
-                  setFormulationMode("analyze");
-                  setManualAnalysisResult(null); setManualAnalysisMessage("");
-                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
-                }}>
-                  <Beaker size={25} />
-                  <span>تحلیل جیره موجود</span>
-                </button>
-                <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
-                  setFormulationMode("build");
-                  setManualAnalysisResult(null); setManualAnalysisMessage("");
-                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
-                }}>
-                  <Wheat size={25} />
-                  <span>ساخت جیره جدید</span>
-                </button>
-              </div>
-            </section>
+            <>
+              <section className="welcome-row">
+                <div><p className="eyebrow">محیط تخصصی تغذیه و فرمولاسیون</p><h2>سلام، به فضای کاری آدینه خوش آمدید</h2><p>اطلاعات مواد اولیه، پروفایل‌های تغذیه‌ای و فرمول‌های خود را در یک محیط یکپارچه مدیریت کنید.</p></div>
+                <div className="welcome-icon"><Leaf size={32} /></div>
+              </section>
+              <section className="stats-grid">
+                <StatCard icon={Boxes} label="مواد اولیه ثبت‌شده" value={counts.ingredients.toLocaleString("fa-IR")} note="ذخیره‌شده روی این دستگاه" />
+                <StatCard icon={Wheat} label="پیش‌نویس جیره‌ها" value={counts.drafts.toLocaleString("fa-IR")} note="فرمول‌های در حال تکمیل" />
+                <StatCard icon={Cloud} label="در صف همگام‌سازی" value={counts.pendingSync.toLocaleString("fa-IR")} note="عملیات منتظر ارسال" />
+                <StatCard icon={Activity} label="موتور محاسباتی" value="گیت علمی" note="هسته LP موجود؛ اجرای Candidate تا تأیید داده‌ها بسته است" />
+              </section>
+              <section className="content-grid">
+                <div className="panel quick-panel">
+                  <div className="panel-heading"><div><h3>شروع سریع</h3><p>کارهای اصلی سامانه</p></div><span className="panel-icon"><Sprout size={18} /></span></div>
+                  <div className="quick-actions">
+                    <button className="quick-action" onClick={() => { setPage("formulation"); }}><span className="quick-icon green"><Wheat size={19} /></span><span><strong>ساخت جیره جدید</strong><small>تعریف سویه، سن و نیازهای تغذیه‌ای</small></span><ChevronLeft size={17} /></button>
+                    <button className="quick-action" onClick={() => { setPage("ingredients"); setShowIngredientForm(true); }}><span className="quick-icon sand"><Plus size={19} /></span><span><strong>ثبت ماده اولیه</strong><small>افزودن قیمت و اطلاعات ترکیب</small></span><ChevronLeft size={17} /></button>
+                    <button className="quick-action" onClick={() => setPage("profiles")}><span className="quick-icon blue"><BookOpen size={19} /></span><span><strong>بررسی استانداردها</strong><small>مشاهده وضعیت منابع و پروفایل‌ها</small></span><ChevronLeft size={17} /></button>
+                  </div>
+                </div>
+                <div className="panel status-panel">
+                  <div className="panel-heading"><div><h3>وضعیت سامانه</h3><p>ذخیره‌سازی و اعتبار علمی</p></div><span className="panel-icon"><ShieldCheck size={18} /></span></div>
+                  <div className="status-row"><span className="status-indicator good" /><div><strong>حافظه محلی فعال</strong><small>ثبت داده بدون اینترنت امکان‌پذیر است.</small></div><span className="status-tag success">فعال</span></div>
+                  <div className="status-row"><span className="status-indicator warn" /><div><strong>همگام‌سازی ابری</strong><small>{syncStatus.detail}</small></div><span className={"status-tag " + (apiBaseUrl && session ? "success" : "pending")}>{apiBaseUrl && session ? "فعال" : "نیازمند اتصال"}</span></div>
+                  <div className="status-row"><span className="status-indicator warn" /><div><strong>پروفایل‌های عددی</strong><small>تا تأیید منبع و نسخه، برای تولید مسدودند.</small></div><span className="status-tag pending">محدود</span></div>
+                </div>
+              </section>
+              <section className="notice-banner"><ShieldCheck size={20} /><div><strong>اصل ایمنی علمی</strong><p>هیچ مقدار ناشناخته‌ای صفر فرض نمی‌شود؛ استانداردهای NASEM و توصیه‌های شرکت‌های ژنتیکی جدا نگه داشته می‌شوند.</p></div></section>
+            </>
           )}
 
           {page === "formulation" && (
@@ -1975,7 +1980,7 @@ export default function App() {
                   ? manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "دکمه تحلیل در دسترس است؛ منبع نیاز، محموله واقعی، آنالیز هم‌مبنا و درصد ورود هر ماده باید معتبر باشند. با فشردن دکمه، علت دقیق توقف نمایش داده می‌شود."
                   : researchPreviewCanRun ? "پیش‌نمایش پژوهشی آماده اجراست؛ نتیجه فقط Candidate پژوهشی است و مجوز تولید یا تغذیه نیست." : "ساخت عملیاتی فقط با منبع و پروفایل تأییدشده، سیاست مصرف مستند، محموله و آنالیز هم‌مبنا، قیمت معتبر و عبور از اعتبارسنج مستقل انجام می‌شود. پیش‌نمایش پژوهشی مسیر جداگانه‌ای دارد."}</p>
               </section>
-              <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند و فقط تأمین مواد مغذی و هزینه بررسی می‌شود؛ هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
+              <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند؛ تأمین مواد مغذی تحلیل می‌شود و هزینه فقط در صورت وجود قیمت معتبر گزارش خواهد شد. هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
               {["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت جیره مسدود است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت جیره مسدود می‌ماند." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "COBB700" ? "مشخصات Cobb 700 در کاتالوگ نسخه‌دار موجود است؛ رکوردهای منبع و تأیید در پایگاه عملیاتی هنوز متصل نشده‌اند." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
               <form onSubmit={handleSaveFormulaDraft}>
                 <div className="form-grid">
@@ -2068,7 +2073,7 @@ export default function App() {
                                 const selected = selectedLotIds.includes(lot.id);
                                 const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
                                 const blockingReason = formulationMode === "analyze"
-                                  ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [])
+                                  ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false)
                                   : reason;
                                 const disabled = duplicate;
                                 return <label className="candidate-lot-row" key={lot.id}>
@@ -2092,6 +2097,7 @@ export default function App() {
                       </div>
                     )}
                     {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
+                    {formulationMode === "build" && selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {formulationMode === "build" && selectedCandidateLots.length > 0 && (
                       <div className="draft-section">
                         <div className="draft-section-heading"><strong>هدف اقتصادی و دسترسی مواد</strong><span>اختیاری</span></div>
@@ -2433,7 +2439,9 @@ export default function App() {
                   )}
                   {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
                   {selectedCandidateLots.map((lot) => {
-                    const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+                    const reason = formulationMode === "analyze"
+                      ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false)
+                      : lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
                     return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
                   })}
                 </div>
@@ -2909,6 +2917,10 @@ export default function App() {
       </nav>
     </div>
   );
+}
+
+function StatCard({ icon: Icon, label, value, note }: { icon: typeof Home; label: string; value: string; note: string }) {
+  return <div className="stat-card"><span className="stat-icon"><Icon size={19} /></span><span className="stat-label">{label}</span><strong className="stat-value">{value}</strong><small>{note}</small></div>;
 }
 
 function EmptyState({ icon: Icon, title, text }: { icon: typeof Home; title: string; text: string }) {
