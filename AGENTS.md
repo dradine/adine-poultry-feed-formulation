@@ -5,7 +5,9 @@
 1. `docs/CHAT_CONTINUITY_AND_LIVE_RELEASE_RULES_FA.md` — پروتکل اجرایی اجباری تداوم کار و انتشار.
 2. `docs/FORMULATION_CENTER_REBUILD_PLAN_FA.md` — معماری مصوب محصول و نقشه مراحل A تا I.
 3. قراردادهای canonical موتور در `backend/vendor/adineh_v163/package/core_engine/docs/` شامل USER_WORKFLOW، API_CONTRACT، MULTI_SCENARIO_FORMULATION_SPEC، MANUAL_WORKBENCH_AND_EXPERT_OVERRIDE و AVAILABILITY_AND_SUBSTITUTION.
-4. README و آخرین handoff/audit/TASK_TRACKER و وضعیت زنده GitHub Actions و Railway.
+4. `docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md` — دامنه فعلی تحلیل جیره و اولویت‌های باز.
+5. `docs/IDEA_TO_EXISTING_ENGINE_REUSE_POLICY_FA.md` — الزام بررسی قابلیت‌های موجود و جلوگیری از ساخت موازی.
+6. README و آخرین handoff/audit/TASK_TRACKER و وضعیت زنده GitHub Actions و Railway.
 
 ## قواعد غیرقابل مذاکره
 
@@ -33,10 +35,6 @@
 
 در صورت تعارض، وضعیت زنده GitHub/Railway و commitهای جدیدتر ملاک‌اند؛ اسناد تاریخی را با تاریخ مشخص نگه دارید و بی‌صدا بازنویسی نکنید.
 
-## روش اجباری ایده تا موتور موجود
-
-پیش از هر پیاده‌سازی، از [روش تطبیق ایده با موتور موجود](docs/IDEA_TO_EXISTING_ENGINE_REUSE_POLICY_FA.md) پیروی کنید: کشف قابلیت، تعیین reuse/connect/extend/build، مستندسازی شواهد، و تست اتصال قبل از ساخت محاسبه جدید.
-
 ## تمرکز اجرایی فعلی — فقط تحلیل جیره موجود
 
 جزئیات الزام‌آور دامنه، ورودی‌ها، خروجی‌ها، گیت‌ها و اولویت‌های تکمیل در [سند تمرکز تحلیل جیره موجود](docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md) ثبت شده است. این سند باید در هر چت جدید خوانده شود.
@@ -51,7 +49,7 @@
 - هر هشدار باید شدت، مقدار مشاهده‌شده، حد/مرجع مقایسه، منبع/نسخه و علت را نشان دهد.
 - پیشنهاد اصلاحی باید جدا از نتیجه تحلیل، قابل توضیح و قابل ممیزی باشد؛ نمایش پیشنهاد به معنی تغییر فرمول نیست.
 - Analyze Exact Formula از Re-optimize جداست؛ در این فاز Re-optimize و هرگونه ساخت Candidate توسعه داده نشود.
-- کارها بر اساس قرارداد canonical مسیر POST /v1/rations/analyze و نقشه معماری موجود انجام شوند؛ endpoint یا مدل علمی موازی اختراع نشود.
+- کارها بر اساس قرارداد canonical مسیر POST /v1/rations/analyze/v1.6.3 و نقشه معماری موجود انجام شوند؛ endpoint یا مدل علمی موازی اختراع نشود.
 - هر جلسه بعدی باید همین دامنه محدود را از این سند و handoff تازه GitHub بازیابی کند و تا تکمیل آن به مسیر ساخت نپردازد.
 
 ## پروتکل اجباری «ایده از کاربر، بررسی از مخزن و موتور» — جلوگیری از دوباره‌کاری
