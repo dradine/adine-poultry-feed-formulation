@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { percentToWeight, weightToPercent } from "./rationInput";
+import { isPositiveInclusion, percentToWeight, weightToPercent } from "./rationInput";
 
 describe("existing ration kg-percent conversion", () => {
   it("converts kilograms to percent for a 1000 kg batch", () => {
@@ -23,5 +23,16 @@ describe("existing ration kg-percent conversion", () => {
     expect(() => weightToPercent(1001, 1000)).toThrow(RangeError);
     expect(() => percentToWeight(101, 1000)).toThrow(RangeError);
     expect(() => percentToWeight(1, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("analysis inclusion filtering", () => {
+  it("only sends finite positive inclusion values to the analysis engine", () => {
+    expect(isPositiveInclusion(58.8)).toBe(true);
+    expect(isPositiveInclusion(0.001)).toBe(true);
+    expect(isPositiveInclusion(0)).toBe(false);
+    expect(isPositiveInclusion(-0.1)).toBe(false);
+    expect(isPositiveInclusion(Number.NaN)).toBe(false);
+    expect(isPositiveInclusion(Number.POSITIVE_INFINITY)).toBe(false);
   });
 });
