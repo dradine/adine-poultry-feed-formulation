@@ -490,15 +490,33 @@ export default function App() {
           .order("canonical_name");
         if (!error && data?.length) base = data as RationCatalogIngredient[];
       }
-      const customRows = workspace?.tenantId
-        ? await localDb.ingredients.where("tenantId").equals(workspace.tenantId).toArray()
-        : [];
+      const tenantId = workspace?.tenantId ?? "local-only";
+      const localRows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
+      let cloudRows: Array<Record<string, any>> = [];
+      if (workspace?.tenantId && supabase) {
+        const { data } = await supabase.from("tenant_ingredients")
+          .select("ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,scientific_status")
+          .eq("tenant_id", workspace.tenantId).is("archived_at", null);
+        cloudRows = data ?? [];
+      }
       if (!alive) return;
-      const custom: RationCatalogIngredient[] = customRows.map((row) => ({
-        ingredient_id: row.id, canonical_name: row.name, ingredient_group: row.category,
-        data_status: "ماده شخصی؛ آنالیز تغذیه‌ای تأیید نشده", custom: true
-      }));
-      setIngredientCatalog([...base, ...custom.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id))]);
+      const custom: RationCatalogIngredient[] = [
+        ...cloudRows.map((row) => ({
+          ingredient_id: String(row.ingredient_code), canonical_name: String(row.canonical_name),
+          ingredient_group: String(row.ingredient_group), grade: row.grade ?? undefined,
+          manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
+          aliases: Array.isArray(row.aliases) ? row.aliases : [],
+          data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده" : String(row.scientific_status),
+          custom: true
+        })),
+        ...localRows.map((row: any) => ({
+          ingredient_id: row.id, canonical_name: row.name, ingredient_group: row.category,
+          grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
+          aliases: row.aliases ?? [], data_status: "ماده شخصی؛ آنالیز تغذیه‌ای تأیید نشده", custom: true
+        }))
+      ];
+      const deduplicated = custom.filter((row, index) => custom.findIndex((other) => other.ingredient_id === row.ingredient_id) === index);
+      setIngredientCatalog([...base, ...deduplicated.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id))]);
     };
     void loadCatalog();
     return () => { alive = false; };
@@ -2137,8 +2155,24 @@ export default function App() {
                             const tenantId = workspace?.tenantId ?? "local-only";
                             await localDb.ingredients.put({
                               id: item.ingredient_id, tenantId, name: item.canonical_name,
-                              category: item.ingredient_group, updatedAt: new Date().toISOString()
-                            });
+                              category: item.ingredient_group, grade: item.grade ?? null,
+                              manufacturer: item.manufacturer ?? null, sku: item.sku ?? null,
+                              aliases: item.aliases ?? [], updatedAt: new Date().toISOString()
+                            } as any);
+                            let cloudSaved = false;
+                            if (workspace?.tenantId && supabase && online) {
+                              const { error } = await supabase.from("tenant_ingredients").insert({
+                                tenant_id: workspace.tenantId, ingredient_code: item.ingredient_id,
+                                canonical_name: item.canonical_name, ingredient_group: item.ingredient_group,
+                                grade: item.grade ?? null, manufacturer: item.manufacturer ?? null,
+                                sku: item.sku ?? null, aliases: item.aliases ?? [],
+                                scientific_status: "nutrient_profile_missing"
+                              });
+                              cloudSaved = !error;
+                            }
+                            setManualAnalysisMessage(cloudSaved
+                              ? "ماده در فهرست اختصاصی فضای کاری ذخیره شد؛ پروفایل تغذیه‌ای آن هنوز تأیید نشده است."
+                              : "ماده در حافظه محلی این دستگاه ذخیره شد؛ برای دسترسی روی دستگاه‌های دیگر، همگام‌سازی فضای کاری لازم است.");
                             setIngredientCatalog((current) => current.some((row) => row.ingredient_id === item.ingredient_id)
                               ? current : [...current, item]);
                           }}
