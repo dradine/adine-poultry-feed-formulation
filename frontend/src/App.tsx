@@ -124,7 +124,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
 
 export default function App() {
   const { workspace, workspaces, session, localOnly, signOut, selectWorkspace } = useAuthWorkspace();
-  const [page, setPage] = useState<Page>("dashboard");
+  const [page, setPage] = useState<Page>("formulation");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -221,7 +221,7 @@ export default function App() {
   const [candidateLoading, setCandidateLoading] = useState(false);
   const [candidateMessage, setCandidateMessage] = useState("");
   const [candidateResult, setCandidateResult] = useState<Record<string, any> | null>(null);
-  const [formulationMode, setFormulationMode] = useState<"build" | "analyze">("build");
+  const [formulationMode, setFormulationMode] = useState<"build" | "analyze">("analyze");
   const [manualInclusionInputs, setManualInclusionInputs] = useState<Record<string, string>>({});
   const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
