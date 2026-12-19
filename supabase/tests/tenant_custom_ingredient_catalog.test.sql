@@ -1,0 +1,18 @@
+begin;
+select plan(14);
+select has_table('public','tenant_ingredients','tenant custom ingredient table exists');
+select has_table('public','tenant_ingredient_revisions','tenant ingredient revision history exists');
+select has_table('public','tenant_ration_compositions','tenant ration composition drafts exist');
+select has_column('public','tenant_ingredients','nutrient_profile','optional nutrient profile is stored as user supplied data');
+select has_column('public','tenant_ingredients','scientific_status','scientific status is explicit');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.tenant_ingredients'::regclass),'custom ingredient catalog enforces RLS');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.tenant_ingredient_revisions'::regclass),'revision history enforces RLS');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.tenant_ration_compositions'::regclass),'ration compositions enforce RLS');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='tenant_ingredients' and policyname='tenant_ingredients_member_read' and coalesce(qual,'') like '%adineh_is_tenant_member%'),'custom ingredient reads are tenant scoped');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='tenant_ingredients' and policyname='tenant_ingredients_author_write' and coalesce(with_check,'') like '%adineh_has_tenant_role%'),'custom ingredient creation requires an authorized tenant role');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.tenant_ingredients'::regclass and tgname='tenant_ingredient_revision_capture' and not tgisinternal),'custom ingredient edits create revision snapshots');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.tenant_ingredients'::regclass and tgname='tenant_ingredient_version' and not tgisinternal),'custom ingredient edits increment record version');
+select ok(not has_table_privilege('authenticated','public.tenant_ingredients','DELETE'),'custom ingredients are archived rather than deleted by clients');
+select ok(not exists(select 1 from pg_constraint where conrelid='public.tenant_ingredients'::regclass and conname like '%scientific_status%') or exists(select 1 from pg_constraint where conrelid='public.tenant_ingredients'::regclass and pg_get_constraintdef(oid) like '%nutrient_profile_missing%awaiting_review%research_only%restricted%'),'custom ingredient status is restricted to non-approved states');
+select * from finish();
+rollback;
