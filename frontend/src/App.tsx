@@ -238,6 +238,14 @@ export default function App() {
         || (getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId) ? "" : "سیاست مجاز و منبع‌دار حداقل/حداکثر مصرف این ماده برای دامنه فعلی ثبت نشده است.")
     }));
   }, [ingredients, analysisRecords, requirementPreview]);
+  const candidateIngredientGroups = useMemo(() => {
+    const groups = new Map<string, typeof candidateLotRows>();
+    for (const row of candidateLotRows) {
+      const category = ingredientCategoryById[row.lot.ingredientId]?.trim() || "دسته‌بندی نشده";
+      groups.set(category, [...(groups.get(category) ?? []), row]);
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
+  }, [candidateLotRows, ingredientCategoryById]);
   const selectedCandidateLots = useMemo(
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
@@ -2060,29 +2068,36 @@ export default function App() {
                     <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
                     <p className="muted-note">در مسیر عملیاتی فقط محموله و آنالیز تأییدشده پذیرفته می‌شود؛ برای پیش‌نمایش پژوهشی می‌توانید محموله دارای قیمت و آنالیز واردشده را نیز انتخاب کنید. وضعیت تأیید هر مورد جداگانه نمایش داده می‌شود.</p>
                     {candidateLotRows.length === 0 ? <EmptyState icon={Boxes} title="محموله‌ای ثبت نشده" text="ابتدا مواد اولیه و محموله‌های واقعی را در بانک مواد اولیه ثبت کنید." /> : (
-                      <div className="candidate-lot-list">
-                        {candidateLotRows.map(({ lot, reason }) => {
-                          const selected = selectedLotIds.includes(lot.id);
-                          const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
-                          const blockingReason = formulationMode === "analyze"
-                            ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [])
-                            : reason;
-                          const disabled = duplicate;
-                          return <label className="candidate-lot-row" key={lot.id}>
-                            <input type="checkbox" checked={selected} disabled={disabled && !selected}
-                              onChange={(event) => {
-                                setCandidateResult(null); setCandidateMessage("");
-                                setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchPriceOverrides({}); setWorkbenchResult(null); setWorkbenchMessage("");
-                                setManualAnalysisResult(null); setManualAnalysisMessage("");
-                                if (event.target.checked) setManualInclusionInputs((current) => ({ ...current, [lot.id]: current[lot.id] ?? "" }));
-                                setSelectedLotIds((current) => event.target.checked
-                                  ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
-                                  : current.filter((id) => id !== lot.id));
-                              }} />
-                            <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{blockingReason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : formulationMode === "analyze" ? "قابل استفاده برای تحلیل فرمول ثابت" : "آماده استفاده در Candidate")}</small></span>
-                            <span className="candidate-lot-price">{lot.pricePerKg?.toLocaleString("fa-IR") ?? "—"} {lot.currency}</span>
-                          </label>;
-                        })}
+                      <div className="analysis-accordion-list">
+                        {candidateIngredientGroups.map(([category, rows], groupIndex) => (
+                          <details className="analysis-accordion" key={category} open={groupIndex === 0}>
+                            <summary><span>{category}</span><small>{rows.length.toLocaleString("fa-IR")} محموله · {rows.filter(({ lot }) => selectedLotIds.includes(lot.id)).length.toLocaleString("fa-IR")} انتخاب‌شده</small></summary>
+                            <div className="candidate-lot-list">
+                              {rows.map(({ lot, reason }) => {
+                                const selected = selectedLotIds.includes(lot.id);
+                                const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
+                                const blockingReason = formulationMode === "analyze"
+                                  ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [])
+                                  : reason;
+                                const disabled = duplicate;
+                                return <label className="candidate-lot-row" key={lot.id}>
+                                  <input type="checkbox" checked={selected} disabled={disabled && !selected}
+                                    onChange={(event) => {
+                                      setCandidateResult(null); setCandidateMessage("");
+                                      setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchPriceOverrides({}); setWorkbenchResult(null); setWorkbenchMessage("");
+                                      setManualAnalysisResult(null); setManualAnalysisMessage("");
+                                      if (event.target.checked) setManualInclusionInputs((current) => ({ ...current, [lot.id]: current[lot.id] ?? "" }));
+                                      setSelectedLotIds((current) => event.target.checked
+                                        ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
+                                        : current.filter((id) => id !== lot.id));
+                                    }} />
+                                  <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{blockingReason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : formulationMode === "analyze" ? "قابل استفاده برای تحلیل فرمول ثابت" : "آماده استفاده در Candidate")}</small></span>
+                                  <span className="candidate-lot-price">{lot.pricePerKg?.toLocaleString("fa-IR") ?? "—"} {lot.currency}</span>
+                                </label>;
+                              })}
+                            </div>
+                          </details>
+                        ))}
                       </div>
                     )}
                     {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
