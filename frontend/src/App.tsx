@@ -214,6 +214,7 @@ export default function App() {
   const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
   const [rationCompositionRows, setRationCompositionRows] = useState<RationCompositionRow[]>([]);
   const [rationCompositionRestoredFor, setRationCompositionRestoredFor] = useState<string | null>(null);
+  const [rationCompositionCloudMessage, setRationCompositionCloudMessage] = useState("");
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [manualAnalysisResult, setManualAnalysisResult] = useState<Record<string, any> | null>(null);
@@ -529,7 +530,16 @@ export default function App() {
     const restore = async () => {
       const key = `rationComposition:${localScopeId}`;
       const saved = await localDb.settings.get(key);
-      const value = saved?.value as { rows?: RationCompositionRow[]; batchSizeKg?: number } | undefined;
+      let value = saved?.value as { rows?: RationCompositionRow[]; batchSizeKg?: number } | undefined;
+      if (workspace?.tenantId && supabase && online) {
+        const { data } = await supabase.from("tenant_ration_compositions")
+          .select("rows,batch_size_kg")
+          .eq("tenant_id", workspace.tenantId).eq("composition_key", "working").maybeSingle();
+        if (data && Array.isArray(data.rows)) {
+          value = { rows: data.rows as RationCompositionRow[], batchSizeKg: Number(data.batch_size_kg) };
+          await localDb.settings.put({ key, value: { ...value, savedAt: new Date().toISOString() } });
+        }
+      }
       if (!alive) return;
       if (Array.isArray(value?.rows)) setRationCompositionRows(value.rows);
       if (Number.isFinite(value?.batchSizeKg) && Number(value?.batchSizeKg) > 0) setManualBatchSizeKg(String(value?.batchSizeKg));
@@ -537,7 +547,7 @@ export default function App() {
     };
     void restore();
     return () => { alive = false; };
-  }, [localScopeId]);
+  }, [localScopeId, workspace?.tenantId, online]);
 
   useEffect(() => {
     if (rationCompositionRestoredFor !== localScopeId) return;
@@ -969,6 +979,31 @@ export default function App() {
     } finally {
       setManualAnalysisLoading(false);
     }
+  }
+
+  async function saveRationCompositionToWorkspace() {
+    if (!workspace?.tenantId || !supabase || !online) {
+      setRationCompositionCloudMessage("برای ذخیره بین دستگاه‌ها، اتصال آنلاین و فضای کاری واردشده لازم است.");
+      return;
+    }
+    const batchSize = Number(manualBatchSizeKg);
+    if (!Number.isFinite(batchSize) || batchSize <= 0) {
+      setRationCompositionCloudMessage("وزن کل بچ باید عددی بزرگ‌تر از صفر باشد.");
+      return;
+    }
+    setRationCompositionCloudMessage("در حال ذخیره در فضای کاری...");
+    const { error } = await supabase.from("tenant_ration_compositions").upsert({
+      tenant_id: workspace.tenantId,
+      composition_key: "working",
+      composition_name: "ترکیب فعلی",
+      batch_size_kg: batchSize,
+      rows: rationCompositionRows
+    }, { onConflict: "tenant_id,composition_key" });
+    if (error) {
+      setRationCompositionCloudMessage("ذخیره ابری انجام نشد: " + error.message);
+      return;
+    }
+    setRationCompositionCloudMessage("ترکیب جیره در فضای کاری ذخیره شد و پس از ورود به همین فضا در دستگاه‌های دیگر قابل بازیابی است.");
   }
 
   function selectWorkbenchBase(inclusions: Record<string, number>, label: string) {
@@ -2181,7 +2216,12 @@ export default function App() {
                           }}
                           disabled={manualAnalysisLoading}
                         />
-                        <p className="muted-note mt-2">مواد جدید در حافظه محلی همین دستگاه ذخیره می‌شوند. تا اتصال همگام‌سازی فضای کاری، روی دستگاه دیگر ظاهر نمی‌شوند. ثبت ماده یا قیمت به‌تنهایی تأیید آنالیز تغذیه‌ای نیست.</p>
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                          <button type="button" className="secondary-button" onClick={() => void saveRationCompositionToWorkspace()}
+                            disabled={!workspace?.tenantId || !online || manualAnalysisLoading}>ذخیره ترکیب در فضای کاری</button>
+                          {rationCompositionCloudMessage && <span className="muted-note">{rationCompositionCloudMessage}</span>}
+                        </div>
+                        <p className="muted-note mt-2">مواد شخصی با اتصال آنلاین در فهرست اختصاصی فضای کاری ذخیره می‌شوند؛ در حالت آفلاین نسخه محلی باقی می‌ماند. ثبت ماده یا آنالیز گزارش‌شده توسط کاربر به‌تنهایی تأیید علمی نیست.</p>
                         <button type="button" className="primary-button" disabled={manualAnalysisLoading} onClick={() => void handleAnalyzeManualFormula()}>
                       {manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل و دریافت گزارش جیره"}
                     </button>
