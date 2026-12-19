@@ -1911,8 +1911,8 @@ export default function App() {
 
           {page === "formulation" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>تحلیل جیره موجود</h3><p>مواد و محموله‌های جیره فعلی را انتخاب کنید، مقدار هر قلم را به وزن یا درصد وارد کنید و سپس گزارش بگیرید؛ فرمول بدون تغییر می‌ماند.</p></div><span className="panel-icon"><Beaker size={18} /></span></div>
-              <section className="candidate-launch-panel" aria-label="ورود اطلاعات جیره موجود">
+              <div className="panel-heading"><div><h3>{formulationMode === "analyze" ? "تحلیل جیره موجود" : "ساخت جیره جدید"}</h3><p>{formulationMode === "analyze" ? "مواد و محموله‌های جیره فعلی را انتخاب کنید، مقدار هر قلم را به وزن یا درصد وارد کنید و سپس گزارش بگیرید؛ فرمول بدون تغییر می‌ماند." : "استاندارد گله، مواد اولیه و محدودیت‌های تولید را مشخص کنید تا موتور جیره جدید را محاسبه و سناریوها را مقایسه کند."}</p></div><span className="panel-icon">{formulationMode === "analyze" ? <Beaker size={18} /> : <Wheat size={18} />}</span></div>
+              <section className="candidate-launch-panel" aria-label={formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات ساخت جیره جدید"}>
                 <div className="draft-section-heading"><strong>ورود اطلاعات جیره</strong><span>فرمول ثابت · بدون بهینه‌سازی</span></div>
                 <div className="form-grid">
                   <p className="muted-note">ابتدا مشخصات گله و مواد اولیه را تکمیل کنید؛ دکمه تحلیل در انتهای بخش ترکیب جیره قرار دارد.</p>
