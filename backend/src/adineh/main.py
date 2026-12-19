@@ -66,7 +66,7 @@ from .research_bank import (
 )
 from .engine import analyze, formulate, request_snapshot_hash
 from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
-from .engine_v1_1_adapter import V11AdapterError, build_v1_1_lot_matrix_preview
+from .engine_v1_1_adapter import V11AdapterError, build_v1_1_lot_matrix_preview, validate_approved_lot_assay_cohort
 from .engine_v163_adapter import (
     V163AdapterError,
     formulate_v163_preview,
@@ -89,6 +89,9 @@ from .nasem2026_preview import (
 from .schemas import (
     FormulationRequest,
     RationAnalysisRequest,
+    RationAnalysisIngredient,
+    NutrientValue,
+    SourceProvenance,
     MultiScenarioFormulationRequest,
     ManualWorkbenchRequest,
     RequirementResolutionRequest,
@@ -1694,11 +1697,17 @@ async def analyze_ration(
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
         from adineh_v163.manual_workbench import analyze_manual_formula
 
-        if set(payload.inclusions) != {item.ingredient_id for item in payload.ingredients}:
+        ingredient_ids = [item.ingredient_id for item in payload.ingredients]
+        lot_ids = [str(item.lot_id) for item in payload.ingredients if item.lot_id]
+        if (
+            len(ingredient_ids) != len(set(ingredient_ids))
+            or len(lot_ids) != len(set(lot_ids))
+            or set(payload.inclusions) != set(ingredient_ids)
+        ):
             raise HTTPException(
                 status_code=422,
                 detail={"code": "ANALYSIS_INGREDIENT_SET_MISMATCH",
-                        "message": "Formula inclusions must cover exactly the selected server-resolved ingredients."},
+                        "message": "Formula inclusions must cover exactly one unique lot for each selected ingredient."},
             )
         if any(
             isinstance(value, bool) or not isinstance(value, (int, float))
@@ -1713,7 +1722,139 @@ async def analyze_ration(
                         "message": "Exact-formula analysis requires mass balance of 1.0; the input is never auto-normalized."},
             )
 
-        _validate_active_metadata(payload)
+        analysis_payload = payload
+        analysis_run_mode = "SCENARIO" if payload.requirement_policy == "synthetic" else "OPERATIONAL_ANALYSIS"
+        if analysis_run_mode == "OPERATIONAL_ANALYSIS":
+            server_resolved_items = []
+            for requested in payload.ingredients:
+                if not requested.lot_id:
+                    raise HTTPException(
+                        status_code=422,
+                        detail={"code": "ANALYSIS_LOT_ID_REQUIRED", "ingredient_id": requested.ingredient_id},
+                    )
+                snapshot = await fetch_v1_1_lot_matrix_snapshot(
+                    tenant_id=principal.tenant_id,
+                    lot_id=str(requested.lot_id),
+                    require_price=False,
+                )
+                lot = snapshot["lot"]
+                catalog = snapshot.get("catalog") or {}
+                if (
+                    lot.get("ingredient_id") != requested.ingredient_id
+                    or catalog.get("ingredient_id") != requested.ingredient_id
+                    or catalog.get("is_active") is not True
+                    or not isinstance(catalog.get("canonical_name"), str)
+                    or not catalog.get("canonical_name", "").strip()
+                ):
+                    raise HTTPException(
+                        status_code=422,
+                        detail={"code": "ANALYSIS_LOT_INGREDIENT_MISMATCH", "lot_id": requested.lot_id},
+                    )
+                try:
+                    validate_approved_lot_assay_cohort(
+                        lot, snapshot["analyses"], tenant_id=principal.tenant_id
+                    )
+                except V11AdapterError as exc:
+                    raise HTTPException(
+                        status_code=422,
+                        detail={"code": exc.code, "message": str(exc), "lot_id": requested.lot_id},
+                    ) from exc
+                nutrient_values = {}
+                for row in snapshot["analyses"]:
+                    nutrient_id = str(row["nutrient_id"])
+                    if nutrient_id in nutrient_values:
+                        raise HTTPException(
+                            status_code=409,
+                            detail={"code": "DUPLICATE_ACTIVE_LOT_ANALYSIS", "lot_id": requested.lot_id, "nutrient_id": nutrient_id},
+                        )
+                    row_provenance = SourceProvenance(
+                        source_version_id=row.get("source_version_id"),
+                        source_id="APPROVED_LOT_ANALYSIS_SET",
+                        source_version="server-approved-lot-analysis-v1",
+                        source_hash=sha256_snapshot(row),
+                        locator=f"ingredient_lots/{requested.lot_id}/analyses/{row['analysis_id']}",
+                        evidence_class="laboratory",
+                    )
+                    nutrient_values[nutrient_id] = NutrientValue(
+                        value=float(row["value"]),
+                        unit=str(row["unit"]),
+                        basis=row["basis"],
+                        digestibility_system=row["digestibility_system"],
+                        energy_system=row.get("energy_system"),
+                        provenance=row_provenance,
+                    )
+                assay_provenance = SourceProvenance(
+                    source_id="APPROVED_LOT_ANALYSIS_SET",
+                    source_version="server-approved-lot-analysis-v1",
+                    source_hash=sha256_snapshot({"lot": lot, "catalog": catalog, "analyses": snapshot["analyses"]}),
+                    locator=f"ingredient_lots/{requested.lot_id}/approved-assay-cohort",
+                    evidence_class="laboratory",
+                )
+                price = snapshot.get("price")
+                cost_provenance = None
+                if price is not None:
+                    cost_provenance = SourceProvenance(
+                        source_id="SERVER_VALID_LOT_PRICE",
+                        source_version=str(price.get("valid_from") or "active-price-v1"),
+                        source_hash=sha256_snapshot(price),
+                        locator=f"ingredient_lot_prices/{price.get('price_id')}",
+                        evidence_class="price_quote",
+                    )
+                server_resolved_items.append(RationAnalysisIngredient(
+                    ingredient_id=requested.ingredient_id,
+                    lot_id=str(requested.lot_id),
+                    canonical_name=str(catalog["canonical_name"]),
+                    nutrients=nutrient_values,
+                    cost_per_kg=snapshot.get("cost_per_kg"),
+                    cost_currency=snapshot.get("cost_currency"),
+                    cost_basis="per_kg_as_fed" if snapshot.get("cost_per_kg") is not None else None,
+                    min_inclusion=requested.min_inclusion,
+                    max_inclusion=requested.max_inclusion,
+                    provenance=assay_provenance,
+                    cost_provenance=cost_provenance,
+                ))
+            price_currencies = {
+                item.cost_currency for item in server_resolved_items
+                if item.cost_per_kg is not None and item.cost_currency
+            }
+            if len(price_currencies) > 1:
+                server_resolved_items = [
+                    item.model_copy(update={
+                        "cost_per_kg": None, "cost_currency": None,
+                        "cost_basis": None, "cost_provenance": None,
+                    })
+                    for item in server_resolved_items
+                ]
+                analysis_currency = payload.currency
+            else:
+                analysis_currency = next(iter(price_currencies), payload.currency)
+            analysis_payload = payload.model_copy(update={
+                "ingredients": server_resolved_items,
+                "currency": analysis_currency,
+            })
+
+        analyzable_requirements = []
+        missing_requirement_reasons = {}
+        for requirement in analysis_payload.requirements:
+            requirement_probe = analysis_payload.model_copy(update={"requirements": [requirement]})
+            try:
+                _validate_active_metadata(requirement_probe)
+                analyzable_requirements.append(requirement)
+            except V163AdapterError as exc:
+                missing_requirement_reasons[requirement.nutrient_id] = {
+                    "code": exc.code,
+                    "message": str(exc),
+                }
+        if not analyzable_requirements:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "ANALYSIS_NO_COMPLETE_NUTRIENT_COVERAGE",
+                    "message": "No requested nutrient has a complete, comparable approved assay across every selected ingredient.",
+                    "missing_requirements": missing_requirement_reasons,
+                },
+            )
+        engine_payload = analysis_payload.model_copy(update={"requirements": analyzable_requirements})
         (
             _formulation_error,
             V163Ingredient,
@@ -1724,14 +1865,13 @@ async def analyze_ration(
             _validate_formula,
         ) = _v163_runtime()
         resolved_ingredients = _v163_build_ingredients(
-            payload, "SCENARIO" if payload.requirement_policy == "synthetic" else "OPERATIONAL",
-            V163Ingredient, NutrientMeta,
+            analysis_payload, analysis_run_mode, V163Ingredient, NutrientMeta,
         )
         constraints, ratios = _v163_build_constraints(
-            payload, NutrientConstraint, RatioConstraint
+            engine_payload, NutrientConstraint, RatioConstraint
         )
         analysis = analyze_manual_formula(
-            payload.inclusions,
+            analysis_payload.inclusions,
             resolved_ingredients,
             constraints,
             ratio_constraints=ratios,
@@ -1794,7 +1934,9 @@ async def analyze_ration(
         nutrient_totals = dict(validation.get("nutrient_totals", {}))
         nutrient_rows = []
         for requirement in payload.requirements:
-            if requirement.ratio_energy_nutrient_id:
+            if requirement.nutrient_id in missing_requirement_reasons:
+                supply = None
+            elif requirement.ratio_energy_nutrient_id:
                 numerator = nutrient_totals.get(requirement.nutrient_id)
                 denominator = nutrient_totals.get(requirement.ratio_energy_nutrient_id)
                 supply = (
@@ -1820,11 +1962,63 @@ async def analyze_ration(
                 "energy_system": requirement.energy_system,
                 "lower": requirement.lower,
                 "upper": requirement.upper,
+                "margin_to_lower": None if supply is None or requirement.lower is None else supply - requirement.lower,
+                "margin_to_upper": None if supply is None or requirement.upper is None else requirement.upper - supply,
+                "coverage_pct_of_lower": (
+                    None if supply is None or requirement.lower is None or requirement.lower <= 0
+                    else supply * 100.0 / requirement.lower
+                ),
                 "status": "MISSING" if supply is None else "WITHIN_RANGE" if lower_ok and upper_ok else "OUT_OF_RANGE",
+                "coverage_issue": missing_requirement_reasons.get(requirement.nutrient_id),
                 "source_id": requirement.provenance.source_id,
                 "source_version": requirement.provenance.source_version,
                 "source_hash": requirement.provenance.source_hash,
                 "source_locator": requirement.provenance.locator,
+            })
+        policy_by_ingredient = {
+            item["ingredient_id"]: item for item in policy_assessments
+        }
+        analysis_suggestions = []
+        ingredient_breakdown = analysis.get("ingredient_breakdown", {})
+        for nutrient in nutrient_rows:
+            if nutrient["status"] != "OUT_OF_RANGE" or nutrient["supply"] is None:
+                continue
+            is_deficit = nutrient["lower"] is not None and nutrient["supply"] < nutrient["lower"]
+            candidates = []
+            for ingredient_id, breakdown in ingredient_breakdown.items():
+                fraction = float(breakdown.get("inclusion_fraction", 0) or 0)
+                contribution = float((breakdown.get("nutrient_contribution") or {}).get(nutrient["nutrient_id"], 0) or 0)
+                concentration = contribution / fraction if fraction > 0 else None
+                if concentration is None or concentration <= 0:
+                    continue
+                policy = policy_by_ingredient.get(ingredient_id, {})
+                candidates.append({
+                    "ingredient_id": ingredient_id,
+                    "inclusion_fraction": fraction,
+                    "nutrient_contribution": contribution,
+                    "nutrient_concentration_per_kg": concentration,
+                    "policy_status": policy.get("status", "NO_APPROVED_POLICY"),
+                    "eligible_for_inclusion_change": policy.get("status") == "WITHIN_POLICY",
+                })
+            candidates.sort(
+                key=lambda item: (
+                    item["nutrient_concentration_per_kg"] if is_deficit else item["nutrient_contribution"]
+                ),
+                reverse=True,
+            )
+            analysis_suggestions.append({
+                "nutrient_id": nutrient["nutrient_id"],
+                "issue": "DEFICIT" if is_deficit else "EXCESS",
+                "direction": "REVIEW_INCREASE_SUPPLY" if is_deficit else "REVIEW_REDUCE_SUPPLY",
+                "message": (
+                    "برای رفع کمبود، مواد دارای غلظت بالاتر این ماده مغذی را برای بازبینی متخصص بررسی کنید."
+                    if is_deficit else
+                    "برای رفع مازاد، سهم مواد با بیشترین مشارکت در این ماده مغذی را برای بازبینی متخصص بررسی کنید."
+                ),
+                "candidate_ingredients": candidates[:3],
+                "automatic_change": False,
+                "requires_full_reanalysis": True,
+                "warning": "این‌ها فقط اهرم‌های احتمالی بررسی‌اند؛ هیچ درصد اصلاحی محاسبه یا اعمال نشده و سیاست مصرف، سایر مواد مغذی و اعتبارسنجی مجدد باید بررسی شوند.",
             })
         result = {
             **analysis,
@@ -1835,11 +2029,14 @@ async def analyze_ration(
             "nutrients": nutrient_rows,
             "mass_balance": float(validation.get("mass_fraction", sum(payload.inclusions.values()))),
             "cost_per_kg_as_fed": analysis.get("ingredient_cost_per_kg_feed"),
-            "currency": analysis.get("cost_currency") or payload.currency,
+            "currency": analysis.get("cost_currency") if analysis.get("cost_status") == "COMPLETE" else None,
             "ingredient_use_policy_assessment": policy_assessments,
-            "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings,
+            "analysis_suggestions": analysis_suggestions,
+            "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings + [
+                f"{nutrient_id}: {reason}" for nutrient_id, reason in missing_requirement_reasons.items()
+            ],
             "requirement_resolution": requirement_resolution,
-            "source_snapshot_hash": request_snapshot_hash(payload),
+            "source_snapshot_hash": request_snapshot_hash(analysis_payload),
             "engine_id": "manual_formula_analysis_v163",
             "engine_version": "1.6.3",
             "application_version": __version__,
@@ -1850,7 +2047,7 @@ async def analyze_ration(
             "optimization_performed": False,
         }
         return await _persist_response(
-            payload, result, principal,
+            analysis_payload, result, principal,
             engine_id="manual_formula_analysis_v163",
             result_class="analysis",
         )

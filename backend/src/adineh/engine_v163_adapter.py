@@ -143,13 +143,40 @@ def _validate_active_metadata(request: Any) -> None:
 def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, NutrientMeta: Any) -> list[Any]:
     result = []
     for item in request.ingredients:
-        if item.cost_currency != request.currency or item.cost_basis != "per_kg_as_fed":
-            raise V163AdapterError(
-                "V163_COST_BASIS_OR_CURRENCY_MISMATCH",
-                f"{item.ingredient_id}: v1.6.3 requires the requested currency per kg as-fed.",
-            )
-        if item.cost_per_kg <= 0:
-            raise V163AdapterError("V163_INVALID_PRICE", f"{item.ingredient_id}: a positive verified price is required.")
+        has_price = item.cost_per_kg is not None
+        if run_mode == "OPERATIONAL_ANALYSIS":
+            if has_price:
+                if item.cost_currency != request.currency or item.cost_basis != "per_kg_as_fed":
+                    raise V163AdapterError(
+                        "V163_COST_BASIS_OR_CURRENCY_MISMATCH",
+                        f"{item.ingredient_id}: an included price must use the requested currency per kg as-fed.",
+                    )
+                if item.cost_per_kg <= 0:
+                    raise V163AdapterError("V163_INVALID_PRICE", f"{item.ingredient_id}: a supplied price must be positive.")
+                if (
+                    item.cost_provenance is None
+                    or item.cost_provenance.evidence_class != "price_quote"
+                    or len(item.cost_provenance.source_hash) != 64
+                    or not item.cost_provenance.source_version
+                    or not item.cost_provenance.locator
+                ):
+                    raise V163AdapterError(
+                        "V163_UNVERIFIED_PRICE_PROVENANCE",
+                        f"{item.ingredient_id}: an included price must have server-resolved active quote provenance.",
+                    )
+            elif any(value is not None for value in (item.cost_currency, item.cost_basis, item.cost_provenance)):
+                raise V163AdapterError(
+                    "V163_INCOMPLETE_PRICE_METADATA",
+                    f"{item.ingredient_id}: omit all price fields when no verified price is available.",
+                )
+        else:
+            if item.cost_currency != request.currency or item.cost_basis != "per_kg_as_fed":
+                raise V163AdapterError(
+                    "V163_COST_BASIS_OR_CURRENCY_MISMATCH",
+                    f"{item.ingredient_id}: v1.6.3 requires the requested currency per kg as-fed.",
+                )
+            if item.cost_per_kg is None or item.cost_per_kg <= 0:
+                raise V163AdapterError("V163_INVALID_PRICE", f"{item.ingredient_id}: a positive verified price is required.")
 
         nutrients: dict[str, float] = {}
         metadata: dict[str, Any] = {}
@@ -186,6 +213,22 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
                 )
             matrix_status = "APPROVED_LOT_ASSAY"
             evidence_class = "APPROVED_SAME_LOT_ASSAY"
+        elif run_mode == "OPERATIONAL_ANALYSIS":
+            if (
+                not item.lot_id
+                or item.provenance is None
+                or item.provenance.evidence_class != "laboratory"
+                or item.provenance.source_id != "APPROVED_LOT_ANALYSIS_SET"
+                or len(item.provenance.source_hash) != 64
+                or not item.provenance.source_version
+                or not item.provenance.locator
+            ):
+                raise V163AdapterError(
+                    "V163_UNVERIFIED_LOT_ASSAY_PROVENANCE",
+                    f"{item.ingredient_id}: exact analysis requires a server-resolved same-tenant approved lot assay.",
+                )
+            matrix_status = "APPROVED_LOT_ASSAY"
+            evidence_class = "APPROVED_SAME_LOT_ASSAY"
         elif run_mode == "RESEARCH_PREVIEW":
             if (
                 item.provenance.evidence_class not in {"user_entered", "literature_prior", "laboratory"}
@@ -212,7 +255,7 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
 
         result.append(V163Ingredient(
             ingredient_id=item.ingredient_id,
-            cost_per_kg=float(item.cost_per_kg),
+            cost_per_kg=float(item.cost_per_kg) if has_price else 0.0,
             nutrients_per_kg=nutrients,
             min_inclusion=float(item.min_inclusion),
             max_inclusion=float(item.max_inclusion),
@@ -227,7 +270,6 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
             lot_id=str(item.lot_id) if item.lot_id else None,
         ))
     return result
-
 
 def _build_constraints(request: Any, NutrientConstraint: Any, RatioConstraint: Any):
     constraints = []
