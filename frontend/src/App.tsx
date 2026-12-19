@@ -55,6 +55,21 @@ const ingredientGroupLabels: Record<string, string> = {
 const ingredientGroupLabel = (category: string | undefined) =>
   category ? ingredientGroupLabels[category] ?? category : "دسته‌بندی نشده";
 
+// Keep the existing-ration workflow simple: three stable, farmer-facing groups.
+const analysisAccordionGroupLabel = (category: string | undefined) => {
+  if (["grains", "byproducts", "protein_meals", "oils"].includes(category ?? "")) return "مواد اصلی (ذرت، سویا و سایر اقلام پایه)";
+  if (["minerals", "amino_acids", "premixes"].includes(category ?? "")) return "مکمل‌ها";
+  if (["additives", "enzymes"].includes(category ?? "")) return "افزودنی‌ها";
+  return "سایر مواد اولیه";
+};
+const analysisAccordionGroupOrder = [
+  "مواد اصلی (ذرت، سویا و سایر اقلام پایه)", "مکمل‌ها", "افزودنی‌ها", "سایر مواد اولیه"
+];
+const sortAnalysisAccordionGroups = <T,>(groups: Map<string, T[]>) =>
+  Array.from(groups.entries()).sort(([a], [b]) =>
+    analysisAccordionGroupOrder.indexOf(a) - analysisAccordionGroupOrder.indexOf(b)
+  );
+
 const referenceNutrientLabels: Record<string, string> = {
   DRY_MATTER: "ماده خشک", CRUDE_PROTEIN: "پروتئین خام", CRUDE_FIBRE: "فیبر خام",
   ETHER_EXTRACT: "چربی خام", ASH: "خاکستر", NDF: "NDF", ADF: "ADF", LIGNIN: "لیگنین",
@@ -255,14 +270,18 @@ export default function App() {
         || (getApprovedIngredientUsePolicy(requirementPreview?.ingredient_use_policies, lot.ingredientId) ? "" : "سیاست مجاز و منبع‌دار حداقل/حداکثر مصرف این ماده برای دامنه فعلی ثبت نشده است.")
     }));
   }, [ingredients, analysisRecords, requirementPreview]);
+  const resolvedIngredientCategoryById = useMemo(() => ({
+    ...Object.fromEntries(ingredientCatalog.map((item) => [item.ingredient_id, item.ingredient_group])),
+    ...ingredientCategoryById
+  }), [ingredientCatalog, ingredientCategoryById]);
   const candidateIngredientGroups = useMemo(() => {
     const groups = new Map<string, typeof candidateLotRows>();
     for (const row of candidateLotRows) {
-      const category = ingredientGroupLabel(ingredientCategoryById[row.lot.ingredientId]?.trim());
+      const category = analysisAccordionGroupLabel(resolvedIngredientCategoryById[row.lot.ingredientId]?.trim());
       groups.set(category, [...(groups.get(category) ?? []), row]);
     }
-    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
-  }, [candidateLotRows, ingredientCategoryById]);
+    return sortAnalysisAccordionGroups(groups);
+  }, [candidateLotRows, resolvedIngredientCategoryById]);
   const selectedCandidateLots = useMemo(
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
@@ -270,11 +289,11 @@ export default function App() {
   const analysisIngredientGroups = useMemo(() => {
     const groups = new Map<string, LocalIngredientLot[]>();
     for (const lot of selectedCandidateLots) {
-      const category = ingredientGroupLabel(ingredientCategoryById[lot.ingredientId]?.trim());
+      const category = analysisAccordionGroupLabel(resolvedIngredientCategoryById[lot.ingredientId]?.trim());
       groups.set(category, [...(groups.get(category) ?? []), lot]);
     }
-    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
-  }, [selectedCandidateLots, ingredientCategoryById]);
+    return sortAnalysisAccordionGroups(groups);
+  }, [selectedCandidateLots, resolvedIngredientCategoryById]);
   const manualBatchSize = Number(manualBatchSizeKg);
   const manualPercentageTotal = selectedCandidateLots.reduce((sum, lot) => {
     const raw = manualInclusionInputs[lot.id] ?? "";
@@ -2149,7 +2168,7 @@ export default function App() {
                         <div className="analysis-accordion-list">
                           {analysisIngredientGroups.map(([category, lots], groupIndex) => (
                             <details className="analysis-accordion" key={category} open={groupIndex === 0}>
-                              <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده</small></summary>
+                              <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده · جمع ورود: {lots.reduce((sum, lot) => { const raw = manualInclusionInputs[lot.id] ?? ""; const value = Number(raw); return sum + (raw.trim() && Number.isFinite(value) ? value : 0); }, 0).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</small></summary>
                               <div className="analysis-accordion-content">
                                 {lots.map((lot) => {
                                   const rawPercent = manualInclusionInputs[lot.id] ?? "";
