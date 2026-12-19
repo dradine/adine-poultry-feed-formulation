@@ -32,7 +32,7 @@ const numberOrNull = (value: string): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 const format = (value: number): string => Number(value.toFixed(6)).toString();
-const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0 }).format(value);
+const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(value);\nconst numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
 
 export function RationCompositionEditor({
   catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, disabled = false
@@ -115,9 +115,9 @@ export function RationCompositionEditor({
           />
         </label>
         <div className="text-sm text-slate-600">
-          جمع درصد: <strong>{toman(totals.percent)}٪</strong>
+          جمع درصد: <strong>{numeric(totals.percent)}٪</strong>
           <span className="mx-2">|</span>
-          جمع وزن: <strong>{toman(totals.weight)} کیلوگرم</strong>
+          جمع وزن: <strong>{numeric(totals.weight)} کیلوگرم</strong>
         </div>
       </div>
 
@@ -179,7 +179,7 @@ export function RationCompositionEditor({
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
         <div className="flex flex-wrap justify-between gap-2"><span>جمع هزینه بچ</span><strong>{totals.missingPrice ? "قیمت برخی مواد وارد نشده" : `${toman(totals.cost)} تومان`}</strong></div>
         <div className="mt-1 flex flex-wrap justify-between gap-2"><span>قیمت تمام‌شده هر کیلو</span><strong>{totals.missingPrice || batchSizeKg <= 0 ? "قابل محاسبه نیست" : `${toman(totals.cost / batchSizeKg)} تومان`}</strong></div>
-        {Math.abs(totals.percent - 100) > 1e-8 && <p className="mt-2 text-amber-700">اختلاف جمع درصد با ۱۰۰٪: {toman(totals.percent - 100)} واحد درصد؛ هیچ اصلاح خودکاری انجام نمی‌شود.</p>}
+        {Math.abs(totals.percent - 100) > 1e-8 && <p className="mt-2 text-amber-700">اختلاف جمع درصد با ۱۰۰٪: {numeric(totals.percent - 100)} واحد درصد؛ هیچ اصلاح خودکاری انجام نمی‌شود.</p>}
       </div>
     </section>
   );
