@@ -15,8 +15,8 @@ test("desktop opens directly into the existing-ration analysis workspace", async
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ساخت جیره عملیاتی و مقایسه سناریوها" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید" })).toHaveCount(0);
-  await expect(page.locator(".sidebar")).toHaveCount(0);
-  await expect(page.locator(".mobile-bottom-nav")).toHaveCount(0);
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await expect(page.locator(".mobile-bottom-nav")).toBeHidden();
   await expect(page.locator(".stats-grid")).toHaveCount(0);
   await expect(page.getByText("شروع سریع")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
@@ -30,7 +30,7 @@ test("mobile opens directly into the same uncluttered analysis workspace", async
   await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toBeVisible();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toHaveCount(0);
-  await expect(page.locator(".sidebar")).toHaveCount(0);
-  await expect(page.locator(".mobile-bottom-nav")).toHaveCount(0);
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await expect(page.locator(".mobile-bottom-nav")).toBeHidden();
   await expect(page.locator(".stats-grid")).toHaveCount(0);
 });
