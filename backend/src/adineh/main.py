@@ -1820,7 +1820,28 @@ async def analyze_ration(
                 "currency": analysis_currency,
             })
 
-        _validate_active_metadata(analysis_payload)
+        analyzable_requirements = []
+        missing_requirement_reasons = {}
+        for requirement in analysis_payload.requirements:
+            requirement_probe = analysis_payload.model_copy(update={"requirements": [requirement]})
+            try:
+                _validate_active_metadata(requirement_probe)
+                analyzable_requirements.append(requirement)
+            except V163AdapterError as exc:
+                missing_requirement_reasons[requirement.nutrient_id] = {
+                    "code": exc.code,
+                    "message": str(exc),
+                }
+        if not analyzable_requirements:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "ANALYSIS_NO_COMPLETE_NUTRIENT_COVERAGE",
+                    "message": "No requested nutrient has a complete, comparable approved assay across every selected ingredient.",
+                    "missing_requirements": missing_requirement_reasons,
+                },
+            )
+        engine_payload = analysis_payload.model_copy(update={"requirements": analyzable_requirements})
         (
             _formulation_error,
             V163Ingredient,
@@ -1834,7 +1855,7 @@ async def analyze_ration(
             analysis_payload, analysis_run_mode, V163Ingredient, NutrientMeta,
         )
         constraints, ratios = _v163_build_constraints(
-            analysis_payload, NutrientConstraint, RatioConstraint
+            engine_payload, NutrientConstraint, RatioConstraint
         )
         analysis = analyze_manual_formula(
             analysis_payload.inclusions,
@@ -1900,7 +1921,9 @@ async def analyze_ration(
         nutrient_totals = dict(validation.get("nutrient_totals", {}))
         nutrient_rows = []
         for requirement in payload.requirements:
-            if requirement.ratio_energy_nutrient_id:
+            if requirement.nutrient_id in missing_requirement_reasons:
+                supply = None
+            elif requirement.ratio_energy_nutrient_id:
                 numerator = nutrient_totals.get(requirement.nutrient_id)
                 denominator = nutrient_totals.get(requirement.ratio_energy_nutrient_id)
                 supply = (
@@ -1933,6 +1956,7 @@ async def analyze_ration(
                     else supply * 100.0 / requirement.lower
                 ),
                 "status": "MISSING" if supply is None else "WITHIN_RANGE" if lower_ok and upper_ok else "OUT_OF_RANGE",
+                "coverage_issue": missing_requirement_reasons.get(requirement.nutrient_id),
                 "source_id": requirement.provenance.source_id,
                 "source_version": requirement.provenance.source_version,
                 "source_hash": requirement.provenance.source_hash,
@@ -1995,7 +2019,9 @@ async def analyze_ration(
             "currency": analysis.get("cost_currency") if analysis.get("cost_status") == "COMPLETE" else None,
             "ingredient_use_policy_assessment": policy_assessments,
             "analysis_suggestions": analysis_suggestions,
-            "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings,
+            "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings + [
+                f"{nutrient_id}: {reason}" for nutrient_id, reason in missing_requirement_reasons.items()
+            ],
             "requirement_resolution": requirement_resolution,
             "source_snapshot_hash": request_snapshot_hash(analysis_payload),
             "engine_id": "manual_formula_analysis_v163",
