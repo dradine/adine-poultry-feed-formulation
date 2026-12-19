@@ -258,12 +258,6 @@ export default function App() {
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
   );
-  const manualBatchSize = Number(manualBatchSizeKg);
-  const manualPercentageTotal = selectedCandidateLots.reduce((sum, lot) => {
-    const raw = manualInclusionInputs[lot.id] ?? "";
-    const value = Number(raw);
-    return sum + (raw.trim() && Number.isFinite(value) ? value : 0);
-  }, 0);
   const manualIncludedLots = selectedCandidateLots.filter((lot) => {
     const raw = manualInclusionInputs[lot.id] ?? "";
     const value = Number(raw);
