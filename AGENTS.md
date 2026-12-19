@@ -5,7 +5,9 @@
 1. `docs/CHAT_CONTINUITY_AND_LIVE_RELEASE_RULES_FA.md` — پروتکل اجرایی اجباری تداوم کار و انتشار.
 2. `docs/FORMULATION_CENTER_REBUILD_PLAN_FA.md` — معماری مصوب محصول و نقشه مراحل A تا I.
 3. قراردادهای canonical موتور در `backend/vendor/adineh_v163/package/core_engine/docs/` شامل USER_WORKFLOW، API_CONTRACT، MULTI_SCENARIO_FORMULATION_SPEC، MANUAL_WORKBENCH_AND_EXPERT_OVERRIDE و AVAILABILITY_AND_SUBSTITUTION.
-4. README و آخرین handoff/audit/TASK_TRACKER و وضعیت زنده GitHub Actions و Railway.
+4. `docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md` — دامنه فعلی تحلیل جیره و اولویت‌های باز.
+5. `docs/IDEA_TO_EXISTING_ENGINE_REUSE_POLICY_FA.md` — الزام بررسی قابلیت‌های موجود و جلوگیری از ساخت موازی.
+6. README و آخرین handoff/audit/TASK_TRACKER و وضعیت زنده GitHub Actions و Railway.
 
 ## قواعد غیرقابل مذاکره
 
