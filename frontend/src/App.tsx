@@ -92,7 +92,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (!lot.coaDocumentRef) return "برای ورود محموله به موتور، COA معتبر باید پیوست شود.";
   if (lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
   if (requirePrice && (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0)) return "قیمت معتبر و مثبت برای این محموله ثبت نشده است.";
-  const activeCohort = analyses.filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved" && item.reviewStatus !== "superseded");
+  const activeCohort = analyses.filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved");
   if (activeCohort.some((item) => !item.labName?.trim())) return "نام آزمایشگاه برای همه آنالیزهای تأییدشده باید ثبت شده باشد.";
   if (new Set(activeCohort.map((item) => item.sampleDate)).size > 1 || new Set(activeCohort.map((item) => item.labName?.trim())).size > 1) {
     return "آنالیزهای فعال از تاریخ نمونه‌گیری یا آزمایشگاه متفاوت‌اند؛ گروه قبلی باید با تأیید صریح جایگزین شود.";
@@ -104,7 +104,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
   if (requireCompleteNutrients) {
     const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
-      analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved" && item.reviewStatus !== "superseded"
+      analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
         && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
         && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
     for (const decision of decisions) {
@@ -335,14 +335,6 @@ export default function App() {
     ...selectedCandidateLots.flatMap((lot) => lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
       ? [`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`] : []),
   ];
-  const researchPreviewCanRun = Boolean(
-    online && apiBaseUrl && session?.access_token && workspace?.tenantId
-    && selectedCandidateLots.length >= 2
-    && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
-    && selectedCurrencies.length === 1
-    && selectedCandidateLots.every((lot) => lot.pricePerKg !== null && Number.isFinite(lot.pricePerKg) && lot.pricePerKg > 0)
-    && (requirementPreview?.decisions?.length ?? 0) > 0
-  );
   const manualAnalysisCanRun = Boolean(
     requirementPreview?.source_gates_passed && sourceSnapshotFresh
     && workspace?.tenantId && session?.access_token && online && apiBaseUrl
