@@ -165,11 +165,11 @@
 این checkpoint جدیدتر از PR #41 است و وضعیت زنده GitHub را منعکس می‌کند:
 - شاخه کاری: `fix/analysis-only-entry-screen-v3-2026-12-19`
 - PR جاری: #44 — https://github.com/dradine/adine-poultry-feed-formulation/pull/44
-- head: `dd44a15a26d5b14936b0d6106c0b6ce47a82855e`؛ base: `448fa607684857f0e800b342807da6ae00a493e1`.
+- head: `97ead14f07f215f7edb7101d98bf1fa21e18cb4f`؛ base: `448fa607684857f0e800b342807da6ae00a493e1`.
 - این شاخه بر آخرین integration ساخته شده و تصمیم نهایی UI را اعمال می‌کند: ورود مستقیم به تحلیل؛ بدون داشبورد دو‌دکمه‌ای، بدون دکمه ساخت و بدون navigation clutter در صفحه تحلیل.
 - AGENTS.md، سند focus و همین handoff به‌روزرسانی شده‌اند؛ چت بعدی باید اول همین سه سند را بخواند و فقط تحلیل را ادامه دهد.
 - اصلاحات تحلیل شامل فیلتر inclusion مثبت، رفتار blank/zero به‌عنوان ماده غیرفعال، آزمون واحد helper، cohort آنالیز superseded، وضعیت MISSING، قیمت اختیاری و واحد as-fed/additives است.
-- CI run `50421285070` و Stage 8 run `50421285068` برای head PR #44 در حال اجرا هستند؛ پس از هر commit جدید، runهای آخرین head را بررسی کنید.
+- CI run `50421451079` و Stage 8 run `50421451037` برای head PR #44 در حال اجرا هستند؛ پس از هر commit جدید، runهای آخرین head را بررسی کنید.
 - PR #41 و شاخه‌های موازی stale/مغایر بسته شده‌اند. integration اکنون head `448fa607684857f0e800b342807da6ae00a493e1` دارد.
 - دسترسی Railway در این نشست با خطای viewer role رد شد و دسترسی HTTP به URL عمومی نیز از ابزارهای این نشست ممکن نبود؛ بنابراین deployment و ظاهر زنده هنوز تأیید نشده است. پس از merge باید deployment خودکار/دستی با دسترسی مجاز بررسی و ظاهر desktop/mobile واقعاً آزموده شود.
 - شکاف اصلی بعدی تحلیل: انتخاب مواد از catalog canonical بدون اجبار به lot، سپس استفاده اولویت‌دار از lot assay تأییدشده یا reference profile معتبر و نسخه‌دار؛ داده مفقود باید unresolved/MISSING بماند. هدف کاربر ورود ۱۵ تا ۲۰ ماده در آکاردئون و تحلیل کامل کمبود/مازاد/پیشنهادهاست. تا تأیید صریح کاربر هیچ توسعه‌ای روی ساخت جیره انجام نشود.
