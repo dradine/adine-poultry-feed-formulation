@@ -948,7 +948,7 @@ async def fetch_v1_1_lot_matrix_snapshot(
     try:
         cost_per_kg = _validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)
         currency = price.get("currency")
-        if not isinstance(currency, str) or not currency.strip():
+        if not isinstance(currency, str) or len(currency.strip()) != 3 or not currency.strip().isalpha() or not currency.strip().isupper():
             raise HTTPException(
                 status_code=422,
                 detail={"code": "BLOCKED_PRICE_CURRENCY_MISSING", "lot_id": lot_id},
