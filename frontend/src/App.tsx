@@ -495,7 +495,7 @@ export default function App() {
       let cloudRows: Array<Record<string, any>> = [];
       if (workspace?.tenantId && supabase) {
         const { data } = await supabase.from("tenant_ingredients")
-          .select("ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,scientific_status")
+          .select("ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status")
           .eq("tenant_id", workspace.tenantId).is("archived_at", null);
         cloudRows = data ?? [];
       }
@@ -505,14 +505,15 @@ export default function App() {
           ingredient_id: String(row.ingredient_code), canonical_name: String(row.canonical_name),
           ingredient_group: String(row.ingredient_group), grade: row.grade ?? undefined,
           manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
-          aliases: Array.isArray(row.aliases) ? row.aliases : [],
+          aliases: Array.isArray(row.aliases) ? row.aliases : [], nutrient_profile: row.nutrient_profile ?? {},
           data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده" : String(row.scientific_status),
           custom: true
         })),
         ...localRows.map((row: any) => ({
           ingredient_id: row.id, canonical_name: row.name, ingredient_group: row.category,
           grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
-          aliases: row.aliases ?? [], data_status: "ماده شخصی؛ آنالیز تغذیه‌ای تأیید نشده", custom: true
+          aliases: row.aliases ?? [], nutrient_profile: row.nutrientProfile ?? {},
+          data_status: "ماده شخصی؛ آنالیز تغذیه‌ای تأیید نشده", custom: true
         }))
       ];
       const deduplicated = custom.filter((row, index) => custom.findIndex((other) => other.ingredient_id === row.ingredient_id) === index);
@@ -520,7 +521,7 @@ export default function App() {
     };
     void loadCatalog();
     return () => { alive = false; };
-  }, [workspace?.tenantId]);
+  }, [workspace?.tenantId, online]);
 
   useEffect(() => {
     let alive = true;
@@ -2157,7 +2158,8 @@ export default function App() {
                               id: item.ingredient_id, tenantId, name: item.canonical_name,
                               category: item.ingredient_group, grade: item.grade ?? null,
                               manufacturer: item.manufacturer ?? null, sku: item.sku ?? null,
-                              aliases: item.aliases ?? [], updatedAt: new Date().toISOString()
+                              aliases: item.aliases ?? [], nutrientProfile: item.nutrient_profile ?? {},
+                              updatedAt: new Date().toISOString()
                             } as any);
                             let cloudSaved = false;
                             if (workspace?.tenantId && supabase && online) {
@@ -2166,6 +2168,7 @@ export default function App() {
                                 canonical_name: item.canonical_name, ingredient_group: item.ingredient_group,
                                 grade: item.grade ?? null, manufacturer: item.manufacturer ?? null,
                                 sku: item.sku ?? null, aliases: item.aliases ?? [],
+                                nutrient_profile: item.nutrient_profile ?? {},
                                 scientific_status: "nutrient_profile_missing"
                               });
                               cloudSaved = !error;
