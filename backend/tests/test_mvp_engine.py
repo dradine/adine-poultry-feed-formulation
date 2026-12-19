@@ -283,6 +283,161 @@ def test_formulation_rejects_missing_nutrient():
         formulate(FormulationRequest.model_validate(payload))
 
 
+
+def cobb500_2026_published_starter_analysis_payload():
+    paper = source("literature_prior", "Khairunnesa et al. 2026, Table 1, starter")
+    profile = source("breeder_recommendation", "Cobb500 2022, medium/large, starter")
+    nutrients = {}
+
+    def n(value, digestibility="not_applicable", energy=None):
+        return {
+            "value": value, "unit": "%", "basis": "as_fed",
+            "digestibility_system": digestibility, "energy_system": energy,
+            "provenance": paper,
+        }
+
+    nutrients["CRUDE_PROTEIN"] = n(22.5)
+    for key, value in {
+        "DIG_LYS": 1.26, "DIG_MET": 0.636, "DIG_MET_CYS": 0.940,
+        "DIG_THR": 0.867, "DIG_ARG": 1.36, "DIG_TRP": 0.286,
+        "DIG_VAL": 0.959, "DIG_ILE": 0.855,
+    }.items():
+        nutrients[key] = n(value, "digestible_unspecified")
+    nutrients["TOTAL_CA"] = n(0.960)
+    nutrients["AVAILABLE_P"] = n(0.540, "available_unspecified")
+    nutrients["NA"] = n(0.170)
+    nutrients["CL"] = n(0.243)
+    nutrients["K"] = n(1.041)
+    nutrients["ME"] = {
+        "value": 2920, "unit": "kcal/kg", "basis": "as_fed",
+        "digestibility_system": "not_applicable", "energy_system": "AME",
+        "provenance": paper,
+    }
+
+    def req(nid, lower=None, upper=None, digestibility="not_applicable", energy=None):
+        return {
+            "nutrient_id": nid, "unit": "kcal/kg" if nid == "ME" else "%",
+            "basis": "as_fed", "digestibility_system": digestibility,
+            "energy_system": energy, "lower": lower, "upper": upper,
+            "provenance": profile,
+        }
+
+    requirements = [
+        req("CRUDE_PROTEIN", 21.0, 22.0),
+        req("DIG_LYS", 1.26, digestibility="digestible_unspecified"),
+        req("DIG_MET", 0.48, digestibility="digestible_unspecified"),
+        req("DIG_MET_CYS", 0.94, digestibility="digestible_unspecified"),
+        req("DIG_THR", 0.86, digestibility="digestible_unspecified"),
+        req("DIG_ARG", 1.36, digestibility="digestible_unspecified"),
+        req("DIG_TRP", 0.21, digestibility="digestible_unspecified"),
+        req("DIG_VAL", 0.96, digestibility="digestible_unspecified"),
+        req("DIG_ILE", 0.81, digestibility="digestible_unspecified"),
+        req("TOTAL_CA", 0.96),
+        req("NA", 0.16, 0.23),
+        req("CL", 0.16, 0.30),
+        req("K", 0.60, 0.95),
+    ]
+    return {
+        "strain_profile_id": "COBB_500",
+        "profile_version": "2022",
+        "profile_provenance": profile,
+        "phase_code": "STARTER",
+        "age_day": 5,
+        "sex_basis": "mixed",
+        "market_class": "MEDIUM_LARGE",
+        "requirement_policy": "breeder_recommendation",
+        "inclusions": {"cobb500_2026_starter_diet": 1.0},
+        "ingredients": [{
+            "ingredient_id": "cobb500_2026_starter_diet",
+            "canonical_name": "Published Cobb 500 2026 complete starter diet",
+            "nutrients": nutrients,
+            "cost_per_kg": 1.0,
+            "cost_currency": "IRR",
+            "cost_basis": "per_kg_as_fed",
+            "min_inclusion": 0.0,
+            "max_inclusion": 1.0,
+            "provenance": paper,
+            "cost_provenance": source("synthetic", "analysis-only placeholder; no price claim"),
+        }],
+        "requirements": requirements,
+    }
+
+
+def test_cobb500_2026_published_diet_analysis_exposes_catalogue_deviations():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    result = analyze(RationAnalysisRequest.model_validate(payload))
+    status = {x["nutrient_id"]: x["status"] for x in result["nutrients"]}
+    assert result["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+    assert result["mass_balance"] == pytest.approx(1.0)
+    assert status["DIG_LYS"] == "WITHIN_RANGE"
+    assert status["DIG_MET_CYS"] == "WITHIN_RANGE"
+    assert status["DIG_ARG"] == "WITHIN_RANGE"
+    assert status["TOTAL_CA"] == "WITHIN_RANGE"
+    assert status["NA"] == "WITHIN_RANGE"
+    assert status["CL"] == "WITHIN_RANGE"
+    # Deviations in the published NIRS table must not be hidden by the analyser.
+    assert status["CRUDE_PROTEIN"] == "HIGH"
+    assert status["K"] == "HIGH"
+    assert status["DIG_VAL"] == "LOW"
+
+
+
+def test_available_phosphorus_method_is_not_assumed_from_nirs_value():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["requirements"].append({
+        "nutrient_id": "AVAILABLE_P", "unit": "%", "basis": "as_fed",
+        "digestibility_system": "available_classical", "energy_system": None,
+        "lower": 0.58, "upper": None, "provenance": source("breeder_recommendation"),
+    })
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_cobb_digestible_unspecified_is_not_silently_treated_as_sid():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "SID"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_ame_published_diet_is_not_compared_as_cobb_amen():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["requirements"].append({
+        "nutrient_id": "ME", "unit": "kcal/kg", "basis": "as_fed",
+        "digestibility_system": "not_applicable", "energy_system": "AMEn",
+        "lower": 2900, "upper": None, "provenance": source("breeder_recommendation"),
+    })
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_total_amino_acid_cannot_satisfy_sid_requirement():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "total"
+    for requirement in payload["requirements"]:
+        if requirement["nutrient_id"] == "DIG_LYS":
+            requirement["digestibility_system"] = "SID"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+
+def test_me_wpsa_cannot_be_compared_as_ame():
+    payload = sample_analysis_payload()
+    for ingredient in payload["ingredients"]:
+        ingredient["nutrients"]["ME"]["energy_system"] = "ME_WPSA"
+    payload["requirements"][1]["energy_system"] = "AME"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
+def test_nirs_sid_provenance_is_not_silently_collapsed_to_sid():
+    payload = cobb500_2026_published_starter_analysis_payload()
+    payload["ingredients"][0]["nutrients"]["DIG_LYS"]["digestibility_system"] = "SID_NIRS_REPORTED"
+    with pytest.raises(MetadataMismatchError, match="Metadata mismatch"):
+        analyze(RationAnalysisRequest.model_validate(payload))
+
+
 def test_source_snapshot_hash_is_stable():
     value = {"b": 2, "a": 1}
     assert sha256_snapshot(value) == sha256_snapshot({"a": 1, "b": 2})
@@ -350,13 +505,15 @@ def test_requirement_evidence_classes_cannot_be_blended():
         RationAnalysisRequest.model_validate(payload)
 
 
-def test_rounding_violation_is_never_marked_approved():
+def test_integer_grid_rounding_repair_remains_unapproved():
     payload = sample_formulation_payload()
     payload["requirements"][0]["lower"] = 250.0
     payload["decimals"] = 5
     result = formulate(FormulationRequest.model_validate(payload))
-    assert result["status"] == "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION"
-    assert result["rounded_validation"]["valid"] is False
+    assert result["status"] == "CANDIDATE_NOT_APPROVED"
+    assert result["rounded_validation"]["valid"] is True
+    assert result["rounding_decimals_used"] == 5
+    assert result["rounding_repair_used"] is True
     assert result["approval_required"] is True
 
 
@@ -557,6 +714,9 @@ def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monkeypatch
     from fastapi import HTTPException
 
     payload = sample_formulation_payload()
+    # Use an operationally mapped strain so this test reaches the ingredient-policy gate.
+    payload["strain_profile_id"] = "COBB500"
+    payload["digestibility_preference"] = "digestible"
     payload["requirement_policy"] = "breeder_recommendation"
     payload["profile_provenance"] = source("breeder_recommendation")
     for row in payload["requirements"]:
@@ -692,3 +852,149 @@ def test_lot_assay_sync_requires_explicit_laboratory_identity():
         IngredientAnalysisPayload.model_validate(base)
     valid = IngredientAnalysisPayload.model_validate({**base, "lab_name": "Feed Laboratory"})
     assert valid.lab_name == "Feed Laboratory"
+
+
+
+def test_multi_scenario_endpoint_uses_server_resolved_inputs_and_persists_candidate_run(monkeypatch):
+    import adineh.engine_v163_adapter as adapter
+    import adineh_v163.multi_scenario as multi_scenario
+
+    payload = sample_formulation_payload()
+    payload["requirement_policy"] = "breeder_recommendation"
+    payload["profile_provenance"] = source("breeder_recommendation")
+    for row in payload["requirements"]:
+        row["provenance"] = source("breeder_recommendation")
+    payload["target_price_per_kg"] = 500
+    payload["total_budget"] = 2500000
+    payload["batch_size_kg"] = 5000
+    payload["unavailable_ingredient_ids"] = ["soy"]
+
+    async def resolve(_payload, _tenant_id):
+        return {"status": "READY", "decisions": []}
+
+    async def persist(_payload, result, _principal, **_kwargs):
+        return {**result, "persistence": {"persisted": True}}
+
+    def scenarios(ingredients, constraints, **kwargs):
+        assert ingredients == ["server-resolved-ingredient"]
+        assert kwargs["run_mode"] == "OPERATIONAL"
+        assert kwargs["target_price_per_kg"] == 500
+        assert kwargs["total_budget"] == 2500000
+        assert kwargs["batch_size_kg"] == 5000
+        assert kwargs["unavailable_ingredient_ids"] == ["soy"]
+        return {"status": "ECONOMIC_OPTION_READY", "alternatives": [], "warnings": []}
+
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    monkeypatch.setattr(main_module, "_v163_runtime", lambda: (None, object, object, object, object, None, None))
+    monkeypatch.setattr(main_module, "_v163_build_ingredients", lambda *_args: ["server-resolved-ingredient"])
+    monkeypatch.setattr(main_module, "_v163_build_constraints", lambda *_args: ([object()], []))
+    monkeypatch.setattr(adapter, "_validate_active_metadata", lambda _payload: None)
+    monkeypatch.setattr(multi_scenario, "generate_multi_scenario_formulations", scenarios)
+    monkeypatch.setattr(main_module, "_persist_response", persist)
+
+    principal = SimpleNamespace(user_id="22222222-2222-4222-8222-222222222222",
+                                tenant_id="11111111-1111-4111-8111-111111111111",
+                                role="owner")
+    dependency = main_module.require_tenant_context
+    previous = app.dependency_overrides.get(dependency)
+    app.dependency_overrides[dependency] = lambda: principal
+    try:
+        with TestClient(app) as client:
+            response = client.post("/v1/rations/formulate/multi-scenario", json=payload)
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["engine_id"] == "multi_scenario_v163"
+    assert body["production_eligible"] is False
+    assert body["persistence"]["persisted"] is True
+
+
+
+def test_manual_workbench_endpoint_records_exact_base_and_reoptimization_audit(monkeypatch):
+    import adineh.engine_v163_adapter as adapter
+    import adineh_v163.manual_workbench as manual_workbench
+
+    payload = sample_formulation_payload()
+    payload["requirement_policy"] = "breeder_recommendation"
+    payload["profile_provenance"] = source("breeder_recommendation")
+    for row in payload["requirements"]:
+        row["provenance"] = source("breeder_recommendation")
+    ingredient_ids = [item["ingredient_id"] for item in payload["ingredients"]]
+    payload["base_inclusions"] = {
+        ingredient_id: 1.0 / len(ingredient_ids) for ingredient_id in ingredient_ids
+    }
+    payload["remove_ingredient_ids"] = [ingredient_ids[-1]]
+    payload["change_reason"] = "حذف ماده ناموجود و بازبهینه‌سازی کل فرمول"
+    payload["manual_price_overrides"] = {ingredient_ids[0]: 450}
+    payload["max_cost_per_kg"] = 600
+    payload["total_budget"] = 2500000
+    payload["batch_size_kg"] = 5000
+
+    async def resolve(_payload, _tenant_id):
+        return {"status": "READY", "decisions": []}
+
+    async def persist(_payload, result, _principal, **_kwargs):
+        return {**result, "persistence": {"persisted": True}}
+
+    def prepare(base_ingredients, constraints, **kwargs):
+        assert len(base_ingredients) == len(ingredient_ids)
+        assert kwargs["remove_ingredient_ids"] == [ingredient_ids[-1]]
+        assert kwargs["requested_run_mode"] == "SCENARIO"
+        assert kwargs["authorized_expert_override"] is True
+        assert kwargs["ingredient_overrides"] == {ingredient_ids[0]: {"cost_per_kg": 450}}
+        return {
+            "status": "DRAFT_READY",
+            "ingredients": base_ingredients[:-1],
+            "audit_log": [{"action": "REMOVE_INGREDIENT", "ingredient_id": ingredient_ids[-1]}],
+            "warnings": ["MANUAL_EDITS_OR_EXPERT_OVERRIDES_FORCE_SCENARIO_MODE"],
+        }
+
+    def optimize(workbench, **kwargs):
+        assert workbench["status"] == "DRAFT_READY"
+        assert kwargs["max_cost_per_kg"] == 500
+        return {
+            "status": "OPTIMIZED_MANUAL_DRAFT",
+            "inclusion_fraction": {ingredient_ids[0]: 1.0},
+            "cost_per_kg": 400,
+            "cost_currency": "IRR",
+            "production_eligible": False,
+        }
+
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    monkeypatch.setattr(main_module, "_v163_runtime", lambda: (None, object, object, object, object, None, None))
+    monkeypatch.setattr(main_module, "_v163_build_ingredients", lambda *_args: [SimpleNamespace(ingredient_id=ingredient_id) for ingredient_id in ingredient_ids])
+    monkeypatch.setattr(main_module, "_v163_build_constraints", lambda *_args: ([object()], []))
+    monkeypatch.setattr(adapter, "_validate_active_metadata", lambda _payload: None)
+    monkeypatch.setattr(manual_workbench, "analyze_manual_formula", lambda *_args, **_kwargs: {"status": "NON_COMPLIANT"})
+    monkeypatch.setattr(manual_workbench, "prepare_manual_workbench", prepare)
+    monkeypatch.setattr(manual_workbench, "optimize_manual_workbench", optimize)
+    monkeypatch.setattr(main_module, "_persist_response", persist)
+
+    principal = SimpleNamespace(user_id="22222222-2222-4222-8222-222222222222",
+                                tenant_id="11111111-1111-4111-8111-111111111111",
+                                role="nutritionist")
+    dependency = main_module.require_tenant_context
+    previous = app.dependency_overrides.get(dependency)
+    app.dependency_overrides[dependency] = lambda: principal
+    try:
+        with TestClient(app) as client:
+            response = client.post("/v1/rations/manual-workbench/reoptimize", json=payload)
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(dependency, None)
+        else:
+            app.dependency_overrides[dependency] = previous
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "OPTIMIZED_MANUAL_DRAFT"
+    assert body["production_eligible"] is False
+    assert body["base_formula_analysis"]["status"] == "NON_COMPLIANT"
+    assert body["workbench_audit_log"][0]["action"] == "REMOVE_INGREDIENT"
+    assert body["batch_cost"] == 2000000
+    assert body["persistence"]["persisted"] is True

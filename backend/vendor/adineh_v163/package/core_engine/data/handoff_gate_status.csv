@@ -1,0 +1,36 @@
+﻿gate_name,decision_type,status,evidence_or_dependency
+source_registry_integrity,developer_handoff,PASS,"Source register, strain registry, price source registry and benchmark source IDs checked"
+data_schema_and_provenance_valid,developer_handoff,PASS,"Versioned ingredient/strain/lot/variant, unit, basis, system and provenance contracts"
+requirements_engine_tests_pass,developer_handoff,PASS,NASEM and breeder resolver regression tests
+analysis_engine_tests_pass,developer_handoff,PASS,Ration analysis and ingredient evidence tests
+formulation_engine_tests_pass,developer_handoff,PASS,"LP, scenario, objective and nutrient metadata regression tests"
+unit_basis_system_checks_pass,developer_handoff,PASS,No silent unit/basis/digestibility-system conversion
+independent_validator_tests_pass,developer_handoff,PASS,"Mass, nutrient, ratio, bounds, rounded batch and input integrity tests"
+manual_workbench_regression_pass,developer_handoff,PASS,Add/remove/replace/edit/lock/manual formula/constraint override and audit tests
+advanced_engine_regression_pass,developer_handoff,PASS,"Multi-blend, premix, enzyme tiers, robust interval and infeasibility diagnosis tests"
+price_provenance_and_site_isolation_pass,developer_handoff,PASS,"Quote ambiguity, exact variant, unit ambiguity, expiry and site-isolation tests"
+mixing_sheet_and_formula_report_pass,developer_handoff,PASS,"Batch scaling, rounding residual, actual weigh reconciliation and report data tests"
+parametric_and_price_sensitivity_pass,developer_handoff,PASS,Full re-optimization across price and nutrient scenarios
+sql_migrations_authored_and_static_reviewed,developer_handoff,PASS,Migrations 0004-0006 added; live Supabase staging execution remains integration gate
+benchmark_and_parity_matrix_complete,developer_handoff,PASS,UFFDA/UFFF/BQP/WUFFDA/UffdAu plus Feedsoft/FACT/FeedForté/OptiFormula/DietForge benchmark and capability gap matrix.
+internal_regression_tests_pass,developer_handoff,PASS,"Full core pytest suite including manual workbench, price/site, multi-blend, premix, risk, manufacturing, costing, stock projection and pellet screening."
+bundle_manifest_valid,developer_handoff,PASS,SHA256 manifest and validate_bundle.py checked after assembly
+backend_rbac_and_release_orchestration,application_integration,DEFERRED,Backend must derive expert override permission from authenticated role; implement approval and release orchestration
+frontend_manual_workbench_and_reports,application_integration,DEFERRED,"Connect manual editor, charts, feed specification, mixing sheet, and approval UI"
+supabase_staging_migrations_and_rls,application_integration,DEFERRED,"Apply migrations 0001-0006 in staging and validate RLS, composite FKs and role policies"
+pdf_excel_export_and_import_ui,application_integration,DEFERRED,"Connect CSV templates, PDF/Excel export and import validation to the application"
+iran_raw_material_lab_validation,production_release,DEFERRED,Requires local COA/NIR on real Iranian ingredient lots
+farm_trial_validation,production_release,DEFERRED,Requires comparative flock trials and performance records
+feed_mill_mixer_validation,production_release,DEFERRED,"Requires real batch, micro-dosing and homogeneity trials"
+iran_feed_safety_rules_verified,production_release,DEFERRED,Requires current jurisdiction-specific rule register and observations
+veterinary_nutritionist_signoff,production_release,DEFERRED,Requires final professional review before commercial use
+no_open_critical_software_defects,developer_handoff,PASS,No known critical internal defect remains; integration and external validation gates are explicitly deferred
+multi_parametric_scenario_tests_pass,developer_handoff,PASS,Every explicit multi-variable case receives an isolated full LP re-solve; source inputs remain immutable.
+ingredient_entry_price_tests_pass,developer_handoff,PASS,Entry-price thresholds use binary search and full LP re-optimization; not market quotes.
+empirical_risk_bootstrap_tests_pass,developer_handoff,PASS,"Empirical sample bootstrap, provenance, metadata consistency, ratio and sample-status checks."
+finished_feed_costing_tests_pass,developer_handoff,PASS,"Mass balance, complete price coverage, shrink, overhead, packaging, margin, tax and bag-cost arithmetic."
+stock_projection_tests_pass,developer_handoff,PASS,"Site/variant/status checks, inbound deliveries, stockout, lead/safety, MOQ, pack and supplier cap."
+pellet_mill_screen_tests_pass,developer_handoff,PASS,"Weighted profile screening, missing evidence and threshold/capacity review behavior."
+v16_templates_and_api_contract_pass,developer_handoff,PASS,New JSON/CSV templates and v1.6 API/workflow/developer docs validated.
+migration_0007_lexical_review_pass,developer_handoff,PASS,"Migration 0007 covers v1.6 multi-parametric, entry-price, empirical risk, costing, stock projection and pellet screening persistence; lexical validation passed. Live execution remains a Supabase staging gate."
+quadratic_response_scenario_tests_pass,developer_handoff,PASS,User-supplied response model validation/evaluation and multi-start SLSQP scenario optimizer tests; no default coefficients and no global-optimum claim.

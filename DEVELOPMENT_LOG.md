@@ -329,3 +329,126 @@ Reviewed the v1.1 package solver against the active backend optimizer. The v1.1 
 ## 2026-12-06 — operational solver cohort validation
 
 The same strict lot assay cohort validator now protects both the v1.1 matrix preview and the active backend optimizer. Operational lot inputs require a verified lot, approved/accepted COA, tenant/lot identity, active approved non-superseded assays, reviewer/time, method, sample date and lab. Mixed sample dates/labs are blocked across all analytes, including analytes outside the v1.1 crosswalk. The query now selects superseded_at explicitly. This closes a data-integrity gap where separate dates/labs could otherwise be combined into one lot matrix. Latest CI 18b1ffe5c1e674a08bbfcf1e1c4d83cb4d0f94a7 passed 337 backend, 42 frontend, 2 Playwright and production image/smoke/OpenAPI/Compose/PWA/audits.
+
+
+## ممیزی و اعمال اصلاحات رایگان — 2026-12-10
+
+- پروژه Supabase موجود 'rizjpwmyvxvtbyzcnnvr' فعال و روی سازمان Free باقی ماند؛ هیچ پروژه/Branch پولی یا سرویس جانبی ساخته نشد.
+- چهار migration سخت‌سازی دیتابیس (atomic_lot_price_recording، assay_cohort_supersession، serialize_assay_cohort_review و reject_nonfinite_numeric_inputs) پس از بازبینی SQL روی همان پروژه اعمال شدند. چهار constraint عددی با وضعیت VALIDATED ثبت شده‌اند.
+- Migration history پس از تطبیق دقیق نام و محتوای migrationهای اعمال‌شده با فایل‌های مخزن، از نظر version/name با چهار شناسه canonical فایل‌های Git هم‌تراز شد؛ هیچ داده عملیاتی تغییر نکرد.
+- Smoke test بدون نوشتن داده نشان داد RPC قیمت، مقدار صفر و Infinity را با SQLSTATE مورد انتظار رد می‌کند.
+- وضعیت زنده: 79 migration، 36/36 جدول public دارای RLS، صفر جدول public بدون RLS؛ Security Advisor و Health Advisor بدون finding؛ Performance Advisor فقط 50 هشدار INFO از نوع unused_index دارد. هیچ indexی حذف نشد.
+- داده عملیاتی: صفر tenant membership، lot، assay، price، ingredient-use policy؛ صفر source_version و requirement_profile تأییدشده. این موارد مانع اجرای فرمولاسیون عملیاتی هستند.
+- GitHub Actions روی commit a280f7e38759205228369132a96fb850e6daba71: Root CI run 48179421258 و workflow اختصاصی v1.6.3 run 48179421125 هر دو SUCCESS.
+- محدودیت اصلی همچنان برقرار است: UI هنوز endpoint /v1/rations/formulate/v1.6.3-preview را فراخوانی نمی‌کند و مسیر فعال UI از حل‌گر محلی HiGHS/مسیر قبلی استفاده می‌کند. API v1.6.3 فقط در حالت isolated preview است.
+- تصمیم انتشار: PR #4 Draft و Production NO-GO باقی می‌ماند. حذف موتور قدیمی، merge یا اعلام آمادگی تولید تا تکمیل parity UI/API، policy و source approval، داده واقعی lot/COA/price، آزمون دو tenant و دستگاه واقعی، و validation علمی/میدانی مجاز نیست.
+
+
+## رفع مسیر نوشتن مستقیم قیمت و اتصال UI Preview — 2026-12-10
+
+- ممیزی مجوزها نشان داد authenticated هنوز INSERT مستقیم روی ingredient_lot_prices داشت؛ این مجوز می‌توانست RPC اتمیک را دور بزند.
+- migration جدید `20261210005728_backend_only_lot_price_writes.sql` اعمال شد: INSERT از anon/authenticated revoke و policy نوشتن مستقیم حذف شد. پس از اعمال، auth_select=true و auth_insert=false و anon_insert=false؛ policy مستقیم INSERT نیز صفر است.
+- مسیر رسمی ثبت قیمت در Backend از POST /v1/ingredients/lots/{lot_id}/price به RPC adineh_record_lot_price می‌رسد؛ تست قراردادی Backend برای این invariant اضافه شد.
+- رابط کاربری دکمه جداگانه «پیش‌نمایش موتور v1.6.3» دارد؛ انتخاب legacy همچنان پیش‌فرض است و موتور قبلی حذف نشده. تست واحد انتخاب endpoint برای legacy/v1.6.3 افزوده شد.
+- تاریخچه Supabase اکنون 80 migration است. 36/36 جدول public دارای RLS؛ Security/Health Advisor بدون finding؛ 50 unused-index فقط INFO.
+- CI commit نهایی `96ec8fc9723edf0dc8092665a85d1b41a01f2c30` در زمان ثبت این یادداشت در حال اجراست؛ تا نتیجه نهایی، تغییر UI جدید تأییدشده تلقی نمی‌شود.
+- Release همچنان NO-GO به دلیل نبود tenant/lot/COA/assay/price/policy و approved source/requirement data، و نبود آزمون میدانی/دو دستگاه.
+
+
+## Final automated verification — 2026-12-10
+
+- Root CI run 1691 on code commit `3ee760bea9b25b1c9dfcc583e2da32ca488db385`: SUCCESS. Backend 815 passed; frontend/Vitest 60 passed; Playwright 2 passed; archive/scientific asset integrity, production Docker build, hardened-container smoke, PWA verification and HiGHS WASM smoke all passed.
+- Isolated v1.6.3 workflow run 48: SUCCESS. Package verification, vendoring, compile/runtime tests, manifests, ingredient-bank/vendor SQL validation and Docker build all passed.
+- This confirms automated software/build validation for the tested commit only. It does not replace operational tenant/lot data, approved source/requirement/policy records, real-device offline acceptance, feed-mill validation or independent scientific/farm sign-off. Production remains NO-GO.
+
+
+## Manual ration scenario rehearsal — 2026-12-10
+
+- Added `backend/tests/test_manual_ration_scenarios.py` with synthetic starter/grower/finisher scenarios. It exercises CP bounds, AMEn, SID amino-acid ratios, Ca, available P, Na, positive IRR/kg prices, mass balance, independent validation, and 5-decimal post-rounding validation.
+- Added `docs/validation/MANUAL_RATION_SCENARIOS_2026-12-10.md` with price basis, source links, independent numerical output, sensitivity checks, and explicit limitations.
+- Market price inputs are QA-only: maize ~59,500 Toman/kg; soybean meal ~86,600; methionine ~1,840,000; lysine ~915,000; threonine ~1,775,000; phosphate ~305,200; limestone ~1,075. Vegetable oil 140,000, salt 15,000 and premix 250,000 are manually estimated placeholders. All are converted to IRR/kg for engine fixtures.
+- A separate SciPy/HiGHS reproduction returned balanced 5-decimal starter/grower/finisher candidates at approximately 78,328 / 77,767 / 77,050 Toman/kg under synthetic nutrient matrices and QA guard bands. These are not official nutrition specs or feeding recommendations.
+- Price stress tests: corn+soy +10%, soy +15%, and oil +20% all increased calculated feed cost as expected.
+- No estimated price or synthetic nutrient data was written to live Supabase tables.
+- GitHub Actions has not produced a run/status for the newly added test commit via the connected integration; repository tests remain pending CI execution. Do not mark the new regression file as passed.
+- No deployment manifest or frontend environment configuration exists in the checked branch; no verified live application URL can be supplied. The UI needs VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_API_BASE_URL; backend secrets must be set only on a server host.
+
+
+## Deployment readiness — 2026-12-10
+
+- No public URL is configured or verified on this branch. `vercel.json`, `frontend/vercel.json`, `render.yaml`, `fly.toml`, and `frontend/.env.production` are absent.
+- Frontend build-time configuration required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`. Backend secrets must be set only on the host: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, optional JWT secret, and exact `CORS_ORIGINS`.
+- Free-tier deployment proposal and release checks: `docs/DEPLOYMENT_STATUS_2026-12-10.md`. No hosting service has been provisioned and no cost incurred.
+- The unrelated poultry-health app domain must not be presented as the ration app URL.
+
+
+## Correction from manual-ration CI — 2026-12-10
+
+The first live workflow run for the four synthetic phase cases returned 4 assertion failures and 816 other tests passed. This was not an optimizer crash: all four unrounded LP candidates passed the independent validator, but 5-decimal rounding crossed at least one tightened synthetic requirement. The engine correctly set `CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION` and withheld a releasable candidate. The test originally expected `CANDIDATE_NOT_APPROVED`, which was an incorrect test expectation. It has been changed to assert raw validation PASS + rounded validation FAIL + safe withheld status. Corrected test commit: `08b7ba8a8754c4893204c36143205d849609e06e`. Fresh workflow run 66 and Root CI run 1722 are pending. Do not describe the four rounded formulas as validated or ready for feeding.
+
+
+## Final CI status — 2026-12-10
+
+- Root CI run 1729 on head `34bca290025e703ea4b6a30d6c4d41b180e1cc59`: **SUCCESS** — Backend 820 passed; Frontend/Vitest 60 passed; Playwright 2 passed; archive/scientific asset integrity, PWA/HiGHS WASM, production Docker build and hardened-container smoke test all passed.
+- v1.6.3 integration/vendor workflow run 70: **SUCCESS** — active-app tests 820 passed; isolated/vendor tests 5 passed; runtime compile, manifests, ingredient bank/vendor SQL validation and Docker build passed.
+- The four synthetic ration tests now verify that raw LP solutions pass, while 5-decimal rounded solutions that cross constraints are safely withheld. This is a validated fail-closed behavior, not a released feeding formula.
+- CI green confirms automated software checks for this tested head only. Production remains NO-GO pending approved source/requirement/policy data, real lot/COA/assays/prices, operational tenant records, UI/API end-to-end, multi-tenant/offline/device tests, feed-mill validation and scientific/farm review.
+
+
+## رابط اجرای تحلیل و ساخت جیره — ۲۰۲۶-۱۲-۱۸
+- Commit `2310bbb2cb8cf73f0f6095cea4aa14a51805dbe1` در شاخه `integration/v1.6.3-engine`.
+- دکمه اصلی «اجرای تحلیل جیره موجود» / «تولید جیره با حل‌گر پژوهشی» دیگر به‌دلیل آماده‌نبودن داده‌ها مخفی/غیرفعال نمی‌شود؛ فقط هنگام اجرای همان عملیات غیرفعال است.
+- کنترل‌های علمی و داده‌ای در handler و API حفظ شده‌اند. فشردن دکمه با داده ناقص باید پیام علت توقف را نشان دهد؛ این تغییر هیچ مقدار تغذیه‌ای، قیمت، منبع یا وضعیت تأیید را جعل یا دور نمی‌زند.
+- توضیح کنار دکمه با پیش‌نیازهای هر عملیات بازنویسی شد.
+- این commit فقط اصلاح رابط کاربری است؛ هنوز CI و deploy روی این SHA تأیید نشده‌اند. تولید عملیاتی همچنان منوط به عبور داده‌ها و منابع از گیت‌های علمی/امنیتی است.
+
+
+## Scientific/operational final audit — 2026-12-18
+
+- UI: separate operational multi-scenario generation from explicitly research-only preview; always-visible action buttons; detailed blockers and API messages rendered in the main panel even before requirement resolution.
+- Scientific mapping: canonical `COBB_800`; SID defaults for Ross 308/Ross 308 AP/Arbor Acres Plus/Indian River; digestible defaults for Cobb 500/Cobb 800/Hubbard Efficiency Plus; Arian remains unspecified and blocked in the formulation flow.
+- Test evidence on `5817a7777fe0c871a8402b9dc35d76e5602d5a3a`: root CI 50188229316 SUCCESS (999 backend, 64 frontend, 2 Playwright); vendor CI 50188219748 SUCCESS (475 active v1.6.3 core engine, 5 Iran bank); Stage 8 DB 50188229283 SUCCESS (clean migrations, pgTAP, race, local backup/restore).
+- Live Supabase is currently empty of operational ration data: 0 lots/assays/prices/candidates/engine runs/inventory records and 0 ingredient-use policies. 60 source versions and 19 requirement profiles are draft; 15 strains are registered but 7 have no versioned strain profile. 133 ingredient reference profiles are 91 partial, 40 missing and 2 ambiguous.
+- Live security review: 43/43 public tables have RLS; 4 FORCE RLS; 48 policies; 15 SECURITY DEFINER functions have pinned search_path and service_role-only execution. Supabase Advisor warns about four unindexed FKs, 39 unused indexes and leaked-password protection disabled. The additive FK-index migration is not applied until live backup/restore proof. No paid plan upgrade or live DDL was performed.
+- Governance: current owner is not a platform source reviewer; source and inclusion-policy creation/approval are restricted by database functions. The API/UI management workflow for ingredient-use policies is still missing.
+- Release status remains NO-GO. Do not create operational output from draft sources, unknown licenses, absent lot data or absent inclusion policies.
+- Full report: `backend/docs/SCIENTIFIC_OPERATIONAL_FINAL_AUDIT_2026-12-18_FA.md`.
+
+
+## 2026-12-19 — Source-scoped broiler strain coverage regression gate
+- Added `test_strain_coverage_matrix.py` to the reviewed v1.6.3 overlay and runtime test suite.
+- The tests lock the generic numeric breeder dataset to six explicitly integrated product IDs; prevent silent aliases for Ross 308/AP/708, Arbor Acres Plus/Plus S, Cobb800/MVx500 and Hubbard EDGE/REDBRO/MINI; pin Cobb700 to `undated` and Arian to 1399; and verify Indian River's four separate native profiles, phase boundaries, 37 nutrient rows per profile-phase and the standard day-52 ratio gap versus All-Plant.
+- First CI attempt on `99b6fa6b2d17472c64672da573137d8fe89f68da` exposed a test-only type mismatch (CSV age fields are strings). Corrected the assertion and open-ended phase expectations in `7a21d138811c7b8020afaa50d42c02d366b5749a`; no production code or nutrient values were changed.
+- Vendor run 1383 / 50406077058 SUCCESS: Backend 1,048; core 486; Iranian ingredient bank 5; manifests 278/202; API image build successful.
+- Root CI run 4164 / 50406083235 SUCCESS: Backend 1,038; Frontend 64; Playwright 4; PWA and hardened API smoke successful.
+- Stage 8 run 878 / 50406083245 SUCCESS: clean migration/seed replay, pgTAP, independent-session race and local backup/restore round-trip.
+- Vendor workflow generated commit `e9210da27f2ed8ac93cdcd61d70aa6bf6dc42599`; package manifest now 278 files and core manifest 202 files.
+- Full scientific scope and remaining blockers recorded in `docs/audit/STRAIN_SOURCE_COVERAGE_MATRIX_2026-12-19_FA.md`.
+- No live Supabase mutation, approval, role change, Railway deploy, paid-plan change or PR merge. `production_eligible=false` retained.
+
+
+## 2026-12-19 — Close pending-profile/NASEM fallback gate bypass
+- Code review found that pending product mappings were only rejected with HTTP 409 when research preview values were disabled. Because the frontend explicitly requests research preview values, the warning could coexist with a successful `source_gates_passed` result when the resolver returned approved-looking NASEM rows.
+- Fixed `resolve_requirement_set`: pending product/source mapping is now an independent hard gate, regardless of research-preview mode. READY fallback responses for pending products report `SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION`; `source_gates_passed` and `production_eligible` remain false. Preview numbers remain visible only under the explicit research-preview flag.
+- Added `ARBOR_ACRES_PLUS_S` to pending product profiles and a 12-ID parameterized regression test. It simulates an otherwise fully approved READY resolver response to prove that product/source scope still blocks execution.
+- Initial run 1385 had 3 assertion-only failures because the test assumed every warning contained the English word “profile”; the pending warnings were correct but used wording such as “no exact product mapping”. The assertion was corrected to check the presence of the pending-product and research-preview warnings without coupling to their prose. Final run 1386 passed.
+- Vendor 1386 / 50406941542 SUCCESS: 1,060 backend tests, 486 isolated core tests, 5 ingredient-bank tests, 278/202 manifests, API image build.
+- Root CI 4171 / 50406947701 SUCCESS: 1,060 backend tests, frontend/PWA/browser tests, API image and hardened smoke.
+- Stage 8 883 / 50406947656 SUCCESS: clean migrations, pgTAP, concurrency/race tests and backup/restore.
+- No source nutrient values or live data were altered; no deployment/approval/PR merge.
+
+ 
+## Continuation checkpoint — 2026-12-19: solver-boundary strain allowlist and selector parity
+- A second independent bypass was found below the requirements-preview endpoint: `engine_guard.resolve_request_requirements` trusted profile approval/provenance but did not independently verify the product identity-to-source mapping. If a generic/variant profile were later approved accidentally, the operational LP boundary could accept a strain whose exact mapping was still pending.
+- Added a fail-closed operational allowlist at the shared solver guard. Only the current operational resolver identities `COBB500` and `HUBBARD_EFFICIENCY_PLUS` pass this product-identity gate. Every other known registry variant, the legacy `ARIAN` → Ross 308 proxy (even with explicit acknowledgement), and unknown future IDs are rejected before lot lookup or solver work.
+- The allowlist is not a production approval: the two allowlisted source profiles still carry partial coverage and remain subject to profile/source approvals, complete mandatory nutrient coverage, same-tenant lot assays, active prices, ingredient-use policy, and independent validation. `production_eligible=false` remains.
+- Closed product-ID coverage gaps: both UI alias `COBB700` and canonical registry ID `COBB_700` are handled; added pending records for `HUBBARD_REDBRO`, `HUBBARD_MINI`, and `COBB_MVx500`. The latter remains research-only and does not inherit Cobb500 nutrition targets.
+- Added the three unavailable variants to the Persian selector with explicit non-operational labels. Cross-check confirms every non-operational UI option maps to the backend pending registry; the two operational options are the only exceptions.
+- Regression coverage includes every non-operational product ID from `strain_product_registry.csv`, the legacy Arian proxy, and an unknown future strain. The product preview route separately returns HTTP 409 for every unavailable catalogue product.
+- Successful validation on commit `5a8934418f8d3d61fd501c7d49e8d587b6188a9f`:
+  - Vendor run 1398 / 50412638918 SUCCESS: backend 1,084 passed; isolated v1.6.3 core 486 passed; Iranian ingredient bank 5 passed; manifest 278 files PASS / core manifest 202 files PASS; API image build PASS.
+  - Root CI run 4191 / 50412638979 SUCCESS: backend 1,084 passed; frontend 64 passed; Playwright 4 passed; PWA build/verify, API image and hardened-container smoke PASS.
+  - Stage 8 run 895 / 50412482276 SUCCESS: clean migrations/seeds, pgTAP, independent-session race tests, and local backup/restore round-trip.
+  - PR validation: Root CI run 4192 / 50412646831 SUCCESS; Stage 8 run 896 / 50412646820 SUCCESS.
+- No nutrient values, breeder source rows, database migrations, live approvals, Supabase production records, Railway deployment, plan/cost settings, or PR merge were changed.
+- PR #4 remains Draft/open/unmerged. Continue with scientific completion of source coverage and resolver-to-LP golden diets; do not promote the two allowlisted profiles to production until all gates pass.

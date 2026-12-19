@@ -53,7 +53,7 @@ def principal() -> TenantPrincipal:
 
 def payload() -> RequirementResolutionRequest:
     return RequirementResolutionRequest(
-        strain_profile_id="ROSS_308",
+        strain_profile_id="COBB500",
         sex_basis="as_hatched",
         age_day=14,
         required_nutrients=["CP"],
@@ -108,3 +108,110 @@ def test_approved_numeric_source_values_remain_available_regardless_of_license_m
     assert result["decisions"][0]["value_redacted"] is False
     assert result["decisions"][0]["value"] == 200.0
     assert result["decisions"][0]["lower_value"] == 180.0
+
+def test_draft_numeric_values_are_visible_only_when_explicit_research_preview_is_requested(monkeypatch):
+    stub_resolution(monkeypatch, decision(approved=False, license_status="unknown"))
+    request = payload().model_copy(update={"include_research_preview_values": True})
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["research_preview_values_included"] is True
+    assert result["decisions"][0]["value_redacted"] is False
+    assert result["decisions"][0]["value"] == 200.0
+    assert result["decisions"][0]["lower_value"] == 180.0
+    assert result["decisions"][0]["target_value"] == 190.0
+    assert result["decisions"][0]["upper_value"] == 200.0
+    assert any("پیش‌نمایش پژوهشی" in warning for warning in result["warnings"])
+
+
+@pytest.mark.parametrize(
+    ("strain", "expected_digestibility"),
+    [
+        ("ROSS_308", "SID"),
+        ("ROSS_308_AP", "SID"),
+        ("ARBOR_ACRES_PLUS", "SID"),
+        ("INDIAN_RIVER", "SID"),
+        ("COBB500", "digestible"),
+        ("COBB_800", "digestible"),
+        ("HUBBARD_EFFICIENCY_PLUS", "digestible"),
+        ("ARIAN_BROILER", None),
+    ],
+)
+def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch, strain, expected_digestibility):
+    captured = {}
+
+    async def fake_fetch_requirement_profiles(*, include_draft: bool):
+        assert include_draft is True
+        return []
+
+    async def fake_preview_ingredient_use_policies(_context):
+        return []
+
+    def fake_resolve_requirements(**kwargs):
+        captured["context"] = kwargs["context"]
+        return RequirementResolution(
+            status="BLOCKED_MISSING_REQUIREMENTS",
+            decisions=(),
+            missing_nutrients=("LYSINE",),
+            warnings=(),
+            profile_id=None,
+        )
+
+    monkeypatch.setattr(main, "preview_ingredient_use_policies", fake_preview_ingredient_use_policies)
+    monkeypatch.setattr(main, "fetch_requirement_profiles", fake_fetch_requirement_profiles)
+    monkeypatch.setattr(main, "resolve_requirements", fake_resolve_requirements)
+    request = RequirementResolutionRequest(
+        strain_profile_id=strain,
+        sex_basis="as_hatched",
+        age_day=14,
+        required_nutrients=["LYSINE"],
+        include_research_preview_values=True,
+    )
+
+    asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert captured["context"].digestibility_preference == expected_digestibility
+
+
+@pytest.mark.parametrize(
+    "strain",
+    [
+        "ARIAN",
+        "ROSS_BROILER_2022",
+        "ROSS_308",
+        "ROSS_308_AP",
+        "ARBOR_ACRES_BROILER_2022",
+        "ARBOR_ACRES_PLUS",
+        "ARBOR_ACRES_PLUS_S",
+        "INDIAN_RIVER",
+        "ARIAN_BROILER",
+        "COBB700",
+        "ROSS_708",
+        "COBB_800",
+        "COBB_700",
+        "COBB_MVx500",
+        "HUBBARD_EDGE",
+        "HUBBARD_REDBRO",
+        "HUBBARD_MINI",
+    ],
+)
+def test_pending_strain_profiles_never_pass_source_gate_via_nasem_fallback(monkeypatch, strain):
+    # Simulate the most permissive resolver result: all rows and profile metadata approved.
+    # Product/source mapping is an independent gate and must still prevent a runnable result.
+    stub_resolution(monkeypatch, decision(approved=True, license_status="commercial_permitted"))
+    request = payload().model_copy(
+        update={
+            "strain_profile_id": strain,
+            "include_research_preview_values": True,
+            "proxy_acknowledged": strain == "ARIAN",
+        }
+    )
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["status"] == "SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION"
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["research_preview_values_included"] is True
+    assert result["decisions"][0]["value"] == 200.0
+    assert len(result["warnings"]) >= 2  # pending-product warning plus research-preview warning

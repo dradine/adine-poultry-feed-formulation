@@ -17,7 +17,7 @@ interface AuthWorkspaceContextValue {
   localOnly: boolean;
   error: string;
   signIn(email: string, password: string): Promise<void>;
-  signUp(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string): Promise<boolean>;
   signOut(): Promise<void>;
   createWorkspace(name: string): Promise<void>;
   selectWorkspace(tenantId: string): Promise<void>;
@@ -52,7 +52,7 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
       setWorkspace(null);
       setWorkspaces([]);
       setLoading(Boolean(nextSession));
-      setLocalOnly(false);
+      setLocalOnly((current) => nextSession ? false : current);
       setSession(nextSession);
     });
     return () => {
@@ -133,8 +133,8 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
     setError("");
     const { data, error: authError } = await supabase.auth.signUp({ email, password });
     if (authError) throw authError;
-    if (!data.session) throw new Error("حساب ایجاد شد؛ ابتدا ایمیل تأیید را باز کنید و سپس وارد شوید.");
     setLocalOnly(false);
+    return Boolean(data.session);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -150,18 +150,26 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
 
   const createWorkspace = useCallback(async (name: string) => {
     if (!supabase) throw new Error("تنظیمات Supabase وارد نشده است.");
-    if (!apiBaseUrl) throw new Error("نشانی API امن سمت سرور تنظیم نشده است.");
     const activeSession = session ?? (await supabase.auth.getSession()).data.session;
     if (!activeSession) throw new Error("ابتدا وارد حساب کاربری شوید.");
-    const response = await fetch(`${apiBaseUrl}/v1/workspaces`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${activeSession.access_token}`
-      },
-      body: JSON.stringify({ name })
-    });
-    if (!response.ok) throw new Error(`ساخت فضای کاری ناموفق بود (${response.status}).`);
+    if (apiBaseUrl) {
+      const response = await fetch(`${apiBaseUrl}/v1/workspaces`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${activeSession.access_token}`
+        },
+        body: JSON.stringify({ name })
+      });
+      if (!response.ok) throw new Error(`ساخت فضای کاری ناموفق بود (${response.status}).`);
+    } else {
+      const { error: functionError } = await supabase.functions.invoke("create-workspace", {
+        body: { name }
+      });
+      if (functionError) {
+        throw new Error("ساخت فضای کاری از سرویس رایگان Supabase ناموفق بود. لطفاً اتصال و نشست کاربری را بررسی کنید.");
+      }
+    }
     await refreshWorkspaces(activeSession);
   }, [session, refreshWorkspaces]);
 

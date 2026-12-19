@@ -1,0 +1,42 @@
+﻿feature,benchmark,adineh_v1_6_status,module_or_location,notes
+Storage/active ingredient library,WUFFDA,IMPLEMENTED_CORE_UI_REQUIRED,ingredient_selection.py,explicit active selection; catalog is not mutated
+Manual add/remove/replace ingredient,UFFDA/WUFFDA,IMPLEMENTED_CORE,manual_workbench.py,re-optimization is performed from the edited candidate set
+Manual nutrient/cost matrix edits,UFFDA/Feedsoft,IMPLEMENTED_CORE,manual_workbench.py,nutrient edit forces SCENARIO; price needs currency and audit provenance
+Manual exact formula analysis,WUFFDA/Feedsoft,IMPLEMENTED_CORE,manual_workbench.py,no silent normalization; noncompliance remains visible
+Nutrient minimum/maximum,UFFDA/WUFFDA,IMPLEMENTED_CORE,formulation.py,"unit, basis and system metadata are checked"
+Ingredient minimum/maximum and locks,UFFDA/WUFFDA,IMPLEMENTED_CORE,formulation.py; manual_workbench.py,fractions are kg/kg; user UI should display percent
+Nutrient ratios,WUFFDA/Feedsoft,IMPLEMENTED_CORE,formulation.py,numerator/denominator and denominator floor
+SID/AID digestibility,WUFFDA/UffdAu,IMPLEMENTED_CORE,ingredient_matrix.py,source-specific digestibility prior; no cross-system relabeling
+CR digestibility,WUFFDA,SUPPORTED_MANUAL_IMPORT,ingredient_matrix.py,CR can be used if imported with a CR assay source; NASEM default does not supply CR
+True Protein / N-to-TP,WUFFDA/UffdAu,IMPLEMENTED_WITH_USER_COEFFICIENTS,true_protein.py,no default conversion factors
+Least-cost LP,UFFDA/WUFFDA,IMPLEMENTED_CORE,formulation.py,Simplex/HiGHS LP
+Shadow price / reduced cost,WUFFDA/Feedsoft,IMPLEMENTED_LOCAL_SENSITIVITY,formulation.py,local LP basis sensitivity only
+Parametric nutrient/energy sweep,UFFDA,IMPLEMENTED_SCENARIO,parametric_sweep.py,re-solves every point; no biological optimum claim
+Price sensitivity,UFFDA/Feedsoft,IMPLEMENTED_SCENARIO,price_sensitivity.py,full re-optimization per case
+Contract price lock / dated cost scenarios,Feedsoft,IMPLEMENTED_SCENARIO,price_forecast.py,user-supplied prices; not statistical forecasting
+Classical optimum-density algorithm,UFFDA,PARTIAL_NOT_EQUIVALENT,parametric_sweep.py,energy-density sweep exists; classic algorithm not claimed
+BQP quadratic growth/profit model,UFFF/BQP,NOT_IMPLEMENTED_BY_DESIGN,future research,requires locally validated biological response and economic functions
+Multi-Blend shared inventory LP,UFFDA/Feedsoft,IMPLEMENTED_CORE,multi_blend.py,one joint LP across formulas
+Reusable premix,Feedsoft,IMPLEMENTED_SCENARIO,premix.py,calculated premix remains scenario until finished-lot COA
+Enzyme step response,UffdAu,IMPLEMENTED_DISCRETE_TIERS,enzyme_response.py,"separate fixed-dose scenarios, not a continuous kinetic curve"
+Deterministic interval robustness,UFFDA risk analysis,IMPLEMENTED_CORE,robust_formulation.py,lower/upper interval model; no probabilities
+Infeasibility diagnosis,Feedsoft,IMPLEMENTED_DIAGNOSTIC_ONLY,infeasibility.py,elastic LP suggests candidate relaxations but never applies them
+Feed specification report,WUFFDA,IMPLEMENTED_DATA_REPORT,formula_report.py,print/PDF UI integration remains
+Graphs / chart series,WUFFDA,IMPLEMENTED_DATA_OUTPUT,formula_report.py,frontend chart rendering remains
+Mixing / batch sheet,WUFFDA/Feedsoft,IMPLEMENTED_CORE,mixing_sheet.py,actual weighing reconciliation; not mixer uniformity validation
+User-defined nutrient equations,Feedsoft,IMPLEMENTED_REVIEW_REQUIRED,nutrient_equations.py,provenance and unit/basis/system required
+Multi-mill site-specific price/stock,Feedsoft,IMPLEMENTED_CORE_AND_SCHEMA,price_book.py; multi_scenario.py; migration 0006,site context must be set by authenticated backend
+Formula versions and approval schema,Feedsoft,SCHEMA_READY_BACKEND_RBAC_REQUIRED,migrations 0004/0006,server-side role authorization and approval orchestration required
+Offline sync / multi-device app,Feedsoft,NOT_IMPLEMENTED,frontend/platform,not part of formulation engine package
+Full ERP purchasing/production/QC/dispatch,Feedsoft Enterprise,OUT_OF_SCOPE_V1_5,future product layer,procurement planning exists; full ERP is not claimed
+Two-/three-variable what-if grid,FACT / Feedsoft,IMPLEMENTED_V1_6,multi_parametric.py,Every case runs a complete isolated LP; all cases remain SCENARIO.
+Ingredient entry price / buy threshold,FACT / Feedsoft,IMPLEMENTED_V1_6,ingredient_entry_price.py,Binary search with full LP re-solve; not a supplier quote or market forecast.
+Finished-feed cost and bag costing,FACT,IMPLEMENTED_V1_6,feed_economics.py,"Explicit user inputs for overhead, freight, shrink, packaging, margin and tax; no hard-coded Iranian rates."
+Raw-material stock projection,FACT / Feedsoft,IMPLEMENTED_V1_6,stock_projection.py,"Daily consumption, stockout day, inbound deliveries, lead time, safety stock, MOQ, pack size and supplier cap."
+Pellet-mill screening,FeedForté,IMPLEMENTED_V1_6_SCREENING,pellet_quality.py,"Weighted profile indicators only; no prediction of PDI, fines or press capacity without local validation."
+Empirical ingredient-composition risk,UFFDA,IMPLEMENTED_V1_6,empirical_risk.py,"Empirical row bootstrap; within-ingredient nutrient covariance preserved, between-ingredient covariance not modelled."
+Classical stochastic optimizer,DietForge beta / UFFDA risk,NOT_CLAIMED,empirical_risk.py; robust_formulation.py,Empirical probability screen and deterministic robust LP are provided; no stochastic optimizer with a fitted joint distribution.
+Offline-first sync and multi-device conflict resolution,Feedsoft,NOT_IMPLEMENTED_FRONTEND,application/platform,"Requires frontend sync, conflict resolution and offline persistence; not a numerical engine feature."
+AI explanation of each solver result,FACT / Feedsoft / DietForge,NOT_REQUIRED_FOR_CORE,application/optional AI layer,Any explanation must cite actual solver diagnostics and never auto-apply changes.
+BQP quadratic biological response optimizer,UFFF/BQP,USER_SUPPLIED_QUADRATIC_RESPONSE_SCENARIO_ONLY,quadratic_response.py,"Quadratic evaluator + multi-start SLSQP scenario optimizer; not a reproduction of classic BQP, no coefficients bundled, fixed FI, local optimum only."
+Statistical six-month price forecast,Feedsoft,NOT_IMPLEMENTED_BY_DESIGN,price_forecast.py,User-supplied dated scenarios and contract locks exist; no statistical forecast is generated from sparse/overlapping public quotes.

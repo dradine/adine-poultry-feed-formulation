@@ -288,6 +288,18 @@ td strong { color: #263f31; }
 
 
 .candidate-launch-panel { margin-top: 20px; padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcfb; }
+.formulation-output-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding: 16px; border: 1px solid #cbded0; border-radius: 14px; background: #f3f8f4; }
+.formulation-output-copy { display: flex; flex: 1 1 220px; flex-direction: column; gap: 5px; }
+.formulation-output-copy strong { color: #204b38; font-size: 13px; }
+.formulation-output-copy small, .formulation-output-message { color: #65796c; font-size: 10px; line-height: 1.8; }
+.formulation-output-buttons { display: flex; flex: 1 1 300px; flex-wrap: wrap; gap: 9px; }
+.formulation-output-buttons button { flex: 1 1 180px; min-height: 46px; }
+.formulation-output-message { flex: 1 1 100%; margin: 0; padding-top: 8px; border-top: 1px solid #dce9df; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .formulation-output-actions { align-items: stretch; padding: 13px; }
+  .formulation-output-buttons { flex-basis: 100%; flex-direction: column; }
+  .formulation-output-buttons button { width: 100%; flex-basis: auto; }
+}
 .candidate-lot-list { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
 .candidate-lot-row { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid #e8eee9; border-radius: 10px; background: #fff; cursor: pointer; }
 .candidate-lot-row:has(input:disabled) { opacity: .68; cursor: not-allowed; }
@@ -300,3 +312,129 @@ td strong { color: #263f31; }
 .candidate-result-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #edf1ed; font-size: 12px; }
 .candidate-result-row strong { direction: ltr; }
 .candidate-result > small { display: block; margin-top: 10px; color: #718078; }
+
+
+/* Auth signup confirmation is an informational success state, not an error. */
+.gate-success { color: #286044; background: #edf6ee; border: 1px solid #d5e8d8; padding: 10px 12px; border-radius: 9px; font-size: 10px; line-height: 1.8; }
+
+
+/* Read-only Iranian research bank: preserve evidence context without implying solver eligibility. */
+.research-bank-panel { background: #f8faf8; }
+.research-bank-summary { cursor: pointer; list-style: none; }
+.research-bank-summary::-webkit-details-marker { display: none; }
+.research-bank-summary::after { content: "＋"; color: #63816e; font-size: 15px; }
+.research-bank-panel[open] .research-bank-summary::after { content: "−"; }
+.research-bank-notice { margin: 12px 0; align-items: flex-start; }
+.research-bank-notice strong { display: block; color: #805c1e; font-size: 11px; }
+.research-bank-notice p { margin: 5px 0 0; color: #786b52; font-size: 10px; line-height: 1.8; }
+.research-bank-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.research-bank-metrics span { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px; border: 1px solid #e1e9e2; border-radius: 9px; background: #fff; color: #718078; font-size: 10px; }
+.research-bank-metrics strong { color: #2f5741; font-size: 16px; font-variant-numeric: tabular-nums; }
+.research-bank-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.research-bank-variant-note { overflow-wrap: anywhere; }
+.research-bank-table-wrap table { min-width: 1280px; }
+.research-bank-table-wrap td { vertical-align: top; white-space: normal; line-height: 1.7; }
+.research-bank-table-wrap td strong { display: block; color: #294438; font-size: 10px; }
+.research-bank-table-wrap td small { display: block; margin-top: 4px; color: #7c8b82; font-size: 9px; overflow-wrap: anywhere; }
+.research-bank-table-wrap td a { display: inline-block; margin-top: 5px; color: #47745b; font-size: 9px; }
+@media (max-width: 760px) {
+  .research-bank-panel { padding: 12px; }
+  .research-bank-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .research-bank-filters { grid-template-columns: minmax(0, 1fr); }
+  .research-bank-table-wrap table { min-width: 1280px; }
+}
+
+
+/* Minimal two-action landing screen */
+.app-shell-dashboard { background: #f5f7f4; }
+.app-shell-dashboard .main-area { margin-right: 0; width: 100%; min-height: 100vh; }
+.app-shell-dashboard .page-content.dashboard-page-content {
+  min-height: 100vh; max-width: none; padding: 32px 24px;
+  display: flex; align-items: center; justify-content: center;
+}
+.dashboard-launcher { width: min(760px, 100%); margin: auto; }
+.dashboard-brand { text-align: center; margin-bottom: 42px; }
+.dashboard-brand-mark {
+  width: 66px; height: 66px; margin: 0 auto 15px; border-radius: 21px;
+  display: grid; place-items: center; color: #fff; background: #174b3d;
+}
+.dashboard-brand h1 { margin: 0; color: #173c31; font-size: 30px; font-weight: 850; }
+.dashboard-brand p { margin: 8px 0 0; color: #78877f; font-size: 13px; }
+.dashboard-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.dashboard-action {
+  min-height: 150px; border: 1px solid #dfe8e1; border-radius: 20px;
+  background: #fff; color: #174b3d; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; padding: 22px;
+  font: inherit; font-size: 17px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 8px 26px rgba(20, 57, 44, .055);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.dashboard-action:hover { transform: translateY(-3px); border-color: #9ab9a8; box-shadow: 0 14px 32px rgba(20,57,44,.1); }
+.dashboard-action-build { background: #174b3d; color: #fff; border-color: #174b3d; }
+.dashboard-action-build:hover { border-color: #2a6b55; }
+@media (max-width: 640px) {
+  .app-shell-dashboard .page-content.dashboard-page-content { padding: 24px 18px; }
+  .dashboard-brand { margin-bottom: 32px; }
+  .dashboard-actions { grid-template-columns: 1fr; gap: 13px; }
+  .dashboard-action { min-height: 112px; flex-direction: row; font-size: 15px; }
+}
+
+
+/* Existing-ration analysis: compact ingredient accordions and synchronized units. */
+.analysis-formula-editor { display: grid; gap: 14px; }
+.analysis-batch-control { align-items: end; }
+.analysis-total-summary { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--border, #d9e0dc); border-radius: 12px; }
+.analysis-total-summary small { color: var(--muted, #68756e); }
+.analysis-accordion-list { display: grid; gap: 10px; }
+.analysis-accordion { border: 1px solid var(--border, #d9e0dc); border-radius: 12px; background: var(--surface, #fff); overflow: hidden; }
+.analysis-accordion > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; cursor: pointer; font-weight: 700; list-style-position: inside; }
+.analysis-accordion > summary small { color: var(--muted, #68756e); font-weight: 500; }
+.analysis-accordion-content { display: grid; gap: 10px; padding: 0 12px 12px; }
+.analysis-ingredient-input-row { display: grid; grid-template-columns: minmax(130px, 1.2fr) minmax(130px, 1fr) minmax(120px, .8fr); gap: 10px; align-items: end; padding: 10px; border-top: 1px solid var(--border, #e5e9e6); }
+.analysis-ingredient-name { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; min-width: 0; }
+.analysis-ingredient-name small { color: var(--muted, #68756e); }
+.analysis-ingredient-input-row label { display: grid; gap: 5px; font-size: .88rem; }
+.analysis-ingredient-input-row input { width: 100%; min-width: 0; }
+@media (max-width: 680px) { .analysis-ingredient-input-row { grid-template-columns: 1fr 1fr; } .analysis-ingredient-name { grid-column: 1 / -1; padding-bottom: 0; } }
+
+/* Analysis-first workspace: keep the initial screen focused on the existing-ration workflow. */
+.analysis-only-shell .sidebar,
+.analysis-only-shell .mobile-bottom-nav { display: none !important; }
+.analysis-only-shell .main-area { margin-right: 0; width: 100%; }
+.analysis-only-shell .topbar .mobile-menu-button { display: none !important; }
+.analysis-only-shell .page-content { max-width: 1440px; width: 100%; margin-inline: auto; }
+.analysis-only-shell .workspace-panel > .panel-heading h3 { font-size: 1.2rem; }
+.analysis-only-shell .workspace-panel > .panel-heading p { max-width: 780px; }
+@media (max-width: 760px) {
+  .analysis-only-shell .topbar { padding-inline: 14px; }
+  .analysis-only-shell .page-content { padding-bottom: 28px; }
+}
+
+/* Clear, predictable accordion affordance for the existing-ration workflow. */
+.analysis-accordion > summary {
+  direction: rtl;
+  list-style: none;
+  min-height: 48px;
+  background: var(--surface-muted, #f5f7f5);
+}
+.analysis-accordion > summary::-webkit-details-marker { display: none; }
+.analysis-accordion > summary::after {
+  content: "";
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-inline-start: 2px;
+  border-inline-start: 2px solid var(--muted, #68756e);
+  border-block-end: 2px solid var(--muted, #68756e);
+  transform: rotate(-45deg);
+  transition: transform .16s ease;
+}
+.analysis-accordion[open] > summary::after { transform: rotate(135deg); }
+.analysis-accordion > summary > span { flex: 1; min-width: 0; }
+.analysis-accordion > summary > small { text-align: left; }
+.analysis-accordion-content { direction: rtl; }
+.analysis-ingredient-input-row { direction: rtl; }
+@media (max-width: 680px) {
+  .analysis-accordion > summary { flex-wrap: wrap; }
+  .analysis-accordion > summary > small { flex: 1 1 100%; text-align: right; padding-inline-start: 20px; }
+}

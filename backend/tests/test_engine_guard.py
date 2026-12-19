@@ -6,6 +6,7 @@ from fastapi import HTTPException
 
 from adineh import engine_guard
 from adineh.engine_guard import validate_formulation_coverage, validate_source_license
+from adineh.schemas import RationAnalysisRequest, RationAnalysisIngredient, NutrientRequirement, SourceProvenance
 
 
 def decision(*, license_status="commercial_permitted", coverage_status="complete", nutrient_id="CP", source_id="ROSS"):
@@ -65,7 +66,7 @@ def test_explicit_nasem_minimum_policy_resolves_scoped_nasem_profile(monkeypatch
         profile_provenance=SimpleNamespace(source_id="NASEM14_3", source_version="2026", source_hash=digest, license_status="commercial_permitted", evidence_class="NASEM_minimum", locator="Table 14-3"), sex_basis="male", age_day=28,
         target_market_weight_g=None, live_weight_g=1800, market_class=None,
         early_developing=False, proxy_declaration=None,
-        digestibility_preference=None, requirements=[requirement],
+        digestibility_preference="SID", requirements=[requirement],
     )
     nasem_profile = {
         "requirement_profile_id": "NASEM_14_3_MALE",
@@ -129,6 +130,7 @@ def test_explicit_nasem_minimum_policy_resolves_scoped_nasem_profile(monkeypatch
     with pytest.raises(HTTPException) as out_of_scope:
         asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
     assert out_of_scope.value.status_code == 422
+    assert out_of_scope.value.detail["code"] == "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED"
 
 
 def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypatch):
@@ -159,7 +161,7 @@ def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypa
         ),
         sex_basis="male", age_day=28, target_market_weight_g=None,
         live_weight_g=1800, market_class=None, early_developing=False,
-        proxy_declaration=None, digestibility_preference=None, requirements=[requirement],
+        proxy_declaration=None, digestibility_preference="digestible", requirements=[requirement],
     )
     nasem_profile = {
         "requirement_profile_id": "NASEM_14_3_MALE",
@@ -219,3 +221,165 @@ def test_auto_policy_does_not_bypass_pending_breeder_profile_with_nasem(monkeypa
     assert isinstance(exc.value.detail, dict), repr(exc.value.detail)
     assert exc.value.detail["code"] == "SOURCE_PROFILE_NOT_APPROVED"
     assert exc.value.detail["source_ids"] == ["COBB500_GUIDE"]
+
+
+@pytest.mark.parametrize(
+    "strain",
+    [
+        "ARIAN",
+        "ARIAN_BROILER",
+        "INDIAN_RIVER",
+        "ROSS_BROILER_2022",
+        "ROSS_308",
+        "ROSS_308_AP",
+        "ROSS_708",
+        "ARBOR_ACRES_BROILER_2022",
+        "ARBOR_ACRES_PLUS",
+        "ARBOR_ACRES_PLUS_S",
+        "COBB700",
+        "COBB_700",
+        "COBB_800",
+        "COBB_MVx500",
+        "HUBBARD_EDGE",
+        "HUBBARD_REDBRO",
+        "HUBBARD_MINI",
+        "UNREGISTERED_FUTURE_STRAIN",
+    ],
+)
+def test_non_operational_strain_id_is_blocked_before_lot_or_solver_access(strain):
+    request = SimpleNamespace(
+        requirement_policy="auto",
+        strain_profile_id=strain,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED"
+    assert exc.value.detail["strain_profile_id"] == strain
+
+
+def test_only_cobb500_and_hubbard_efficiency_plus_are_current_operational_strain_ids():
+    assert engine_guard.OPERATIONAL_STRAIN_PROFILE_IDS == {
+        "COBB500",
+        "HUBBARD_EFFICIENCY_PLUS",
+    }
+
+
+
+@pytest.mark.parametrize("strain,preference,expected_code", [
+    ("COBB500", None, "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH"),
+    ("COBB500", "SID", "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH"),
+    ("COBB500", "total", "BLOCKED_DIGESTIBILITY_SYSTEM_MISMATCH"),
+    ("HUBBARD_EFFICIENCY_PLUS", None, "BLOCKED_DIGESTIBILITY_SYSTEM_SELECTION_REQUIRED"),
+    ("HUBBARD_EFFICIENCY_PLUS", "SID", "BLOCKED_DIGESTIBILITY_SYSTEM_SELECTION_REQUIRED"),
+])
+def test_operational_profiles_reject_ambiguous_or_incompatible_digestibility_system(
+    strain, preference, expected_code
+):
+    request = SimpleNamespace(
+        requirement_policy="auto",
+        strain_profile_id=strain,
+        digestibility_preference=preference,
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == expected_code
+
+
+def test_existing_ration_analysis_resolves_profile_without_solver_lot_price_gate(monkeypatch):
+    digest = "c" * 64
+    profile_source = SourceProvenance(
+        source_id="ROSS_GUIDE_2026",
+        source_version="2026",
+        source_hash=digest,
+        locator="Ross guide / starter / CP",
+        evidence_class="breeder_recommendation",
+    )
+    request = RationAnalysisRequest(
+        strain_profile_id="ROSS_308",
+        profile_version="ROSS-2026-v1",
+        profile_provenance=profile_source,
+        phase_code="STARTER",
+        age_day=14,
+        sex_basis="as_hatched",
+        requirement_policy="breeder_recommendation",
+        inclusions={"CORN": 1.0},
+        ingredients=[
+            RationAnalysisIngredient(
+                ingredient_id="CORN",
+                lot_id="lot-corn",
+                canonical_name="Corn",
+            )
+        ],
+        requirements=[
+            NutrientRequirement(
+                nutrient_id="CP",
+                unit="g/kg",
+                basis="as_fed",
+                digestibility_system="total",
+                lower=150,
+                upper=300,
+                provenance=profile_source,
+            )
+        ],
+    )
+    profile = {
+        "requirement_profile_id": "ROSS_308_STARTER_2026",
+        "evidence_class": "breeder_recommendation",
+        "strain_profile_id": "ROSS_308",
+        "strain_profile_versions": {
+            "strain_profile_id": "ROSS_308",
+            "version_label": "ROSS-2026-v1",
+            "approval_status": "approved",
+        },
+        "scope": {
+            "bird_class": "broiler",
+            "sex_basis": "as_hatched",
+            "age_day_min": 0,
+            "age_day_max": 21,
+            "coverage_status": "complete",
+        },
+        "values": [{
+            "nutrient_id": "CP",
+            "lower_value": 150,
+            "target_value": None,
+            "upper_value": 300,
+            "age_day_min": 0,
+            "age_day_max": 21,
+            "bw_g_min": None,
+            "bw_g_max": None,
+            "unit": "g/kg",
+            "basis": "as_fed",
+            "digestibility_system": "total",
+            "energy_system": None,
+            "source_locator": "Ross guide / starter / CP",
+        }],
+        "source_id": "ROSS_GUIDE_2026",
+        "source_version": "2026",
+        "source_hash": digest,
+        "approval_status": "approved",
+        "source_version_approval_status": "approved",
+        "strain_profile_approval_status": "approved",
+        "license_status": "unknown",
+        "priority": 10,
+        "policy_label": "Ross 308 starter",
+    }
+
+    async def forbidden_lot_solver_gate(**_kwargs):
+        raise AssertionError("analysis must not call the solver-only mandatory-price lot resolver")
+
+    async def approved_profiles(**_kwargs):
+        return [profile]
+
+    monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", forbidden_lot_solver_gate)
+    monkeypatch.setattr(engine_guard, "fetch_requirement_profiles", approved_profiles)
+
+    result = asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+
+    assert result["status"] == "READY_BREEDER_PROFILE"
+    assert result["decisions"][0]["nutrient_id"] == "CP"
+    assert result["decisions"][0]["source_id"] == "ROSS_GUIDE_2026"
+    assert result["warnings"] == []

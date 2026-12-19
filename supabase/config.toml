@@ -17,13 +17,16 @@ port = 54323
 
 [auth]
 enabled = true
-site_url = "http://127.0.0.1:8000"
-additional_redirect_urls = ["http://localhost:8000"]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173", "http://127.0.0.1:5173"]
 jwt_expiry = 3600
-enable_signup = false
+enable_signup = true
 
 [db.seed]
 sql_paths = [
   "./seeds/20261204_breeder_profiles.sql",
   "./seeds/20261204_nasem_scoped_profiles.sql",
 ]
+
+[functions.create-workspace]
+verify_jwt = true

@@ -1,0 +1,32 @@
+{
+  "profile_id": "USER_DEFINED_PRESTARTER_PROFILE",
+  "phase_code": "PRE_STARTER",
+  "strain_product_id": "REQUIRED_EXACT_PRODUCT_ID",
+  "sex_basis": "REQUIRED",
+  "start_day": 1,
+  "end_day": 10,
+  "source_id": "REQUIRED",
+  "source_version": "REQUIRED",
+  "source_locator": "REQUIRED",
+  "evidence_class": "RESEARCH_REFERENCE_ONLY_OR_BREEDER_APPROVED",
+  "energy_system": "AME_OR_AMEn_EXPLICIT",
+  "aa_system": "SID_OR_DAA_EXPLICIT",
+  "phosphorus_system": "EXPLICIT",
+  "approval_id": null,
+  "approved_by": null,
+  "nutrient_rows": [
+    {
+      "nutrient_id": "REQUIRED",
+      "minimum_per_kg": null,
+      "maximum_per_kg": null,
+      "unit": "REQUIRED",
+      "basis": "REQUIRED",
+      "system_id": "REQUIRED",
+      "source_id": "REQUIRED",
+      "source_version": "REQUIRED",
+      "source_locator": "REQUIRED"
+    }
+  ],
+  "note": "No numeric target is pre-filled. The 2017 Cobb500 trial is research evidence only and is not an Indian River production profile.",
+  "required_nutrient_ids": []
+}

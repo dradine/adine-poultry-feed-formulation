@@ -1,0 +1,5 @@
+rule_domain,source_reference,source_status,extracted_value,unit,scope,decision
+Mycotoxins,ISIRI 5925 (latest revision text not obtained),IDENTIFIED_NOT_PRIMARY_TEXT_VERIFIED,,,Human/animal feed maximum tolerances,Do not encode legal limits until official current standard text and effective date are verified
+Aflatoxin B1,Ministry of Agriculture committee announcement via Tasnim 2020,SECONDARY_REPORT_UNIT_AMBIGUITY,20,ppm as rendered in news report,Report says broilers/poultry; unit likely requires primary standard confirmation,Do not normalize or encode this as legal rule
+Aflatoxin B1 and total aflatoxins,Prognosis Biotech Iran legislation summary,THIRD_PARTY_COMPILATION,10 and 20,ppb,Complete feed for broilers/poulet; not official primary text,Use only as a research lead; not legal source
+Mycotoxin surveillance,Ghaemmaghami et al. Poultry Science 2024 DOI 10.1016/j.psj.2023.103254,PEER_REVIEWED_IRAN_SAMPLES,No legal limit,µg/kg,85 corn/soy/finished-feed samples from Iran; safety occurrence not legal standard,Use to justify batch screening not regulatory limit

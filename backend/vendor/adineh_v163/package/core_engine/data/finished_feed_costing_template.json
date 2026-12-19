@@ -1,0 +1,16 @@
+{
+  "formula_id": "FORMULA_VERSION_ID",
+  "price_snapshot_id": "APPROVED_PRICE_SNAPSHOT_ID",
+  "currency": "IRR",
+  "batch_kg": 1000,
+  "manufacturing_overhead_per_kg": 0,
+  "freight_in_per_kg": 0,
+  "other_cost_per_kg": 0,
+  "shrink_loss_fraction": 0,
+  "packaging_cost_per_bag": 0,
+  "bag_weight_kg": 25,
+  "sales_margin_percent": null,
+  "margin_basis": "MARKUP_ON_COST",
+  "tax_percent": 0,
+  "note": "All rates must be manually entered or linked to an approved costing record; no tax or margin default is inferred."
+}

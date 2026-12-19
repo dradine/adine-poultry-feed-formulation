@@ -17,17 +17,25 @@ function AuthScreen() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [success, setSuccess] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
+    setSuccess("");
     clearError();
     try {
-      if (mode === "signin") await signIn(email, password);
-      else await signUp(email, password);
+      if (mode === "signin") {
+        await signIn(email, password);
+      } else {
+        const hasSession = await signUp(email, password);
+        if (!hasSession) {
+          setSuccess("درخواست ثبت‌نام پردازش شد. اگر این ایمیل برای حساب جدید قابل ثبت باشد، پیام تأیید ارسال می‌شود. صندوق ورودی و هرزنامه را بررسی کنید؛ سپس وارد شوید.");
+        }
+      }
     } catch (reason) {
-      setMessage(reason instanceof Error ? reason.message : "ورود ناموفق بود.");
+      setMessage(reason instanceof Error ? reason.message : "ورود یا ثبت‌نام ناموفق بود.");
     } finally {
       setBusy(false);
     }
@@ -42,10 +50,11 @@ function AuthScreen() {
       <form className="gate-form" onSubmit={submit}>
         <label>ایمیل<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" required /></label>
         <label>رمز عبور<input type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required /></label>
-        {(message || error) && <div className="gate-error">{message || error}</div>}
+        {(message || error) && <div className="gate-error" role="alert">{message || error}</div>}
+        {success && <div className="gate-success" role="status">{success}</div>}
         <button className="primary-button gate-submit" disabled={busy}>{busy ? "در حال بررسی…" : mode === "signin" ? "ورود" : "ثبت‌نام"}</button>
       </form>
-      <button className="gate-switch" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); clearError(); }}>
+      <button className="gate-switch" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); setSuccess(""); clearError(); }}>
         {mode === "signin" ? "حساب ندارید؟ ثبت‌نام کنید" : "قبلاً حساب ساخته‌اید؟ وارد شوید"}
       </button>
       <div className="gate-divider"><span>یا</span></div>

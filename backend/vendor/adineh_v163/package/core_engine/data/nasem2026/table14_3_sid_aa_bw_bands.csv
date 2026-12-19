@@ -1,0 +1,56 @@
+﻿amino_acid,bw_min_g,bw_max_g,sid_pct_diet,sid_mg_bird_day,digestibility_basis,mean_me_kcal_kg_research_diet,me_unit_as_reported,evidence_note,pdf_page
+Sulfur amino acids (Met+Cys),0,600,0.91,495,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Sulfur amino acids (Met+Cys),601,1600,0.83,955,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Sulfur amino acids (Met+Cys),1601,2800,0.74,1411,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Sulfur amino acids (Met+Cys),2801,3600,0.69,1621,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Sulfur amino acids (Met+Cys),3601,4300,0.68,1626,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Methionine,0,600,0.49,267,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Methionine,601,1600,0.45,515,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Methionine,1601,2800,0.4,761,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Methionine,2801,3600,0.37,875,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Methionine,3601,4300,0.36,877,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Lysine,0,600,1.2,651,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Lysine,601,1600,1.09,1257,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Lysine,1601,2800,0.97,1857,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Lysine,2801,3600,0.91,2133,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Lysine,3601,4300,0.89,2139,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Threonine,0,600,0.82,443,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Threonine,601,1600,0.74,855,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Threonine,1601,2800,0.66,1263,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Threonine,2801,3600,0.62,1450,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Threonine,3601,4300,0.61,1455,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Valine,0,600,0.92,501,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Valine,601,1600,0.84,968,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Valine,1601,2800,0.75,1430,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Valine,2801,3600,0.7,1642,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Valine,3601,4300,0.69,1647,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Isoleucine,0,600,0.83,449,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Isoleucine,601,1600,0.75,867,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Isoleucine,1601,2800,0.67,1281,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Isoleucine,2801,3600,0.63,1472,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Isoleucine,3601,4300,0.61,1476,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Arginine,0,600,1.28,697,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Arginine,601,1600,1.17,1345,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Arginine,1601,2800,1.04,1987,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Arginine,2801,3600,0.97,2282,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Arginine,3601,4300,0.95,2289,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Tryptophan,0,600,0.2,111,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Tryptophan,601,1600,0.19,214,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Tryptophan,1601,2800,0.16,316,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Tryptophan,2801,3600,0.15,363,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Tryptophan,3601,4300,0.15,364,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Leucine,0,600,1.28,697,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Leucine,601,1600,1.17,1345,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Leucine,1601,2800,1.04,1987,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Leucine,2801,3600,0.97,2282,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Leucine,3601,4300,0.95,2289,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Histidine,0,600,0.44,241,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Histidine,601,1600,0.4,465,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Histidine,1601,2800,0.36,687,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Histidine,2801,3600,0.34,789,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Histidine,3601,4300,0.33,791,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Phenylalanine,0,600,0.76,410,SID,3032,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Phenylalanine,601,1600,0.69,792,SID,3125,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Phenylalanine,1601,2800,0.61,1170,SID,3164,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Phenylalanine,2801,3600,0.57,1344,SID,3168,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386
+Phenylalanine,3601,4300,0.56,1348,SID,3220,kcal/kg diet (mean research-diet ME),Other essential AA values derived from ratios to Lys; male Ross/Cobb datasets,PDF 385–386

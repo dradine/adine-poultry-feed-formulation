@@ -1,0 +1,126 @@
+﻿group,nutrient,printed_unit,bw_band,value_per_kg_feed,source_font_class,shaded_nrc1994,interpretation_class,pdf_page,source_table
+Vitamin,Vitamin A,IU,0-600,1500,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin A,IU,601-1600,1500,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin A,IU,1601-2800,1500,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin A,IU,2801-3600,1500,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin A,IU,gt3600,1500,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Vitamin D,IU,0-600,285,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Vitamin,Vitamin D,IU,601-1600,200,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin D,IU,1601-2800,200,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin D,IU,2801-3600,200,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin D,IU,gt3600,200,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Vitamin E,IU,0-600,10,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin E,IU,601-1600,10,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin E,IU,1601-2800,10,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin E,IU,2801-3600,10,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin E,IU,gt3600,10,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Vitamin K,mg,0-600,0.5,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin K,mg,601-1600,0.5,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin K,mg,1601-2800,0.5,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin K,mg,2801-3600,0.5,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin K,mg,gt3600,0.5,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Thiamin,mg,0-600,1.8,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Thiamin,mg,601-1600,1.8,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Thiamin,mg,1601-2800,1.8,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Thiamin,mg,2801-3600,1.8,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Thiamin,mg,gt3600,1.8,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Riboflavin,mg,0-600,3.6,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Riboflavin,mg,601-1600,3.6,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Riboflavin,mg,1601-2800,3.6,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Riboflavin,mg,2801-3600,3,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Riboflavin,mg,gt3600,3,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Niacin,mg,0-600,35,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Niacin,mg,601-1600,30,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Niacin,mg,1601-2800,30,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Niacin,mg,2801-3600,25,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Niacin,mg,gt3600,25,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Pantothenic acid,mg,0-600,10,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Pantothenic acid,mg,601-1600,10,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Pantothenic acid,mg,1601-2800,10,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Pantothenic acid,mg,2801-3600,10,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Pantothenic acid,mg,gt3600,10,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Pyridoxine,mg,0-600,3.5,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Pyridoxine,mg,601-1600,3.5,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Pyridoxine,mg,1601-2800,3,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Pyridoxine,mg,2801-3600,3,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Pyridoxine,mg,gt3600,3,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Folate,mg,0-600,0.55,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Folate,mg,601-1600,0.55,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Folate,mg,1601-2800,0.5,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Folate,mg,2801-3600,0.5,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Folate,mg,gt3600,0.5,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Biotin,mg,0-600,0.15,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Biotin,mg,601-1600,0.15,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Biotin,mg,1601-2800,0.15,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Biotin,mg,2801-3600,0.12,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Biotin,mg,gt3600,0.12,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Vitamin B12,mg,0-600,0.01,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin B12,mg,601-1600,0.01,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin B12,mg,1601-2800,0.01,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin B12,mg,2801-3600,0.01,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Vitamin B12,mg,gt3600,0.01,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Vitamin,Choline,mg,0-600,1300,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Choline,mg,601-1600,1000,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Choline,mg,1601-2800,750,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Choline,mg,2801-3600,750,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Vitamin,Choline,mg,gt3600,750,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Macromineral,Nonphytate phosphorus (nPP),%,0-600,0.45,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Nonphytate phosphorus (nPP),%,601-1600,0.35,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Macromineral,Nonphytate phosphorus (nPP),%,1601-2800,0.3,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Macromineral,Nonphytate phosphorus (nPP),%,2801-3600,0.25,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Macromineral,Nonphytate phosphorus (nPP),%,gt3600,0.25,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Macromineral,Calcium (Ca),%,0-600,0.9,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Calcium (Ca),%,601-1600,0.8,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Calcium (Ca),%,1601-2800,0.7,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Calcium (Ca),%,2801-3600,0.7,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Calcium (Ca),%,gt3600,0.7,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Macromineral,Potassium (K),%,0-600,0.3,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Potassium (K),%,601-1600,0.3,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Potassium (K),%,1601-2800,0.3,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Potassium (K),%,2801-3600,0.3,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Potassium (K),%,gt3600,0.3,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Macromineral,Sodium (Na),%,0-600,0.2,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Sodium (Na),%,601-1600,0.15,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Sodium (Na),%,1601-2800,0.15,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Sodium (Na),%,2801-3600,0.12,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Sodium (Na),%,gt3600,0.12,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Macromineral,Chloride (Cl),%,0-600,0.2,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Chloride (Cl),%,601-1600,0.15,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Chloride (Cl),%,1601-2800,0.15,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Chloride (Cl),%,2801-3600,0.12,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Chloride (Cl),%,gt3600,0.12,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Macromineral,Magnesium (Mg),mg,0-600,600,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Magnesium (Mg),mg,601-1600,600,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Magnesium (Mg),mg,1601-2800,600,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Magnesium (Mg),mg,2801-3600,600,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Macromineral,Magnesium (Mg),mg,gt3600,600,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Trace mineral,Copper (Cu),mg,0-600,6,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Copper (Cu),mg,601-1600,6,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Copper (Cu),mg,1601-2800,6,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Copper (Cu),mg,2801-3600,6,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Copper (Cu),mg,gt3600,6,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Iodine (I),mg,0-600,0.5,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Iodine (I),mg,601-1600,0.5,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Iodine (I),mg,1601-2800,0.5,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Iodine (I),mg,2801-3600,0.5,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Iodine (I),mg,gt3600,0.5,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Iron (Fe),mg,0-600,80,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Trace mineral,Iron (Fe),mg,601-1600,45,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Trace mineral,Iron (Fe),mg,1601-2800,45,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Trace mineral,Iron (Fe),mg,2801-3600,45,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Trace mineral,Iron (Fe),mg,gt3600,45,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Trace mineral,Manganese (Mn),mg,0-600,45,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Trace mineral,Manganese (Mn),mg,601-1600,45,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Manganese (Mn),mg,1601-2800,45,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Manganese (Mn),mg,2801-3600,45,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Manganese (Mn),mg,gt3600,45,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Selenium (Se),mg,0-600,0.15,Normal_Empirical,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Trace mineral,Selenium (Se),mg,601-1600,0.15,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Trace mineral,Selenium (Se),mg,1601-2800,0.15,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Trace mineral,Selenium (Se),mg,2801-3600,0.15,BoldItalic_Guidance,Yes,NRC1994_Shaded,PDF pp. 413–414,14-5
+Trace mineral,Selenium (Se),mg,gt3600,0.15,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Zinc (Zn),mg,0-600,35,Normal_Empirical,No,Empirical_Minimum,PDF pp. 413–414,14-5
+Trace mineral,Zinc (Zn),mg,601-1600,22,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Zinc (Zn),mg,1601-2800,22,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Zinc (Zn),mg,2801-3600,22,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5
+Trace mineral,Zinc (Zn),mg,gt3600,22,BoldItalic_Guidance,No,Guidance_BoldItalic,PDF pp. 413–414,14-5

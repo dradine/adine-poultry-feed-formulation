@@ -1,0 +1,59 @@
+from src.validate_bank import validate
+
+def test_full_bank_integrity():
+    r=validate()
+    assert r["ingredient_count"]==41
+    assert r["variant_count"]==41
+    assert r["source_count"]==35
+    assert r["iran_and_global_observations"]==449
+    assert r["nasem_table20_2_items"]==94
+    assert r["study_diet_arms_checked"]==12
+    assert r["all_12_study_diets_sum_to_100_percent"] is True
+
+def test_no_research_or_study_rows_are_solver_eligible():
+    import csv
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    rels=[
+        "data/iran_studies/nutrient_observations.csv",
+        "data/iran_studies/study_diet_formulations.csv",
+        "data/iran_studies/study_diet_nutrients.csv",
+        "data/iran_studies/study_energy_values_unresolved.csv"
+    ]
+    for rel in rels:
+        with (root/rel).open(encoding="utf-8-sig",newline="") as f:
+            assert all(x["solver_eligible"].lower()=="false" for x in csv.DictReader(f))
+
+def test_energy_2015_remains_quarantined():
+    import csv
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    p=root/"data/iran_studies/study_energy_values_unresolved.csv"
+    with p.open(encoding="utf-8-sig",newline="") as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==84
+    assert all(r["unit_status"].startswith("AMBIGUOUS") for r in rows)
+
+def test_no_inclusion_limits_are_fabricated():
+    import csv
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    p=root/"data/templates/formulation_constraint_template.csv"
+    with p.open(encoding="utf-8-sig",newline="") as f:
+        rows=list(csv.DictReader(f))
+    assert rows
+    assert all(not r["min_inclusion_pct"] and not r["max_inclusion_pct"] for r in rows)
+
+def test_2008_and_2010_samples_have_separate_variants():
+    import csv
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]
+    p=root/"data/iran_studies/nutrient_observations.csv"
+    with p.open(encoding="utf-8-sig",newline="") as f:
+        rows=list(csv.DictReader(f))
+    expected={
+      "IRAN_OILSEED_ENERGY_2008":{"SBM_IRAN_2008","CM_IRAN_2008","SFM_IRAN_2008"},
+      "IRAN_OILSEED_AA_2010":{"SBM_IRAN_2010","CM_IRAN_2010","SFM_IRAN_2010"}
+    }
+    for source,variants in expected.items():
+        assert {r["variant_id"] for r in rows if r["source_id"]==source}==variants

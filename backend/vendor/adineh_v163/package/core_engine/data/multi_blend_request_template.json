@@ -1,0 +1,23 @@
+{
+  "run_mode": "SCENARIO",
+  "shared_stock_kg": {},
+  "max_purchase_kg": {},
+  "formulas": [
+    {
+      "formula_id": "starter",
+      "ingredient_ids": [],
+      "batch_kg": 1000,
+      "batches": 1,
+      "constraints": []
+    },
+    {
+      "formula_id": "grower",
+      "ingredient_ids": [],
+      "batch_kg": 1000,
+      "batches": 1,
+      "constraints": []
+    }
+  ],
+  "note": "Each formula must have its own exact requirements and ingredient set. Shared stock limits apply across all blends.",
+  "site_id": "AUTHENTICATED_SITE_ID"
+}

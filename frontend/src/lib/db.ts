@@ -77,7 +77,11 @@ export interface OutboxOperation {
 }
 
 class AdinehLocalDatabase extends Dexie {
-  ingredients!: Table<{ id: string; tenantId: string; name: string; category: string; updatedAt: string }, string>;
+  ingredients!: Table<{
+    id: string; tenantId: string; name: string; category: string; updatedAt: string;
+    grade?: string | null; manufacturer?: string | null; sku?: string | null;
+    aliases?: string[]; nutrientProfile?: Record<string, unknown>;
+  }, string>;
   ingredientLots!: Table<LocalIngredientLot, string>;
   coaFiles!: Table<LocalCoaFile, string>;
   ingredientAnalyses!: Table<LocalIngredientAnalysis, string>;
@@ -441,6 +445,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   return localDb.transaction(
     "rw",
     localDb.outbox,
+    localDb.ingredients,
     localDb.ingredientLots,
     localDb.ingredientAnalyses,
     localDb.formulaDrafts,
@@ -471,6 +476,17 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       String(row.ingredient_id ?? ""),
       String(row.canonical_name ?? row.ingredient_id ?? "")
     ]));
+    const catalogToPut = snapshot.catalog.flatMap((row) => {
+      const id = String(row.ingredient_id ?? "").trim();
+      if (!id) return [];
+      return [{
+        id,
+        tenantId,
+        name: String(row.canonical_name ?? id),
+        category: String(row.ingredient_group ?? ""),
+        updatedAt: new Date().toISOString()
+      }];
+    });
     const pricesByLot = new Map<string, Record<string, unknown>>();
     const ambiguousPriceLotIds = new Set<string>();
     const now = Date.now();
@@ -627,6 +643,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       });
     }
   
+    if (catalogToPut.length) await localDb.ingredients.bulkPut(catalogToPut);
     if (deletedLotIds.length) await localDb.ingredientLots.bulkDelete(deletedLotIds);
     if (lotsToPut.length) await localDb.ingredientLots.bulkPut(lotsToPut);
     if (analysesToPut.length) await localDb.ingredientAnalyses.bulkPut(analysesToPut);

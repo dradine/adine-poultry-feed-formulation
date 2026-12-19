@@ -153,6 +153,8 @@ def test_v1_1_lot_snapshot_reads_only_tenant_scoped_verified_source_rows(monkeyp
                     "reviewed_by": "reviewer-1", "reviewed_at": "2026-11-03T10:00:00Z",
                     "superseded_at": None,
                 }])
+            if url.endswith("/ingredient_catalog"):
+                return Response([{"ingredient_id": "MAIZE_GRAIN", "canonical_name": "Maize grain", "is_active": True}])
             if url.endswith("/ingredient_lot_prices"):
                 return Response([{
                     "price_id": "price-1", "tenant_id": "tenant-1", "lot_id": "lot-1",
@@ -162,17 +164,21 @@ def test_v1_1_lot_snapshot_reads_only_tenant_scoped_verified_source_rows(monkeyp
                 }])
             raise AssertionError(url)
 
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
     result = asyncio.run(fetch_v1_1_lot_matrix_snapshot(tenant_id="tenant-1", lot_id="lot-1"))
     assert result["cost_per_kg"] == 12500
     assert result["cost_currency"] == "IRR"
     assert result["lot"]["tenant_id"] == "tenant-1"
     assert len(result["analyses"]) == 1
-    assert len(calls) == 3
-    for _url, params in calls:
-        assert params["tenant_id"] == "eq.tenant-1"
-        assert params["lot_id"] == "eq.lot-1"
+    assert len(calls) == 4
+    for url, params in calls:
+        if url.endswith(("/ingredient_lots", "/ingredient_analyses", "/ingredient_lot_prices")):
+            assert params["tenant_id"] == "eq.tenant-1"
+            assert params["lot_id"] == "eq.lot-1"
+        elif url.endswith("/ingredient_catalog"):
+            assert params["ingredient_id"] == "eq.MAIZE_GRAIN"
+            assert params["is_active"] == "eq.true"
     analysis_params = next(params for url, params in calls if url.endswith("/ingredient_analyses"))
     assert analysis_params["review_status"] == "eq.approved"
     assert analysis_params["superseded_at"] == "is.null"
@@ -198,9 +204,11 @@ def test_v1_1_lot_snapshot_rejects_missing_or_ambiguous_prices(monkeypatch):
 
         async def get(self, url, *, headers, params):
             if url.endswith("/ingredient_lots"):
-                return Response([{"lot_id": "lot-1"}])
+                return Response([{"lot_id": "lot-1", "ingredient_id": "MAIZE_GRAIN"}])
             if url.endswith("/ingredient_analyses"):
                 return Response([])
+            if url.endswith("/ingredient_catalog"):
+                return Response([{"ingredient_id": "MAIZE_GRAIN", "canonical_name": "Maize grain", "is_active": True}])
             if url.endswith("/ingredient_lot_prices"):
                 if self.ambiguous:
                     return Response([
@@ -213,7 +221,7 @@ def test_v1_1_lot_snapshot_rejects_missing_or_ambiguous_prices(monkeypatch):
         def __init__(self, ambiguous):
             self.ambiguous = ambiguous
 
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client(False))
     with pytest.raises(HTTPException) as missing:
         asyncio.run(fetch_v1_1_lot_matrix_snapshot(tenant_id="tenant-1", lot_id="lot-1"))
@@ -225,6 +233,14 @@ def test_v1_1_lot_snapshot_rejects_missing_or_ambiguous_prices(monkeypatch):
         asyncio.run(fetch_v1_1_lot_matrix_snapshot(tenant_id="tenant-1", lot_id="lot-1"))
     assert ambiguous.value.status_code == 409
     assert ambiguous.value.detail["code"] == "AMBIGUOUS_ACTIVE_PRICE"
+
+    monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client(False))
+    optional_price = asyncio.run(fetch_v1_1_lot_matrix_snapshot(
+        tenant_id="tenant-1", lot_id="lot-1", require_price=False
+    ))
+    assert optional_price["cost_per_kg"] is None
+    assert optional_price["cost_currency"] is None
+    assert optional_price["catalog"]["is_active"] is True
 
 
 def test_operational_lot_fetch_reuses_v1_1_assay_cohort_validator():
@@ -302,7 +318,7 @@ def test_lot_price_history_is_tenant_and_lot_scoped(monkeypatch):
             calls.append((url, params, headers))
             return Response()
 
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
     monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client())
     rows = asyncio.run(fetch_ingredient_lot_price_history(
         tenant_id="11111111-1111-4111-8111-111111111111",
@@ -352,3 +368,59 @@ def test_assay_provenance_hash_excludes_mutable_supersession_state():
     assert '"review_status"' not in DATABASE[DATABASE.index("def _immutable_assay_snapshot"):DATABASE.index("def _validated_price_per_kg")]
     assert "sha256_snapshot(_immutable_assay_snapshot(row))" in DATABASE
     assert "_immutable_assay_snapshot(row) for row in rows" in DATABASE
+
+
+def test_atomic_price_rpc_rechecks_idempotency_after_serializing_on_lot():
+    migration = (ROOT.parent / "supabase/migrations/20261206110000_atomic_lot_price_recording.sql").read_text(encoding="utf-8")
+    initial_lookup = migration.index("SELECT * INTO v_existing")
+    lot_lock = migration.index("FOR UPDATE")
+    post_lock_lookup = migration.index("SELECT * INTO v_existing", lot_lock)
+    insert = migration.index("INSERT INTO public.ingredient_lot_prices", post_lock_lookup)
+    assert initial_lookup < lot_lock < post_lock_lookup < insert
+    assert "p_price_per_kg_as_fed::text IN ('NaN', 'Infinity', '-Infinity')" in migration
+    assert "p_currency IS NULL OR p_currency NOT IN" in migration
+
+
+def test_assay_review_rejects_nonfinite_values_and_future_sample_dates():
+    migration = (ROOT.parent / "supabase/migrations/20261206130000_serialize_assay_cohort_review.sql").read_text(encoding="utf-8")
+    assert "v_target.value IS NULL" in migration
+    assert "v_target.value::text IN ('NaN', 'Infinity', '-Infinity')" in migration
+    assert "v_target.uncertainty::text IN ('NaN', 'Infinity', '-Infinity')" in migration
+    assert "v_target.sample_date > current_date" in migration
+    assert "NULLIF(btrim(v_target.unit), '') IS NULL" in migration
+    assert "NULLIF(btrim(v_target.method), '') IS NULL" in migration
+
+
+def test_finite_price_provenance_fields_are_required_before_operational_use():
+    migration = (ROOT.parent / "supabase/migrations/20261206140000_reject_nonfinite_numeric_inputs.sql").read_text(encoding="utf-8")
+    assert "ingredient_analyses_value_finite_check" in migration
+    assert "ingredient_analyses_uncertainty_finite_check" in migration
+    assert "ingredient_analyses_energy_digestibility_consistency_check" in migration
+    assert "ingredient_lot_prices_price_finite_check" in migration
+    assert migration.count("VALIDATE CONSTRAINT") == 4
+
+
+def test_pending_supabase_hardening_migrations_are_parseable_postgresql():
+    from pglast import parse_sql
+
+    migration_dir = ROOT.parent / "supabase/migrations"
+    paths = [
+        migration_dir / "20261206110000_atomic_lot_price_recording.sql",
+        migration_dir / "20261206120000_assay_cohort_supersession.sql",
+        migration_dir / "20261206130000_serialize_assay_cohort_review.sql",
+        migration_dir / "20261206140000_reject_nonfinite_numeric_inputs.sql",
+    ]
+    for path in paths:
+        sql = path.read_text(encoding="utf-8")
+        statements = parse_sql(sql)
+        assert statements, f"{path.name} contains no parseable PostgreSQL statements"
+
+
+def test_lot_price_table_rejects_direct_authenticated_writes():
+    migration = (ROOT.parent / "supabase/migrations/20261210005728_backend_only_lot_price_writes.sql").read_text(encoding="utf-8")
+    assert "REVOKE INSERT ON TABLE public.ingredient_lot_prices FROM anon, authenticated" in migration
+    assert "DROP POLICY IF EXISTS ingredient_lot_prices_insert" in migration
+    main = (ROOT / "src/adineh/main.py").read_text(encoding="utf-8")
+    assert '"/v1/ingredients/lots/{lot_id}/price"' in main
+    database_source = (ROOT / "src/adineh/database.py").read_text(encoding="utf-8")
+    assert 'await _rpc("adineh_record_lot_price"' in database_source

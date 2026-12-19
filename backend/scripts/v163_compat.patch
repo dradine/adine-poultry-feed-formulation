@@ -1,0 +1,275 @@
+--- a/backend/src/adineh_v163/formulation.py
++++ b/backend/src/adineh_v163/formulation.py
+@@ -53,8 +53,16 @@
+ class RatioConstraint:
+     numerator_nutrient_id: str
+     denominator_nutrient_id: str
+-    minimum_ratio: float
++    minimum_ratio: float = 0.0
+     denominator_minimum: float = 1e-9
++    maximum_ratio: float | None = None
++    ratio_scale: float = 1.0
++    numerator_unit: str | None = None
++    denominator_unit: str | None = None
++    numerator_basis: str | None = None
++    denominator_basis: str | None = None
++    numerator_system_id: str | None = None
++    denominator_system_id: str | None = None
+ 
+ 
+ @dataclass(frozen=True)
+@@ -147,8 +155,15 @@
+                 raise FormulationError(
+                     f"{ing.ingredient_id}: APPROVED_LOT_ASSAY status lacks same-lot assay provenance"
+                 )
+-        if isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float)) or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0:
+-            raise FormulationError(f"{ing.ingredient_id}: invalid cost_per_kg")
++        zero_cost_entry_probe = run_mode == "SCENARIO" and objective_name.startswith("ENTRY_PRICE_")
++        if (
++            isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float))
++            or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0
++            or (ing.cost_per_kg == 0 and not zero_cost_entry_probe)
++        ):
++            raise FormulationError(
++                f"{ing.ingredient_id}: invalid cost_per_kg; positive price is required except for the explicit entry-price probe"
++            )
+         if not ing.cost_currency or not isinstance(ing.cost_currency, str):
+             raise FormulationError(f"{ing.ingredient_id}: cost currency is required")
+         currencies.add(ing.cost_currency)
+@@ -204,19 +219,39 @@
+         if (
+             not rc.numerator_nutrient_id or not rc.denominator_nutrient_id
+             or isinstance(rc.minimum_ratio, bool) or not isinstance(rc.minimum_ratio, (int, float)) or not math.isfinite(rc.minimum_ratio) or rc.minimum_ratio < 0
++            or (rc.maximum_ratio is not None and (
++                isinstance(rc.maximum_ratio, bool) or not isinstance(rc.maximum_ratio, (int, float))
++                or not math.isfinite(rc.maximum_ratio) or rc.maximum_ratio < 0
++                or rc.minimum_ratio > rc.maximum_ratio
++            ))
++            or isinstance(rc.ratio_scale, bool) or not isinstance(rc.ratio_scale, (int, float)) or not math.isfinite(rc.ratio_scale) or rc.ratio_scale <= 0
+             or isinstance(rc.denominator_minimum, bool) or not isinstance(rc.denominator_minimum, (int, float)) or not math.isfinite(rc.denominator_minimum)
+             or rc.denominator_minimum <= 0
+         ):
+-            raise FormulationError("ratio and denominator minimum must be finite; ratio >=0 and denominator minimum >0")
++            raise FormulationError("ratio bounds and denominator minimum must be finite; 0 <= minimum <= maximum and denominator minimum >0")
++        explicit_meta = (
++            rc.numerator_unit, rc.denominator_unit, rc.numerator_basis,
++            rc.denominator_basis, rc.numerator_system_id, rc.denominator_system_id,
++        )
++        has_explicit_meta = any(value is not None for value in explicit_meta)
++        if has_explicit_meta and not all(isinstance(value, str) and value.strip() for value in explicit_meta):
++            raise FormulationError("ratio metadata must provide both units, both bases and both nutrient systems")
+         for ing in ingredients:
+             for n in (rc.numerator_nutrient_id, rc.denominator_nutrient_id):
+                 if n not in ing.nutrients_per_kg or n not in ing.nutrient_metadata:
+                     raise FormulationError(f"{ing.ingredient_id}: ratio nutrient or metadata missing for {n}")
+             nmeta = ing.nutrient_metadata[rc.numerator_nutrient_id]
+             dmeta = ing.nutrient_metadata[rc.denominator_nutrient_id]
+-            if (nmeta.unit, nmeta.basis, nmeta.system_id) != (dmeta.unit, dmeta.basis, dmeta.system_id):
++            if has_explicit_meta:
++                expected_n = (rc.numerator_unit, rc.numerator_basis, rc.numerator_system_id)
++                expected_d = (rc.denominator_unit, rc.denominator_basis, rc.denominator_system_id)
++                if (nmeta.unit, nmeta.basis, nmeta.system_id) != expected_n:
++                    raise FormulationError(f"{ing.ingredient_id}: ratio numerator metadata mismatch")
++                if (dmeta.unit, dmeta.basis, dmeta.system_id) != expected_d:
++                    raise FormulationError(f"{ing.ingredient_id}: ratio denominator metadata mismatch")
++            elif (nmeta.unit, nmeta.basis, nmeta.system_id) != (dmeta.unit, dmeta.basis, dmeta.system_id):
+                 raise FormulationError(
+-                    f"{ing.ingredient_id}: ratio numerator and denominator must share unit, basis and nutrient system"
++                    f"{ing.ingredient_id}: ratio numerator and denominator must share unit, basis and nutrient system unless explicit ratio metadata is supplied"
+                 )
+ 
+     try:
+@@ -247,14 +282,22 @@
+     for ratio_index, rc in enumerate(ratio_constraints):
+         num = [i.nutrients_per_kg[rc.numerator_nutrient_id] for i in ingredients]
+         den = [i.nutrients_per_kg[rc.denominator_nutrient_id] for i in ingredients]
+-        # num/den >= r => -num + r*den <= 0; denominator positivity is separate.
+-        A_ub.append([-n + rc.minimum_ratio * d for n, d in zip(num, den)])
++        ratio_id = f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}"
++        # num/den >= r => -num + r*den <= 0; numerator and denominator may use distinct units.
++        minimum_linear = rc.minimum_ratio / rc.ratio_scale
++        A_ub.append([-n + minimum_linear * d for n, d in zip(num, den)])
+         b_ub.append(0.0)
+-        ub_labels.append({"kind": "RATIO_MINIMUM", "ratio_id": f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}",
+-                          "minimum_ratio": rc.minimum_ratio, "rhs_sign": 1})
++        ub_labels.append({"kind": "RATIO_MINIMUM", "ratio_id": ratio_id,
++                          "minimum_ratio": rc.minimum_ratio, "ratio_scale": rc.ratio_scale, "rhs_sign": 1})
++        if rc.maximum_ratio is not None:
++            maximum_linear = rc.maximum_ratio / rc.ratio_scale
++            A_ub.append([n - maximum_linear * d for n, d in zip(num, den)])
++            b_ub.append(0.0)
++            ub_labels.append({"kind": "RATIO_MAXIMUM", "ratio_id": ratio_id,
++                              "maximum_ratio": rc.maximum_ratio, "ratio_scale": rc.ratio_scale, "rhs_sign": 1})
+         A_ub.append([-d for d in den])
+         b_ub.append(-rc.denominator_minimum)
+-        ub_labels.append({"kind": "RATIO_DENOMINATOR_MINIMUM", "ratio_id": f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}",
++        ub_labels.append({"kind": "RATIO_DENOMINATOR_MINIMUM", "ratio_id": ratio_id,
+                           "denominator_minimum": rc.denominator_minimum, "rhs_sign": -1})
+ 
+     res = linprog(
+@@ -283,7 +326,7 @@
+         numerator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.numerator_nutrient_id] for i in ingredients)
+         denominator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.denominator_nutrient_id] for i in ingredients)
+         ratios[f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}"] = (
+-            numerator / denominator if denominator > 0 else math.nan
++            numerator / denominator * rc.ratio_scale if denominator > 0 else math.nan
+         )
+     status = "OPTIMAL" if run_mode == "OPERATIONAL" else "OPTIMAL_SCENARIO"
+     actual_cost = sum(inclusions[i.ingredient_id] * float(i.cost_per_kg) for i in ingredients)
+--- a/backend/src/adineh_v163/validator.py
++++ b/backend/src/adineh_v163/validator.py
+@@ -24,6 +24,7 @@
+     nutrient_metadata: Mapping[str, Mapping[str, object]] | None = None,
+     constraint_metadata: Mapping[str, object] | None = None,
+     require_metadata: bool = True,
++    ratio_metadata: Mapping[str, Mapping[str, object]] | None = None,
+ ) -> ValidationReport:
+     errors: list[str] = []
+     if not inclusions:
+@@ -62,7 +63,7 @@
+         errors.append('at least one nutrient or ratio constraint is required')
+     nutrients_to_compute = set(constraints)
+     for rc in ratio_constraints:
+-        if len(rc) == 4:
++        if len(rc) in (4, 5):
+             nutrients_to_compute.update((rc[0], rc[1]))
+     for nutrient in sorted(nutrients_to_compute): 
+         has_constraint = nutrient in constraints
+@@ -115,14 +116,15 @@
+     if require_metadata and ratio_constraints and nutrient_metadata is None:
+         errors.append('ratio nutrient metadata is required')
+     for rc in ratio_constraints:
+-        if len(rc) != 4:
+-            errors.append("ratio constraint must contain numerator, denominator, minimum ratio, denominator minimum")
++        if len(rc) not in (4, 5):
++            errors.append("ratio constraint must contain numerator, denominator, minimum ratio, denominator minimum and optional maximum ratio")
+             continue
+-        numerator, denominator, min_ratio, denominator_min = rc
++        numerator, denominator, min_ratio, denominator_min = rc[:4]
++        max_ratio = rc[4] if len(rc) == 5 else None
+         if (
+-            isinstance(min_ratio, bool) or isinstance(denominator_min, bool)
+-            or not math.isfinite(min_ratio) or min_ratio < 0
+-            or not math.isfinite(denominator_min) or denominator_min <= 0
++            isinstance(min_ratio, bool) or not isinstance(min_ratio, (int, float)) or not math.isfinite(min_ratio) or min_ratio < 0
++            or isinstance(denominator_min, bool) or not isinstance(denominator_min, (int, float)) or not math.isfinite(denominator_min) or denominator_min <= 0
++            or (max_ratio is not None and (isinstance(max_ratio, bool) or not isinstance(max_ratio, (int, float)) or not math.isfinite(max_ratio) or max_ratio < min_ratio))
+         ):
+             errors.append(f"ratio {numerator}/{denominator}: invalid ratio bounds")
+             continue
+@@ -132,14 +134,26 @@
+             errors.append(f"ratio {numerator}/{denominator}: missing nutrient total")
+         elif den <= denominator_min:
+             errors.append(f"ratio {numerator}/{denominator}: denominator not positive/above epsilon")
+-        elif num / den + tol < min_ratio:
+-            errors.append(f"ratio {numerator}/{denominator}: {num/den} below {min_ratio}")
++        else:
++            observed_ratio = num / den
++            if observed_ratio + tol < min_ratio:
++                errors.append(f"ratio {numerator}/{denominator}: {observed_ratio} below {min_ratio}")
++            if max_ratio is not None and observed_ratio - tol > max_ratio:
++                errors.append(f"ratio {numerator}/{denominator}: {observed_ratio} above {max_ratio}")
+         if require_metadata and nutrient_metadata is not None:
++            expected = (ratio_metadata or {}).get(f"{numerator}/{denominator}")
+             for ing in inclusions:
+                 profile = nutrient_metadata.get(ing, {})
+                 nmeta, dmeta = profile.get(numerator), profile.get(denominator)
+                 if nmeta is None or dmeta is None:
+                     errors.append(f"{ing}: ratio metadata missing for {numerator}/{denominator}")
++                elif expected:
++                    n_expected = expected.get("numerator", {})
++                    d_expected = expected.get("denominator", {})
++                    if (getattr(nmeta, "unit", None), getattr(nmeta, "basis", None), getattr(nmeta, "system_id", None)) != (n_expected.get("unit"), n_expected.get("basis"), n_expected.get("system_id")):
++                        errors.append(f"{ing}: ratio numerator unit/basis/system mismatch")
++                    if (getattr(dmeta, "unit", None), getattr(dmeta, "basis", None), getattr(dmeta, "system_id", None)) != (d_expected.get("unit"), d_expected.get("basis"), d_expected.get("system_id")):
++                        errors.append(f"{ing}: ratio denominator unit/basis/system mismatch")
+                 elif (
+                     getattr(nmeta, "unit", None), getattr(nmeta, "basis", None), getattr(nmeta, "system_id", None)
+                 ) != (
+--- a/backend/src/adineh_v163/phase_formulation.py
++++ b/backend/src/adineh_v163/phase_formulation.py
+@@ -193,11 +193,16 @@
+     nutrient_meta={i.ingredient_id:dict(i.nutrient_metadata or {}) for i in ingredients}
+     c_map={c.nutrient_id:(c.minimum_per_kg,c.maximum_per_kg) for c in constraints}
+     c_meta={c.nutrient_id:NutrientMeta(c.unit,c.basis,c.system_id) for c in constraints}
+-    ratio_tuples=tuple((r.numerator_nutrient_id,r.denominator_nutrient_id,r.minimum_ratio,r.denominator_minimum) for r in ratios)
++    ratio_tuples=tuple((r.numerator_nutrient_id,r.denominator_nutrient_id,r.minimum_ratio/r.ratio_scale,r.denominator_minimum,
++                        r.maximum_ratio/r.ratio_scale if r.maximum_ratio is not None else None) for r in ratios)
++    ratio_meta={f"{r.numerator_nutrient_id}/{r.denominator_nutrient_id}": {
++        "numerator": {"unit":r.numerator_unit,"basis":r.numerator_basis,"system_id":r.numerator_system_id},
++        "denominator": {"unit":r.denominator_unit,"basis":r.denominator_basis,"system_id":r.denominator_system_id},
++    } for r in ratios if r.numerator_unit is not None}
+     return validate_formula(result.inclusion_fraction,nutrient_map,c_map,
+         inclusion_bounds={i.ingredient_id:(i.min_inclusion,i.max_inclusion) for i in ingredients},
+         ratio_constraints=ratio_tuples,nutrient_metadata=nutrient_meta,
+-        constraint_metadata=c_meta,require_metadata=True)
++        constraint_metadata=c_meta,require_metadata=True,ratio_metadata=ratio_meta)
+ 
+ 
+ def solve_phase_formula(*, profile_id: str, phase_code: str, source_id: str, source_version: str,
+--- a/backend/tests/v1_6_3/test_v163_optimizer_validator_safety.py
++++ b/backend/tests/v1_6_3/test_v163_optimizer_validator_safety.py
+@@ -1,3 +1,4 @@
++from dataclasses import replace
+ import builtins
+ import pytest
+ 
+@@ -301,3 +302,58 @@
+     assert x.objective_name == "MAX_QUALITY_TEST"
+     assert x.objective_value is not None
+     assert x.objective_cost_per_kg == pytest.approx(2.0)
++
++
++
++def test_lp_blocks_zero_price_as_missing_or_invalid_price():
++    ingredients = sample()
++    ingredients[0] = replace(ingredients[0], cost_per_kg=0)
++    with pytest.raises(FormulationError, match="positive price is required"):
++        solve_least_cost(ingredients, [cp_constraint()])
++
++
++def test_lp_blocks_zero_price_in_regular_scenario_but_entry_price_probe_remains_supported():
++    ingredients = sample()
++    ingredients[0] = replace(ingredients[0], cost_per_kg=0)
++    with pytest.raises(FormulationError, match="positive price is required"):
++        solve_least_cost(ingredients, [cp_constraint()], run_mode="SCENARIO")
++
++
++def test_energy_normalized_ratio_supports_distinct_units_and_systems_with_independent_validation():
++    ingredients = sample()
++    ingredients = [replace(ingredients[0], cost_per_kg=2), replace(ingredients[1], cost_per_kg=1)]
++    ratio = RatioConstraint(
++        "CP", "ME", 100, 1, 150, 1000,
++        "g/kg", "kcal/kg", "as-fed", "as-fed", "NA", "ME_WPSA",
++    )
++    result = solve_least_cost(ingredients, [], ratio_constraints=[ratio])
++    assert result.status == "OPTIMAL"
++    observed = result.ratio_values["CP/ME"]
++    assert 100 - 1e-7 <= observed <= 150 + 1e-7
++
++    from adineh_v163.validator import validate_formula
++    nutrients = {i.ingredient_id: dict(i.nutrients_per_kg) for i in ingredients}
++    metadata = {i.ingredient_id: dict(i.nutrient_metadata) for i in ingredients}
++    ratio_metadata = {
++        "CP/ME": {
++            "numerator": {"unit": "g/kg", "basis": "as-fed", "system_id": "NA"},
++            "denominator": {"unit": "kcal/kg", "basis": "as-fed", "system_id": "ME_WPSA"},
++        }
++    }
++    checked = validate_formula(
++        result.inclusion_fraction, nutrients, {},
++        ratio_constraints=(("CP", "ME", .1, 1, .15),),
++        nutrient_metadata=metadata, constraint_metadata={},
++        ratio_metadata=ratio_metadata, require_metadata=True,
++    )
++    assert checked.passed, checked.errors
++
++
++def test_energy_normalized_ratio_rejects_inaccurate_explicit_metadata():
++    ingredients = sample()
++    bad = RatioConstraint(
++        "CP", "ME", 100, 1, None, 1000,
++        "g/kg", "kcal/kg", "as-fed", "as-fed", "SID", "ME_WPSA",
++    )
++    with pytest.raises(FormulationError, match="numerator metadata mismatch"):
++        solve_least_cost(ingredients, [], ratio_constraints=[bad])

@@ -6,12 +6,18 @@ on:
       - main
       - develop
       - feature/v0.10-foundation
+      - feature/**
       - integration/v1.6.3-engine
+      - integration/**
+    paths-ignore:
+      - "backend/vendor/**"
   pull_request:
     branches:
       - main
       - develop
       - feature/v0.10-foundation
+      - feature/**
+      - integration/**
   workflow_dispatch:
 
 permissions:
@@ -24,10 +30,36 @@ concurrency:
 jobs:
   archive-integrity:
     name: Archive and scientific asset integrity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout current revision
         uses: actions/checkout@v5
+
+      - name: Validate deployment and local auth manifests
+        run: |
+          ruby -e "require 'yaml'; YAML.load_file('render.yaml', aliases: true)"
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          config = tomllib.loads(Path("supabase/config.toml").read_text(encoding="utf-8"))
+          auth = config["auth"]
+          assert auth["enable_signup"] is True, "Local signup must be enabled for auth QA"
+          assert auth["site_url"] == "http://localhost:5173"
+          assert "http://127.0.0.1:5173" in auth["additional_redirect_urls"]
+          wrangler = tomllib.loads(Path("frontend/wrangler.toml").read_text(encoding="utf-8"))
+          assert wrangler["name"] == "adineh-broiler-feed-formulation"
+          assert wrangler["pages_build_output_dir"] == "./dist"
+          print("Render blueprint, Cloudflare Pages, and local Auth configuration: PASS")
+          PY
+
+      - name: Set up Deno for Supabase Edge Function validation
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Supabase workspace onboarding function
+        run: deno check supabase/functions/create-workspace/index.ts
 
       - name: Checkout pinned v0.8/v0.9 archive source revision
         uses: actions/checkout@v5
@@ -61,10 +93,64 @@ jobs:
           unzip -tq "$continuity_zip"
           mkdir -p "$RUNNER_TEMP/adineh-continuity-full"
           unzip -q "$continuity_zip" -d "$RUNNER_TEMP/adineh-continuity-full"
-          manifest="$(find "$RUNNER_TEMP/adineh-continuity-full" -name MANIFEST_SHA256.txt -print -quit)"
-          test -n "$manifest"
-          cd "$(dirname "$manifest")"
-          sha256sum -c MANIFEST_SHA256.txt
+          python - "$RUNNER_TEMP/adineh-continuity-full" <<'PY'
+          import hashlib
+          import re
+          import sys
+          from pathlib import Path
+
+          extracted = Path(sys.argv[1])
+          manifests = sorted(extracted.rglob("MANIFEST_SHA256.txt"))
+          if not manifests:
+              raise SystemExit("No continuity SHA-256 manifest was found")
+
+          verified = []
+          for manifest in manifests:
+              entries = []
+              for number, line in enumerate(manifest.read_text(encoding="utf-8-sig").splitlines(), 1):
+                  if not line.strip():
+                      continue
+                  match = re.match(r"^([0-9a-fA-F]{64}) [ *](.+)$", line)
+                  if not match:
+                      raise SystemExit(f"Invalid SHA-256 manifest line {number} in {manifest}: {line!r}")
+                  digest, relative = match.groups()
+                  relative_path = Path(relative)
+                  if relative_path.is_absolute() or ".." in relative_path.parts:
+                      raise SystemExit(f"Unsafe manifest path in {manifest} line {number}: {relative}")
+                  entries.append((digest.lower(), relative_path))
+              if not entries:
+                  continue
+
+              candidates = []
+              for root in [extracted, *(p for p in extracted.rglob("*") if p.is_dir())]:
+                  if all(
+                      (root / relative).is_file()
+                      and hashlib.sha256((root / relative).read_bytes()).hexdigest() == expected
+                      for expected, relative in entries
+                  ):
+                      candidates.append(root)
+              if len(candidates) == 1:
+                  verified.append((len(entries), manifest, candidates[0]))
+
+          if not verified:
+              raise SystemExit(
+                  f"No complete continuity manifest matched extracted files. "
+                  f"Manifests checked={len(manifests)}"
+              )
+          largest = max(count for count, _, _ in verified)
+          strongest = [(manifest, root) for count, manifest, root in verified if count == largest]
+          roots = {root.resolve() for _, root in strongest}
+          if len(roots) != 1:
+              raise SystemExit(
+                  f"Ambiguous complete continuity manifest roots: "
+                  f"{[(str(manifest), str(root)) for manifest, root in strongest]}"
+              )
+          manifest, root = strongest[0]
+          print(
+              f"Verified strongest manifest with {largest} SHA-256 entries "
+              f"from {manifest} under {root}; manifests_checked={len(manifests)}"
+          )
+          PY
 
       - name: Verify canonical research assets
         run: |
@@ -289,7 +375,7 @@ jobs:
   backend:
     name: Backend tests and API image
     needs: archive-integrity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -316,6 +402,13 @@ jobs:
       - name: Export and verify OpenAPI
         working-directory: backend
         run: python scripts/export_openapi.py
+      - name: Upload generated OpenAPI specification
+        uses: actions/upload-artifact@v4
+        with:
+          name: adineh-openapi-${{ github.sha }}
+          path: backend/openapi.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Validate Compose configuration
         run: |
           cat > "$GITHUB_WORKSPACE/.env" <<'EOF'
@@ -353,7 +446,7 @@ jobs:
       - archive-integrity
       - backend
       - frontend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
@@ -406,7 +499,9 @@ jobs:
   frontend:
     name: Frontend, PWA and offline browser tests
     needs: archive-integrity
-    runs-on: ubuntu-latest
+    # Pin a stable runner: ubuntu-24.04 moved to resolute and Playwright's apt
+    # dependency setup currently fails on the Microsoft feed with HTTP 403.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -437,4 +532,14 @@ jobs:
           npm run verify:pwa
           npm run smoke:solver
           npm run test
-          npm run e2e:worker
+          npm run e2e
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics-${{ github.sha }}
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 3

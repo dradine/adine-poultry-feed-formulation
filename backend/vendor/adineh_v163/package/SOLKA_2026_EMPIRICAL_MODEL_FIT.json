@@ -1,0 +1,111 @@
+{
+  "model_id": "SOLKA_2026_ROSS308_MALE_WEEKLY_ADG_RIDGE_V1",
+  "status": "STUDY_SPECIFIC_FIT_NESTED_TREATMENT_ARM_CV_ONLY",
+  "scope": {
+    "genotype": "ROSS_308",
+    "sex": "MALE",
+    "restriction_start_day": 8,
+    "restriction_days": [
+      5,
+      10
+    ],
+    "restriction_intensity_pct_below_guide": [
+      22.5,
+      30.0
+    ],
+    "prediction_weeks": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "response": "weekly ADG deviation from same-week control, g/bird/day"
+  },
+  "training_cells": 40,
+  "heldout_treatment_arms": 8,
+  "alpha_candidates": [
+    0.1,
+    1.0,
+    10.0,
+    100.0
+  ],
+  "final_alpha_selected_by_leave_one_arm_out": 10.0,
+  "nested_leave_one_treatment_arm_out": {
+    "n": 40,
+    "mae_g_bird_day": 3.5658713741302366,
+    "rmse_g_bird_day": 4.86045666723062,
+    "bias_g_bird_day": 0.34916866123178686
+  },
+  "zero_delta_baseline": {
+    "n": 40,
+    "mae_g_bird_day": 5.384549999999999,
+    "rmse_g_bird_day": 6.884225094373367,
+    "bias_g_bird_day": -3.598550000000001
+  },
+  "outer_fold_alpha_selection": {
+    "RESTRICT_10D_22.5PCT": 1.0,
+    "RESTRICT_10D_25PCT": 1.0,
+    "RESTRICT_10D_27.5PCT": 10.0,
+    "RESTRICT_10D_30PCT": 10.0,
+    "RESTRICT_5D_22.5PCT": 1.0,
+    "RESTRICT_5D_25PCT": 1.0,
+    "RESTRICT_5D_27.5PCT": 0.1,
+    "RESTRICT_5D_30PCT": 1.0
+  },
+  "control_adg_by_week_g_day": {
+    "2": 26.24,
+    "3": 47.683,
+    "4": 62.533,
+    "5": 85.24,
+    "6": 88.837
+  },
+  "features": [
+    "restriction_days",
+    "severity_pct",
+    "refeed_days_in_week",
+    "cumulative_refeed_days",
+    "duration_x_cumulative_refeed",
+    "severity_x_cumulative_refeed",
+    "duration_x_severity"
+  ],
+  "fit_parameters": {
+    "mean": [
+      7.5,
+      26.25,
+      5.5,
+      13.8,
+      98.0,
+      362.25,
+      196.875
+    ],
+    "scale": [
+      2.5,
+      2.7950849718747373,
+      2.4596747752497685,
+      9.754998718605757,
+      75.37240874484509,
+      260.38901186494024,
+      69.24537439425106
+    ],
+    "beta": [
+      3.5985500000000017,
+      -1.2473700353348323,
+      -0.6635363639794107,
+      1.4228122702266128,
+      0.42052571650856,
+      -1.0627989154310558,
+      0.10099851849223439,
+      -1.331895065052519
+    ]
+  },
+  "production_eligible": false,
+  "limitations": [
+    "one published experiment only",
+    "pen-level raw data unavailable; published treatment-cell means used",
+    "one genotype and sex",
+    "no body-protein deposition measurements",
+    "no local Iranian farm validation",
+    "do not extrapolate outside the listed restriction protocol or weeks"
+  ]
+}
