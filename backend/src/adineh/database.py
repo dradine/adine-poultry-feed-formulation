@@ -886,7 +886,24 @@ async def fetch_v1_1_lot_matrix_snapshot(
         analyses = analysis_response.json()
 
         try:
-            price_response = await client.get(
+            catalog_response = await client.get(
+            f"{url}/rest/v1/ingredient_catalog",
+            headers=headers,
+            params={
+                "select": "ingredient_id,canonical_name,is_active",
+                "ingredient_id": f"eq.{lot['ingredient_id']}",
+                "is_active": "eq.true",
+            },
+        )
+        catalog_response.raise_for_status()
+        catalog_rows = catalog_response.json()
+        if len(catalog_rows) != 1:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "BLOCKED_INACTIVE_OR_UNKNOWN_INGREDIENT", "ingredient_id": lot["ingredient_id"]},
+            )
+
+        price_response = await client.get(
                 f"{url}/rest/v1/ingredient_lot_prices",
                 headers=headers,
                 params={
@@ -945,7 +962,7 @@ async def fetch_v1_1_lot_matrix_snapshot(
                 },
             )
         return {
-            "lot": lot, "analyses": analyses, "cost_per_kg": None,
+            "lot": lot, "catalog": catalog_rows[0], "analyses": analyses, "cost_per_kg": None,
             "cost_currency": None, "price": None,
         }
 
@@ -967,6 +984,7 @@ async def fetch_v1_1_lot_matrix_snapshot(
         }
     return {
         "lot": lot,
+        "catalog": catalog_rows[0],
         "analyses": analyses,
         "cost_per_kg": cost_per_kg,
         "cost_currency": currency,
