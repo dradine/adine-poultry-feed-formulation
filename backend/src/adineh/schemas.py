@@ -77,7 +77,7 @@ class Ingredient(StrictModel):
 class RationAnalysisIngredient(StrictModel):
     """Client identifies the lot only; the API resolves assay and price evidence server-side."""
     ingredient_id: str = Field(min_length=1, max_length=100)
-    lot_id: str = Field(min_length=1, max_length=80)
+    lot_id: str | None = Field(default=None, max_length=80)
     canonical_name: str = Field(min_length=1, max_length=160)
     nutrients: dict[str, NutrientValue] = Field(default_factory=dict)
     cost_per_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
