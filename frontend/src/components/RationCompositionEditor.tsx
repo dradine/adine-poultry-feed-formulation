@@ -100,9 +100,13 @@ export function RationCompositionEditor({
     const identity = /(سویا|soybean|soya)/i.test(name) ? `${name} ${grade}` : name;
     const duplicate = allCatalog.some((item) => item.canonical_name.trim().toLocaleLowerCase() === identity.toLocaleLowerCase());
     if (duplicate) return;
+    const categoryByGroup: Record<string, string> = {
+      "مواد پایه و انرژی‌زا": "base_ingredients", "مواد معدنی": "minerals", "اسیدهای آمینه": "amino_acids",
+      "کنسانتره‌ها": "concentrates", "مکمل‌ها و پرمیکس‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
+    };
     const ingredient: RationCatalogIngredient = {
       ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
-      canonical_name: identity, ingredient_group: EXISTING_RATION_GROUP_ORDER.includes(group) ? group : "other",
+      canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other",
       data_status: "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده", aliases: [],
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
