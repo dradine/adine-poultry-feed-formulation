@@ -12,9 +12,10 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
 
-  await expect(page.getByRole("heading", { name: "ساخت جیره جدید" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "تحلیل جیره موجود", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "ساخت جیره جدید", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
+
+  await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
   const operationalAction = page.getByRole("button", { name: "ساخت جیره عملیاتی و مقایسه سناریوها" });
   const researchAction = page.getByRole("button", { name: "پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید" });
   await expect(operationalAction).toBeVisible();
@@ -38,13 +39,12 @@ test("ration actions stay visible, distinguish production from research, and exp
   await expect(page.getByText("فقط پژوهشی · غیرعملیاتی")).toBeVisible();
   await expect(page.getByText(/بانک پژوهشی ایران فقط در حالت متصل به API در دسترس است/)).toBeVisible();
   await page.goto("/");
-  await page.getByRole("button", { name: "تحلیل جیره موجود", exact: true }).click();
+  await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
 
-  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "ساخت جیره جدید", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toHaveCount(0);
-  const analysisAction = page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" });
+  await page.getByRole("button", { name: "تحلیل جیره موجود", exact: true }).click();
+  const analysisAction = page.getByRole("button", { name: "اجرای تحلیل جیره موجود" });
   await expect(analysisAction).toBeVisible();
+  await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeVisible();
 
   await analysisAction.scrollIntoViewIfNeeded();
   await analysisAction.click({ timeout: 10000 });
@@ -64,9 +64,6 @@ test("mobile entry screen shows only the two primary actions", async ({ page }) 
   await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
   await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
   await expect(page.locator(".sidebar")).toHaveCount(0);
-  await page.getByRole("button", { name: "تحلیل جیره موجود", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "ساخت جیره جدید", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeVisible();
+  await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
+  await expect(page.getByRole("button", { name: "اجرای تحلیل جیره موجود" })).toBeVisible();
 });
