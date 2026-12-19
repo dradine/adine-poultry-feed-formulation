@@ -40,17 +40,16 @@ describe("RationCompositionEditor", () => {
   });
 
 
-  it("offers an optional nutrient profile and custom ingredient form inside an expanded category", () => {
+  it("keeps the custom ingredient form collapsed until explicitly opened", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000,
       rows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "", basis: "percent" }],
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
     }));
     expect(html).toContain("+ افزودن ماده جدید به این دسته");
-    expect(html).toContain("نام ماده (اجباری)");
-    expect(html).toContain("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)");
-    expect(html).toContain("AMEn (kcal/kg)");
-    expect(html).toContain("منبع / شماره COA (اختیاری)");
+    expect(html).not.toContain("نام ماده (اجباری)");
+    expect(html).not.toContain("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)");
+    expect(html).toContain('aria-expanded="false"');
   });
 
   it("keeps a catalog ingredient visible when nutrient data is not yet confirmed", () => {
