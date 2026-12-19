@@ -1,0 +1,190 @@
+import { useMemo, useState } from "react";
+import { EXISTING_RATION_GROUP_ORDER, existingRationGroupLabel } from "../lib/rationIngredientGroups";
+
+export type RationCatalogIngredient = {
+  ingredient_id: string;
+  canonical_name: string;
+  ingredient_group: string;
+  data_status?: string;
+};
+
+export type RationCompositionRow = {
+  ingredientId: string;
+  percent: string;
+  weightKg: string;
+  priceTomanPerKg: string;
+  /** Which field the user last edited; used when batch size changes. */
+  basis: "percent" | "weight";
+};
+
+type Props = {
+  catalog: RationCatalogIngredient[];
+  batchSizeKg: number;
+  rows: RationCompositionRow[];
+  onRowsChange: (rows: RationCompositionRow[]) => void;
+  onBatchSizeChange: (value: number) => void;
+  disabled?: boolean;
+};
+
+const numberOrNull = (value: string): number | null => {
+  if (!value.trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+const format = (value: number): string => value.toString();
+const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(value);
+const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
+
+export function RationCompositionEditor({
+  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, disabled = false
+}: Props) {
+  const [expanded, setExpanded] = useState<string[]>([...EXISTING_RATION_GROUP_ORDER]);
+  const [search, setSearch] = useState<Record<string, string>>({});
+  const groupedCatalog = useMemo(() => {
+    const groups = new Map<string, RationCatalogIngredient[]>();
+    for (const item of catalog) {
+      const group = existingRationGroupLabel(item.ingredient_group);
+      groups.set(group, [...(groups.get(group) ?? []), item]);
+    }
+    return EXISTING_RATION_GROUP_ORDER.map((label) => [label, groups.get(label) ?? []] as const);
+  }, [catalog]);
+  const selectedIds = new Set(rows.map((row) => row.ingredientId));
+  const totals = rows.reduce((acc, row) => {
+    acc.percent += numberOrNull(row.percent) ?? 0;
+    acc.weight += numberOrNull(row.weightKg) ?? 0;
+    const price = numberOrNull(row.priceTomanPerKg);
+    const weight = numberOrNull(row.weightKg) ?? 0;
+    if (((numberOrNull(row.percent) ?? 0) > 0 || weight > 0) && price === null) acc.missingPrice = true;
+    else if (price !== null) acc.cost += weight * price;
+    return acc;
+  }, { percent: 0, weight: 0, cost: 0, missingPrice: false });
+
+  function patch(index: number, update: Partial<RationCompositionRow>) {
+    onRowsChange(rows.map((row, i) => i === index ? { ...row, ...update } : row));
+  }
+  function changePercent(index: number, value: string) {
+    const row = rows[index];
+    const percent = numberOrNull(value);
+    if (percent === null) {
+      patch(index, { percent: value, weightKg: "", basis: "percent" });
+      return;
+    }
+    const weight = batchSizeKg > 0 ? percent * batchSizeKg / 100 : NaN;
+    patch(index, { percent: value, weightKg: Number.isFinite(weight) ? format(weight) : "", basis: "percent" });
+  }
+  function changeWeight(index: number, value: string) {
+    const weight = numberOrNull(value);
+    if (weight === null) {
+      patch(index, { weightKg: value, percent: "", basis: "weight" });
+      return;
+    }
+    const percent = batchSizeKg > 0 ? weight * 100 / batchSizeKg : NaN;
+    patch(index, { weightKg: value, percent: Number.isFinite(percent) ? format(percent) : "", basis: "weight" });
+  }
+  function add(ingredientId: string) {
+    if (selectedIds.has(ingredientId)) return;
+    onRowsChange([...rows, { ingredientId, percent: "", weightKg: "", priceTomanPerKg: "", basis: "percent" }]);
+  }
+  function changeBatchSize(value: string) {
+    const parsed = numberOrNull(value);
+    if (parsed === null || parsed <= 0) {
+      onBatchSizeChange(Number.NaN);
+      return;
+    }
+    onBatchSizeChange(parsed);
+    onRowsChange(rows.map((row) => {
+      if (row.basis === "weight") {
+        const weight = numberOrNull(row.weightKg);
+        return { ...row, percent: weight === null ? "" : format(weight * 100 / parsed) };
+      }
+      const percent = numberOrNull(row.percent);
+      return { ...row, weightKg: percent === null ? "" : format(percent * parsed / 100) };
+    }));
+  }
+
+  return (
+    <section className="space-y-4" dir="rtl" aria-label="ورود ترکیب جیره">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3">
+        <label className="min-w-48 flex-1 text-sm font-medium">
+          وزن کل بچ (کیلوگرم)
+          <input
+            aria-label="وزن کل بچ"
+            type="number" min="0.001" step="any"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            value={Number.isFinite(batchSizeKg) ? String(batchSizeKg) : ""}
+            onChange={(event) => changeBatchSize(event.target.value)}
+            disabled={disabled}
+          />
+        </label>
+        <div className="text-sm text-slate-600">
+          جمع درصد: <strong>{numeric(totals.percent)}٪</strong>
+          <span className="mx-2">|</span>
+          جمع وزن: <strong>{numeric(totals.weight)} کیلوگرم</strong>
+        </div>
+      </div>
+
+      {groupedCatalog.map(([group, items]) => {
+        const isOpen = expanded.includes(group);
+        const query = (search[group] ?? "").trim().toLocaleLowerCase();
+        const available = items.filter((item) => !selectedIds.has(item.ingredient_id)
+          && (!query || item.canonical_name.toLocaleLowerCase().includes(query)
+            || item.ingredient_id.toLocaleLowerCase().includes(query)));
+        const groupRows = rows.map((row, index) => ({ row, index, item: catalog.find((item) => item.ingredient_id === row.ingredientId) }))
+          .filter(({ item }) => item && existingRationGroupLabel(item.ingredient_group) === group);
+        return (
+          <section key={group} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <button type="button" className="flex w-full items-center justify-between bg-slate-50 px-4 py-3 text-right font-semibold"
+              aria-expanded={isOpen} onClick={() => setExpanded((old) => isOpen ? old.filter((x) => x !== group) : [...old, group])}>
+              <span>{group}</span><span className="text-sm text-slate-500">{groupRows.length} ماده {isOpen ? "−" : "+"}</span>
+            </button>
+            {isOpen && <div className="space-y-3 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <input aria-label={`جست‌وجو در ${group}`} value={search[group] ?? ""} onChange={(event) => setSearch((old) => ({ ...old, [group]: event.target.value }))}
+                  placeholder="جست‌وجوی ماده اولیه..." className="min-w-48 flex-1 rounded-lg border border-slate-300 px-3 py-2" />
+                <select aria-label={`افزودن ماده به ${group}`} className="min-w-52 flex-1 rounded-lg border border-slate-300 px-3 py-2"
+                  value="" disabled={disabled || available.length === 0} onChange={(event) => { if (event.target.value) add(event.target.value); }}>
+                  <option value="">انتخاب و افزودن ماده...</option>
+                  {available.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}
+                </select>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] text-sm">
+                  <thead><tr className="border-b text-right text-slate-600">
+                    <th className="p-2">ماده اولیه</th><th className="p-2">درصد (%)</th><th className="p-2">وزن (کیلوگرم)</th>
+                    <th className="p-2">قیمت هر کیلو (تومان)</th><th className="p-2">هزینه ردیف (تومان)</th><th className="p-2">عملیات</th>
+                  </tr></thead>
+                  <tbody>
+                    {groupRows.map(({ row, index, item }) => {
+                      const weight = numberOrNull(row.weightKg);
+                      const price = numberOrNull(row.priceTomanPerKg);
+                      return <tr key={row.ingredientId} className="border-b last:border-0">
+                        <td className="p-2 font-medium">{item!.canonical_name}<div className="text-xs text-slate-500">{item!.data_status ?? "وضعیت آنالیز باید بررسی شود"}</div></td>
+                        <td className="p-2"><input aria-label={`درصد ${item!.canonical_name}`} type="number" min="0" max="100" step="any" value={row.percent}
+                          onChange={(event) => changePercent(index, event.target.value)} disabled={disabled} className="w-28 rounded-md border px-2 py-1.5" /></td>
+                        <td className="p-2"><input aria-label={`وزن ${item!.canonical_name}`} type="number" min="0" step="any" value={row.weightKg}
+                          onChange={(event) => changeWeight(index, event.target.value)} disabled={disabled} className="w-32 rounded-md border px-2 py-1.5" /></td>
+                        <td className="p-2"><input aria-label={`قیمت ${item!.canonical_name} به تومان`} type="number" min="0" step="any" value={row.priceTomanPerKg}
+                          onChange={(event) => patch(index, { priceTomanPerKg: event.target.value })} disabled={disabled} className="w-36 rounded-md border px-2 py-1.5" /></td>
+                        <td className="p-2 tabular-nums">{weight !== null && price !== null ? toman(weight * price) : "—"}</td>
+                        <td className="p-2"><button type="button" onClick={() => onRowsChange(rows.filter((_, i) => i !== index))} disabled={disabled}
+                          className="rounded-md px-2 py-1 text-rose-700 hover:bg-rose-50">حذف</button></td>
+                      </tr>;
+                    })}
+                    {groupRows.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-500">هنوز ماده‌ای به این بخش اضافه نشده؛ از فهرست بالا انتخاب کنید.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </div>}
+          </section>
+        );
+      })}
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+        <div className="flex flex-wrap justify-between gap-2"><span>جمع هزینه بچ</span><strong>{totals.missingPrice ? "قیمت برخی مواد وارد نشده" : `${toman(totals.cost)} تومان`}</strong></div>
+        <div className="mt-1 flex flex-wrap justify-between gap-2"><span>قیمت تمام‌شده هر کیلو</span><strong>{totals.missingPrice || batchSizeKg <= 0 ? "قابل محاسبه نیست" : `${toman(totals.cost / batchSizeKg)} تومان`}</strong></div>
+        {Math.abs(totals.percent - 100) > 1e-8 && <p className="mt-2 text-amber-700">اختلاف جمع درصد با ۱۰۰٪: {numeric(totals.percent - 100)} واحد درصد؛ هیچ اصلاح خودکاری انجام نمی‌شود.</p>}
+        {rows.length > 0 && Math.abs(totals.weight - batchSizeKg) > Math.max(1e-8, Math.abs(batchSizeKg) * 1e-8) && <p className="mt-1 text-amber-700">اختلاف جمع وزن با وزن کل بچ: {numeric(totals.weight - batchSizeKg)} کیلوگرم؛ مقدارها خودکار اصلاح نمی‌شوند.</p>}
+        {totals.missingPrice && <p className="mt-1 text-amber-700">قیمت بعضی مواد واردشده خالی است؛ قیمت صفرِ واردشده معتبر و از قیمت خالی متمایز است.</p>}
+      </div>
+    </section>
+  );
+}
