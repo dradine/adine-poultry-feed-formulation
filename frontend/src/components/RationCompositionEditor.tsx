@@ -48,7 +48,7 @@ export function RationCompositionEditor({
   const [expanded, setExpanded] = useState<string[]>(() => [...new Set(rows.map((row) => {
     const item = catalog.find((entry) => entry.ingredient_id === row.ingredientId);
     return item ? existingRationGroupLabel(item.ingredient_group) : "";
-  }).filter(Boolean)]);
+  }).filter(Boolean))]);
   const [search, setSearch] = useState<Record<string, string>>({});
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
