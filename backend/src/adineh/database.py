@@ -842,8 +842,10 @@ async def fetch_ingredient_use_policies(
     return result
 
 
-async def fetch_v1_1_lot_matrix_snapshot(*, tenant_id: str, lot_id: str) -> dict[str, Any]:
-    """Fetch one tenant-scoped lot, active approved assays and its unique current positive price."""
+async def fetch_v1_1_lot_matrix_snapshot(
+    *, tenant_id: str, lot_id: str, require_price: bool = True
+) -> dict[str, Any]:
+    """Fetch one tenant-scoped lot and its active approved assays; price may be optional for exact analysis."""
     if not tenant_id or not lot_id:
         raise HTTPException(status_code=400, detail="Tenant and lot IDs are required.")
     url, key = _admin_config()
@@ -909,10 +911,12 @@ async def fetch_v1_1_lot_matrix_snapshot(*, tenant_id: str, lot_id: str) -> dict
                 if row.get("valid_until") else None
             )
         except (KeyError, TypeError, ValueError) as exc:
-            raise HTTPException(
-                status_code=422,
-                detail={"code": "BLOCKED_INVALID_PRICE_WINDOW", "lot_id": lot_id},
-            ) from exc
+            if require_price:
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "BLOCKED_INVALID_PRICE_WINDOW", "lot_id": lot_id},
+                ) from exc
+            continue
         if valid_from.tzinfo is None:
             valid_from = valid_from.replace(tzinfo=timezone.utc)
         if valid_until is not None and valid_until.tzinfo is None:
@@ -920,28 +924,42 @@ async def fetch_v1_1_lot_matrix_snapshot(*, tenant_id: str, lot_id: str) -> dict
         if valid_from <= now and (valid_until is None or valid_until > now):
             active_prices.append(row)
 
-    if not active_prices:
-        raise HTTPException(
-            status_code=422,
-            detail={"code": "BLOCKED_NO_VALID_PRICE", "lot_id": lot_id},
-        )
     if len(active_prices) != 1:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "AMBIGUOUS_ACTIVE_PRICE",
-                "lot_id": lot_id,
-                "active_price_count": len(active_prices),
-            },
-        )
+        if require_price:
+            if not active_prices:
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "BLOCKED_NO_VALID_PRICE", "lot_id": lot_id},
+                )
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "AMBIGUOUS_ACTIVE_PRICE",
+                    "lot_id": lot_id,
+                    "active_price_count": len(active_prices),
+                },
+            )
+        return {
+            "lot": lot, "analyses": analyses, "cost_per_kg": None,
+            "cost_currency": None, "price": None,
+        }
+
     price = active_prices[0]
-    cost_per_kg = _validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)
-    currency = price.get("currency")
-    if not isinstance(currency, str) or not currency.strip():
-        raise HTTPException(
-            status_code=422,
-            detail={"code": "BLOCKED_PRICE_CURRENCY_MISSING", "lot_id": lot_id},
-        )
+    try:
+        cost_per_kg = _validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)
+        currency = price.get("currency")
+        if not isinstance(currency, str) or not currency.strip():
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "BLOCKED_PRICE_CURRENCY_MISSING", "lot_id": lot_id},
+            )
+    except HTTPException:
+        if require_price:
+            raise
+        return {
+            "lot": lot, "analyses": analyses, "cost_per_kg": None,
+            "cost_currency": None, "price": None,
+        }
     return {
         "lot": lot,
         "analyses": analyses,
@@ -949,7 +967,6 @@ async def fetch_v1_1_lot_matrix_snapshot(*, tenant_id: str, lot_id: str) -> dict
         "cost_currency": currency,
         "price": price,
     }
-
 
 async def fetch_workspace_sync_snapshot(*, tenant_id: str) -> dict[str, Any]:
     """Fetch a bounded, tenant-scoped cloud snapshot for offline-first client hydration."""
