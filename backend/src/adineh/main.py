@@ -1926,11 +1926,62 @@ async def analyze_ration(
                 "energy_system": requirement.energy_system,
                 "lower": requirement.lower,
                 "upper": requirement.upper,
+                "margin_to_lower": None if supply is None or requirement.lower is None else supply - requirement.lower,
+                "margin_to_upper": None if supply is None or requirement.upper is None else requirement.upper - supply,
+                "coverage_pct_of_lower": (
+                    None if supply is None or requirement.lower is None or requirement.lower <= 0
+                    else supply * 100.0 / requirement.lower
+                ),
                 "status": "MISSING" if supply is None else "WITHIN_RANGE" if lower_ok and upper_ok else "OUT_OF_RANGE",
                 "source_id": requirement.provenance.source_id,
                 "source_version": requirement.provenance.source_version,
                 "source_hash": requirement.provenance.source_hash,
                 "source_locator": requirement.provenance.locator,
+            })
+        policy_by_ingredient = {
+            item["ingredient_id"]: item for item in policy_assessments
+        }
+        analysis_suggestions = []
+        ingredient_breakdown = analysis.get("ingredient_breakdown", {})
+        for nutrient in nutrient_rows:
+            if nutrient["status"] != "OUT_OF_RANGE" or nutrient["supply"] is None:
+                continue
+            is_deficit = nutrient["lower"] is not None and nutrient["supply"] < nutrient["lower"]
+            candidates = []
+            for ingredient_id, breakdown in ingredient_breakdown.items():
+                fraction = float(breakdown.get("inclusion_fraction", 0) or 0)
+                contribution = float((breakdown.get("nutrient_contribution") or {}).get(nutrient["nutrient_id"], 0) or 0)
+                concentration = contribution / fraction if fraction > 0 else None
+                if concentration is None or concentration <= 0:
+                    continue
+                policy = policy_by_ingredient.get(ingredient_id, {})
+                candidates.append({
+                    "ingredient_id": ingredient_id,
+                    "inclusion_fraction": fraction,
+                    "nutrient_contribution": contribution,
+                    "nutrient_concentration_per_kg": concentration,
+                    "policy_status": policy.get("status", "NO_APPROVED_POLICY"),
+                    "eligible_for_inclusion_change": policy.get("status") == "WITHIN_POLICY",
+                })
+            candidates.sort(
+                key=lambda item: (
+                    item["nutrient_concentration_per_kg"] if is_deficit else item["nutrient_contribution"]
+                ),
+                reverse=True,
+            )
+            analysis_suggestions.append({
+                "nutrient_id": nutrient["nutrient_id"],
+                "issue": "DEFICIT" if is_deficit else "EXCESS",
+                "direction": "REVIEW_INCREASE_SUPPLY" if is_deficit else "REVIEW_REDUCE_SUPPLY",
+                "message": (
+                    "برای رفع کمبود، مواد دارای غلظت بالاتر این ماده مغذی را برای بازبینی متخصص بررسی کنید."
+                    if is_deficit else
+                    "برای رفع مازاد، سهم مواد با بیشترین مشارکت در این ماده مغذی را برای بازبینی متخصص بررسی کنید."
+                ),
+                "candidate_ingredients": candidates[:3],
+                "automatic_change": False,
+                "requires_full_reanalysis": True,
+                "warning": "این‌ها فقط اهرم‌های احتمالی بررسی‌اند؛ هیچ درصد اصلاحی محاسبه یا اعمال نشده و سیاست مصرف، سایر مواد مغذی و اعتبارسنجی مجدد باید بررسی شوند.",
             })
         result = {
             **analysis,
@@ -1943,6 +1994,7 @@ async def analyze_ration(
             "cost_per_kg_as_fed": analysis.get("ingredient_cost_per_kg_feed"),
             "currency": analysis.get("cost_currency") if analysis.get("cost_status") == "COMPLETE" else None,
             "ingredient_use_policy_assessment": policy_assessments,
+            "analysis_suggestions": analysis_suggestions,
             "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings,
             "requirement_resolution": requirement_resolution,
             "source_snapshot_hash": request_snapshot_hash(analysis_payload),
