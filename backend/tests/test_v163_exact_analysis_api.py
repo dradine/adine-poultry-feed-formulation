@@ -210,6 +210,11 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
                 "coa_document_ref": f"coa-{ingredient_id}",
                 "coa_review_status": "approved",
             },
+            "catalog": {
+                "ingredient_id": ingredient_id,
+                "canonical_name": f"Ingredient {ingredient_id}",
+                "is_active": True,
+            },
             "analyses": [{
                 "analysis_id": f"analysis-{ingredient_id}",
                 "tenant_id": "tenant-1",
