@@ -55,18 +55,18 @@ UI موجود در حالت «پیش‌فرض منبع سویه» برای Cobb5
 
 ## نتیجه اعتبارسنجی GitHub Actions
 روی commit `6f841ddc4ce730b4d1e715a85244a0eb689f7859`:
-- Root CI (PR run 4223 / ID `50414369435`): SUCCESS
+- Root CI (PR run 4225 / ID `50414369435`): SUCCESS
   - Backend: 1,093 passed
   - Frontend: 64 passed
   - Playwright: 4 passed
   - PWA build/verify و hardened API container smoke test: PASS
   - OpenAPI export/verification و Compose validation: PASS
-- Vendor validation (run 1414 / ID `50414364868`): SUCCESS
+- Vendor validation (run 1415 / ID `50414364868`): SUCCESS
   - v1.6.3 core engine: 486 passed
   - Iranian ingredient bank: 5 passed
   - compileall، source manifest و vendor SQL validation: PASS
   - API image build: PASS
-- Stage 8 database verification (run 911 / ID `50414369413`): SUCCESS
+- Stage 8 database verification (run 912 / ID `50414369413`): SUCCESS
   - clean migration/seed replay و pgTAP: PASS
   - independent-session reservation/consumption race test: PASS
   - backup/restore round-trip: PASS
