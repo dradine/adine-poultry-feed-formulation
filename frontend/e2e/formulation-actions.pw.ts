@@ -37,6 +37,14 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(page.getByText("برای شروع تحلیل، ابتدا محموله‌های مواد اولیه را در بانک مواد اولیه ثبت و از فهرست بالا انتخاب کنید.")).toBeVisible();
 }
 
+test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
+  await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
+  await expect(page.getByRole("heading", { name: "ساخت جیره جدید", level: 3 })).toBeVisible();
+  await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
+});
+
 test("desktop starts with two actions and opens seven-group existing-ration analysis", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
