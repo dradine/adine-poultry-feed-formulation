@@ -55,6 +55,7 @@ export function RationCompositionEditor({
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
   const [newManufacturer, setNewManufacturer] = useState<Record<string, string>>({});
   const [newSku, setNewSku] = useState<Record<string, string>>({});
+  const [newAliases, setNewAliases] = useState<Record<string, string>>({});
   const [nutrientValues, setNutrientValues] = useState<Record<string, Record<string, string>>>({});
   const [profileBasis, setProfileBasis] = useState<Record<string, string>>({});
   const [profileSource, setProfileSource] = useState<Record<string, string>>({});
@@ -126,7 +127,7 @@ export function RationCompositionEditor({
       ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
       canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other", grade: grade || undefined,
       data_status: Object.keys(nutrient_profile).length ? "آنالیز کاربر؛ تأیید علمی نشده" : "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده",
-      nutrient_profile, aliases: [],
+      nutrient_profile, aliases: (newAliases[group] ?? "").split(/[,،؛;]/).map((value) => value.trim()).filter(Boolean),
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
     setLocalCustom((current) => [...current, ingredient]);
@@ -136,6 +137,7 @@ export function RationCompositionEditor({
     setNewGrade((current) => ({ ...current, [group]: "" }));
     setNewManufacturer((current) => ({ ...current, [group]: "" }));
     setNewSku((current) => ({ ...current, [group]: "" }));
+    setNewAliases((current) => ({ ...current, [group]: "" }));
     setNutrientValues((current) => ({ ...current, [group]: {} }));
     setProfileSource((current) => ({ ...current, [group]: "" }));
     setProfileMethod((current) => ({ ...current, [group]: "" }));
@@ -227,6 +229,10 @@ export function RationCompositionEditor({
                   <label className="text-xs text-slate-600">کد کالا / SKU (اختیاری)
                     <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newSku[group] ?? ""}
                       onChange={(event) => setNewSku((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
+                  </label>
+                  <label className="text-xs text-slate-600 sm:col-span-2">نام‌های جایگزین فارسی یا انگلیسی (اختیاری)
+                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newAliases[group] ?? ""} placeholder="با ویرگول جدا کنید؛ مثلاً soybean meal, SBM"
+                      onChange={(event) => setNewAliases((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
                   </label>
                   <details className="sm:col-span-2 rounded-lg bg-slate-50 p-3">
                     <summary className="cursor-pointer text-sm font-medium">آنالیز و مشخصات تغذیه‌ای (همه اختیاری)</summary>
