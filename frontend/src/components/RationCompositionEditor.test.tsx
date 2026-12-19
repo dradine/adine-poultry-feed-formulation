@@ -18,12 +18,11 @@ describe("RationCompositionEditor", () => {
     for (const group of ["مواد پایه و انرژی‌زا", "مواد معدنی", "اسیدهای آمینه", "کنسانتره‌ها", "مکمل‌ها و پرمیکس‌ها", "افزودنی‌ها و آنزیم‌ها", "سایر مواد اولیه"]) {
       expect(html).toContain(group);
     }
-    expect(html).toContain("ذرت دانه‌ای");
-    expect(html).toContain("کنجاله سویا ۴۴٪");
-    expect(html).toContain("کنجاله سویا ۴۶٪");
-    expect(html).toContain("کنجاله سویا ۴۸٪");
-    expect(html).toContain("انتخاب و افزودن ماده");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("ذرت دانه‌ای");
+    expect(html).not.toContain("کنجاله سویا ۴۶٪");
     expect(html).not.toContain("محموله ثبت نشده");
+    expect(html).toContain("وزن کل بچ");
   });
 
   it("provides independent editable percent, weight and Toman price inputs", () => {
