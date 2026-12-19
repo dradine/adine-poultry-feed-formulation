@@ -20,7 +20,7 @@ type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports"
 
 const navigation: { id: Page; label: string; icon: typeof Home }[] = [
   { id: "dashboard", label: "نمای کلی", icon: Home },
-  { id: "formulation", label: "فرمولاسیون جیره", icon: Wheat },
+  { id: "formulation", label: "تحلیل جیره موجود", icon: Beaker },
   { id: "ingredients", label: "بانک مواد اولیه", icon: Boxes },
   { id: "profiles", label: "استانداردهای تغذیه‌ای", icon: BookOpen },
   { id: "reports", label: "گزارش‌ها", icon: FileChartColumn },
@@ -30,7 +30,7 @@ const navigation: { id: Page; label: string; icon: typeof Home }[] = [
 
 const pageTitles: Record<Page, string> = {
   dashboard: "نمای کلی سامانه",
-  formulation: "فرمولاسیون جیره",
+  formulation: "تحلیل جیره موجود",
   ingredients: "بانک مواد اولیه",
   profiles: "پروفایل‌های تغذیه‌ای",
   reports: "گزارش‌ها و سوابق",
@@ -2896,7 +2896,7 @@ export default function App() {
             </section>
           )}
         </div>
-        <footer className="app-footer"><span>آدینه · سامانه تخصصی تحلیل و فرمولاسیون جیره طیور</span><span>نسخه توسعه 0.10.2</span></footer>
+        <footer className="app-footer"><span>آدینه · سامانه تخصصی تحلیل جیره طیور</span><span>نسخه توسعه 0.10.2</span></footer>
       </main>
 
       <nav className="mobile-bottom-nav" aria-label="دسترسی سریع">
