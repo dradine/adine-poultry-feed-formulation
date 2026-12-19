@@ -13,6 +13,7 @@ import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
 import { isPositiveInclusion, percentToWeight, weightToPercent } from "./lib/rationInput";
+import { groupExistingRationItems } from "./lib/rationIngredientGroups";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 
@@ -20,7 +21,7 @@ type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports"
 
 const navigation: { id: Page; label: string; icon: typeof Home }[] = [
   { id: "dashboard", label: "نمای کلی", icon: Home },
-  { id: "formulation", label: "فرمولاسیون جیره", icon: Wheat },
+  { id: "formulation", label: "تحلیل جیره موجود", icon: Beaker },
   { id: "ingredients", label: "بانک مواد اولیه", icon: Boxes },
   { id: "profiles", label: "استانداردهای تغذیه‌ای", icon: BookOpen },
   { id: "reports", label: "گزارش‌ها", icon: FileChartColumn },
@@ -30,7 +31,7 @@ const navigation: { id: Page; label: string; icon: typeof Home }[] = [
 
 const pageTitles: Record<Page, string> = {
   dashboard: "نمای کلی سامانه",
-  formulation: "فرمولاسیون جیره",
+  formulation: "تحلیل جیره موجود",
   ingredients: "بانک مواد اولیه",
   profiles: "پروفایل‌های تغذیه‌ای",
   reports: "گزارش‌ها و سوابق",
@@ -124,7 +125,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
 
 export default function App() {
   const { workspace, workspaces, session, localOnly, signOut, selectWorkspace } = useAuthWorkspace();
-  const [page, setPage] = useState<Page>("dashboard");
+  const [page, setPage] = useState<Page>("formulation");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -221,7 +222,7 @@ export default function App() {
   const [candidateLoading, setCandidateLoading] = useState(false);
   const [candidateMessage, setCandidateMessage] = useState("");
   const [candidateResult, setCandidateResult] = useState<Record<string, any> | null>(null);
-  const [formulationMode, setFormulationMode] = useState<"build" | "analyze">("build");
+  const [formulationMode, setFormulationMode] = useState<"build" | "analyze">("analyze");
   const [manualInclusionInputs, setManualInclusionInputs] = useState<Record<string, string>>({});
   const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
@@ -263,18 +264,18 @@ export default function App() {
     }
     return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
   }, [candidateLotRows, ingredientCategoryById]);
+  const resolvedIngredientCategoryById = useMemo(() => ({
+    ...Object.fromEntries(ingredientCatalog.map((item) => [item.ingredient_id, item.ingredient_group])),
+    ...ingredientCategoryById
+  }), [ingredientCatalog, ingredientCategoryById]);
   const selectedCandidateLots = useMemo(
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
   );
-  const analysisIngredientGroups = useMemo(() => {
-    const groups = new Map<string, LocalIngredientLot[]>();
-    for (const lot of selectedCandidateLots) {
-      const category = ingredientGroupLabel(ingredientCategoryById[lot.ingredientId]?.trim());
-      groups.set(category, [...(groups.get(category) ?? []), lot]);
-    }
-    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
-  }, [selectedCandidateLots, ingredientCategoryById]);
+  const analysisIngredientGroups = useMemo(
+    () => groupExistingRationItems(selectedCandidateLots, (lot) => resolvedIngredientCategoryById[lot.ingredientId]?.trim()),
+    [selectedCandidateLots, resolvedIngredientCategoryById]
+  );
   const manualBatchSize = Number(manualBatchSizeKg);
   const manualPercentageTotal = selectedCandidateLots.reduce((sum, lot) => {
     const raw = manualInclusionInputs[lot.id] ?? "";
@@ -335,14 +336,6 @@ export default function App() {
     ...selectedCandidateLots.flatMap((lot) => lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
       ? [`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`] : []),
   ];
-  const researchPreviewCanRun = Boolean(
-    online && apiBaseUrl && session?.access_token && workspace?.tenantId
-    && selectedCandidateLots.length >= 2
-    && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
-    && selectedCurrencies.length === 1
-    && selectedCandidateLots.every((lot) => lot.pricePerKg !== null && Number.isFinite(lot.pricePerKg) && lot.pricePerKg > 0)
-    && (requirementPreview?.decisions?.length ?? 0) > 0
-  );
   const manualAnalysisCanRun = Boolean(
     requirementPreview?.source_gates_passed && sourceSnapshotFresh
     && workspace?.tenantId && session?.access_token && online && apiBaseUrl
@@ -770,7 +763,7 @@ export default function App() {
   async function handleAnalyzeManualFormula() {
     const percentages = selectedCandidateLots.map((lot) => {
       const raw = manualInclusionInputs[lot.id];
-      return { lot, value: raw === undefined || raw.trim() === "" ? NaN : Number(raw) };
+      return { lot, value: raw === undefined || raw.trim() === "" ? 0 : Number(raw) };
     });
     const activePercentages = percentages.filter(({ value }) => isPositiveInclusion(value));
     const activeLots = activePercentages.map(({ lot }) => lot);
@@ -1853,7 +1846,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app-shell ${page === "dashboard" ? "app-shell-dashboard" : ""}`} dir="rtl">
+    <div className={`app-shell ${page === "formulation" ? "analysis-only-shell" : ""}`} dir="rtl">
       {page !== "dashboard" && <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Sprout size={22} strokeWidth={2.2} /></div>
@@ -1936,34 +1929,11 @@ export default function App() {
 
           {page === "formulation" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>مرکز فرمولاسیون آدینه</h3><p>ابتدا مشخص کنید جیره موجود را تحلیل می‌کنید یا جیره جدید می‌سازید.</p></div><span className="panel-icon"><Wheat size={18} /></span></div>
-              <div className="form-grid">
-                <button type="button" className={formulationMode === "analyze" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("analyze"); setManualAnalysisResult(null); setManualAnalysisMessage(""); setCandidateMessage(""); setCandidateResult(null); }}>تحلیل جیره موجود</button>
-                <button type="button" className={formulationMode === "build" ? "primary-button" : "secondary-button"} onClick={() => { setFormulationMode("build"); setManualAnalysisResult(null); setManualAnalysisMessage(""); setCandidateMessage(""); setCandidateResult(null); }}>ساخت جیره جدید</button>
-              </div>
-              <section className="candidate-launch-panel" aria-label="اجرای تحلیل یا تولید جیره">
-                <div className="draft-section-heading"><strong>اجرای عملیات</strong><span>{formulationMode === "analyze" ? "تحلیل فرمول ثابت" : "تولید جیره جدید"}</span></div>
+              <div className="panel-heading"><div><h3>تحلیل جیره موجود</h3><p>مواد و محموله‌های جیره فعلی را انتخاب کنید، مقدار هر قلم را به وزن یا درصد وارد کنید و سپس گزارش بگیرید؛ فرمول بدون تغییر می‌ماند.</p></div><span className="panel-icon"><Beaker size={18} /></span></div>
+              <section className="candidate-launch-panel" aria-label="ورود اطلاعات جیره موجود">
+                <div className="draft-section-heading"><strong>ورود اطلاعات جیره</strong><span>فرمول ثابت · بدون بهینه‌سازی</span></div>
                 <div className="form-grid">
-                  {formulationMode === "analyze" ? (
-                    <button type="button" className="primary-button" disabled={manualAnalysisLoading}
-                      aria-label="اجرای تحلیل جیره موجود"
-                      onClick={() => void handleAnalyzeManualFormula()}>
-                      {manualAnalysisLoading ? "در حال تحلیل..." : "اجرای تحلیل جیره موجود"}
-                    </button>
-                  ) : (
-                    <>
-                      <button type="button" className="primary-button" disabled={candidateLoading}
-                        aria-label="ساخت جیره عملیاتی و مقایسه سناریوها"
-                        onClick={() => void handleRunCandidate("multi")}>
-                        {candidateLoading ? "در حال محاسبه..." : "ساخت جیره عملیاتی و مقایسه سناریوها"}
-                      </button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading}
-                        aria-label="پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید"
-                        onClick={() => void handleRunCandidate("research")}>
-                        پیش‌نمایش پژوهشی (غیرقابل استفاده برای تولید)
-                      </button>
-                    </>
-                  )}
+                  <p className="muted-note">ابتدا مشخصات گله و مواد اولیه را تکمیل کنید؛ دکمه تحلیل در انتهای بخش ترکیب جیره قرار دارد.</p>
                 </div>
                 {formulationMode === "analyze" && manualAnalysisMessage && <div className="inline-message"><Beaker size={17} />{manualAnalysisMessage}</div>}
                 {formulationMode === "build" && candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
@@ -1980,9 +1950,7 @@ export default function App() {
                     </button>
                   </div>
                 )}
-                <p className="muted-note">{formulationMode === "analyze"
-                  ? manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "دکمه تحلیل در دسترس است؛ منبع نیاز، محموله واقعی، آنالیز هم‌مبنا و درصد ورود هر ماده باید معتبر باشند. با فشردن دکمه، علت دقیق توقف نمایش داده می‌شود."
-                  : researchPreviewCanRun ? "پیش‌نمایش پژوهشی آماده اجراست؛ نتیجه فقط Candidate پژوهشی است و مجوز تولید یا تغذیه نیست." : "ساخت عملیاتی فقط با منبع و پروفایل تأییدشده، سیاست مصرف مستند، محموله و آنالیز هم‌مبنا، قیمت معتبر و عبور از اعتبارسنج مستقل انجام می‌شود. پیش‌نمایش پژوهشی مسیر جداگانه‌ای دارد."}</p>
+                <p className="muted-note">{manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "برای تحلیل معتبر، سویه، سن، جنس، فاز، مواد و درصد ورود آن‌ها و شواهد ترکیب مغذی باید مشخص باشند. در صورت نبود داده معتبر، مورد نامشخص گزارش می‌شود و داده تخمینی جایگزین نخواهد شد."}</p>
               </section>
               <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند؛ تأمین مواد مغذی تحلیل می‌شود و هزینه فقط در صورت وجود قیمت معتبر گزارش خواهد شد. هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
               {formulationMode === "build" && ["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "ROSS_708", "COBB800", "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت جیره مسدود است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت جیره مسدود می‌ماند." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "COBB700" ? "مشخصات Cobb 700 در کاتالوگ نسخه‌دار موجود است؛ رکوردهای منبع و تأیید در پایگاه عملیاتی هنوز متصل نشده‌اند." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
@@ -2149,7 +2117,7 @@ export default function App() {
                         <div className="analysis-accordion-list">
                           {analysisIngredientGroups.map(([category, lots], groupIndex) => (
                             <details className="analysis-accordion" key={category} open={groupIndex === 0}>
-                              <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده</small></summary>
+                              <summary><span>{category}</span><small>{lots.length.toLocaleString("fa-IR")} ماده · جمع ورود: {lots.reduce((sum, lot) => { const raw = manualInclusionInputs[lot.id] ?? ""; const value = Number(raw); return sum + (raw.trim() && Number.isFinite(value) ? value : 0); }, 0).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</small></summary>
                               <div className="analysis-accordion-content">
                                 {lots.map((lot) => {
                                   const rawPercent = manualInclusionInputs[lot.id] ?? "";
@@ -2917,7 +2885,7 @@ export default function App() {
             </section>
           )}
         </div>
-        <footer className="app-footer"><span>آدینه · سامانه تخصصی تحلیل و فرمولاسیون جیره طیور</span><span>نسخه توسعه 0.10.2</span></footer>
+        <footer className="app-footer"><span>آدینه · سامانه تخصصی تحلیل جیره طیور</span><span>نسخه توسعه 0.10.2</span></footer>
       </main>
 
       <nav className="mobile-bottom-nav" aria-label="دسترسی سریع">
