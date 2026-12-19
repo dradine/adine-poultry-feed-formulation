@@ -52,7 +52,7 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
       setWorkspace(null);
       setWorkspaces([]);
       setLoading(Boolean(nextSession));
-      setLocalOnly(false);
+      setLocalOnly((current) => nextSession ? false : current);
       setSession(nextSession);
     });
     return () => {
