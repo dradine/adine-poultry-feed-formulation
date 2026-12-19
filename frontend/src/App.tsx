@@ -12,6 +12,7 @@ import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type 
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
+import { percentToWeight, weightToPercent } from "./lib/rationInput";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 
@@ -2134,13 +2135,13 @@ export default function App() {
                                 {lots.map((lot) => {
                                   const rawPercent = manualInclusionInputs[lot.id] ?? "";
                                   const percent = rawPercent.trim() ? Number(rawPercent) : NaN;
-                                  const weight = Number.isFinite(percent) && Number.isFinite(manualBatchSize) && manualBatchSize > 0 ? manualBatchSize * percent / 100 : NaN;
+                                  const weight = Number.isFinite(percent) && Number.isFinite(manualBatchSize) && manualBatchSize > 0 ? percentToWeight(percent, manualBatchSize) : NaN;
                                   return <div className="analysis-ingredient-input-row" key={lot.id}>
                                     <div className="analysis-ingredient-name"><strong>{lot.ingredientName}</strong><small>{lot.lotCode}</small></div>
                                     <label>وزن (کیلوگرم)
-                                      <input type="number" min="0" step="any" inputMode="decimal" value={Number.isFinite(weight) ? String(Number(weight.toFixed(6))) : ""} placeholder="مثلاً ۵۸۸"
+                                      <input type="number" min="0" step="any" inputMode="decimal" value={Number.isFinite(weight) ? String(weight) : ""} placeholder="مثلاً ۵۸۸"
                                         disabled={!Number.isFinite(manualBatchSize) || manualBatchSize <= 0}
-                                        onChange={(event) => { const raw = event.target.value; const nextPercent = raw.trim() === "" ? "" : String(Number(raw) / manualBatchSize * 100); setManualInclusionInputs((current) => ({ ...current, [lot.id]: nextPercent })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
+                                        onChange={(event) => { const raw = event.target.value; const nextPercent = raw.trim() === "" ? "" : String(weightToPercent(Number(raw), manualBatchSize)); setManualInclusionInputs((current) => ({ ...current, [lot.id]: nextPercent })); setManualAnalysisResult(null); setManualAnalysisMessage(""); }} />
                                     </label>
                                     <label>درصد (%)
                                       <input type="number" min="0" max="100" step="any" inputMode="decimal" value={rawPercent} placeholder="مثلاً ۵۸٫۸"
