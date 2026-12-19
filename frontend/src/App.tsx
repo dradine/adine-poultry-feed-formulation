@@ -71,7 +71,7 @@ const DEFAULT_INGREDIENTS = [
 ].map(([ingredient_id, canonical_name, ingredient_group]) => ({ ingredient_id, canonical_name, ingredient_group }));
 
 
-function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>) {
+function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>, requirePrice = true) {
   if (lot.syncState !== "synced") return "ابتدا محموله را با سرور همگام کنید.";
   if (lot.status !== "verified") return "محموله هنوز توسط مسئول مجاز تأیید نشده است.";
   if (!lot.coaDocumentRef) return "برای ورود محموله به موتور، COA معتبر باید پیوست شود.";
@@ -264,8 +264,7 @@ export default function App() {
     && hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies)
     && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain) && selectedCandidateLots.length >= 2
     && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
-    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
-    && selectedCurrencies.length === 1
+    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? [], false))
   );
   const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
   const candidateReadinessBlockers = [
@@ -744,11 +743,8 @@ export default function App() {
       blockers.push("برای هر ماده فقط یک محموله یکتا انتخاب کنید.");
     }
     for (const lot of selectedCandidateLots) {
-      const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+      const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false);
       if (reason) blockers.push(`${lot.ingredientName}: ${reason}`);
-    }
-    if (selectedCurrencies.length !== 1) {
-      blockers.push("واحد پول تمام محموله‌ها باید یکسان باشد.");
     }
     if (blockers.length) {
       setManualAnalysisMessage("تحلیل هنوز قابل اجرا نیست: " + blockers.join("؛ "));
@@ -825,22 +821,6 @@ export default function App() {
       setManualAnalysisMessage("حداقل یا حداکثر معتبر برای یک یا چند نیازمندی موجود نیست؛ تحلیل استاندارد متوقف شد.");
       return;
     }
-    const serverComposition = {
-      source_id: "SERVER_APPROVED_LOT_ANALYSIS",
-      source_version: "server-resolved",
-      source_hash: "0".repeat(64),
-      locator: "resolved by authenticated API from approved lot analyses",
-      evidence_class: "laboratory",
-      license_status: "unknown",
-    };
-    const serverPrice = {
-      source_id: "SERVER_VALID_LOT_PRICE",
-      source_version: "server-resolved",
-      source_hash: "0".repeat(64),
-      locator: "resolved by authenticated API from valid lot prices",
-      evidence_class: "price_quote",
-      license_status: "unknown",
-    };
     const digestibilityPreference = draftDigestibilityPreference === "auto"
       ? (["ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "SID"
         : ["COBB500", "HUBBARD_EFFICIENCY_PLUS"].includes(draftStrain) ? "digestible" : null)
@@ -853,7 +833,6 @@ export default function App() {
       phase_code: draftPhase.toUpperCase(),
       age_day: Number(draftAge),
       sex_basis: draftSex,
-      target_weight_g: liveWeight ?? undefined,
       live_weight_g: liveWeight,
       target_market_weight_g: Number(draftMarketWeight),
       market_class: draftStrain === "COBB500" ? draftMarketClass : null,
@@ -867,13 +846,8 @@ export default function App() {
         lot_id: lot.id,
         canonical_name: lot.ingredientName,
         nutrients: {},
-        cost_per_kg: lot.pricePerKg!,
-        cost_currency: lot.currency,
-        cost_basis: "per_kg_as_fed",
         min_inclusion: 0,
         max_inclusion: 1,
-        provenance: serverComposition,
-        cost_provenance: serverPrice,
       })),
       requirements,
     };
@@ -2049,7 +2023,7 @@ export default function App() {
                           const selected = selectedLotIds.includes(lot.id);
                           const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
                           const blockingReason = formulationMode === "analyze"
-                            ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [])
+                            ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false)
                             : reason;
                           const disabled = duplicate;
                           return <label className="candidate-lot-row" key={lot.id}>
@@ -2069,7 +2043,7 @@ export default function App() {
                         })}
                       </div>
                     )}
-                    {selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
+                    {formulationMode === "build" && selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {formulationMode === "build" && selectedCandidateLots.length > 0 && (
                       <div className="draft-section">
                         <div className="draft-section-heading"><strong>هدف اقتصادی و دسترسی مواد</strong><span>اختیاری</span></div>
