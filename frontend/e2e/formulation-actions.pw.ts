@@ -14,9 +14,10 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "آدینه", level: 1 })).toBeVisible();
   await expect(page.locator(".dashboard-actions .dashboard-action")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
-  await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
+  const launcher = page.getByRole("region", { name: "انتخاب عملیات اصلی" });
+  await expect(launcher.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
+  await expect(launcher.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
+  await launcher.getByRole("button", { name: "تحلیل جیره موجود" }).click();
 
   await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
   await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
@@ -39,8 +40,9 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
 
 test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
-  await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
+  const launcher = page.getByRole("region", { name: "انتخاب عملیات اصلی" });
+  await expect(launcher.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
+  await launcher.getByRole("button", { name: "ساخت جیره جدید" }).click();
   await expect(page.getByRole("heading", { name: "ساخت جیره جدید", level: 3 })).toBeVisible();
   await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
 });
