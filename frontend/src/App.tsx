@@ -1998,7 +1998,7 @@ export default function App() {
 
           {page === "formulation" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>{formulationMode === "analyze" ? "تحلیل جیره موجود" : "ساخت جیره جدید"}</h3><p>{formulationMode === "analyze" ? "مواد و محموله‌های جیره فعلی را انتخاب کنید، مقدار هر قلم را به وزن یا درصد وارد کنید و سپس گزارش بگیرید؛ فرمول بدون تغییر می‌ماند." : "استاندارد گله، مواد اولیه و محدودیت‌های تولید را مشخص کنید تا موتور جیره جدید را محاسبه و سناریوها را مقایسه کند."}</p></div><span className="panel-icon">{formulationMode === "analyze" ? <Beaker size={18} /> : <Wheat size={18} />}</span></div>
+              <div className="panel-heading"><div><h3>{formulationMode === "analyze" ? "تحلیل جیره موجود" : "ساخت جیره جدید"}</h3><p>{formulationMode === "analyze" ? "مواد را از کاتالوگ انتخاب یا دستی اضافه کنید؛ وزن، درصد و قیمت را وارد کنید. برای تحلیل علمی، محموله و آنالیز تأییدشده لازم است؛ فرمول تغییر نمی‌کند." : "استاندارد گله، مواد اولیه و محدودیت‌های تولید را مشخص کنید تا موتور جیره جدید را محاسبه و سناریوها را مقایسه کند."}</p></div><span className="panel-icon">{formulationMode === "analyze" ? <Beaker size={18} /> : <Wheat size={18} />}</span></div>
               <section className="candidate-launch-panel" aria-label={formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات ساخت جیره جدید"}>
                 <div className="draft-section-heading"><strong>ورود اطلاعات جیره</strong><span>فرمول ثابت · بدون بهینه‌سازی</span></div>
                 <div className="form-grid">
@@ -2009,7 +2009,7 @@ export default function App() {
                 {formulationMode === "build" && candidateReadinessBlockers.length > 0 && (
                   <p className="field-error">پیش‌نیازهای باقی‌مانده برای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</p>
                 )}
-                {selectedCandidateLots.length === 0 && (
+                {selectedCandidateLots.length === 0 && formulationMode === "build" && (
                   <div className="row-actions">
                     <button type="button" className="secondary-button" onClick={() => { setPage("ingredients"); setShowIngredientForm(true); }}>
                       ثبت محموله و آنالیز مواد اولیه
