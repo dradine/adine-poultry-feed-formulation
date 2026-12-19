@@ -2121,7 +2121,8 @@ export default function App() {
                             </details>
                           ))}
                         </div>
-                        <button type="button" className="primary-button" disabled={manualAnalysisLoading || !Number.isFinite(manualBatchSize) || manualBatchSize <= 0} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل دقیق فرمول بدون تغییر"}</button>
+                        {selectedCandidateLots.length === 0 && <p className="muted-note">برای شروع تحلیل، ابتدا محموله‌های مواد اولیه را در بانک مواد اولیه ثبت و از فهرست بالا انتخاب کنید.</p>}
+                        <button type="button" className="primary-button" disabled={manualAnalysisLoading || !Number.isFinite(manualBatchSize) || manualBatchSize <= 0 || manualIncludedLots.length === 0 || !Number.isFinite(manualPercentageTotal) || Math.abs(manualPercentageTotal - 100) > 0.000001 || selectedCandidateLots.some((lot) => { const raw = manualInclusionInputs[lot.id] ?? ""; const value = Number(raw); return raw.trim() !== "" && (!Number.isFinite(value) || value < 0 || value > 100); })} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل جیره موجود (بدون تغییر فرمول)"}</button>
     
                         {manualAnalysisResult && (
                           <div className="source-preview">
