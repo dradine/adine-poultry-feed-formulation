@@ -86,13 +86,13 @@ const DEFAULT_INGREDIENTS = [
 ].map(([ingredient_id, canonical_name, ingredient_group]) => ({ ingredient_id, canonical_name, ingredient_group }));
 
 
-function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>) {
+function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAnalysis[], decisions: Array<Record<string, any>>, requirePrice = true, requireCompleteNutrients = true) {
   if (lot.syncState !== "synced") return "ابتدا محموله را با سرور همگام کنید.";
   if (lot.status !== "verified") return "محموله هنوز توسط مسئول مجاز تأیید نشده است.";
   if (!lot.coaDocumentRef) return "برای ورود محموله به موتور، COA معتبر باید پیوست شود.";
   if (lot.coaReviewStatus !== "approved") return "COA پیوست‌شده هنوز تأیید نشده است.";
   if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0) return "قیمت معتبر و مثبت برای این محموله ثبت نشده است.";
-  const activeCohort = analyses.filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved");
+  const activeCohort = analyses.filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved" && !item.supersededAt);
   if (activeCohort.some((item) => !item.labName?.trim())) return "نام آزمایشگاه برای همه آنالیزهای تأییدشده باید ثبت شده باشد.";
   if (new Set(activeCohort.map((item) => item.sampleDate)).size > 1 || new Set(activeCohort.map((item) => item.labName?.trim())).size > 1) {
     return "آنالیزهای فعال از تاریخ نمونه‌گیری یا آزمایشگاه متفاوت‌اند؛ گروه قبلی باید با تأیید صریح جایگزین شود.";
@@ -100,21 +100,24 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
   if (new Set(activeCohort.map((item) => item.nutrientId)).size !== activeCohort.length) {
     return "برای یک ماده مغذی چند آنالیز فعال وجود دارد؛ رکورد تکراری باید جایگزین یا supersede شود.";
   }
+  if (!activeCohort.length) return "هیچ آنالیز آزمایشگاهی تأییدشده‌ای برای این محموله ثبت نشده است.";
   if (!decisions.length) return "ابتدا منبع نیازمندی‌های گله را بررسی کنید.";
-  const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
-    analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved"
-      && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
-      && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
-  for (const decision of decisions) {
-    const numeratorUnit = decision.ratio_energy_nutrient_id ? decision.ratio_numerator_unit : decision.unit;
-    const numeratorEnergy = decision.ratio_energy_nutrient_id ? null : decision.energy_system ?? null;
-    if (!has(decision.nutrient_id, numeratorUnit, decision.basis, decision.digestibility_system, numeratorEnergy)) {
-      return `آنالیز تأییدشده و هم‌مبنا برای ${decision.nutrient_id} موجود نیست.`;
+  if (requireCompleteNutrients) {
+    const has = (nutrientId: string, unit: string, basis: string, digestibility: string, energy: string | null) =>
+      analyses.some((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved" && !item.supersededAt
+        && item.nutrientId === nutrientId && item.unit === unit && item.basis === basis
+        && item.digestibilitySystem === digestibility && (item.energySystem ?? null) === (energy ?? null));
+    for (const decision of decisions) {
+      const numeratorUnit = decision.ratio_energy_nutrient_id ? decision.ratio_numerator_unit : decision.unit;
+      const numeratorEnergy = decision.ratio_energy_nutrient_id ? null : decision.energy_system ?? null;
+      if (!has(decision.nutrient_id, numeratorUnit, decision.basis, decision.digestibility_system, numeratorEnergy)) {
+        return `آنالیز تأییدشده و هم‌مبنا برای ${decision.nutrient_id} موجود نیست.`;
+      }
+      if (decision.ratio_energy_nutrient_id && !has(
+        decision.ratio_energy_nutrient_id, decision.ratio_denominator_unit, decision.basis,
+        "not_applicable", decision.energy_system
+      )) return `آنالیز مخرج نسبت ${decision.ratio_energy_nutrient_id} با سیستم انرژی منتخب موجود نیست.`;
     }
-    if (decision.ratio_energy_nutrient_id && !has(
-      decision.ratio_energy_nutrient_id, decision.ratio_denominator_unit, decision.basis,
-      "not_applicable", decision.energy_system
-    )) return `آنالیز مخرج نسبت ${decision.ratio_energy_nutrient_id} با سیستم انرژی منتخب موجود نیست.`;
   }
   return "";
 }
