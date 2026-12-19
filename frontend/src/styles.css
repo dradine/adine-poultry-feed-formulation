@@ -343,3 +343,24 @@ td strong { color: #263f31; }
   .research-bank-filters { grid-template-columns: minmax(0, 1fr); }
   .research-bank-table-wrap table { min-width: 1280px; }
 }
+
+
+/* Existing-ration analysis: compact ingredient accordions and synchronized units. */
+.analysis-formula-editor { display: grid; gap: 14px; }
+.analysis-batch-control { align-items: end; }
+.analysis-total-summary { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--border, #d9e0dc); border-radius: 12px; }
+.analysis-total-summary small { color: var(--muted, #68756e); }
+.analysis-accordion-list { display: grid; gap: 10px; }
+.analysis-accordion { border: 1px solid var(--border, #d9e0dc); border-radius: 12px; background: var(--surface, #fff); overflow: hidden; }
+.analysis-accordion > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; cursor: pointer; font-weight: 700; list-style-position: inside; }
+.analysis-accordion > summary small { color: var(--muted, #68756e); font-weight: 500; }
+.analysis-accordion-content { display: grid; gap: 10px; padding: 0 12px 12px; }
+.analysis-ingredient-input-row { display: grid; grid-template-columns: minmax(130px, 1.2fr) minmax(130px, 1fr) minmax(120px, .8fr); gap: 10px; align-items: end; padding: 10px; border-top: 1px solid var(--border, #e5e9e6); }
+.analysis-ingredient-name { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; min-width: 0; }
+.analysis-ingredient-name small { color: var(--muted, #68756e); }
+.analysis-ingredient-input-row label { display: grid; gap: 5px; font-size: .88rem; }
+.analysis-ingredient-input-row input { width: 100%; min-width: 0; }
+@media (max-width: 680px) {
+  .analysis-ingredient-input-row { grid-template-columns: 1fr 1fr; }
+  .analysis-ingredient-name { grid-column: 1 / -1; padding-bottom: 0; }
+}
