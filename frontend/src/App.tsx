@@ -768,6 +768,8 @@ export default function App() {
   }
 
   async function handleAnalyzeManualFormula() {
+    const activePercentages = percentages.filter(({ value }) => Number.isFinite(value) && value > 0);
+    const activeLots = activePercentages.map(({ lot }) => lot);
     const blockers: string[] = [];
     if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
       blockers.push("اتصال آنلاین، نشست معتبر و فضای کاری انتخاب‌شده لازم است.");
@@ -791,15 +793,12 @@ export default function App() {
     if (selectedCandidateLots.length === 0) {
       blockers.push("هیچ محموله‌ای انتخاب نشده است؛ ابتدا محموله واقعی را در بانک مواد اولیه ثبت و انتخاب کنید.");
     }
-    if (selectedCandidateLots.length !== new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size) {
-      blockers.push("برای هر ماده فقط یک محموله یکتا انتخاب کنید.");
+    if (activeLots.length !== new Set(activeLots.map((lot) => lot.ingredientId)).size) {
+      blockers.push("برای هر ماده واردشده با درصد مثبت فقط یک محموله یکتا انتخاب کنید.");
     }
-    for (const lot of selectedCandidateLots) {
-      const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+    for (const lot of activeLots) {
+      const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false);
       if (reason) blockers.push(`${lot.ingredientName}: ${reason}`);
-    }
-    if (selectedCurrencies.length !== 1) {
-      blockers.push("واحد پول تمام محموله‌ها باید یکسان باشد.");
     }
     if (blockers.length) {
       setManualAnalysisMessage("تحلیل هنوز قابل اجرا نیست: " + blockers.join("؛ "));
@@ -810,8 +809,8 @@ export default function App() {
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
-    if (!decisions.length || !selectedCandidateLots.length) {
-      setManualAnalysisMessage("ابتدا منبع نیازمندی‌ها را بررسی و حداقل یک محموله را انتخاب کنید.");
+    if (!decisions.length || !activePercentages.length) {
+      setManualAnalysisMessage("ابتدا منبع نیازمندی‌ها را بررسی و حداقل یک ماده با درصد ورود بیشتر از صفر وارد کنید.");
       return;
     }
     const percentages = selectedCandidateLots.map((lot) => {
@@ -876,22 +875,6 @@ export default function App() {
       setManualAnalysisMessage("حداقل یا حداکثر معتبر برای یک یا چند نیازمندی موجود نیست؛ تحلیل استاندارد متوقف شد.");
       return;
     }
-    const serverComposition = {
-      source_id: "SERVER_APPROVED_LOT_ANALYSIS",
-      source_version: "server-resolved",
-      source_hash: "0".repeat(64),
-      locator: "resolved by authenticated API from approved lot analyses",
-      evidence_class: "laboratory",
-      license_status: "unknown",
-    };
-    const serverPrice = {
-      source_id: "SERVER_VALID_LOT_PRICE",
-      source_version: "server-resolved",
-      source_hash: "0".repeat(64),
-      locator: "resolved by authenticated API from valid lot prices",
-      evidence_class: "price_quote",
-      license_status: "unknown",
-    };
     const digestibilityPreference = draftDigestibilityPreference === "auto"
       ? (["ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "SID"
         : ["COBB500", "HUBBARD_EFFICIENCY_PLUS"].includes(draftStrain) ? "digestible" : null)
@@ -904,27 +887,21 @@ export default function App() {
       phase_code: draftPhase.toUpperCase(),
       age_day: Number(draftAge),
       sex_basis: draftSex,
-      target_weight_g: liveWeight ?? undefined,
       live_weight_g: liveWeight,
       target_market_weight_g: Number(draftMarketWeight),
       market_class: draftStrain === "COBB500" ? draftMarketClass : null,
       early_developing: earlyDeveloping,
       digestibility_preference: digestibilityPreference,
       requirement_policy: "auto",
-      currency: selectedCurrencies[0],
-      inclusions: Object.fromEntries(percentages.map(({ lot, value }) => [lot.ingredientId, value / 100])),
-      ingredients: percentages.map(({ lot }) => ({
+      currency: "IRR",
+      inclusions: Object.fromEntries(activePercentages.map(({ lot, value }) => [lot.ingredientId, value / 100])),
+      ingredients: activePercentages.map(({ lot }) => ({
         ingredient_id: lot.ingredientId,
         lot_id: lot.id,
         canonical_name: lot.ingredientName,
         nutrients: {},
-        cost_per_kg: lot.pricePerKg!,
-        cost_currency: lot.currency,
-        cost_basis: "per_kg_as_fed",
         min_inclusion: 0,
         max_inclusion: 1,
-        provenance: serverComposition,
-        cost_provenance: serverPrice,
       })),
       requirements,
     };
