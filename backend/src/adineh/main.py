@@ -1778,7 +1778,7 @@ async def analyze_ration(
                 assay_provenance = SourceProvenance(
                     source_id="APPROVED_LOT_ANALYSIS_SET",
                     source_version="server-approved-lot-analysis-v1",
-                    source_hash=sha256_snapshot({"lot": lot, "analyses": snapshot["analyses"]}),
+                    source_hash=sha256_snapshot({"lot": lot, "catalog": catalog, "analyses": snapshot["analyses"]}),
                     locator=f"ingredient_lots/{requested.lot_id}/approved-assay-cohort",
                     evidence_class="laboratory",
                 )
