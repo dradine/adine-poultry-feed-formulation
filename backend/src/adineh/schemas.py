@@ -74,6 +74,32 @@ class Ingredient(StrictModel):
         return self
 
 
+class RationAnalysisIngredient(StrictModel):
+    """Client identifies the lot only; the API resolves assay and price evidence server-side."""
+    ingredient_id: str = Field(min_length=1, max_length=100)
+    lot_id: str = Field(min_length=1, max_length=80)
+    canonical_name: str = Field(min_length=1, max_length=160)
+    nutrients: dict[str, NutrientValue] = Field(default_factory=dict)
+    cost_per_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    cost_currency: str | None = Field(default=None, min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
+    cost_basis: Literal["per_kg_as_fed"] | None = None
+    min_inclusion: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
+    max_inclusion: float = Field(default=1, ge=0, le=1, allow_inf_nan=False)
+    provenance: SourceProvenance | None = None
+    cost_provenance: SourceProvenance | None = None
+
+    @model_validator(mode="after")
+    def check_analysis_ingredient(self):
+        if self.min_inclusion > self.max_inclusion:
+            raise ValueError("min_inclusion cannot exceed max_inclusion")
+        if self.cost_per_kg is None:
+            if any(value is not None for value in (self.cost_currency, self.cost_basis, self.cost_provenance)):
+                raise ValueError("Price metadata cannot be supplied without a positive price.")
+        elif self.cost_currency is None or self.cost_basis != "per_kg_as_fed" or self.cost_provenance is None:
+            raise ValueError("A supplied price requires currency, as-fed basis and provenance.")
+        return self
+
+
 class NutrientRequirement(StrictModel):
     nutrient_id: str = Field(min_length=1, max_length=100)
     unit: str = Field(min_length=1, max_length=40)
@@ -135,7 +161,7 @@ class RationAnalysisRequest(StrictModel):
     requirement_policy: Literal["auto", "NASEM_minimum", "breeder_recommendation", "farm_target", "synthetic"]
     currency: str = Field(default="IRR", min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     inclusions: dict[str, float]
-    ingredients: list[Ingredient] = Field(min_length=1)
+    ingredients: list[RationAnalysisIngredient] = Field(min_length=1)
     requirements: list[NutrientRequirement] = Field(min_length=1)
     proxy_declaration: ProxyDeclaration | None = None
     @model_validator(mode="after")
