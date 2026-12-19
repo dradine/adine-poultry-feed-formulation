@@ -1667,7 +1667,7 @@ async def analyze_ration(
         result["warnings"] = list(result.get("warnings", [])) + policy_warnings
         result["requirement_resolution"] = requirement_resolution
         result.update({
-            "source_snapshot_hash": request_snapshot_hash(analysis_payload),
+            "source_snapshot_hash": request_snapshot_hash(payload),
             "engine_version": __version__,
             "tenant_id": principal.tenant_id,
         })
@@ -1945,7 +1945,7 @@ async def analyze_ration(
             "ingredient_use_policy_assessment": policy_assessments,
             "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings,
             "requirement_resolution": requirement_resolution,
-            "source_snapshot_hash": request_snapshot_hash(payload),
+            "source_snapshot_hash": request_snapshot_hash(analysis_payload),
             "engine_id": "manual_formula_analysis_v163",
             "engine_version": "1.6.3",
             "application_version": __version__,
