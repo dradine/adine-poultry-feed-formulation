@@ -264,6 +264,8 @@ export default function App() {
     const value = Number(raw);
     return sum + (raw.trim() && Number.isFinite(value) ? value : 0);
   }, 0);
+  const manualWeightTotal = Number.isFinite(manualBatchSize) && manualBatchSize > 0
+    ? (manualPercentageTotal / 100) * manualBatchSize : 0;
   const selectedCurrencies = useMemo(
     () => Array.from(new Set(selectedCandidateLots.map((lot) => lot.currency))),
     [selectedCandidateLots]
@@ -2138,7 +2140,7 @@ export default function App() {
                           </label>
                           <div className="analysis-total-summary">
                             <strong>جمع درصدهای واردشده: {manualPercentageTotal.toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</strong>
-                            <small>جمع مورد انتظار: ۱۰۰٪ · اختلاف: {(manualPercentageTotal - 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</small>
+                            <small>جمع وزن اقلام واردشده: {manualWeightTotal.toLocaleString("fa-IR", { maximumFractionDigits: 4 })} از {Number.isFinite(manualBatchSize) ? manualBatchSize.toLocaleString("fa-IR") : "—"} کیلوگرم</small><small>جمع مورد انتظار: ۱۰۰٪ · اختلاف: {(manualPercentageTotal - 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</small>
                           </div>
                         </div>
                         {(!Number.isFinite(manualBatchSize) || manualBatchSize <= 0) && <p className="field-error">وزن کل بچ باید عددی بزرگ‌تر از صفر باشد.</p>}
