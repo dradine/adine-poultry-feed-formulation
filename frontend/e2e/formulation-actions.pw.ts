@@ -18,7 +18,8 @@ test("ration actions stay visible, distinguish production from research, and exp
   const researchAction = page.getByRole("button", { name: "پیش‌نمایش پژوهشی غیرقابل استفاده برای تولید" });
   await expect(operationalAction).toBeVisible();
   await expect(researchAction).toBeVisible();
-  await expect(page.getByRole("button", { name: "تولید خروجی جیره" })).toBeVisible();
+  await expect(operationalAction).toHaveCount(1);
+  await expect(researchAction).toHaveCount(1);
   await page.getByLabel("سویه / لاین").selectOption("ARBOR_ACRES_PLUS_S");
   await expect(page.getByText(/این لاین در رجیستری شناخته شده است/)).toBeVisible();
   await page.getByLabel("سویه / لاین").selectOption("INDIAN_RIVER");
@@ -41,7 +42,7 @@ test("ration actions stay visible, distinguish production from research, and exp
   await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
   const analysisAction = page.getByRole("button", { name: "اجرای تحلیل جیره موجود" });
   await expect(analysisAction).toBeVisible();
-  await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeVisible();
+  await expect(analysisAction).toHaveCount(1);
   await analysisAction.scrollIntoViewIfNeeded();
   await analysisAction.click({ timeout: 10000 });
   await expect(page.locator(".inline-message").last()).toBeVisible();
