@@ -41,6 +41,20 @@ const pageTitles: Record<Page, string> = {
 
 const formatPersianDate = (value: string) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
+const ingredientGroupLabels: Record<string, string> = {
+  grains: "غلات و منابع انرژی",
+  byproducts: "سبوس و فرآورده‌های جانبی",
+  protein_meals: "منابع پروتئینی و کنجاله‌ها",
+  oils: "روغن و چربی",
+  minerals: "مواد معدنی و الکترولیت‌ها",
+  amino_acids: "اسیدهای آمینه",
+  premixes: "مکمل‌ها و پرمیکس‌ها",
+  additives: "افزودنی‌ها",
+  enzymes: "آنزیم‌ها",
+};
+const ingredientGroupLabel = (category: string | undefined) =>
+  category ? ingredientGroupLabels[category] ?? category : "دسته‌بندی نشده";
+
 const referenceNutrientLabels: Record<string, string> = {
   DRY_MATTER: "ماده خشک", CRUDE_PROTEIN: "پروتئین خام", CRUDE_FIBRE: "فیبر خام",
   ETHER_EXTRACT: "چربی خام", ASH: "خاکستر", NDF: "NDF", ADF: "ADF", LIGNIN: "لیگنین",
@@ -241,7 +255,7 @@ export default function App() {
   const candidateIngredientGroups = useMemo(() => {
     const groups = new Map<string, typeof candidateLotRows>();
     for (const row of candidateLotRows) {
-      const category = ingredientCategoryById[row.lot.ingredientId]?.trim() || "دسته‌بندی نشده";
+      const category = ingredientGroupLabel(ingredientCategoryById[row.lot.ingredientId]?.trim());
       groups.set(category, [...(groups.get(category) ?? []), row]);
     }
     return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
@@ -253,7 +267,7 @@ export default function App() {
   const analysisIngredientGroups = useMemo(() => {
     const groups = new Map<string, LocalIngredientLot[]>();
     for (const lot of selectedCandidateLots) {
-      const category = ingredientCategoryById[lot.ingredientId]?.trim() || "دسته‌بندی نشده";
+      const category = ingredientGroupLabel(ingredientCategoryById[lot.ingredientId]?.trim());
       groups.set(category, [...(groups.get(category) ?? []), lot]);
     }
     return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fa"));
