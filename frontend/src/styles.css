@@ -343,3 +343,38 @@ td strong { color: #263f31; }
   .research-bank-filters { grid-template-columns: minmax(0, 1fr); }
   .research-bank-table-wrap table { min-width: 1280px; }
 }
+
+
+/* Minimal two-action landing screen */
+.app-shell-dashboard { background: #f5f7f4; }
+.app-shell-dashboard .main-area { margin-right: 0; width: 100%; min-height: 100vh; }
+.app-shell-dashboard .page-content.dashboard-page-content {
+  min-height: 100vh; max-width: none; padding: 32px 24px;
+  display: flex; align-items: center; justify-content: center;
+}
+.dashboard-launcher { width: min(760px, 100%); margin: auto; }
+.dashboard-brand { text-align: center; margin-bottom: 42px; }
+.dashboard-brand-mark {
+  width: 66px; height: 66px; margin: 0 auto 15px; border-radius: 21px;
+  display: grid; place-items: center; color: #fff; background: #174b3d;
+}
+.dashboard-brand h1 { margin: 0; color: #173c31; font-size: 30px; font-weight: 850; }
+.dashboard-brand p { margin: 8px 0 0; color: #78877f; font-size: 13px; }
+.dashboard-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.dashboard-action {
+  min-height: 150px; border: 1px solid #dfe8e1; border-radius: 20px;
+  background: #fff; color: #174b3d; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; padding: 22px;
+  font: inherit; font-size: 17px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 8px 26px rgba(20, 57, 44, .055);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.dashboard-action:hover { transform: translateY(-3px); border-color: #9ab9a8; box-shadow: 0 14px 32px rgba(20,57,44,.1); }
+.dashboard-action-build { background: #174b3d; color: #fff; border-color: #174b3d; }
+.dashboard-action-build:hover { border-color: #2a6b55; }
+@media (max-width: 640px) {
+  .app-shell-dashboard .page-content.dashboard-page-content { padding: 24px 18px; }
+  .dashboard-brand { margin-bottom: 32px; }
+  .dashboard-actions { grid-template-columns: 1fr; gap: 13px; }
+  .dashboard-action { min-height: 112px; flex-direction: row; font-size: 15px; }
+}
