@@ -213,7 +213,7 @@ export default function App() {
   const [manualInclusionInputs, setManualInclusionInputs] = useState<Record<string, string>>({});
   const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
   const [rationCompositionRows, setRationCompositionRows] = useState<RationCompositionRow[]>([]);
-  const [rationCompositionRestored, setRationCompositionRestored] = useState(false);
+  const [rationCompositionRestoredFor, setRationCompositionRestoredFor] = useState<string | null>(null);
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [manualAnalysisResult, setManualAnalysisResult] = useState<Record<string, any> | null>(null);
@@ -503,6 +503,30 @@ export default function App() {
     void loadCatalog();
     return () => { alive = false; };
   }, [workspace?.tenantId]);
+
+  useEffect(() => {
+    let alive = true;
+    setRationCompositionRestoredFor(null);
+    const restore = async () => {
+      const key = `rationComposition:${localScopeId}`;
+      const saved = await localDb.settings.get(key);
+      const value = saved?.value as { rows?: RationCompositionRow[]; batchSizeKg?: number } | undefined;
+      if (!alive) return;
+      if (Array.isArray(value?.rows)) setRationCompositionRows(value.rows);
+      if (Number.isFinite(value?.batchSizeKg) && Number(value?.batchSizeKg) > 0) setManualBatchSizeKg(String(value?.batchSizeKg));
+      setRationCompositionRestoredFor(localScopeId);
+    };
+    void restore();
+    return () => { alive = false; };
+  }, [localScopeId]);
+
+  useEffect(() => {
+    if (rationCompositionRestoredFor !== localScopeId) return;
+    void localDb.settings.put({
+      key: `rationComposition:${localScopeId}`,
+      value: { rows: rationCompositionRows, batchSizeKg: Number(manualBatchSizeKg), savedAt: new Date().toISOString() }
+    });
+  }, [localScopeId, rationCompositionRestoredFor, rationCompositionRows, manualBatchSizeKg]);
 
   useEffect(() => {
     if (page !== "ingredients") return;
