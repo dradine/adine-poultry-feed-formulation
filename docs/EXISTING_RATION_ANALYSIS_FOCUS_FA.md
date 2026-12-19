@@ -31,7 +31,7 @@
 9. تفکیک روشن داده تأییدشده، داده ناقص، تخمینی، proxy و research-only.
 
 ## قرارداد فنی و امنیت
-- قرارداد موجود: POST /v1/rations/analyze، مدل RationAnalysisRequest و موتور adineh.engine.analyze.
+- قرارداد موجود: POST /v1/rations/analyze/v1.6.3، مدل RationAnalysisRequest و موتور adineh.engine.analyze.
 - inclusionها ثابت می‌مانند؛ جمع جرمی نامعتبر رد می‌شود، نه اینکه نرمال شود.
 - نیازها، آنالیز مواد و قیمت lot باید از backend tenant-scoped و از داده‌های معتبر resolve شوند؛ داده کلاینت به‌تنهایی مرجع علمی یا قیمت نهایی نیست.
 - سیاست ماده به شکل وضعیت‌های WITHIN_POLICY، OUTSIDE_POLICY، NO_APPROVED_POLICY و AMBIGUOUS_POLICY گزارش شود؛ خروج از policy باید آشکار باشد و inclusion را تغییر ندهد.
