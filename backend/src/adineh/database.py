@@ -885,21 +885,26 @@ async def fetch_v1_1_lot_matrix_snapshot(
         analysis_response.raise_for_status()
         analyses = analysis_response.json()
 
-        price_response = await client.get(
-            f"{url}/rest/v1/ingredient_lot_prices",
-            headers=headers,
-            params={
-                "select": (
-                    "price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,"
-                    "valid_until,price_source"
-                ),
-                "tenant_id": f"eq.{tenant_id}",
-                "lot_id": f"eq.{lot_id}",
-                "order": "valid_from.desc",
-            },
-        )
-        price_response.raise_for_status()
-        prices = price_response.json()
+        try:
+            price_response = await client.get(
+                f"{url}/rest/v1/ingredient_lot_prices",
+                headers=headers,
+                params={
+                    "select": (
+                        "price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,"
+                        "valid_until,price_source"
+                    ),
+                    "tenant_id": f"eq.{tenant_id}",
+                    "lot_id": f"eq.{lot_id}",
+                    "order": "valid_from.desc",
+                },
+            )
+            price_response.raise_for_status()
+            prices = price_response.json()
+        except httpx.HTTPError:
+            if require_price:
+                raise
+            prices = []
 
     now = datetime.now(timezone.utc)
     active_prices = []
