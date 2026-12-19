@@ -10,6 +10,7 @@ export type RationCatalogIngredient = {
   manufacturer?: string;
   sku?: string;
   custom?: boolean;
+  nutrient_profile?: Record<string, unknown>;
 };
 
 export type RationCompositionRow = {
@@ -53,6 +54,10 @@ export function RationCompositionEditor({
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
   const [newManufacturer, setNewManufacturer] = useState<Record<string, string>>({});
   const [newSku, setNewSku] = useState<Record<string, string>>({});
+  const [nutrientValues, setNutrientValues] = useState<Record<string, Record<string, string>>>({});
+  const [profileBasis, setProfileBasis] = useState<Record<string, string>>({});
+  const [profileSource, setProfileSource] = useState<Record<string, string>>({});
+  const [profileMethod, setProfileMethod] = useState<Record<string, string>>({});
   const [localCustom, setLocalCustom] = useState<RationCatalogIngredient[]>([]);
   const allCatalog = useMemo(() => [...catalog, ...localCustom.filter((item) => !catalog.some((base) => base.ingredient_id === item.ingredient_id))], [catalog, localCustom]);
   const groupedCatalog = useMemo(() => {
@@ -107,10 +112,20 @@ export function RationCompositionEditor({
       "مواد پایه و انرژی‌زا": "base_ingredients", "مواد معدنی": "minerals", "اسیدهای آمینه": "amino_acids",
       "کنسانتره‌ها": "concentrates", "مکمل‌ها و پرمیکس‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
     };
+    const rawNutrients = nutrientValues[group] ?? {};
+    const nutrient_profile = Object.fromEntries(Object.entries(rawNutrients)
+      .filter(([, value]) => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0)
+      .map(([nutrient, value]) => [nutrient, {
+        value: Number(value), basis: profileBasis[group] || "as_fed",
+        source: (profileSource[group] ?? "").trim() || null,
+        method: (profileMethod[group] ?? "").trim() || null,
+        evidence_status: "user_reported_unverified"
+      }]));
     const ingredient: RationCatalogIngredient = {
       ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
       canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other", grade: grade || undefined,
-      data_status: "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده", aliases: [],
+      data_status: Object.keys(nutrient_profile).length ? "آنالیز کاربر؛ تأیید علمی نشده" : "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده",
+      nutrient_profile, aliases: [],
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
     setLocalCustom((current) => [...current, ingredient]);
@@ -120,6 +135,9 @@ export function RationCompositionEditor({
     setNewGrade((current) => ({ ...current, [group]: "" }));
     setNewManufacturer((current) => ({ ...current, [group]: "" }));
     setNewSku((current) => ({ ...current, [group]: "" }));
+    setNutrientValues((current) => ({ ...current, [group]: {} }));
+    setProfileSource((current) => ({ ...current, [group]: "" }));
+    setProfileMethod((current) => ({ ...current, [group]: "" }));
     setShowNew((current) => ({ ...current, [group]: false }));
   }
   function add(ingredientId: string) {
@@ -209,8 +227,37 @@ export function RationCompositionEditor({
                     <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newSku[group] ?? ""}
                       onChange={(event) => setNewSku((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
                   </label>
+                  <details className="sm:col-span-2 rounded-lg bg-slate-50 p-3">
+                    <summary className="cursor-pointer text-sm font-medium">آنالیز و مشخصات تغذیه‌ای (همه اختیاری)</summary>
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {[
+                        ["moisture_pct","رطوبت (%)"],["crude_protein_pct","پروتئین خام (%)"],["ether_extract_pct","چربی خام (%)"],
+                        ["crude_fibre_pct","فیبر خام (%)"],["ash_pct","خاکستر (%)"],["calcium_pct","کلسیم کل (%)"],
+                        ["phosphorus_total_pct","فسفر کل (%)"],["amen_kcal_kg","AMEn (kcal/kg)"]
+                      ].map(([key,label]) => <label key={key} className="text-xs text-slate-600">{label}
+                        <input type="number" min="0" step="any" className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
+                          value={nutrientValues[group]?.[key] ?? ""}
+                          onChange={(event) => setNutrientValues((current) => ({ ...current, [group]: { ...(current[group] ?? {}), [key]: event.target.value } }))} disabled={disabled} />
+                      </label>)}
+                      <label className="text-xs text-slate-600">مبنای آنالیز
+                        <select className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileBasis[group] ?? "as_fed"}
+                          onChange={(event) => setProfileBasis((current) => ({ ...current, [group]: event.target.value }))}>
+                          <option value="as_fed">As-fed</option><option value="dry_matter">Dry matter</option><option value="as_reported">As reported</option>
+                        </select>
+                      </label>
+                      <label className="text-xs text-slate-600">منبع / شماره COA (اختیاری)
+                        <input className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileSource[group] ?? ""}
+                          onChange={(event) => setProfileSource((current) => ({ ...current, [group]: event.target.value }))} />
+                      </label>
+                      <label className="text-xs text-slate-600">روش / توضیح (اختیاری)
+                        <input className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileMethod[group] ?? ""}
+                          onChange={(event) => setProfileMethod((current) => ({ ...current, [group]: event.target.value }))} />
+                      </label>
+                    </div>
+                    <p className="mt-2 text-xs text-amber-700">مقادیر ثبت‌شده با وضعیت «گزارش‌شده توسط کاربر و تأییدنشده» ذخیره می‌شوند و تا بررسی منبع وارد موتور تحلیل علمی نمی‌شوند.</p>
+                  </details>
                   <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-amber-700">آنالیزهای تغذیه‌ای در این مرحله اجباری نیستند؛ ماده جدید تا زمان تأیید منبع، برای تحلیل علمی معتبر نیست.</p>
+                    <p className="text-xs text-amber-700">آنالیزها اختیاری‌اند؛ نام و در صورت سویا، گرید الزامی است.</p>
                     <button type="button" className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white"
                       disabled={disabled || !(newName[group] ?? "").trim() || (/(سویا|soybean|soya)/i.test(newName[group] ?? "") && !(newGrade[group] ?? "").trim())}
                       onClick={() => void addCustom(group)}>ثبت و افزودن به ترکیب</button>
