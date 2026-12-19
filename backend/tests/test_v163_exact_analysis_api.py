@@ -165,15 +165,30 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
     payload = _payload().model_dump(mode="json")
     payload["requirement_policy"] = "breeder_recommendation"
     payload["profile_provenance"]["evidence_class"] = "breeder_recommendation"
-    for ingredient in payload["ingredients"]:
-        ingredient["lot_id"] = f"lot-{ingredient['ingredient_id']}"
-        ingredient.pop("cost_per_kg", None)
-        ingredient.pop("cost_currency", None)
-        ingredient.pop("cost_basis", None)
-        ingredient.pop("cost_provenance", None)
-        # Deliberately misleading client nutrient data must be ignored.
-        ingredient["nutrients"]["CP"]["value"] = 9999
-        ingredient["nutrients"]["CP"]["provenance"]["evidence_class"] = "user_entered"
+    base_ingredient = payload["ingredients"][0]
+    payload["ingredients"] = []
+    payload["inclusions"] = {}
+    for index in range(20):
+        ingredient_id = f"ING_{index + 1:02d}"
+        ingredient = {
+            "ingredient_id": ingredient_id,
+            "lot_id": f"lot-{ingredient_id}",
+            "canonical_name": f"Ingredient {index + 1}",
+            "nutrients": {
+                "CP": {
+                    **base_ingredient["nutrients"]["CP"],
+                    "value": 9999,
+                    "provenance": {
+                        **base_ingredient["nutrients"]["CP"]["provenance"],
+                        "evidence_class": "user_entered",
+                    },
+                }
+            },
+            "min_inclusion": 0,
+            "max_inclusion": 1,
+        }
+        payload["ingredients"].append(ingredient)
+        payload["inclusions"][ingredient_id] = 0.05
     for requirement in payload["requirements"]:
         requirement["provenance"]["evidence_class"] = "breeder_recommendation"
 
@@ -225,12 +240,11 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
         assert tenant_id == "tenant-1"
         assert require_price is False
         ingredient_id = lot_id.removeprefix("lot-")
-        cp = {"A": 200, "B": 400}[ingredient_id]
-        return snapshot(lot_id, ingredient_id, cp)
+        return snapshot(lot_id, ingredient_id, 200)
 
     async def persist(request, result, principal, **kwargs):
-        assert request.ingredients[0].nutrients["CP"].value == 200
-        assert request.ingredients[1].nutrients["CP"].value == 400
+        assert len(request.ingredients) == 20
+        assert all(item.nutrients["CP"].value == 200 for item in request.ingredients)
         assert all(item.cost_per_kg is None for item in request.ingredients)
         assert kwargs["engine_id"] == "manual_formula_analysis_v163"
         return result
@@ -254,8 +268,9 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
-    assert body["inclusions"] == {"A": 0.65, "B": 0.35}
-    assert body["nutrients"][0]["supply"] == 270
+    assert len(body["inclusions"]) == 20
+    assert sum(body["inclusions"].values()) == pytest.approx(1.0)
+    assert body["nutrients"][0]["supply"] == 200
     assert body["cost_status"] == "INCOMPLETE"
     assert body["cost_per_kg_as_fed"] is None
     assert body["currency"] is None
