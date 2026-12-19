@@ -182,6 +182,8 @@ export function RationCompositionEditor({
         <div className="flex flex-wrap justify-between gap-2"><span>جمع هزینه بچ</span><strong>{totals.missingPrice ? "قیمت برخی مواد وارد نشده" : `${toman(totals.cost)} تومان`}</strong></div>
         <div className="mt-1 flex flex-wrap justify-between gap-2"><span>قیمت تمام‌شده هر کیلو</span><strong>{totals.missingPrice || batchSizeKg <= 0 ? "قابل محاسبه نیست" : `${toman(totals.cost / batchSizeKg)} تومان`}</strong></div>
         {Math.abs(totals.percent - 100) > 1e-8 && <p className="mt-2 text-amber-700">اختلاف جمع درصد با ۱۰۰٪: {numeric(totals.percent - 100)} واحد درصد؛ هیچ اصلاح خودکاری انجام نمی‌شود.</p>}
+        {Math.abs(totals.weight - batchSizeKg) > Math.max(1e-8, Math.abs(batchSizeKg) * 1e-8) && <p className="mt-1 text-amber-700">اختلاف جمع وزن با وزن کل بچ: {numeric(totals.weight - batchSizeKg)} کیلوگرم؛ مقدارها خودکار اصلاح نمی‌شوند.</p>}
+        {totals.missingPrice && <p className="mt-1 text-amber-700">قیمت بعضی مواد واردشده خالی است؛ قیمت صفرِ واردشده معتبر و از قیمت خالی متمایز است.</p>}
       </div>
     </section>
   );
