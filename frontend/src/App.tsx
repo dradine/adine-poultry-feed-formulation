@@ -283,6 +283,11 @@ export default function App() {
   }, 0);
   const manualWeightTotal = Number.isFinite(manualBatchSize) && manualBatchSize > 0
     ? (manualPercentageTotal / 100) * manualBatchSize : 0;
+  const manualIncludedLots = selectedCandidateLots.filter((lot) => {
+    const raw = manualInclusionInputs[lot.id] ?? "";
+    const value = Number(raw);
+    return raw.trim() !== "" && Number.isFinite(value) && value > 0;
+  });
   const selectedCurrencies = useMemo(
     () => Array.from(new Set(selectedCandidateLots.map((lot) => lot.currency))),
     [selectedCandidateLots]
@@ -342,10 +347,9 @@ export default function App() {
     requirementPreview?.source_gates_passed && sourceSnapshotFresh
     && workspace?.tenantId && session?.access_token && online && apiBaseUrl
     && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain)
-    && selectedCandidateLots.length >= 1
-    && selectedCandidateLots.length === new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size
-    && selectedCandidateLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? []))
-    && selectedCurrencies.length === 1
+    && manualIncludedLots.length >= 1
+    && manualIncludedLots.length === new Set(manualIncludedLots.map((lot) => lot.ingredientId)).size
+    && manualIncludedLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? [], false, false))
   );
   const workbenchBaseIds = Object.keys(workbenchBaseInclusions ?? {});
   const workbenchReplacementSources = Object.keys(workbenchReplaceMap).filter((id) => Boolean(workbenchReplaceMap[id]));
