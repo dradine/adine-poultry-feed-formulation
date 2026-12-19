@@ -234,6 +234,14 @@ def test_v1_1_lot_snapshot_rejects_missing_or_ambiguous_prices(monkeypatch):
     assert ambiguous.value.status_code == 409
     assert ambiguous.value.detail["code"] == "AMBIGUOUS_ACTIVE_PRICE"
 
+    monkeypatch.setattr(database.httpx, "AsyncClient", lambda **_kwargs: Client(False))
+    optional_price = asyncio.run(fetch_v1_1_lot_matrix_snapshot(
+        tenant_id="tenant-1", lot_id="lot-1", require_price=False
+    ))
+    assert optional_price["cost_per_kg"] is None
+    assert optional_price["cost_currency"] is None
+    assert optional_price["catalog"]["is_active"] is True
+
 
 def test_operational_lot_fetch_reuses_v1_1_assay_cohort_validator():
     assert "validate_approved_lot_assay_cohort(lot, rows, tenant_id=tenant_id)" in DATABASE
