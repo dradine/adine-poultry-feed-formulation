@@ -507,7 +507,9 @@ export default function App() {
           ingredient_group: String(row.ingredient_group), grade: row.grade ?? undefined,
           manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
           aliases: Array.isArray(row.aliases) ? row.aliases : [], nutrient_profile: row.nutrient_profile ?? {},
-          data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده" : String(row.scientific_status),
+          data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+            : row.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی"
+              : String(row.scientific_status),
           custom: true
         })),
         ...localRows.map((row: any) => ({
@@ -2204,7 +2206,7 @@ export default function App() {
                                 grade: item.grade ?? null, manufacturer: item.manufacturer ?? null,
                                 sku: item.sku ?? null, aliases: item.aliases ?? [],
                                 nutrient_profile: item.nutrient_profile ?? {},
-                                scientific_status: "nutrient_profile_missing"
+                                scientific_status: Object.keys(item.nutrient_profile ?? {}).length ? "awaiting_review" : "nutrient_profile_missing"
                               });
                               cloudSaved = !error;
                             }
