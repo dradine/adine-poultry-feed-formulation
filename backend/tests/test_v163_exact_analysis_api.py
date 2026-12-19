@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 import adineh.main as main_module
@@ -246,11 +247,11 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
         assert tenant_id == "tenant-1"
         assert require_price is False
         ingredient_id = lot_id.removeprefix("lot-")
-        return snapshot(lot_id, ingredient_id, 200)
+        return snapshot(lot_id, ingredient_id, 100)
 
     async def persist(request, result, principal, **kwargs):
         assert len(request.ingredients) == 20
-        assert all(item.nutrients["CP"].value == 200 for item in request.ingredients)
+        assert all(item.nutrients["CP"].value == 100 for item in request.ingredients)
         assert all(item.cost_per_kg is None for item in request.ingredients)
         assert kwargs["engine_id"] == "manual_formula_analysis_v163"
         return result
@@ -276,7 +277,12 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
     assert body["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
     assert len(body["inclusions"]) == 20
     assert abs(sum(body["inclusions"].values()) - 1.0) < 1e-12
-    assert body["nutrients"][0]["supply"] == 200
+    assert body["nutrients"][0]["supply"] == 100
+    assert body["nutrients"][0]["status"] == "OUT_OF_RANGE"
+    assert body["nutrients"][0]["margin_to_lower"] == -50
+    assert body["nutrients"][0]["coverage_pct_of_lower"] == pytest.approx(100 * 100 / 150)
+    assert body["analysis_suggestions"][0]["issue"] == "DEFICIT"
+    assert body["analysis_suggestions"][0]["automatic_change"] is False
     assert body["nutrients"][1]["status"] == "MISSING"
     assert body["nutrients"][1]["coverage_issue"]["code"] == "V163_MISSING_NUTRIENT"
     assert body["cost_status"] == "INCOMPLETE"
