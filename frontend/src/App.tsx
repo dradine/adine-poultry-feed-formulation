@@ -529,7 +529,7 @@ export default function App() {
         aliases: row.aliases, nutrient_profile: row.nutrient_profile,
         data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
           : row.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : row.scientific_status,
-        custom: true
+        custom: true, archived: Boolean(row.archived_at)
       }));
       setIngredientCatalog([...base, ...custom.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id))]);
     };
@@ -1091,14 +1091,13 @@ export default function App() {
     setTenantIngredientRecords((current) => current.map((item) => item.code === updated.code ? updated : item));
     setIngredientCatalog((current) => {
       const without = current.filter((item) => item.ingredient_id !== updated.code);
-      if (updated.archived_at) return without;
       return [...without, {
         ingredient_id: updated.code, canonical_name: updated.name, ingredient_group: updated.category,
         grade: updated.grade ?? undefined, manufacturer: updated.manufacturer ?? undefined, sku: updated.sku ?? undefined,
         aliases: updated.aliases, nutrient_profile: updated.nutrient_profile,
         data_status: updated.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
           : updated.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : updated.scientific_status,
-        custom: true
+        custom: true, archived: Boolean(updated.archived_at)
       }];
     });
   }
