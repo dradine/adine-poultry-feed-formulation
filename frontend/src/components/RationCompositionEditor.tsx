@@ -107,8 +107,8 @@ export function RationCompositionEditor({
   async function addCustom(group: string) {
     const name = (newName[group] ?? "").trim();
     const grade = (newGrade[group] ?? "").trim();
-    if (!name || (/(سویا|soybean|soya)/i.test(name) && !grade)) return;
-    const identity = /(سویا|soybean|soya)/i.test(name) ? `${name} ${grade}` : name;
+    if (!name || (/(سویا|soy(?:bean)?|soya)/i.test(name) && !grade)) return;
+    const identity = /(سویا|soy(?:bean)?|soya)/i.test(name) ? `${name} ${grade}` : name;
     const duplicate = allCatalog.some((item) => item.canonical_name.trim().toLocaleLowerCase() === identity.toLocaleLowerCase());
     if (duplicate) return;
     const categoryByGroup: Record<string, string> = {
@@ -225,7 +225,7 @@ export function RationCompositionEditor({
                     <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newName[group] ?? ""} placeholder="مثلاً کنجاله سویا"
                       onChange={(event) => setNewName((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
                   </label>
-                  {/(سویا|soybean|soya)/i.test(newName[group] ?? "") && <label className="text-xs text-slate-600">گرید سویا (اجباری)
+                  {/(سویا|soy(?:bean)?|soya)/i.test(newName[group] ?? "") && <label className="text-xs text-slate-600">گرید سویا (اجباری)
                     <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newGrade[group] ?? ""} placeholder="مثلاً ۴۶٪"
                       onChange={(event) => setNewGrade((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
                   </label>}
@@ -270,7 +270,7 @@ export function RationCompositionEditor({
                   <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-amber-700">آنالیزها اختیاری‌اند؛ نام و در صورت سویا، گرید الزامی است.</p>
                     <button type="button" className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white"
-                      disabled={disabled || !(newName[group] ?? "").trim() || (/(سویا|soybean|soya)/i.test(newName[group] ?? "") && !(newGrade[group] ?? "").trim())}
+                      disabled={disabled || !(newName[group] ?? "").trim() || (/(سویا|soy(?:bean)?|soya)/i.test(newName[group] ?? "") && !(newGrade[group] ?? "").trim())}
                       onClick={() => void addCustom(group)}>ثبت و افزودن به ترکیب</button>
                   </div>
                 </div>}
