@@ -123,11 +123,21 @@ export function TenantIngredientManager({ records, canManage, online, onSave, on
         scientific_status: Object.values(nutrient_profile).some((entry: any) => entry && typeof entry === "object" && typeof entry.value === "number") ? "awaiting_review" : "nutrient_profile_missing"
       });
       setEditingId(null);
+      await refreshHistory(record);
       setMessage("نسخه جدید ماده ذخیره شد؛ نسخه قبلی در تاریخچه باقی ماند.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "ذخیره تغییرات انجام نشد.");
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function refreshHistory(record: ManagedTenantIngredient) {
+    try {
+      const revisions = await onLoadHistory(record);
+      setHistoryById((current) => ({ ...current, [record.id]: revisions }));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "به‌روزرسانی تاریخچه ممکن نشد.");
     }
   }
 
@@ -170,8 +180,8 @@ export function TenantIngredientManager({ records, canManage, online, onSave, on
               </div>
               <div className="row-actions">
                 {canManage && !record.archived_at && <button className="tiny-action" disabled={busyId === record.id || (record.cloud && !online)} onClick={() => beginEdit(record)}>ویرایش</button>}
-                {canManage && !record.archived_at && <button className="tiny-action danger" disabled={busyId === record.id || (record.cloud && !online)} onClick={async () => { setBusyId(record.id); try { await onArchive(record); setMessage("ماده بایگانی شد؛ سوابق قبلی حفظ شدند."); } catch (error) { setMessage(error instanceof Error ? error.message : "بایگانی انجام نشد."); } finally { setBusyId(null); } }}>بایگانی</button>}
-                {canManage && record.archived_at && <button className="tiny-action" disabled={busyId === record.id || (record.cloud && !online)} onClick={async () => { setBusyId(record.id); try { await onRestore(record); setMessage("ماده بازیابی شد و دوباره در فهرست انتخاب قرار گرفت."); } catch (error) { setMessage(error instanceof Error ? error.message : "بازیابی انجام نشد."); } finally { setBusyId(null); } }}>بازیابی</button>}
+                {canManage && !record.archived_at && <button className="tiny-action danger" disabled={busyId === record.id || (record.cloud && !online)} onClick={async () => { setBusyId(record.id); try { await onArchive(record); await refreshHistory(record); setMessage("ماده بایگانی شد؛ سوابق قبلی حفظ شدند."); } catch (error) { setMessage(error instanceof Error ? error.message : "بایگانی انجام نشد."); } finally { setBusyId(null); } }}>بایگانی</button>}
+                {canManage && record.archived_at && <button className="tiny-action" disabled={busyId === record.id || (record.cloud && !online)} onClick={async () => { setBusyId(record.id); try { await onRestore(record); await refreshHistory(record); setMessage("ماده بازیابی شد و دوباره در فهرست انتخاب قرار گرفت."); } catch (error) { setMessage(error instanceof Error ? error.message : "بازیابی انجام نشد."); } finally { setBusyId(null); } }}>بازیابی</button>}
                 <button className="tiny-action" disabled={busyId === record.id || (record.cloud && !online)} onClick={() => void toggleHistory(record)}>تاریخچه نسخه‌ها</button>
               </div>
               {editingId === record.id && (
