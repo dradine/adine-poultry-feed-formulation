@@ -67,9 +67,8 @@ test("custom ingredients can be edited, archived, restored and inspected in revi
   await expect(compositionEditor.getByText("فعالیت اوره‌آز")).toBeVisible();
   await compositionEditor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
 
-  await page.getByRole("button", { name: "بازکردن منو" }).click();
-  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("button", { name: "بانک مواد اولیه" }).click();
   const manager = page.getByRole("region", { name: "مدیریت مواد شخصی" });
+  await manager.getByRole("button", { name: /مواد شخصی فضای کاری/ }).click();
   await expect(manager.getByText("کنجاله سویا ۴۶٪")).toBeVisible();
 
   await manager.getByRole("button", { name: "ویرایش" }).click();
