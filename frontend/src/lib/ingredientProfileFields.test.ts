@@ -19,6 +19,17 @@ describe("category-specific ingredient profile fields", () => {
     expect(keys).toContain("fluorine_mg_kg");
   });
 
+  it("switches the base category to soybean meal and oil quality panels by identity", () => {
+    const soyKeys = getIngredientProfileFields("مواد پایه و انرژی‌زا", "کنجاله سویا ۴۶٪").map((field) => field.key);
+    const oilKeys = getIngredientProfileFields("مواد پایه و انرژی‌زا", "روغن سویا").map((field) => field.key);
+    expect(soyKeys).toContain("urease_activity_delta_ph");
+    expect(soyKeys).toContain("koh_protein_solubility_pct");
+    expect(soyKeys).toContain("trypsin_inhibitor_tiu_mg");
+    expect(oilKeys).toContain("peroxide_value_meq_kg");
+    expect(oilKeys).toContain("anisidine_value");
+    expect(oilKeys).toContain("free_fatty_acids_pct");
+  });
+
   it("uses product potency and form for amino acids", () => {
     const fields = getIngredientProfileFields("اسیدهای آمینه");
     expect(fields.some((field) => field.key === "active_amino_acid_pct")).toBe(true);
