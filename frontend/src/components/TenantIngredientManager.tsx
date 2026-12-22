@@ -120,7 +120,7 @@ export function TenantIngredientManager({ records, canManage, online, onSave, on
         sku: form.sku.trim() || null,
         aliases: form.aliases.split(/[,،؛;]/).map((value) => value.trim()).filter(Boolean),
         nutrient_profile,
-        scientific_status: profileFields.some((field) => field.type !== "text" && Boolean(nutrient_profile[field.key])) ? "awaiting_review" : "nutrient_profile_missing"
+        scientific_status: Object.values(nutrient_profile).some((entry: any) => entry && typeof entry === "object" && typeof entry.value === "number") ? "awaiting_review" : "nutrient_profile_missing"
       });
       setEditingId(null);
       setMessage("نسخه جدید ماده ذخیره شد؛ نسخه قبلی در تاریخچه باقی ماند.");
