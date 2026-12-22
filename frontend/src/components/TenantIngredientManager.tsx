@@ -3,6 +3,7 @@ import { getIngredientProfileFields } from "../lib/ingredientProfileFields";
 
 export type ManagedTenantIngredient = {
   id: string;
+  serverId?: string | null;
   code: string;
   name: string;
   category: string;
