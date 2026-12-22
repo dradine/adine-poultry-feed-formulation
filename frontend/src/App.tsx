@@ -2313,7 +2313,7 @@ export default function App() {
                           }}
                           onCustomIngredientAdd={async (item) => {
                             const tenantId = workspace?.tenantId ?? "local-only";
-                            const scientificStatus = Object.keys(item.nutrient_profile ?? {}).length ? "awaiting_review" : "nutrient_profile_missing";
+                            const scientificStatus = Object.values(item.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && typeof entry.value === "number") ? "awaiting_review" : "nutrient_profile_missing";
                             const updatedAt = new Date().toISOString();
                             await localDb.ingredients.put({
                               id: item.ingredient_id, tenantId, name: item.canonical_name,
