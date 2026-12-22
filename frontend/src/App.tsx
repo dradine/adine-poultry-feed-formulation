@@ -523,7 +523,7 @@ export default function App() {
         }));
       const managed = [...cloudManaged, ...localManaged].sort((a, b) => a.name.localeCompare(b.name));
       setTenantIngredientRecords(managed);
-      const custom: RationCatalogIngredient[] = managed.filter((row) => !row.archived_at).map((row) => ({
+      const custom: RationCatalogIngredient[] = managed.map((row) => ({
         ingredient_id: row.code, canonical_name: row.name, ingredient_group: row.category,
         grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
         aliases: row.aliases, nutrient_profile: row.nutrient_profile,
