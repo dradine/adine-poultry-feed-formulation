@@ -2350,6 +2350,23 @@ export default function App() {
                               scientificStatus, serverId: managedRecord.serverId ?? null, cloud: managedRecord.cloud,
                               updatedAt
                             });
+                            if (!managedRecord.cloud) {
+                              const historyKey = `tenantIngredientHistory:${tenantId}:${item.ingredient_id}`;
+                              await localDb.settings.put({
+                                key: historyKey,
+                                value: [{
+                                  revision_id: crypto.randomUUID(), record_version: 1, change_kind: "created",
+                                  snapshot: {
+                                    canonical_name: item.canonical_name, ingredient_group: item.ingredient_group,
+                                    grade: item.grade ?? null, manufacturer: item.manufacturer ?? null,
+                                    sku: item.sku ?? null, aliases: item.aliases ?? [],
+                                    nutrient_profile: item.nutrient_profile ?? {}, scientific_status: scientificStatus,
+                                    archived_at: null
+                                  },
+                                  changed_at: updatedAt
+                                } satisfies TenantIngredientRevision]
+                              });
+                            }
                             setTenantIngredientRecords((current) => [managedRecord, ...current.filter((row) => row.code !== item.ingredient_id)]);
                             setManualAnalysisMessage(cloudRow
                               ? "ماده در فهرست اختصاصی فضای کاری ذخیره شد؛ پروفایل تغذیه‌ای آن هنوز تأیید نشده است."
