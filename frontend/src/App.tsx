@@ -2766,6 +2766,14 @@ export default function App() {
                   </>}
               </section>
               <ResearchIngredientBank apiBaseUrl={apiBaseUrl ?? ""} accessToken={session?.access_token ?? null} tenantId={workspace?.tenantId ?? null} />
+              <TenantIngredientManager
+                records={tenantIngredientRecords}
+                canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
+                onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
+                onArchive={archiveTenantIngredient}
+                onRestore={restoreTenantIngredient}
+                onLoadHistory={loadTenantIngredientHistory}
+              />
               {showIngredientForm && (
                 <form className="ingredient-form" onSubmit={handleSaveIngredient}>
                   <label>ماده مرجع<select value={ingredientId} onChange={(event) => setIngredientId(event.target.value)} required>{ingredientCatalog.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}</select></label>
