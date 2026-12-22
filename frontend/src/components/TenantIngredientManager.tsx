@@ -111,13 +111,15 @@ export function TenantIngredientManager({ records, canManage, onSave, onArchive,
     setBusyId(record.id);
     try {
       await onSave(record, {
-        canonical_name: form.name.trim(),
+        canonical_name: isSoy
+          ? `${form.name.trim().replace(/\\s+(?:\\d{1,2}|[۰-۹]{1,2})\\s*٪?$/, "").trim()} ${form.grade.trim()}`
+          : form.name.trim(),
         grade: form.grade.trim() || null,
         manufacturer: form.manufacturer.trim() || null,
         sku: form.sku.trim() || null,
         aliases: form.aliases.split(/[,،؛;]/).map((value) => value.trim()).filter(Boolean),
         nutrient_profile,
-        scientific_status: Object.keys(nutrient_profile).length ? "awaiting_review" : "nutrient_profile_missing"
+        scientific_status: profileFields.some((field) => field.type !== "text" && Boolean(nutrient_profile[field.key])) ? "awaiting_review" : "nutrient_profile_missing"
       });
       setEditingId(null);
       setMessage("نسخه جدید ماده ذخیره شد؛ نسخه قبلی در تاریخچه باقی ماند.");
