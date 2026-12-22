@@ -132,7 +132,7 @@ export function RationCompositionEditor({
     const ingredient: RationCatalogIngredient = {
       ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
       canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other", grade: grade || undefined,
-      data_status: Object.keys(nutrient_profile).length ? "آنالیز کاربر؛ تأیید علمی نشده" : "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده",
+      data_status: profileFields.some((field) => field.type !== "text" && Boolean(nutrient_profile[field.key])) ? "آنالیز کاربر؛ تأیید علمی نشده" : "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده",
       nutrient_profile, aliases: (newAliases[group] ?? "").split(/[,،؛;]/).map((value) => value.trim()).filter(Boolean),
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
