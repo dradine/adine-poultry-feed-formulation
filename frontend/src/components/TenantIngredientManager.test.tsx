@@ -20,7 +20,7 @@ const records: ManagedTenantIngredient[] = [
 describe("TenantIngredientManager", () => {
   it("shows active and archived custom ingredients with non-destructive lifecycle actions", () => {
     const html = renderToStaticMarkup(createElement(TenantIngredientManager, {
-      records, canManage: true,
+      records, canManage: true, online: true,
       onSave: async () => undefined, onArchive: async () => undefined,
       onRestore: async () => undefined, onLoadHistory: async () => []
     }));
@@ -35,7 +35,7 @@ describe("TenantIngredientManager", () => {
 
   it("does not show edit or archive actions to read-only workspace members", () => {
     const html = renderToStaticMarkup(createElement(TenantIngredientManager, {
-      records: [records[0]], canManage: false,
+      records: [records[0]], canManage: false, online: true,
       onSave: async () => undefined, onArchive: async () => undefined,
       onRestore: async () => undefined, onLoadHistory: async () => []
     }));
