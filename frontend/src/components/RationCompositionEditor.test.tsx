@@ -67,6 +67,22 @@ describe("RationCompositionEditor", () => {
     expect(optionMarkup).not.toContain("روغن آزمایشی بایگانی‌شده");
   });
 
+  it("preserves the ingredient name snapshot on an existing ration after the catalog name changes", () => {
+    const currentCatalog: RationCatalogIngredient[] = [
+      { ingredient_id: "CUSTOM_SOY", canonical_name: "کنجاله سویا ۴۸٪", ingredient_group: "protein_meals", grade: "۴۸٪", custom: true }
+    ];
+    const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
+      catalog: currentCatalog, batchSizeKg: 1000,
+      rows: [{
+        ingredientId: "CUSTOM_SOY", percent: "40", weightKg: "400", priceTomanPerKg: "", basis: "percent",
+        ingredientNameSnapshot: "کنجاله سویا ۴۶٪", ingredientGroupSnapshot: "protein_meals", ingredientGradeSnapshot: "۴۶٪"
+      }],
+      onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+    }));
+    expect(html).toContain("کنجاله سویا ۴۶٪");
+    expect(html).not.toContain("کنجاله سویا ۴۸٪");
+  });
+
   it("keeps a catalog ingredient visible when nutrient data is not yet confirmed", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000,
