@@ -112,7 +112,7 @@ export function TenantIngredientManager({ records, canManage, onSave, onArchive,
     try {
       await onSave(record, {
         canonical_name: isSoy
-          ? `${form.name.trim().replace(/\\s+(?:\\d{1,2}|[۰-۹]{1,2})\\s*٪?$/, "").trim()} ${form.grade.trim()}`
+          ? `${form.name.trim().replace(/\s+(?:\d{1,2}|[۰-۹]{1,2})\s*٪?$/, "").trim()} ${form.grade.trim()}`
           : form.name.trim(),
         grade: form.grade.trim() || null,
         manufacturer: form.manufacturer.trim() || null,
