@@ -32,6 +32,7 @@ type Props = {
   records: ManagedTenantIngredient[];
   canManage: boolean;
   online: boolean;
+  collapsedByDefault?: boolean;
   onSave: (record: ManagedTenantIngredient, changes: Record<string, any>) => Promise<void>;
   onArchive: (record: ManagedTenantIngredient) => Promise<void>;
   onRestore: (record: ManagedTenantIngredient) => Promise<void>;
@@ -49,7 +50,7 @@ const changeLabel = (kind: TenantIngredientRevision["change_kind"]) => ({
   created: "ایجاد", updated: "ویرایش", archived: "بایگانی", restored: "بازیابی"
 }[kind]);
 
-export function TenantIngredientManager({ records, canManage, online, onSave, onArchive, onRestore, onLoadHistory }: Props) {
+export function TenantIngredientManager({ records, canManage, online, collapsedByDefault = false, onSave, onArchive, onRestore, onLoadHistory }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", grade: "", manufacturer: "", sku: "", aliases: "" });
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
@@ -60,6 +61,7 @@ export function TenantIngredientManager({ records, canManage, online, onSave, on
   const [historyOpen, setHistoryOpen] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [expanded, setExpanded] = useState(!collapsedByDefault);
 
   function beginEdit(record: ManagedTenantIngredient) {
     const values: Record<string, string> = {};
@@ -164,10 +166,12 @@ export function TenantIngredientManager({ records, canManage, online, onSave, on
 
   return (
     <section className="draft-section" aria-label="مدیریت مواد شخصی">
-      <div className="draft-section-heading">
+      <button type="button" className="draft-section-heading w-full text-right" aria-expanded={expanded}
+        onClick={() => setExpanded((value) => !value)}>
         <strong>مواد شخصی فضای کاری</strong>
-        <span>{active.length.toLocaleString("fa-IR")} فعال · {archived.length.toLocaleString("fa-IR")} بایگانی</span>
-      </div>
+        <span>{active.length.toLocaleString("fa-IR")} فعال · {archived.length.toLocaleString("fa-IR")} بایگانی · {expanded ? "بستن −" : "مدیریت +"}</span>
+      </button>
+      {expanded && <>
       <p className="muted-note">ویرایش، بایگانی و بازیابی، نسخه‌های قبلی را حذف نمی‌کند. تغییرات علمی واردشده توسط کاربر همچنان تأییدنشده می‌مانند.</p>
       {records.length === 0 ? <p className="muted-note">هنوز ماده شخصی ثبت نشده است.</p> : (
         <div className="analysis-review-list">
@@ -240,6 +244,7 @@ export function TenantIngredientManager({ records, canManage, online, onSave, on
         </div>
       )}
       {message && <p className="mt-2 text-sm text-slate-600" role="status">{message}</p>}
+      </>}
     </section>
   );
 }
