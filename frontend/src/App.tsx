@@ -1015,6 +1015,117 @@ export default function App() {
       : "ترکیب جیره در فضای کاری ذخیره شد و پس از ورود به همین فضا در دستگاه‌های دیگر قابل بازیابی است.");
   }
 
+  async function updateManagedTenantIngredient(
+    record: ManagedTenantIngredient,
+    changes: Record<string, any>,
+    changeKind: "updated" | "archived" | "restored" = "updated"
+  ) {
+    const tenantId = workspace?.tenantId ?? "local-only";
+    let updated: ManagedTenantIngredient = { ...record, ...changes };
+    if (record.cloud) {
+      if (!workspace?.tenantId || !supabase || !online || !record.serverId) {
+        throw new Error("برای ویرایش ماده ابری، اتصال آنلاین و دسترسی فضای کاری لازم است.");
+      }
+      const { data, error } = await supabase.from("tenant_ingredients")
+        .update({
+          canonical_name: changes.canonical_name ?? record.name,
+          grade: changes.grade !== undefined ? changes.grade : record.grade ?? null,
+          manufacturer: changes.manufacturer !== undefined ? changes.manufacturer : record.manufacturer ?? null,
+          sku: changes.sku !== undefined ? changes.sku : record.sku ?? null,
+          aliases: changes.aliases ?? record.aliases,
+          nutrient_profile: changes.nutrient_profile ?? record.nutrient_profile,
+          scientific_status: changes.scientific_status ?? record.scientific_status,
+          archived_at: changes.archived_at !== undefined ? changes.archived_at : record.archived_at ?? null
+        })
+        .eq("tenant_id", workspace.tenantId)
+        .eq("tenant_ingredient_id", record.serverId)
+        .select("tenant_ingredient_id,ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status,archived_at,record_version,created_at,updated_at")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("ماده به‌روزرسانی نشد؛ دسترسی و عضویت فضای کاری را بررسی کنید.");
+      updated = {
+        id: String(data.ingredient_code), serverId: String(data.tenant_ingredient_id),
+        code: String(data.ingredient_code), name: String(data.canonical_name), category: String(data.ingredient_group),
+        grade: data.grade ?? null, manufacturer: data.manufacturer ?? null, sku: data.sku ?? null,
+        aliases: Array.isArray(data.aliases) ? data.aliases : [],
+        nutrient_profile: data.nutrient_profile ?? {}, scientific_status: String(data.scientific_status),
+        archived_at: data.archived_at ?? null, record_version: Number(data.record_version ?? 1),
+        created_at: data.created_at ?? null, updated_at: data.updated_at ?? null, cloud: true
+      };
+    } else {
+      updated = {
+        ...record, name: changes.canonical_name ?? record.name,
+        grade: changes.grade !== undefined ? changes.grade : record.grade ?? null,
+        manufacturer: changes.manufacturer !== undefined ? changes.manufacturer : record.manufacturer ?? null,
+        sku: changes.sku !== undefined ? changes.sku : record.sku ?? null,
+        aliases: changes.aliases ?? record.aliases,
+        nutrient_profile: changes.nutrient_profile ?? record.nutrient_profile,
+        scientific_status: changes.scientific_status ?? record.scientific_status,
+        archived_at: changes.archived_at !== undefined ? changes.archived_at : record.archived_at ?? null,
+        record_version: (record.record_version ?? 1) + 1,
+        updated_at: new Date().toISOString()
+      };
+      const historyKey = `tenantIngredientHistory:${tenantId}:${record.code}`;
+      const savedHistory = await localDb.settings.get(historyKey);
+      const history = Array.isArray(savedHistory?.value) ? savedHistory.value as TenantIngredientRevision[] : [];
+      history.unshift({
+        revision_id: crypto.randomUUID(), record_version: updated.record_version ?? 1, change_kind: changeKind,
+        snapshot: {
+          canonical_name: updated.name, ingredient_group: updated.category, grade: updated.grade,
+          manufacturer: updated.manufacturer, sku: updated.sku, aliases: updated.aliases,
+          nutrient_profile: updated.nutrient_profile, scientific_status: updated.scientific_status,
+          archived_at: updated.archived_at
+        },
+        changed_at: updated.updated_at ?? new Date().toISOString()
+      });
+      await localDb.settings.put({ key: historyKey, value: history });
+    }
+    await localDb.ingredients.put({
+      id: updated.code, tenantId, name: updated.name, category: updated.category,
+      grade: updated.grade ?? null, manufacturer: updated.manufacturer ?? null, sku: updated.sku ?? null,
+      aliases: updated.aliases ?? [], nutrientProfile: updated.nutrient_profile ?? {},
+      archivedAt: updated.archived_at ?? null, recordVersion: updated.record_version ?? 1,
+      scientificStatus: updated.scientific_status, updatedAt: updated.updated_at ?? new Date().toISOString()
+    });
+    setTenantIngredientRecords((current) => current.map((item) => item.code === updated.code ? updated : item));
+    setIngredientCatalog((current) => {
+      const without = current.filter((item) => item.ingredient_id !== updated.code);
+      if (updated.archived_at) return without;
+      return [...without, {
+        ingredient_id: updated.code, canonical_name: updated.name, ingredient_group: updated.category,
+        grade: updated.grade ?? undefined, manufacturer: updated.manufacturer ?? undefined, sku: updated.sku ?? undefined,
+        aliases: updated.aliases, nutrient_profile: updated.nutrient_profile,
+        data_status: updated.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+          : updated.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : updated.scientific_status,
+        custom: true
+      }];
+    });
+  }
+
+  async function loadTenantIngredientHistory(record: ManagedTenantIngredient): Promise<TenantIngredientRevision[]> {
+    if (record.cloud) {
+      if (!workspace?.tenantId || !supabase || !record.serverId) return [];
+      const { data, error } = await supabase.from("tenant_ingredient_revisions")
+        .select("revision_id,record_version,change_kind,snapshot,changed_at")
+        .eq("tenant_id", workspace.tenantId)
+        .eq("tenant_ingredient_id", record.serverId)
+        .order("record_version", { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as TenantIngredientRevision[];
+    }
+    const key = `tenantIngredientHistory:${workspace?.tenantId ?? "local-only"}:${record.code}`;
+    const saved = await localDb.settings.get(key);
+    return Array.isArray(saved?.value) ? saved.value as TenantIngredientRevision[] : [];
+  }
+
+  async function archiveTenantIngredient(record: ManagedTenantIngredient) {
+    await updateManagedTenantIngredient(record, { archived_at: new Date().toISOString() }, "archived");
+  }
+
+  async function restoreTenantIngredient(record: ManagedTenantIngredient) {
+    await updateManagedTenantIngredient(record, { archived_at: null }, "restored");
+  }
+
   function selectWorkbenchBase(inclusions: Record<string, number>, label: string) {
     if (!inclusions || !Object.keys(inclusions).length) return;
     setWorkbenchBaseInclusions(inclusions);
