@@ -59,6 +59,33 @@ test("build action opens the correctly labeled new-ration workspace", async ({ p
   await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
 });
 
+test("custom ingredients can be edited, archived, restored and inspected in revision history", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await compositionEditor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا");
+  await compositionEditor.getByLabel("گرید سویا (اجباری)").fill("۴۶٪");
+  await expect(compositionEditor.getByText("فعالیت اوره‌آز")).toBeVisible();
+  await compositionEditor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
+
+  await page.getByRole("button", { name: "بازکردن منو" }).click();
+  await page.getByRole("navigation", { name: "منوی اصلی" }).getByRole("button", { name: "بانک مواد اولیه" }).click();
+  const manager = page.getByRole("region", { name: "مدیریت مواد شخصی" });
+  await expect(manager.getByText("کنجاله سویا ۴۶٪")).toBeVisible();
+
+  await manager.getByRole("button", { name: "ویرایش" }).click();
+  await manager.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا ۴۶٪");
+  await manager.getByLabel("گرید سویا (اجباری)").fill("۴۸٪");
+  await manager.getByRole("button", { name: "ذخیره نسخه جدید" }).click();
+  await expect(manager.getByText("نسخه 2")).toBeVisible();
+
+  await manager.getByRole("button", { name: "تاریخچه نسخه‌ها" }).click();
+  await expect(manager.getByText(/نسخه 2 · ویرایش/)).toBeVisible();
+  await manager.getByRole("button", { name: "بایگانی" }).click();
+  await expect(manager.getByText("بایگانی‌شده")).toBeVisible();
+  await manager.getByRole("button", { name: "بازیابی" }).click();
+  await expect(manager.getByText("بایگانی‌شده")).toHaveCount(0);
+});
+
 test("desktop starts with two actions and opens seven-group existing-ration analysis", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
