@@ -17,6 +17,7 @@ import { groupExistingRationItems } from "./lib/rationIngredientGroups";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 import { RationCompositionEditor, type RationCompositionRow, type RationCatalogIngredient } from "./components/RationCompositionEditor";
+import { TenantIngredientManager, type ManagedTenantIngredient, type TenantIngredientRevision } from "./components/TenantIngredientManager";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "inventory" | "settings";
 
@@ -152,6 +153,7 @@ export default function App() {
   const [priceMessage, setPriceMessage] = useState("");
   const [coaFile, setCoaFile] = useState<File | null>(null);
   const [ingredientCatalog, setIngredientCatalog] = useState<RationCatalogIngredient[]>([]);
+  const [tenantIngredientRecords, setTenantIngredientRecords] = useState<ManagedTenantIngredient[]>([]);
   const [referenceLibrary, setReferenceLibrary] = useState<Record<string, any> | null>(null);
   const [referenceLoading, setReferenceLoading] = useState(false);
   const [referenceError, setReferenceError] = useState("");
@@ -491,31 +493,45 @@ export default function App() {
       const localRows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
       let cloudRows: Array<Record<string, any>> = [];
       if (workspace?.tenantId && supabase && online) {
-        const { data } = await supabase.from("tenant_ingredients")
-          .select("ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status")
-          .eq("tenant_id", workspace.tenantId).is("archived_at", null);
-        cloudRows = data ?? [];
+        const { data, error } = await supabase.from("tenant_ingredients")
+          .select("tenant_ingredient_id,ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status,archived_at,record_version,created_at,updated_at")
+          .eq("tenant_id", workspace.tenantId).order("updated_at", { ascending: false });
+        if (!error) cloudRows = data ?? [];
       }
       if (!alive) return;
-      const custom: RationCatalogIngredient[] = [
-        ...cloudRows.map((row) => ({
-          ingredient_id: String(row.ingredient_code), canonical_name: String(row.canonical_name),
-          ingredient_group: String(row.ingredient_group), grade: row.grade ?? undefined,
-          manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
-          aliases: Array.isArray(row.aliases) ? row.aliases : [], nutrient_profile: row.nutrient_profile ?? {},
-          data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
-            : row.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی" : String(row.scientific_status),
-          custom: true
-        })),
-        ...localRows.map((row: any) => ({
-          ingredient_id: row.id, canonical_name: row.name, ingredient_group: row.category,
-          grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
+      const cloudManaged: ManagedTenantIngredient[] = cloudRows.map((row) => ({
+        id: String(row.ingredient_code), serverId: String(row.tenant_ingredient_id),
+        code: String(row.ingredient_code), name: String(row.canonical_name),
+        category: String(row.ingredient_group), grade: row.grade ?? null,
+        manufacturer: row.manufacturer ?? null, sku: row.sku ?? null,
+        aliases: Array.isArray(row.aliases) ? row.aliases : [],
+        nutrient_profile: row.nutrient_profile ?? {},
+        scientific_status: String(row.scientific_status ?? "nutrient_profile_missing"),
+        archived_at: row.archived_at ?? null, record_version: Number(row.record_version ?? 1),
+        created_at: row.created_at ?? null, updated_at: row.updated_at ?? null, cloud: true
+      }));
+      const cloudCodes = new Set(cloudManaged.map((row) => row.code));
+      const localManaged: ManagedTenantIngredient[] = localRows
+        .filter((row: any) => !cloudCodes.has(row.id))
+        .map((row: any) => ({
+          id: row.id, code: row.id, name: row.name, category: row.category,
+          grade: row.grade ?? null, manufacturer: row.manufacturer ?? null, sku: row.sku ?? null,
           aliases: row.aliases ?? [], nutrient_profile: row.nutrientProfile ?? {},
-          data_status: "ماده شخصی؛ آنالیز تغذیه‌ای تأیید نشده", custom: true
-        }))
-      ];
-      const deduplicated = custom.filter((row, index) => custom.findIndex((other) => other.ingredient_id === row.ingredient_id) === index);
-      setIngredientCatalog([...base, ...deduplicated.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id))]);
+          scientific_status: row.scientificStatus ?? (Object.keys(row.nutrientProfile ?? {}).length ? "awaiting_review" : "nutrient_profile_missing"),
+          archived_at: row.archivedAt ?? null, record_version: row.recordVersion ?? 1,
+          created_at: null, updated_at: row.updatedAt ?? null, cloud: false
+        }));
+      const managed = [...cloudManaged, ...localManaged].sort((a, b) => a.name.localeCompare(b.name));
+      setTenantIngredientRecords(managed);
+      const custom: RationCatalogIngredient[] = managed.filter((row) => !row.archived_at).map((row) => ({
+        ingredient_id: row.code, canonical_name: row.name, ingredient_group: row.category,
+        grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
+        aliases: row.aliases, nutrient_profile: row.nutrient_profile,
+        data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+          : row.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : row.scientific_status,
+        custom: true
+      }));
+      setIngredientCatalog([...base, ...custom.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id))]);
     };
     void loadCatalog();
     return () => { alive = false; };
