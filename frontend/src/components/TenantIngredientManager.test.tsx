@@ -20,7 +20,7 @@ const records: ManagedTenantIngredient[] = [
 describe("TenantIngredientManager", () => {
   it("shows active and archived custom ingredients with non-destructive lifecycle actions", () => {
     const html = renderToStaticMarkup(createElement(TenantIngredientManager, {
-      records, canManage: true, online: true,
+      records, canManage: true, online: true, canSyncLocal: true, onSync: async () => undefined,
       onSave: async () => undefined, onArchive: async () => undefined,
       onRestore: async () => undefined, onLoadHistory: async () => []
     }));
@@ -31,6 +31,7 @@ describe("TenantIngredientManager", () => {
     expect(html).toContain("بایگانی");
     expect(html).toContain("تاریخچه نسخه‌ها");
     expect(html).toContain("بازیابی");
+    expect(html).toContain("ذخیره در فضای کاری");
   });
 
   it("does not show edit or archive actions to read-only workspace members", () => {
