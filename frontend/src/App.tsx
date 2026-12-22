@@ -510,6 +510,15 @@ export default function App() {
         archived_at: row.archived_at ?? null, record_version: Number(row.record_version ?? 1),
         created_at: row.created_at ?? null, updated_at: row.updated_at ?? null, cloud: true
       }));
+      await Promise.all(cloudManaged.map((row) => localDb.ingredients.put({
+        id: row.code, tenantId: workspace?.tenantId ?? "local-only",
+        name: row.name, category: row.category, grade: row.grade ?? null,
+        manufacturer: row.manufacturer ?? null, sku: row.sku ?? null,
+        aliases: row.aliases, nutrientProfile: row.nutrient_profile,
+        archivedAt: row.archived_at ?? null, recordVersion: row.record_version ?? 1,
+        scientificStatus: row.scientific_status, serverId: row.serverId ?? null,
+        cloud: true, updatedAt: row.updated_at ?? new Date().toISOString()
+      })));
       const cloudCodes = new Set(cloudManaged.map((row) => row.code));
       const localManaged: ManagedTenantIngredient[] = localRows
         .filter((row: any) => !cloudCodes.has(row.id))
