@@ -107,8 +107,10 @@ export function RationCompositionEditor({
   async function addCustom(group: string) {
     const name = (newName[group] ?? "").trim();
     const grade = (newGrade[group] ?? "").trim();
-    if (!name || (/(سویا|soy(?:bean)?|soya)/i.test(name) && !grade)) return;
-    const identity = /(سویا|soy(?:bean)?|soya)/i.test(name) ? `${name} ${grade}` : name;
+    const isSoy = /(سویا|soy(?:bean)?|soya)/i.test(name);
+    if (!name || (isSoy && !grade)) return;
+    const soyBaseName = name.replace(/\s+(?:\d{1,2}|[۰-۹]{1,2})\s*٪?$/, "").trim();
+    const identity = isSoy ? `${soyBaseName} ${grade}` : name;
     const duplicate = allCatalog.some((item) => item.canonical_name.trim().toLocaleLowerCase() === identity.toLocaleLowerCase());
     if (duplicate) return;
     const categoryByGroup: Record<string, string> = {
