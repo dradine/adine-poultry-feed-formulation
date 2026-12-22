@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { EXISTING_RATION_GROUP_ORDER, existingRationGroupLabel } from "../lib/rationIngredientGroups";
+import { getIngredientProfileFields } from "../lib/ingredientProfileFields";
 
 export type RationCatalogIngredient = {
   ingredient_id: string;
@@ -114,14 +115,20 @@ export function RationCompositionEditor({
       "کنسانتره‌ها": "concentrates", "مکمل‌ها و پرمیکس‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
     };
     const rawNutrients = nutrientValues[group] ?? {};
-    const nutrient_profile = Object.fromEntries(Object.entries(rawNutrients)
-      .filter(([, value]) => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0)
-      .map(([nutrient, value]) => [nutrient, {
-        value: Number(value), basis: profileBasis[group] || "as_fed",
+    const profileFields = getIngredientProfileFields(group);
+    const nutrient_profile = Object.fromEntries(profileFields.flatMap((field) => {
+      const rawValue = (rawNutrients[field.key] ?? "").trim();
+      if (!rawValue) return [];
+      if (field.type !== "text" && (!Number.isFinite(Number(rawValue)) || Number(rawValue) < 0)) return [];
+      return [[field.key, {
+        value: field.type === "text" ? rawValue : Number(rawValue),
+        unit: field.unit ?? null,
+        basis: profileBasis[group] || "as_fed",
         source: (profileSource[group] ?? "").trim() || null,
         method: (profileMethod[group] ?? "").trim() || null,
         evidence_status: "user_reported_unverified"
-      }]));
+      }]];
+    }));
     const ingredient: RationCatalogIngredient = {
       ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
       canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other", grade: grade || undefined,
@@ -236,18 +243,11 @@ export function RationCompositionEditor({
                   <details className="sm:col-span-2 rounded-lg bg-slate-50 p-3">
                     <summary className="cursor-pointer text-sm font-medium">آنالیز و مشخصات تغذیه‌ای (همه اختیاری)</summary>
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {[
-                        ["moisture_pct","رطوبت (%)"],["crude_protein_pct","پروتئین خام (%)"],["ether_extract_pct","چربی خام (%)"],
-                        ["crude_fibre_pct","فیبر خام (%)"],["NDF_pct","NDF (%)"],["ADF_pct","ADF (%)"],
-                        ["ash_pct","خاکستر (%)"],["calcium_pct","کلسیم کل (%)"],["phosphorus_total_pct","فسفر کل (%)"],
-                        ["available_phosphorus_pct","فسفر قابل استفاده (%)"],["sodium_pct","سدیم (%)"],["potassium_pct","پتاسیم (%)"],
-                        ["chloride_pct","کلر (%)"],["gross_energy_kcal_kg","انرژی ناخالص (kcal/kg)"],
-                        ["ame_kcal_kg","AME (kcal/kg)"],["amen_kcal_kg","AMEn (kcal/kg)"],
-                        ["total_lysine_pct","لیزین کل (%)"],["total_methionine_pct","متیونین کل (%)"],["total_cystine_pct","سیستین کل (%)"]
-                      ].map(([key,label]) => <label key={key} className="text-xs text-slate-600">{label}
-                        <input type="number" min="0" step="any" className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
-                          value={nutrientValues[group]?.[key] ?? ""}
-                          onChange={(event) => setNutrientValues((current) => ({ ...current, [group]: { ...(current[group] ?? {}), [key]: event.target.value } }))} disabled={disabled} />
+                      {getIngredientProfileFields(group).map((field) => <label key={field.key} className="text-xs text-slate-600">{field.label}{field.unit ? ` (${field.unit})` : ""}
+                        <input type={field.type === "text" ? "text" : "number"} min={field.type === "text" ? undefined : "0"} step={field.type === "text" ? undefined : "any"}
+                          placeholder={field.placeholder} className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
+                          value={nutrientValues[group]?.[field.key] ?? ""}
+                          onChange={(event) => setNutrientValues((current) => ({ ...current, [group]: { ...(current[group] ?? {}), [field.key]: event.target.value } }))} disabled={disabled} />
                       </label>)}
                       <label className="text-xs text-slate-600">مبنای آنالیز
                         <select className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileBasis[group] ?? "as_fed"}
