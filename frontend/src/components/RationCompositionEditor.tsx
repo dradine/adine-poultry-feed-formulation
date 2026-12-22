@@ -23,6 +23,10 @@ export type RationCompositionRow = {
   priceTomanPerKg: string;
   /** Which field the user last edited; used when batch size changes. */
   basis: "percent" | "weight";
+  /** Immutable display snapshot so later catalog edits do not rewrite old formulas. */
+  ingredientNameSnapshot?: string;
+  ingredientGroupSnapshot?: string;
+  ingredientGradeSnapshot?: string;
 };
 
 type Props = {
@@ -141,7 +145,7 @@ export function RationCompositionEditor({
     };
     if (onCustomIngredientAdd) await onCustomIngredientAdd(ingredient);
     else setLocalCustom((current) => [...current, ingredient]);
-    add(ingredient.ingredient_id);
+    add(ingredient.ingredient_id, ingredient);
     setNewName((current) => ({ ...current, [group]: "" }));
     setNewGrade((current) => ({ ...current, [group]: "" }));
     setNewManufacturer((current) => ({ ...current, [group]: "" }));
@@ -152,9 +156,15 @@ export function RationCompositionEditor({
     setProfileMethod((current) => ({ ...current, [group]: "" }));
     setShowNew((current) => ({ ...current, [group]: false }));
   }
-  function add(ingredientId: string) {
+  function add(ingredientId: string, itemOverride?: RationCatalogIngredient) {
     if (selectedIds.has(ingredientId)) return;
-    onRowsChange([...rows, { ingredientId, percent: "", weightKg: "", priceTomanPerKg: "", basis: "percent" }]);
+    const item = itemOverride ?? allCatalog.find((candidate) => candidate.ingredient_id === ingredientId);
+    onRowsChange([...rows, {
+      ingredientId, percent: "", weightKg: "", priceTomanPerKg: "", basis: "percent",
+      ingredientNameSnapshot: item?.canonical_name,
+      ingredientGroupSnapshot: item?.ingredient_group,
+      ingredientGradeSnapshot: item?.grade
+    }]);
   }
   function changeBatchSize(value: string) {
     const parsed = numberOrNull(value);
@@ -199,8 +209,16 @@ export function RationCompositionEditor({
         const query = (search[group] ?? "").trim().toLocaleLowerCase();
         const available = items.filter((item) => !item.archived && !selectedIds.has(item.ingredient_id)
           && (!query || [item.canonical_name, item.ingredient_id, item.manufacturer ?? "", item.sku ?? "", ...(item.aliases ?? [])].some((value) => value.toLocaleLowerCase().includes(query))));
-        const groupRows = rows.map((row, index) => ({ row, index, item: allCatalog.find((item) => item.ingredient_id === row.ingredientId) }))
-          .filter(({ item }) => item && existingRationGroupLabel(item.ingredient_group) === group);
+        const groupRows = rows.map((row, index) => {
+          const catalogItem = allCatalog.find((item) => item.ingredient_id === row.ingredientId);
+          const item = catalogItem ? {
+            ...catalogItem,
+            canonical_name: row.ingredientNameSnapshot ?? catalogItem.canonical_name,
+            ingredient_group: row.ingredientGroupSnapshot ?? catalogItem.ingredient_group,
+            grade: row.ingredientGradeSnapshot ?? catalogItem.grade
+          } : undefined;
+          return { row, index, item };
+        }).filter(({ item }) => item && existingRationGroupLabel(item.ingredient_group) === group);
         return (
           <section key={group} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <button type="button" className="flex w-full items-center justify-between bg-slate-50 px-4 py-3 text-right font-semibold"
