@@ -88,7 +88,7 @@ export function TenantIngredientManager({ records, canManage, online, onSave, on
       setMessage(isSoy ? "نام ماده و گرید سویا الزامی است." : "نام ماده الزامی است.");
       return;
     }
-    const profileFields = getIngredientProfileFields(recordGroupLabel(record.category));
+    const profileFields = getIngredientProfileFields(recordGroupLabel(record.category), form.name);
     const nutrient_profile = { ...(record.nutrient_profile ?? {}) };
     for (const field of profileFields) {
       const raw = (fieldValues[field.key] ?? "").trim();
@@ -186,7 +186,7 @@ export function TenantIngredientManager({ records, canManage, online, onSave, on
                   <details className="mt-3 rounded-lg bg-white p-3" open>
                     <summary className="cursor-pointer text-sm font-medium">آنالیز و مشخصات اختصاصی این گروه (اختیاری)</summary>
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {getIngredientProfileFields(recordGroupLabel(record.category)).map((field) => <label key={field.key} className="text-xs">{field.label}{field.unit ? ` (${field.unit})` : ""}
+                      {getIngredientProfileFields(recordGroupLabel(record.category), form.name).map((field) => <label key={field.key} className="text-xs">{field.label}{field.unit ? ` (${field.unit})` : ""}
                         <input type={field.type === "text" ? "text" : "number"} min={field.type === "text" ? undefined : "0"} step={field.type === "text" ? undefined : "any"}
                           placeholder={field.placeholder} className="mt-1 w-full rounded-md border px-2 py-2" value={fieldValues[field.key] ?? ""}
                           onChange={(event) => setFieldValues((current) => ({ ...current, [field.key]: event.target.value }))} />
