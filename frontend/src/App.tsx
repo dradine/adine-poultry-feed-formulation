@@ -527,7 +527,8 @@ export default function App() {
         ingredient_id: row.code, canonical_name: row.name, ingredient_group: row.category,
         grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
         aliases: row.aliases, nutrient_profile: row.nutrient_profile,
-        data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+        data_status: row.archived_at ? "ماده بایگانی‌شده؛ فقط برای سوابق جیره"
+          : row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
           : row.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : row.scientific_status,
         custom: true, archived: Boolean(row.archived_at)
       }));
@@ -1095,7 +1096,8 @@ export default function App() {
         ingredient_id: updated.code, canonical_name: updated.name, ingredient_group: updated.category,
         grade: updated.grade ?? undefined, manufacturer: updated.manufacturer ?? undefined, sku: updated.sku ?? undefined,
         aliases: updated.aliases, nutrient_profile: updated.nutrient_profile,
-        data_status: updated.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+        data_status: updated.archived_at ? "ماده بایگانی‌شده؛ فقط برای سوابق جیره"
+          : updated.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
           : updated.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : updated.scientific_status,
         custom: true, archived: Boolean(updated.archived_at)
       }];
