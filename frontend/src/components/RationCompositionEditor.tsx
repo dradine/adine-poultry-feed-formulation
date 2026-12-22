@@ -136,8 +136,8 @@ export function RationCompositionEditor({
       nutrient_profile, aliases: (newAliases[group] ?? "").split(/[,،؛;]/).map((value) => value.trim()).filter(Boolean),
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
-    setLocalCustom((current) => [...current, ingredient]);
-    await onCustomIngredientAdd?.(ingredient);
+    if (onCustomIngredientAdd) await onCustomIngredientAdd(ingredient);
+    else setLocalCustom((current) => [...current, ingredient]);
     add(ingredient.ingredient_id);
     setNewName((current) => ({ ...current, [group]: "" }));
     setNewGrade((current) => ({ ...current, [group]: "" }));
