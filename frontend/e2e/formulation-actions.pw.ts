@@ -76,6 +76,7 @@ test("custom ingredients can be edited, archived, restored and inspected in revi
   await manager.getByLabel("گرید سویا (اجباری)").fill("۴۸٪");
   await manager.getByRole("button", { name: "ذخیره نسخه جدید" }).click();
   await expect(manager.getByText("نسخه 2")).toBeVisible();
+  await expect(compositionEditor.getByText("کنجاله سویا ۴۶٪")).toBeVisible();
 
   await manager.getByRole("button", { name: "تاریخچه نسخه‌ها" }).click();
   await expect(manager.getByText(/نسخه 2 · ویرایش/)).toBeVisible();
