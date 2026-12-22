@@ -31,6 +31,7 @@ export type TenantIngredientRevision = {
 type Props = {
   records: ManagedTenantIngredient[];
   canManage: boolean;
+  online: boolean;
   onSave: (record: ManagedTenantIngredient, changes: Record<string, any>) => Promise<void>;
   onArchive: (record: ManagedTenantIngredient) => Promise<void>;
   onRestore: (record: ManagedTenantIngredient) => Promise<void>;
@@ -48,7 +49,7 @@ const changeLabel = (kind: TenantIngredientRevision["change_kind"]) => ({
   created: "ایجاد", updated: "ویرایش", archived: "بایگانی", restored: "بازیابی"
 }[kind]);
 
-export function TenantIngredientManager({ records, canManage, onSave, onArchive, onRestore, onLoadHistory }: Props) {
+export function TenantIngredientManager({ records, canManage, online, onSave, onArchive, onRestore, onLoadHistory }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", grade: "", manufacturer: "", sku: "", aliases: "" });
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
@@ -168,10 +169,10 @@ export function TenantIngredientManager({ records, canManage, onSave, onArchive,
                 <small>{statusLabel(record.scientific_status)} · نسخه {record.record_version ?? 1} · {record.cloud ? "فضای کاری" : "فقط این دستگاه"}{record.archived_at ? " · بایگانی‌شده" : ""}</small>
               </div>
               <div className="row-actions">
-                {canManage && !record.archived_at && <button className="tiny-action" disabled={busyId === record.id} onClick={() => beginEdit(record)}>ویرایش</button>}
-                {canManage && !record.archived_at && <button className="tiny-action danger" disabled={busyId === record.id} onClick={async () => { setBusyId(record.id); try { await onArchive(record); setMessage("ماده بایگانی شد؛ سوابق قبلی حفظ شدند."); } catch (error) { setMessage(error instanceof Error ? error.message : "بایگانی انجام نشد."); } finally { setBusyId(null); } }}>بایگانی</button>}
-                {canManage && record.archived_at && <button className="tiny-action" disabled={busyId === record.id} onClick={async () => { setBusyId(record.id); try { await onRestore(record); setMessage("ماده بازیابی شد و دوباره در فهرست انتخاب قرار گرفت."); } catch (error) { setMessage(error instanceof Error ? error.message : "بازیابی انجام نشد."); } finally { setBusyId(null); } }}>بازیابی</button>}
-                <button className="tiny-action" disabled={busyId === record.id} onClick={() => void toggleHistory(record)}>تاریخچه نسخه‌ها</button>
+                {canManage && !record.archived_at && <button className="tiny-action" disabled={busyId === record.id || (record.cloud && !online)} onClick={() => beginEdit(record)}>ویرایش</button>}
+                {canManage && !record.archived_at && <button className="tiny-action danger" disabled={busyId === record.id || (record.cloud && !online)} onClick={async () => { setBusyId(record.id); try { await onArchive(record); setMessage("ماده بایگانی شد؛ سوابق قبلی حفظ شدند."); } catch (error) { setMessage(error instanceof Error ? error.message : "بایگانی انجام نشد."); } finally { setBusyId(null); } }}>بایگانی</button>}
+                {canManage && record.archived_at && <button className="tiny-action" disabled={busyId === record.id || (record.cloud && !online)} onClick={async () => { setBusyId(record.id); try { await onRestore(record); setMessage("ماده بازیابی شد و دوباره در فهرست انتخاب قرار گرفت."); } catch (error) { setMessage(error instanceof Error ? error.message : "بازیابی انجام نشد."); } finally { setBusyId(null); } }}>بازیابی</button>}
+                <button className="tiny-action" disabled={busyId === record.id || (record.cloud && !online)} onClick={() => void toggleHistory(record)}>تاریخچه نسخه‌ها</button>
               </div>
               {editingId === record.id && (
                 <div className="sm:col-span-2 mt-3 w-full rounded-lg border border-slate-200 bg-slate-50 p-3">
