@@ -115,7 +115,7 @@ export function RationCompositionEditor({
       "کنسانتره‌ها": "concentrates", "مکمل‌ها و پرمیکس‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
     };
     const rawNutrients = nutrientValues[group] ?? {};
-    const profileFields = getIngredientProfileFields(group);
+    const profileFields = getIngredientProfileFields(group, name);
     const nutrient_profile = Object.fromEntries(profileFields.flatMap((field) => {
       const rawValue = (rawNutrients[field.key] ?? "").trim();
       if (!rawValue) return [];
@@ -243,7 +243,7 @@ export function RationCompositionEditor({
                   <details className="sm:col-span-2 rounded-lg bg-slate-50 p-3">
                     <summary className="cursor-pointer text-sm font-medium">آنالیز و مشخصات تغذیه‌ای (همه اختیاری)</summary>
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {getIngredientProfileFields(group).map((field) => <label key={field.key} className="text-xs text-slate-600">{field.label}{field.unit ? ` (${field.unit})` : ""}
+                      {getIngredientProfileFields(group, newName[group] ?? "").map((field) => <label key={field.key} className="text-xs text-slate-600">{field.label}{field.unit ? ` (${field.unit})` : ""}
                         <input type={field.type === "text" ? "text" : "number"} min={field.type === "text" ? undefined : "0"} step={field.type === "text" ? undefined : "any"}
                           placeholder={field.placeholder} className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
                           value={nutrientValues[group]?.[field.key] ?? ""}
