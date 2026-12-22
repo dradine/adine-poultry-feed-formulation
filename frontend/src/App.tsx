@@ -519,7 +519,7 @@ export default function App() {
           aliases: row.aliases ?? [], nutrient_profile: row.nutrientProfile ?? {},
           scientific_status: row.scientificStatus ?? (Object.keys(row.nutrientProfile ?? {}).length ? "awaiting_review" : "nutrient_profile_missing"),
           archived_at: row.archivedAt ?? null, record_version: row.recordVersion ?? 1,
-          created_at: null, updated_at: row.updatedAt ?? null, cloud: false
+          created_at: null, updated_at: row.updatedAt ?? null, serverId: row.serverId ?? null, cloud: Boolean(row.cloud)
         }));
       const managed = [...cloudManaged, ...localManaged].sort((a, b) => a.name.localeCompare(b.name));
       setTenantIngredientRecords(managed);
@@ -1085,7 +1085,8 @@ export default function App() {
       grade: updated.grade ?? null, manufacturer: updated.manufacturer ?? null, sku: updated.sku ?? null,
       aliases: updated.aliases ?? [], nutrientProfile: updated.nutrient_profile ?? {},
       archivedAt: updated.archived_at ?? null, recordVersion: updated.record_version ?? 1,
-      scientificStatus: updated.scientific_status, updatedAt: updated.updated_at ?? new Date().toISOString()
+      scientificStatus: updated.scientific_status, serverId: updated.serverId ?? null, cloud: updated.cloud,
+      updatedAt: updated.updated_at ?? new Date().toISOString()
     });
     setTenantIngredientRecords((current) => current.map((item) => item.code === updated.code ? updated : item));
     setIngredientCatalog((current) => {
