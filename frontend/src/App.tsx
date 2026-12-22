@@ -2312,32 +2312,42 @@ export default function App() {
                           }}
                           onCustomIngredientAdd={async (item) => {
                             const tenantId = workspace?.tenantId ?? "local-only";
+                            const scientificStatus = Object.keys(item.nutrient_profile ?? {}).length ? "awaiting_review" : "nutrient_profile_missing";
+                            const updatedAt = new Date().toISOString();
                             await localDb.ingredients.put({
                               id: item.ingredient_id, tenantId, name: item.canonical_name,
                               category: item.ingredient_group, grade: item.grade ?? null,
                               manufacturer: item.manufacturer ?? null, sku: item.sku ?? null,
                               aliases: item.aliases ?? [], nutrientProfile: item.nutrient_profile ?? {},
-                              updatedAt: new Date().toISOString()
+                              archivedAt: null, recordVersion: 1, scientificStatus, updatedAt
                             });
-                            let cloudSaved = false;
+                            let cloudRow: Record<string, any> | null = null;
                             if (workspace?.tenantId && supabase && online) {
-                              const { error } = await supabase.from("tenant_ingredients").insert({
+                              const { data, error } = await supabase.from("tenant_ingredients").insert({
                                 tenant_id: workspace.tenantId, ingredient_code: item.ingredient_id,
                                 canonical_name: item.canonical_name, ingredient_group: item.ingredient_group,
                                 grade: item.grade ?? null, manufacturer: item.manufacturer ?? null,
                                 sku: item.sku ?? null, aliases: item.aliases ?? [],
-                                nutrient_profile: item.nutrient_profile ?? {},
-                                scientific_status: Object.keys(item.nutrient_profile ?? {}).length ? "awaiting_review" : "nutrient_profile_missing"
-                              });
-                              cloudSaved = !error;
+                                nutrient_profile: item.nutrient_profile ?? {}, scientific_status: scientificStatus
+                              }).select("tenant_ingredient_id,record_version,archived_at,created_at,updated_at").single();
+                              if (!error && data) cloudRow = data as Record<string, any>;
                             }
-                            setManualAnalysisMessage(cloudSaved
+                            const managedRecord: ManagedTenantIngredient = {
+                              id: item.ingredient_id, serverId: cloudRow?.tenant_ingredient_id ?? null,
+                              code: item.ingredient_id, name: item.canonical_name, category: item.ingredient_group,
+                              grade: item.grade ?? null, manufacturer: item.manufacturer ?? null, sku: item.sku ?? null,
+                              aliases: item.aliases ?? [], nutrient_profile: item.nutrient_profile ?? {},
+                              scientific_status: scientificStatus, archived_at: cloudRow?.archived_at ?? null,
+                              record_version: Number(cloudRow?.record_version ?? 1), created_at: cloudRow?.created_at ?? updatedAt,
+                              updated_at: cloudRow?.updated_at ?? updatedAt, cloud: Boolean(cloudRow)
+                            };
+                            setTenantIngredientRecords((current) => [managedRecord, ...current.filter((row) => row.code !== item.ingredient_id)]);
+                            setManualAnalysisMessage(cloudRow
                               ? "ماده در فهرست اختصاصی فضای کاری ذخیره شد؛ پروفایل تغذیه‌ای آن هنوز تأیید نشده است."
-                              : "ماده در حافظه محلی این دستگاه ذخیره شد؛ برای دسترسی روی دستگاه‌های دیگر، همگام‌سازی فضای کاری لازم است.");
+                              : "ماده در حافظه محلی این دستگاه ذخیره شد؛ برای دسترسی روی دستگاه‌های دیگر، ذخیره ابری لازم است.");
                             setIngredientCatalog((current) => current.some((row) => row.ingredient_id === item.ingredient_id)
                               ? current : [...current, item]);
-                          }}
-                          disabled={manualAnalysisLoading}
+                          }}                          disabled={manualAnalysisLoading}
                         />
                         {rationCompositionHasUnlinkedRows && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">یک یا چند ماده فقط در ترکیب جیره ثبت شده و هنوز به محموله و آنالیز تأییدشده متصل نیستند؛ هزینه‌گذاری انجام می‌شود، اما تحلیل علمی این اقلام تا تأیید داده و اتصال به محموله معتبر فعال نخواهد شد.</p>}
                         <div className="mt-3 flex flex-wrap items-center gap-3">
