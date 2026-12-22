@@ -1137,6 +1137,61 @@ export default function App() {
     await updateManagedTenantIngredient(record, { archived_at: null }, "restored");
   }
 
+  async function syncLocalTenantIngredient(record: ManagedTenantIngredient) {
+    if (!workspace?.tenantId || !supabase || !online) {
+      throw new Error("برای ذخیره در فضای کاری، ورود به حساب و اتصال آنلاین لازم است.");
+    }
+    const selectFields = "tenant_ingredient_id,ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status,archived_at,record_version,created_at,updated_at";
+    const { data: existing, error: lookupError } = await supabase.from("tenant_ingredients")
+      .select(selectFields).eq("tenant_id", workspace.tenantId)
+      .eq("ingredient_code", record.code).maybeSingle();
+    if (lookupError) throw new Error(lookupError.message);
+    let data: Record<string, any> | null = existing as Record<string, any> | null;
+    if (!data) {
+      const { data: inserted, error } = await supabase.from("tenant_ingredients").insert({
+        tenant_id: workspace.tenantId, ingredient_code: record.code,
+        canonical_name: record.name, ingredient_group: record.category,
+        grade: record.grade ?? null, manufacturer: record.manufacturer ?? null,
+        sku: record.sku ?? null, aliases: record.aliases ?? [],
+        nutrient_profile: record.nutrient_profile ?? {},
+        scientific_status: record.scientific_status,
+        archived_at: record.archived_at ?? null
+      }).select(selectFields).single();
+      if (error) throw new Error(error.message);
+      data = inserted as Record<string, any>;
+    }
+    const synced: ManagedTenantIngredient = {
+      id: String(data.ingredient_code), serverId: String(data.tenant_ingredient_id),
+      code: String(data.ingredient_code), name: String(data.canonical_name), category: String(data.ingredient_group),
+      grade: data.grade ?? null, manufacturer: data.manufacturer ?? null, sku: data.sku ?? null,
+      aliases: Array.isArray(data.aliases) ? data.aliases : [],
+      nutrient_profile: data.nutrient_profile ?? {}, scientific_status: String(data.scientific_status),
+      archived_at: data.archived_at ?? null, record_version: Number(data.record_version ?? 1),
+      created_at: data.created_at ?? null, updated_at: data.updated_at ?? null, cloud: true
+    };
+    await localDb.ingredients.put({
+      id: synced.code, tenantId: workspace.tenantId, name: synced.name, category: synced.category,
+      grade: synced.grade ?? null, manufacturer: synced.manufacturer ?? null, sku: synced.sku ?? null,
+      aliases: synced.aliases, nutrientProfile: synced.nutrient_profile,
+      archivedAt: synced.archived_at ?? null, recordVersion: synced.record_version ?? 1,
+      scientificStatus: synced.scientific_status, serverId: synced.serverId ?? null,
+      cloud: true, updatedAt: synced.updated_at ?? new Date().toISOString()
+    });
+    setTenantIngredientRecords((current) => current.map((item) => item.code === synced.code ? synced : item));
+    setIngredientCatalog((current) => [
+      ...current.filter((item) => item.ingredient_id !== synced.code),
+      {
+        ingredient_id: synced.code, canonical_name: synced.name, ingredient_group: synced.category,
+        grade: synced.grade ?? undefined, manufacturer: synced.manufacturer ?? undefined, sku: synced.sku ?? undefined,
+        aliases: synced.aliases, nutrient_profile: synced.nutrient_profile,
+        data_status: synced.archived_at ? "ماده بایگانی‌شده؛ فقط برای سوابق جیره"
+          : synced.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+          : synced.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : synced.scientific_status,
+        custom: true, archived: Boolean(synced.archived_at)
+      }
+    ]);
+  }
+
   function selectWorkbenchBase(inclusions: Record<string, number>, label: string) {
     if (!inclusions || !Object.keys(inclusions).length) return;
     setWorkbenchBaseInclusions(inclusions);
@@ -2391,6 +2446,8 @@ export default function App() {
                           canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
                           online={online}
                           collapsedByDefault
+                          canSyncLocal={Boolean(workspace?.tenantId && online)}
+                          onSync={syncLocalTenantIngredient}
                           onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
                           onArchive={archiveTenantIngredient}
                           onRestore={restoreTenantIngredient}
@@ -2816,6 +2873,8 @@ export default function App() {
                 records={tenantIngredientRecords}
                 canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
                 online={online}
+                canSyncLocal={Boolean(workspace?.tenantId && online)}
+                onSync={syncLocalTenantIngredient}
                 onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
                 onArchive={archiveTenantIngredient}
                 onRestore={restoreTenantIngredient}
