@@ -19,6 +19,37 @@ const commonFeedFields: IngredientProfileField[] = [
   { key: "amen_kcal_kg", label: "AMEn", unit: "kcal/kg" }
 ];
 
+const oilFields: IngredientProfileField[] = [
+  { key: "moisture_pct", label: "رطوبت", unit: "%" },
+  { key: "ether_extract_pct", label: "چربی خام", unit: "%" },
+  { key: "free_fatty_acids_pct", label: "اسیدهای چرب آزاد (FFA)", unit: "%" },
+  { key: "acid_value_mg_koh_g", label: "عدد اسیدی", unit: "mg KOH/g" },
+  { key: "miu_pct", label: "رطوبت، ناخالصی و مواد غیرقابل‌حل (MIU)", unit: "%" },
+  { key: "peroxide_value_meq_kg", label: "عدد پراکسید", unit: "meq O₂/kg" },
+  { key: "anisidine_value", label: "عدد آنیزیدین", unit: "—" },
+  { key: "totox_value", label: "TOTOX", unit: "—" },
+  { key: "ame_kcal_kg", label: "AME", unit: "kcal/kg" },
+  { key: "amen_kcal_kg", label: "AMEn", unit: "kcal/kg" },
+  { key: "oil_source", label: "منبع روغن", type: "text", placeholder: "مثلاً سویا، پالم، آفتابگردان" },
+  { key: "refining_status", label: "وضعیت تصفیه", type: "text", placeholder: "خام / تصفیه‌شده / اسیدول" },
+  { key: "fatty_acid_profile", label: "پروفایل اسیدهای چرب", type: "text" }
+];
+
+const soybeanMealFields: IngredientProfileField[] = [
+  ...commonFeedFields,
+  { key: "NDF_pct", label: "NDF", unit: "%" },
+  { key: "ADF_pct", label: "ADF", unit: "%" },
+  { key: "urease_activity_delta_ph", label: "فعالیت اوره‌آز", unit: "ΔpH" },
+  { key: "koh_protein_solubility_pct", label: "حلالیت پروتئین در KOH", unit: "%" },
+  { key: "trypsin_inhibitor_tiu_mg", label: "مهارکننده تریپسین", unit: "TIU/mg" },
+  { key: "reactive_lysine_pct", label: "لیزین واکنش‌پذیر", unit: "%" },
+  { key: "total_lysine_pct", label: "لیزین کل", unit: "%" },
+  { key: "total_methionine_pct", label: "متیونین کل", unit: "%" },
+  { key: "total_cystine_pct", label: "سیستین کل", unit: "%" },
+  { key: "source_crop", label: "منشأ دانه", type: "text" },
+  { key: "extraction_process", label: "روش استخراج / فرآوری حرارتی", type: "text" }
+];
+
 const fieldsByGroup: Record<string, IngredientProfileField[]> = {
   "مواد پایه و انرژی‌زا": [
     ...commonFeedFields,
@@ -123,6 +154,9 @@ const fieldsByGroup: Record<string, IngredientProfileField[]> = {
   ]
 };
 
-export function getIngredientProfileFields(group: string): IngredientProfileField[] {
+export function getIngredientProfileFields(group: string, ingredientName = ""): IngredientProfileField[] {
+  const name = ingredientName.trim().toLowerCase();
+  if (group === "مواد پایه و انرژی‌زا" && /(روغن|oil|fat|چربی)/i.test(name)) return oilFields;
+  if (group === "مواد پایه و انرژی‌زا" && /(سویا|soybean|soya|کنجاله|meal)/i.test(name)) return soybeanMealFields;
   return fieldsByGroup[group] ?? fieldsByGroup["سایر مواد اولیه"];
 }
