@@ -2386,6 +2386,16 @@ export default function App() {
                           }}
                           disabled={manualAnalysisLoading}
                         />
+                        <TenantIngredientManager
+                          records={tenantIngredientRecords}
+                          canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
+                          online={online}
+                          collapsedByDefault
+                          onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
+                          onArchive={archiveTenantIngredient}
+                          onRestore={restoreTenantIngredient}
+                          onLoadHistory={loadTenantIngredientHistory}
+                        />
                         {rationCompositionHasUnlinkedRows && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">یک یا چند ماده فقط در ترکیب جیره ثبت شده و هنوز به محموله و آنالیز تأییدشده متصل نیستند؛ هزینه‌گذاری انجام می‌شود، اما تحلیل علمی این اقلام تا تأیید داده و اتصال به محموله معتبر فعال نخواهد شد.</p>}
                         <div className="mt-3 flex flex-wrap items-center gap-3">
                           <button type="button" className="secondary-button" onClick={() => void saveRationCompositionToWorkspace()}
