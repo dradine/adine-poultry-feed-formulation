@@ -12,6 +12,7 @@ export type RationCatalogIngredient = {
   manufacturer?: string;
   sku?: string;
   custom?: boolean;
+  archived?: boolean;
   nutrient_profile?: Record<string, unknown>;
 };
 
@@ -194,7 +195,7 @@ export function RationCompositionEditor({
       {groupedCatalog.map(([group, items]) => {
         const isOpen = expanded.includes(group);
         const query = (search[group] ?? "").trim().toLocaleLowerCase();
-        const available = items.filter((item) => !selectedIds.has(item.ingredient_id)
+        const available = items.filter((item) => !item.archived && !selectedIds.has(item.ingredient_id)
           && (!query || [item.canonical_name, item.ingredient_id, item.manufacturer ?? "", item.sku ?? "", ...(item.aliases ?? [])].some((value) => value.toLocaleLowerCase().includes(query))));
         const groupRows = rows.map((row, index) => ({ row, index, item: allCatalog.find((item) => item.ingredient_id === row.ingredientId) }))
           .filter(({ item }) => item && existingRationGroupLabel(item.ingredient_group) === group);
