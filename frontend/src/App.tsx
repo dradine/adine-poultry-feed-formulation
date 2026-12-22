@@ -2778,6 +2778,7 @@ export default function App() {
               <TenantIngredientManager
                 records={tenantIngredientRecords}
                 canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
+                online={online}
                 onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
                 onArchive={archiveTenantIngredient}
                 onRestore={restoreTenantIngredient}
