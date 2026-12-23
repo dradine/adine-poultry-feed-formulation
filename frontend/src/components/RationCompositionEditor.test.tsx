@@ -18,7 +18,7 @@ describe("RationCompositionEditor", () => {
     for (const group of ["مواد پایه و انرژی‌زا", "مواد معدنی", "اسیدهای آمینه", "کنسانتره‌ها", "مکمل‌ها و پرمیکس‌ها", "افزودنی‌ها و آنزیم‌ها", "سایر مواد اولیه"]) {
       expect(html).toContain(group);
     }
-    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('aria-label="افزودن ماده به ترکیب جیره"');
     expect(html).toContain("مواد پایه و انرژی‌زا — ذرت دانه‌ای");
     expect(html).toContain("مواد پایه و انرژی‌زا — کنجاله سویا ۴۶٪");
