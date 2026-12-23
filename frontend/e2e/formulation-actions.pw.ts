@@ -64,6 +64,7 @@ test("custom ingredients can be edited, archived, restored and inspected in revi
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await compositionEditor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا");
   await compositionEditor.getByLabel("گرید سویا (اجباری)").fill("۴۶٪");
+  await compositionEditor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)").click();
   await expect(compositionEditor.getByText("فعالیت اوره‌آز")).toBeVisible();
   await compositionEditor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
 
