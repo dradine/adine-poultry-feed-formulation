@@ -178,6 +178,39 @@ def validate_formulation_coverage(decisions: list[Any]) -> None:
         )
 
 
+def validate_server_requirement_contract(expected_ids: set[str], supplied_ids: list[str]) -> None:
+    """Fail closed unless the client sends the exact server-derived nutrient set once each."""
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    for nutrient_id in supplied_ids:
+        if nutrient_id in seen:
+            duplicates.add(nutrient_id)
+        seen.add(nutrient_id)
+    if duplicates:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "BLOCKED_DUPLICATE_REQUIREMENT_IDS",
+                "duplicate_nutrients": sorted(duplicates),
+                "message": "Each server-defined nutrient requirement must be supplied exactly once.",
+            },
+        )
+
+    supplied = set(supplied_ids)
+    missing = sorted(expected_ids - supplied)
+    unexpected = sorted(supplied - expected_ids)
+    if not expected_ids or missing or unexpected:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "BLOCKED_INCOMPLETE_REQUIREMENT_SET",
+                "missing_nutrients": missing,
+                "unsupported_nutrients": unexpected,
+                "message": "Formulation requirements must exactly match the complete in-scope server source contract; selected client rows cannot define completeness.",
+            },
+        )
+
+
 async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str, Any]:
     """Validate all client-supplied requirements against approved, versioned database rows."""
     policy = request.requirement_policy
@@ -227,13 +260,6 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             },
         )
 
-    if not isinstance(request, RationAnalysisRequest):
-        request.ingredients = await fetch_approved_lot_inputs(
-            tenant_id=tenant_id,
-            supplied_ingredients=request.ingredients,
-            currency=getattr(request, "currency", None),
-        )
-
     is_arian_proxy = request.strain_profile_id == "ARIAN"
     if is_arian_proxy and (
         request.proxy_declaration is None
@@ -257,27 +283,6 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
 
 
     ingredient_policy_manifest: list[dict[str, Any]] = []
-    if isinstance(request, FormulationRequest):
-        policy_rows = await fetch_ingredient_use_policies(
-            [ingredient.ingredient_id for ingredient in request.ingredients]
-        )
-        policy_map = resolve_ingredient_use_policy_map(
-            policy_rows,
-            [ingredient.ingredient_id for ingredient in request.ingredients],
-            context,
-        )
-        request.ingredients = [
-            ingredient.model_copy(update={
-                "min_inclusion": policy_map[ingredient.ingredient_id]["min_inclusion"],
-                "max_inclusion": policy_map[ingredient.ingredient_id]["max_inclusion"],
-            })
-            for ingredient in request.ingredients
-        ]
-        ingredient_policy_manifest = [
-            policy_map[ingredient.ingredient_id]
-            for ingredient in request.ingredients
-        ]
-        request.ingredient_use_policy_manifest = ingredient_policy_manifest
 
     profiles = await fetch_requirement_profiles(include_draft=True)
     profile_provenance = request.profile_provenance
@@ -320,19 +325,41 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             breeder_profiles=breeder_profiles,
             nasem_profiles=nasem_profiles,
         ))
-        supplied_ids = {item.nutrient_id for item in request.requirements}
-        missing_ids = sorted(expected_ids - supplied_ids)
-        unexpected_ids = sorted(supplied_ids - expected_ids)
-        if not expected_ids or missing_ids or unexpected_ids:
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "BLOCKED_INCOMPLETE_REQUIREMENT_SET",
-                    "missing_nutrients": missing_ids,
-                    "unsupported_nutrients": unexpected_ids,
-                    "message": "Formulation requirements must exactly match the complete in-scope server source contract; selected client rows cannot define completeness.",
-                },
-            )
+        validate_server_requirement_contract(
+            expected_ids,
+            [item.nutrient_id for item in request.requirements],
+        )
+
+    # Reject an incomplete client requirement set before any lot/COA/price or policy lookup.
+    # This ordering ensures a client cannot trigger operational data access with a partial contract.
+    if not isinstance(request, RationAnalysisRequest):
+        request.ingredients = await fetch_approved_lot_inputs(
+            tenant_id=tenant_id,
+            supplied_ingredients=request.ingredients,
+            currency=getattr(request, "currency", None),
+        )
+
+    if isinstance(request, FormulationRequest):
+        policy_rows = await fetch_ingredient_use_policies(
+            [ingredient.ingredient_id for ingredient in request.ingredients]
+        )
+        policy_map = resolve_ingredient_use_policy_map(
+            policy_rows,
+            [ingredient.ingredient_id for ingredient in request.ingredients],
+            context,
+        )
+        request.ingredients = [
+            ingredient.model_copy(update={
+                "min_inclusion": policy_map[ingredient.ingredient_id]["min_inclusion"],
+                "max_inclusion": policy_map[ingredient.ingredient_id]["max_inclusion"],
+            })
+            for ingredient in request.ingredients
+        ]
+        ingredient_policy_manifest = [
+            policy_map[ingredient.ingredient_id]
+            for ingredient in request.ingredients
+        ]
+        request.ingredient_use_policy_manifest = ingredient_policy_manifest
 
     nutrient_compatibility = None
     if not isinstance(request, RationAnalysisRequest):
