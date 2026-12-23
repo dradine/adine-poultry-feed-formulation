@@ -217,7 +217,7 @@ export function RationCompositionEditor({
         </div>
       </div>
 
-      {groupedCatalog.map(([group, items]) => {
+      {groupedCatalog.map(([group]) => {
         const isOpen = expanded.includes(group);
         const groupRows = rows.map((row, index) => {
           const catalogItem = allCatalog.find((item) => item.ingredient_id === row.ingredientId);
