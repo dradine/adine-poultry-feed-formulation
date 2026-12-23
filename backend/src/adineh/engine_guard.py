@@ -283,27 +283,6 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
 
 
     ingredient_policy_manifest: list[dict[str, Any]] = []
-    if isinstance(request, FormulationRequest):
-        policy_rows = await fetch_ingredient_use_policies(
-            [ingredient.ingredient_id for ingredient in request.ingredients]
-        )
-        policy_map = resolve_ingredient_use_policy_map(
-            policy_rows,
-            [ingredient.ingredient_id for ingredient in request.ingredients],
-            context,
-        )
-        request.ingredients = [
-            ingredient.model_copy(update={
-                "min_inclusion": policy_map[ingredient.ingredient_id]["min_inclusion"],
-                "max_inclusion": policy_map[ingredient.ingredient_id]["max_inclusion"],
-            })
-            for ingredient in request.ingredients
-        ]
-        ingredient_policy_manifest = [
-            policy_map[ingredient.ingredient_id]
-            for ingredient in request.ingredients
-        ]
-        request.ingredient_use_policy_manifest = ingredient_policy_manifest
 
     profiles = await fetch_requirement_profiles(include_draft=True)
     profile_provenance = request.profile_provenance
@@ -351,13 +330,36 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             [item.nutrient_id for item in request.requirements],
         )
 
-    # Reject an incomplete client requirement set before any lot/COA/price lookup.
+    # Reject an incomplete client requirement set before any lot/COA/price or policy lookup.
+    # This ordering ensures a client cannot trigger operational data access with a partial contract.
     if not isinstance(request, RationAnalysisRequest):
         request.ingredients = await fetch_approved_lot_inputs(
             tenant_id=tenant_id,
             supplied_ingredients=request.ingredients,
             currency=getattr(request, "currency", None),
         )
+
+    if isinstance(request, FormulationRequest):
+        policy_rows = await fetch_ingredient_use_policies(
+            [ingredient.ingredient_id for ingredient in request.ingredients]
+        )
+        policy_map = resolve_ingredient_use_policy_map(
+            policy_rows,
+            [ingredient.ingredient_id for ingredient in request.ingredients],
+            context,
+        )
+        request.ingredients = [
+            ingredient.model_copy(update={
+                "min_inclusion": policy_map[ingredient.ingredient_id]["min_inclusion"],
+                "max_inclusion": policy_map[ingredient.ingredient_id]["max_inclusion"],
+            })
+            for ingredient in request.ingredients
+        ]
+        ingredient_policy_manifest = [
+            policy_map[ingredient.ingredient_id]
+            for ingredient in request.ingredients
+        ]
+        request.ingredient_use_policy_manifest = ingredient_policy_manifest
 
     nutrient_compatibility = None
     if not isinstance(request, RationAnalysisRequest):
