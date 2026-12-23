@@ -481,6 +481,7 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
+    setTenantIngredientRecords([]);
     const loadCatalog = async () => {
       let base: RationCatalogIngredient[] = DEFAULT_INGREDIENTS;
       if (supabase) {
@@ -531,7 +532,11 @@ export default function App() {
           created_at: null, updated_at: row.updatedAt ?? null, serverId: row.serverId ?? null, cloud: Boolean(row.cloud)
         }));
       const managed = [...cloudManaged, ...localManaged].sort((a, b) => a.name.localeCompare(b.name));
-      setTenantIngredientRecords(managed);
+      setTenantIngredientRecords((current) => {
+        const byCode = new Map(current.map((row) => [row.code, row]));
+        for (const row of managed) byCode.set(row.code, row);
+        return [...byCode.values()];
+      });
       const custom: RationCatalogIngredient[] = managed.map((row) => ({
         ingredient_id: row.code, canonical_name: row.name, ingredient_group: row.category,
         grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
@@ -541,7 +546,11 @@ export default function App() {
           : row.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : row.scientific_status,
         custom: true, archived: Boolean(row.archived_at)
       }));
-      setIngredientCatalog([...base, ...custom.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id))]);
+      setIngredientCatalog((current) => {
+        const knownIds = new Set([...base, ...custom].map((row) => row.ingredient_id));
+        const concurrentCustom = current.filter((row) => row.custom && !knownIds.has(row.ingredient_id));
+        return [...base, ...custom.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id)), ...concurrentCustom];
+      });
     };
     void loadCatalog();
     return () => { alive = false; };
