@@ -37,6 +37,8 @@ type Props = {
   onBatchSizeChange: (value: number) => void;
   onCustomIngredientAdd?: (ingredient: RationCatalogIngredient) => void | Promise<void>;
   disabled?: boolean;
+  /** Optional initial expansion for focused component tests; production defaults remain collapsed. */
+  initialExpandedGroups?: string[];
 };
 
 const numberOrNull = (value: string): number | null => {
