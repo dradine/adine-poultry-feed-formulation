@@ -14,8 +14,6 @@ describe("RationCompositionEditor", () => {
   it("renders all seven catalog groups without requiring physical lots", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000, rows: [], onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
-    }));onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
-      initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
     for (const group of ["مواد پایه و انرژی‌زا", "مواد معدنی", "اسیدهای آمینه", "کنسانتره‌ها", "مکمل‌ها و پرمیکس‌ها", "افزودنی‌ها و آنزیم‌ها", "سایر مواد اولیه"]) {
       expect(html).toContain(group);
@@ -41,7 +39,6 @@ describe("RationCompositionEditor", () => {
     expect(html).toContain("جمع هزینه بچ");
     expect(html).toContain("قیمت تمام‌شده هر کیلو");
   });
-
 
   it("keeps the custom ingredient form collapsed until explicitly opened", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
@@ -93,7 +90,9 @@ describe("RationCompositionEditor", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000,
       rows: [{ ingredientId: "SOYBEAN_MEAL_46", percent: "40", weightKg: "400", priceTomanPerKg: "", basis: "percent" }],
-      
+      onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+      initialExpandedGroups: ["مواد پروتئینی"],
+    }));
     expect(html).toContain("کنجاله سویا ۴۶٪");
     expect(html).toContain("نیازمند بررسی منبع");
     expect(html).toContain("قیمت برخی مواد وارد نشده");
