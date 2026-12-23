@@ -517,3 +517,13 @@ def test_incomplete_server_requirement_contract_blocks_before_lot_or_policy_look
     assert exc.value.status_code == 422
     assert exc.value.detail["code"] == "BLOCKED_INCOMPLETE_REQUIREMENT_SET"
     assert exc.value.detail["missing_nutrients"] == ["SID_LYSINE"]
+
+    request.requirements = [
+        SimpleNamespace(nutrient_id="CP"),
+        SimpleNamespace(nutrient_id="SID_LYSINE"),
+        SimpleNamespace(nutrient_id="CP"),
+    ]
+    with pytest.raises(HTTPException) as duplicate:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+    assert duplicate.value.detail["code"] == "BLOCKED_DUPLICATE_REQUIREMENT_IDS"
+    assert duplicate.value.detail["duplicate_nutrients"] == ["CP"]
