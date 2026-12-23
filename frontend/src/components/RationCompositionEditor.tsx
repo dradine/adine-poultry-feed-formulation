@@ -58,7 +58,6 @@ export function RationCompositionEditor({
     }).filter(Boolean))];
     return selectedGroups.length ? selectedGroups : [EXISTING_RATION_GROUP_ORDER[0]];
   });
-  const [search, setSearch] = useState<Record<string, string>>({});
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
@@ -226,9 +225,6 @@ export function RationCompositionEditor({
 
       {groupedCatalog.map(([group, items]) => {
         const isOpen = expanded.includes(group);
-        const query = (search[group] ?? "").trim().toLocaleLowerCase();
-        const available = items.filter((item) => !item.archived && !selectedIds.has(item.ingredient_id)
-          && (!query || [item.canonical_name, item.ingredient_id, item.manufacturer ?? "", item.sku ?? "", ...(item.aliases ?? [])].some((value) => value.toLocaleLowerCase().includes(query))));
         const groupRows = rows.map((row, index) => {
           const catalogItem = allCatalog.find((item) => item.ingredient_id === row.ingredientId);
           const item = catalogItem ? {
