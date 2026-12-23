@@ -51,10 +51,13 @@ const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maxi
 export function RationCompositionEditor({
   catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false
 }: Props) {
-  const [expanded, setExpanded] = useState<string[]>(() => [...new Set(rows.map((row) => {
-    const item = catalog.find((entry) => entry.ingredient_id === row.ingredientId);
-    return item ? existingRationGroupLabel(item.ingredient_group) : "";
-  }).filter(Boolean))]);
+  const [expanded, setExpanded] = useState<string[]>(() => {
+    const selectedGroups = [...new Set(rows.map((row) => {
+      const item = catalog.find((entry) => entry.ingredient_id === row.ingredientId);
+      return item ? existingRationGroupLabel(item.ingredient_group) : "";
+    }).filter(Boolean))];
+    return selectedGroups.length ? selectedGroups : [EXISTING_RATION_GROUP_ORDER[0]];
+  });
   const [search, setSearch] = useState<Record<string, string>>({});
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
@@ -202,6 +205,25 @@ export function RationCompositionEditor({
           <span className="mx-2">|</span>
           جمع وزن: <strong>{numeric(totals.weight)} کیلوگرم</strong>
         </div>
+      </div>
+
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+        <label className="block text-sm font-semibold text-slate-800">
+          + افزودن ماده به ترکیب جیره
+          <select
+            aria-label="افزودن ماده به ترکیب جیره"
+            className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm font-normal"
+            value=""
+            disabled={disabled || allCatalog.every((item) => item.archived || selectedIds.has(item.ingredient_id))}
+            onChange={(event) => { if (event.target.value) add(event.target.value); }}
+          >
+            <option value="">انتخاب ماده اولیه از همه دسته‌ها...</option>
+            {groupedCatalog.flatMap(([group, items]) => items
+              .filter((item) => !item.archived && !selectedIds.has(item.ingredient_id))
+              .map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{group} — {item.canonical_name}</option>))}
+          </select>
+        </label>
+        <p className="mt-2 text-xs text-slate-600">مواد انتخاب‌شده در جدول دسته مربوط نمایش داده می‌شوند؛ برای ثبت ماده‌ای که در فهرست نیست، فرم «افزودن ماده جدید» داخل همان دسته را باز کنید.</p>
       </div>
 
       {groupedCatalog.map(([group, items]) => {
