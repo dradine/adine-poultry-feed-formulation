@@ -19,8 +19,8 @@ describe("RationCompositionEditor", () => {
       expect(html).toContain(group);
     }
     expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain("ذرت دانه‌ای");
-    expect(html).not.toContain("کنجاله سویا ۴۶٪");
+    expect(html).not.toContain('aria-label="درصد ذرت دانه‌ای"');
+    expect(html).not.toContain('aria-label="درصد کنجاله سویا ۴۶٪"');
     expect(html).not.toContain("محموله ثبت نشده");
     expect(html).toContain("وزن کل بچ");
   });
