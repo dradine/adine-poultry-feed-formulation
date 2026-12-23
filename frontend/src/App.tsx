@@ -118,6 +118,7 @@ export default function App() {
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
+  const [returnToAnalysisAfterLotSave, setReturnToAnalysisAfterLotSave] = useState(false);
   const [ingredients, setIngredients] = useState<LocalIngredientLot[]>([]);
   const [ingredientCategoryById, setIngredientCategoryById] = useState<Record<string, string>>({});
   const [analysisRecords, setAnalysisRecords] = useState<LocalIngredientAnalysis[]>([]);
@@ -727,7 +728,7 @@ export default function App() {
     if (dmPercent !== null && (!Number.isFinite(dmPercent) || dmPercent <= 0 || dmPercent > 100)) { setSaveMessage("درصد ماده خشک باید بین صفر و صد باشد."); return; }
     if (coaFile && (coaFile.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(coaFile.type))) { setSaveMessage("فایل COA باید PDF/JPG/PNG و حداکثر ۱۰ مگابایت باشد."); return; }
     try {
-      await saveIngredientLotLocal({
+      const savedLot = await saveIngredientLotLocal({
         tenantId: localScopeId, ingredientId, ingredientName: selected.canonical_name, lotCode: lotCode.trim(),
         supplierName, originCountry, sampleId, dryMatterFraction: dmPercent === null ? null : dmPercent / 100,
         pricePerKg: price, currency: priceCurrency, coaFile
@@ -737,6 +738,14 @@ export default function App() {
       setSaveMessage("محموله در حافظه محلی ثبت شد؛ تا دریافت آنالیز معتبر و بررسی COA، تأییدنشده است.");
       setCounts(await getLocalCounts(localScopeId));
       setIngredients(await getLocalIngredientLots(localScopeId));
+      if (returnToAnalysisAfterLotSave) {
+        setSelectedLotIds((current) => [...current.filter((id) => id !== savedLot.id), savedLot.id]);
+        const matchingComposition = rationCompositionRows.find((row) => row.ingredientId === savedLot.ingredientId);
+        if (matchingComposition) setManualInclusionInputs((current) => ({ ...current, [savedLot.id]: matchingComposition.percent }));
+        setReturnToAnalysisAfterLotSave(false);
+        setPage("formulation");
+        setSaveMessage("محموله ثبت و به بخش اتصال محموله‌ها در تحلیل جیره اضافه شد. برای استفاده در تحلیل، درصد ورود را مشخص کنید.");
+      }
     } catch (error) {
       setSaveMessage(error instanceof Error ? error.message : "ذخیره محموله انجام نشد.");
     }
@@ -2316,7 +2325,16 @@ export default function App() {
                     <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>اتصال به محموله‌های مواد</strong><small>انتخاب محموله و مشاهده وضعیت تأیید آنالیز</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
                     <div className="analysis-step-body">
                     <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
-                    <p className="muted-note">در مسیر عملیاتی فقط محموله و آنالیز تأییدشده پذیرفته می‌شود؛ برای پیش‌نمایش پژوهشی می‌توانید محموله دارای قیمت و آنالیز واردشده را نیز انتخاب کنید. وضعیت تأیید هر مورد جداگانه نمایش داده می‌شود.</p>
+                    <p className="muted-note">محموله یعنی خرید/بار واقعی یک ماده (مثلاً ذرت یا کنجاله سویا) با کد، تأمین‌کننده و قیمت مستقل. اگر هنوز محموله‌ای ثبت نکرده‌اید، از دکمه زیر آن را از کاتالوگ مواد بسازید؛ سپس به همین صفحه برمی‌گردید.</p>
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
+                      <span className="min-w-0 flex-1 text-sm text-slate-700">ثبت محموله جدید از کاتالوگ ذرت، سویا و سایر مواد اولیه</span>
+                      <button type="button" className="primary-button" onClick={() => {
+                        setSaveMessage("");
+                        setReturnToAnalysisAfterLotSave(true);
+                        setPage("ingredients");
+                        setShowIngredientForm(true);
+                      }}><Plus size={16} /> افزودن محموله</button>
+                    </div>
                     <div className="analysis-accordion-list">
                         {candidateIngredientGroups.map(([category, rows], groupIndex) => (
                           <details className="analysis-accordion" key={category} open={groupIndex === 0}>
@@ -2935,7 +2953,7 @@ export default function App() {
                   <label>واحد پول<select value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value)}><option value="IRR">ریال (IRR)</option><option value="USD">دلار (USD)</option><option value="EUR">یورو (EUR)</option></select></label>
                   <label>گواهی آنالیز (COA)<input type="file" accept=".pdf,image/jpeg,image/png" onChange={(event) => setCoaFile(event.target.files?.[0] ?? null)} /></label>
                   {coaFile && <small className="muted-note">{coaFile.name} · {(coaFile.size / 1024).toFixed(0)} KB · پس از اتصال، در فضای خصوصی بارگذاری می‌شود.</small>}
-                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowIngredientForm(false)}>انصراف</button><button type="submit" className="primary-button">ذخیره محموله</button></div>
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setShowIngredientForm(false); setReturnToAnalysisAfterLotSave(false); if (returnToAnalysisAfterLotSave) setPage("formulation"); }}>انصراف</button><button type="submit" className="primary-button">ذخیره محموله</button></div>
                 </form>
               )}              {priceEditLotId && (
                 <form className="ingredient-form" onSubmit={handleSaveLotPrice}>
