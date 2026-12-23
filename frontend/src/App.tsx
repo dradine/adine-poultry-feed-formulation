@@ -2193,7 +2193,17 @@ export default function App() {
 
           {page === "formulation" && (
             <section className="panel workspace-panel">
-              <div className="panel-heading"><div><h3>{formulationMode === "analyze" ? "تحلیل جیره موجود" : "ساخت جیره جدید"}</h3><p>{formulationMode === "analyze" ? "مواد را از کاتالوگ انتخاب یا دستی اضافه کنید؛ وزن، درصد و قیمت را وارد کنید. برای تحلیل علمی، محموله و آنالیز تأییدشده لازم است؛ فرمول تغییر نمی‌کند." : "استاندارد گله، مواد اولیه و محدودیت‌های تولید را مشخص کنید تا موتور جیره جدید را محاسبه و سناریوها را مقایسه کند."}</p></div><span className="panel-icon">{formulationMode === "analyze" ? <Beaker size={18} /> : <Wheat size={18} />}</span></div>
+              <div className="panel-heading workspace-heading">
+                <button type="button" className="workspace-back-button" onClick={() => setPage("dashboard")} aria-label="بازگشت به صفحه اصلی" title="بازگشت به صفحه اصلی">
+                  <ChevronLeft size={19} />
+                  <span>بازگشت</span>
+                </button>
+                <div className="workspace-heading-copy">
+                  <h3>{formulationMode === "analyze" ? "تحلیل جیره موجود" : "ساخت جیره جدید"}</h3>
+                  <p>{formulationMode === "analyze" ? "ترکیب جیره را وارد کنید؛ سپس برای بررسی کفایت مواد مغذی، تحلیل را اجرا کنید." : "استاندارد گله، مواد اولیه و محدودیت‌های تولید را مشخص کنید تا موتور جیره جدید را محاسبه و سناریوها را مقایسه کند."}</p>
+                </div>
+                <span className="panel-icon">{formulationMode === "analyze" ? <Beaker size={18} /> : <Wheat size={18} />}</span>
+              </div>
               <section className="candidate-launch-panel" aria-label={formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات ساخت جیره جدید"}>
                 <div className="draft-section-heading"><strong>ورود اطلاعات جیره</strong><span>فرمول ثابت · بدون بهینه‌سازی</span></div>
                 <div className="form-grid">
