@@ -178,6 +178,39 @@ def validate_formulation_coverage(decisions: list[Any]) -> None:
         )
 
 
+def validate_server_requirement_contract(expected_ids: set[str], supplied_ids: list[str]) -> None:
+    """Fail closed unless the client sends the exact server-derived nutrient set once each."""
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    for nutrient_id in supplied_ids:
+        if nutrient_id in seen:
+            duplicates.add(nutrient_id)
+        seen.add(nutrient_id)
+    if duplicates:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "BLOCKED_DUPLICATE_REQUIREMENT_IDS",
+                "duplicate_nutrients": sorted(duplicates),
+                "message": "Each server-defined nutrient requirement must be supplied exactly once.",
+            },
+        )
+
+    supplied = set(supplied_ids)
+    missing = sorted(expected_ids - supplied)
+    unexpected = sorted(supplied - expected_ids)
+    if not expected_ids or missing or unexpected:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "BLOCKED_INCOMPLETE_REQUIREMENT_SET",
+                "missing_nutrients": missing,
+                "unsupported_nutrients": unexpected,
+                "message": "Formulation requirements must exactly match the complete in-scope server source contract; selected client rows cannot define completeness.",
+            },
+        )
+
+
 async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str, Any]:
     """Validate all client-supplied requirements against approved, versioned database rows."""
     policy = request.requirement_policy
@@ -320,19 +353,10 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             breeder_profiles=breeder_profiles,
             nasem_profiles=nasem_profiles,
         ))
-        supplied_ids = {item.nutrient_id for item in request.requirements}
-        missing_ids = sorted(expected_ids - supplied_ids)
-        unexpected_ids = sorted(supplied_ids - expected_ids)
-        if not expected_ids or missing_ids or unexpected_ids:
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "BLOCKED_INCOMPLETE_REQUIREMENT_SET",
-                    "missing_nutrients": missing_ids,
-                    "unsupported_nutrients": unexpected_ids,
-                    "message": "Formulation requirements must exactly match the complete in-scope server source contract; selected client rows cannot define completeness.",
-                },
-            )
+        validate_server_requirement_contract(
+            expected_ids,
+            [item.nutrient_id for item in request.requirements],
+        )
 
     nutrient_compatibility = None
     if not isinstance(request, RationAnalysisRequest):
