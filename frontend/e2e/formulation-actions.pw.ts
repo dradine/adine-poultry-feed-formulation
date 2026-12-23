@@ -81,9 +81,9 @@ test("custom ingredients can be edited, archived, restored and inspected in revi
 
   await manager.getByRole("button", { name: "تاریخچه نسخه‌ها" }).click();
   await expect(manager.getByText(/نسخه 2 · ویرایش/)).toBeVisible();
-  await manager.getByRole("button", { name: "بایگانی" }).click();
+  await manager.getByRole("button", { name: "بایگانی", exact: true }).click();
   await expect(manager.getByText("بایگانی‌شده")).toBeVisible();
-  await manager.getByRole("button", { name: "بازیابی" }).click();
+  await manager.getByRole("button", { name: "بازیابی", exact: true }).click();
   await expect(manager.getByText("بایگانی‌شده")).toHaveCount(0);
 });
 
