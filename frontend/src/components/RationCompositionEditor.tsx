@@ -188,42 +188,40 @@ export function RationCompositionEditor({
 
   return (
     <section className="space-y-4" dir="rtl" aria-label="ورود ترکیب جیره">
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3">
-        <label className="min-w-48 flex-1 text-sm font-medium">
-          وزن کل بچ (کیلوگرم)
-          <input
-            aria-label="وزن کل بچ"
-            type="number" min="0.001" step="any"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-            value={Number.isFinite(batchSizeKg) ? String(batchSizeKg) : ""}
-            onChange={(event) => changeBatchSize(event.target.value)}
-            disabled={disabled}
-          />
-        </label>
-        <div className="text-sm text-slate-600">
-          جمع درصد: <strong>{numeric(totals.percent)}٪</strong>
-          <span className="mx-2">|</span>
-          جمع وزن: <strong>{numeric(totals.weight)} کیلوگرم</strong>
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(150px,0.7fr)_minmax(240px,1.3fr)]">
+          <label className="text-sm font-medium text-slate-700">
+            وزن کل بچ (کیلوگرم)
+            <input
+              aria-label="وزن کل بچ"
+              type="number" min="0.001" step="any"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5"
+              value={Number.isFinite(batchSizeKg) ? String(batchSizeKg) : ""}
+              onChange={(event) => changeBatchSize(event.target.value)}
+              disabled={disabled}
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            افزودن ماده به ترکیب
+            <select
+              aria-label="افزودن ماده به ترکیب جیره"
+              className="mt-1 w-full rounded-lg border border-emerald-300 bg-white px-3 py-2.5"
+              value=""
+              disabled={disabled || allCatalog.every((item) => item.archived || selectedIds.has(item.ingredient_id))}
+              onChange={(event) => { if (event.target.value) add(event.target.value); }}
+            >
+              <option value="">انتخاب ماده از دسته‌بندی‌ها...</option>
+              {groupedCatalog.flatMap(([group, items]) => items
+                .filter((item) => !item.archived && !selectedIds.has(item.ingredient_id))
+                .map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{group} — {item.canonical_name}</option>))}
+            </select>
+          </label>
         </div>
-      </div>
-
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
-        <label className="block text-sm font-semibold text-slate-800">
-          + افزودن ماده به ترکیب جیره
-          <select
-            aria-label="افزودن ماده به ترکیب جیره"
-            className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm font-normal"
-            value=""
-            disabled={disabled || allCatalog.every((item) => item.archived || selectedIds.has(item.ingredient_id))}
-            onChange={(event) => { if (event.target.value) add(event.target.value); }}
-          >
-            <option value="">انتخاب ماده اولیه از همه دسته‌ها...</option>
-            {groupedCatalog.flatMap(([group, items]) => items
-              .filter((item) => !item.archived && !selectedIds.has(item.ingredient_id))
-              .map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{group} — {item.canonical_name}</option>))}
-          </select>
-        </label>
-        <p className="mt-2 text-xs text-slate-600">مواد انتخاب‌شده در جدول دسته مربوط نمایش داده می‌شوند؛ برای ثبت ماده‌ای که در فهرست نیست، فرم «افزودن ماده جدید» داخل همان دسته را باز کنید.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
+          <span>جمع درصد: <strong className="text-slate-900">{numeric(totals.percent)}٪</strong></span>
+          <span>جمع وزن: <strong className="text-slate-900">{numeric(totals.weight)} کیلوگرم</strong></span>
+          <span>مواد انتخاب‌شده: <strong className="text-slate-900">{rows.length}</strong></span>
+        </div>
       </div>
 
       {groupedCatalog.map(([group, items]) => {
@@ -248,15 +246,6 @@ export function RationCompositionEditor({
               <span>{group}</span><span className="text-sm text-slate-500">{groupRows.length} ماده {isOpen ? "−" : "+"}</span>
             </button>
             {isOpen && <div className="space-y-3 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <input aria-label={`جست‌وجو در ${group}`} value={search[group] ?? ""} onChange={(event) => setSearch((old) => ({ ...old, [group]: event.target.value }))}
-                  placeholder="جست‌وجوی ماده اولیه..." className="min-w-48 flex-1 rounded-lg border border-slate-300 px-3 py-2" />
-                <select aria-label={`افزودن ماده به ${group}`} className="min-w-52 flex-1 rounded-lg border border-slate-300 px-3 py-2"
-                  value="" disabled={disabled || available.length === 0} onChange={(event) => { if (event.target.value) add(event.target.value); }}>
-                  <option value="">انتخاب و افزودن ماده...</option>
-                  {available.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}
-                </select>
-              </div>
               <div className="rounded-lg border border-dashed border-slate-300 p-3">
                 <button type="button" className="text-sm font-medium text-emerald-800" aria-expanded={Boolean(showNew[group])}
                   onClick={() => setShowNew((current) => ({ ...current, [group]: !current[group] }))} disabled={disabled}>
