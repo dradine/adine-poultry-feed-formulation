@@ -37,6 +37,8 @@ type Props = {
   onBatchSizeChange: (value: number) => void;
   onCustomIngredientAdd?: (ingredient: RationCatalogIngredient) => void | Promise<void>;
   disabled?: boolean;
+  /** Optional initial expansion for focused component tests; production defaults remain collapsed. */
+  initialExpandedGroups?: string[];
 };
 
 const numberOrNull = (value: string): number | null => {
@@ -49,13 +51,10 @@ const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximu
 const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
 
 export function RationCompositionEditor({
-  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false
+  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false,
+  initialExpandedGroups = []
 }: Props) {
-  const [expanded, setExpanded] = useState<string[]>(() => [...new Set(rows.map((row) => {
-    const item = catalog.find((entry) => entry.ingredient_id === row.ingredientId);
-    return item ? existingRationGroupLabel(item.ingredient_group) : "";
-  }).filter(Boolean))]);
-  const [search, setSearch] = useState<Record<string, string>>({});
+  const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
@@ -185,30 +184,44 @@ export function RationCompositionEditor({
 
   return (
     <section className="space-y-4" dir="rtl" aria-label="ورود ترکیب جیره">
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3">
-        <label className="min-w-48 flex-1 text-sm font-medium">
-          وزن کل بچ (کیلوگرم)
-          <input
-            aria-label="وزن کل بچ"
-            type="number" min="0.001" step="any"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-            value={Number.isFinite(batchSizeKg) ? String(batchSizeKg) : ""}
-            onChange={(event) => changeBatchSize(event.target.value)}
-            disabled={disabled}
-          />
-        </label>
-        <div className="text-sm text-slate-600">
-          جمع درصد: <strong>{numeric(totals.percent)}٪</strong>
-          <span className="mx-2">|</span>
-          جمع وزن: <strong>{numeric(totals.weight)} کیلوگرم</strong>
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(150px,0.7fr)_minmax(240px,1.3fr)]">
+          <label className="text-sm font-medium text-slate-700">
+            وزن کل بچ (کیلوگرم)
+            <input
+              aria-label="وزن کل بچ"
+              type="number" min="0.001" step="any"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5"
+              value={Number.isFinite(batchSizeKg) ? String(batchSizeKg) : ""}
+              onChange={(event) => changeBatchSize(event.target.value)}
+              disabled={disabled}
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            افزودن ماده به ترکیب
+            <select
+              aria-label="افزودن ماده به ترکیب جیره"
+              className="mt-1 w-full rounded-lg border border-emerald-300 bg-white px-3 py-2.5"
+              value=""
+              disabled={disabled || allCatalog.every((item) => item.archived || selectedIds.has(item.ingredient_id))}
+              onChange={(event) => { if (event.target.value) add(event.target.value); }}
+            >
+              <option value="">انتخاب ماده از دسته‌بندی‌ها...</option>
+              {groupedCatalog.flatMap(([group, items]) => items
+                .filter((item) => !item.archived && !selectedIds.has(item.ingredient_id))
+                .map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{group} — {item.canonical_name}</option>))}
+            </select>
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
+          <span>جمع درصد: <strong className="text-slate-900">{numeric(totals.percent)}٪</strong></span>
+          <span>جمع وزن: <strong className="text-slate-900">{numeric(totals.weight)} کیلوگرم</strong></span>
+          <span>مواد انتخاب‌شده: <strong className="text-slate-900">{rows.length}</strong></span>
         </div>
       </div>
 
-      {groupedCatalog.map(([group, items]) => {
+      {groupedCatalog.map(([group]) => {
         const isOpen = expanded.includes(group);
-        const query = (search[group] ?? "").trim().toLocaleLowerCase();
-        const available = items.filter((item) => !item.archived && !selectedIds.has(item.ingredient_id)
-          && (!query || [item.canonical_name, item.ingredient_id, item.manufacturer ?? "", item.sku ?? "", ...(item.aliases ?? [])].some((value) => value.toLocaleLowerCase().includes(query))));
         const groupRows = rows.map((row, index) => {
           const catalogItem = allCatalog.find((item) => item.ingredient_id === row.ingredientId);
           const item = catalogItem ? {
@@ -226,15 +239,6 @@ export function RationCompositionEditor({
               <span>{group}</span><span className="text-sm text-slate-500">{groupRows.length} ماده {isOpen ? "−" : "+"}</span>
             </button>
             {isOpen && <div className="space-y-3 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <input aria-label={`جست‌وجو در ${group}`} value={search[group] ?? ""} onChange={(event) => setSearch((old) => ({ ...old, [group]: event.target.value }))}
-                  placeholder="جست‌وجوی ماده اولیه..." className="min-w-48 flex-1 rounded-lg border border-slate-300 px-3 py-2" />
-                <select aria-label={`افزودن ماده به ${group}`} className="min-w-52 flex-1 rounded-lg border border-slate-300 px-3 py-2"
-                  value="" disabled={disabled || available.length === 0} onChange={(event) => { if (event.target.value) add(event.target.value); }}>
-                  <option value="">انتخاب و افزودن ماده...</option>
-                  {available.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}
-                </select>
-              </div>
               <div className="rounded-lg border border-dashed border-slate-300 p-3">
                 <button type="button" className="text-sm font-medium text-emerald-800" aria-expanded={Boolean(showNew[group])}
                   onClick={() => setShowNew((current) => ({ ...current, [group]: !current[group] }))} disabled={disabled}>

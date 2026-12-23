@@ -19,8 +19,8 @@ describe("RationCompositionEditor", () => {
       expect(html).toContain(group);
     }
     expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain("ذرت دانه‌ای");
-    expect(html).not.toContain("کنجاله سویا ۴۶٪");
+    expect(html).not.toContain('aria-label="درصد ذرت دانه‌ای"');
+    expect(html).not.toContain('aria-label="درصد کنجاله سویا ۴۶٪"');
     expect(html).not.toContain("محموله ثبت نشده");
     expect(html).toContain("وزن کل بچ");
   });
@@ -30,6 +30,7 @@ describe("RationCompositionEditor", () => {
       catalog, batchSizeKg: 1000,
       rows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "12500", basis: "percent" }],
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+      initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
     expect(html).toContain('aria-label="درصد ذرت دانه‌ای"');
     expect(html).toContain('aria-label="وزن ذرت دانه‌ای"');
@@ -39,12 +40,12 @@ describe("RationCompositionEditor", () => {
     expect(html).toContain("قیمت تمام‌شده هر کیلو");
   });
 
-
   it("keeps the custom ingredient form collapsed until explicitly opened", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000,
       rows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "", basis: "percent" }],
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+      initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
     expect(html).toContain("+ افزودن ماده جدید به این دسته");
     expect(html).not.toContain("نام ماده (اجباری)");
@@ -61,6 +62,7 @@ describe("RationCompositionEditor", () => {
       catalog: [...catalog, archived], batchSizeKg: 1000,
       rows: [{ ingredientId: archived.ingredient_id, percent: "2", weightKg: "20", priceTomanPerKg: "", basis: "percent" }],
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+      initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
     expect(html).toContain("روغن آزمایشی بایگانی‌شده");
     const optionMarkup = (html.match(/<option[^>]*>[\s\S]*?<\/option>/g) ?? []).join("");
@@ -78,6 +80,7 @@ describe("RationCompositionEditor", () => {
         ingredientNameSnapshot: "کنجاله سویا ۴۶٪", ingredientGroupSnapshot: "protein_meals", ingredientGradeSnapshot: "۴۶٪"
       }],
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+      initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
     expect(html).toContain("کنجاله سویا ۴۶٪");
     expect(html).not.toContain("کنجاله سویا ۴۸٪");
@@ -88,6 +91,7 @@ describe("RationCompositionEditor", () => {
       catalog, batchSizeKg: 1000,
       rows: [{ ingredientId: "SOYBEAN_MEAL_46", percent: "40", weightKg: "400", priceTomanPerKg: "", basis: "percent" }],
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+      initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
     expect(html).toContain("کنجاله سویا ۴۶٪");
     expect(html).toContain("نیازمند بررسی منبع");
