@@ -34,12 +34,13 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
 
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
+  await expect(compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" })).toBeVisible();
   await expect(compositionEditor.locator("section.overflow-hidden")).toHaveCount(7);
   for (const group of rationGroups) {
     await expect(compositionEditor.getByRole("button", { name: group })).toBeVisible();
   }
   const baseGroup = compositionEditor.getByRole("button", { name: "مواد پایه و انرژی‌زا" });
-  await baseGroup.click();
+  await expect(baseGroup).toHaveAttribute("aria-expanded", "true");
   await expect(compositionEditor.getByRole("button", { name: "+ افزودن ماده جدید به این دسته" })).toBeVisible();
   await compositionEditor.getByRole("button", { name: "+ افزودن ماده جدید به این دسته" }).click();
   await expect(compositionEditor.getByText("نام ماده (اجباری)")).toBeVisible();
@@ -49,6 +50,18 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(analyzeButton).toBeVisible();
   await expect(analyzeButton).toBeDisabled();
 }
+
+test("composition can be added from the top-level selector and weight converts to percent", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" }).selectOption("MAIZE_GRAIN");
+  const percent = compositionEditor.getByLabel("درصد ذرت دانه‌ای");
+  const weight = compositionEditor.getByLabel("وزن ذرت دانه‌ای");
+  await percent.fill("60");
+  await expect(weight).toHaveValue("600");
+  await weight.fill("588");
+  await expect(percent).toHaveValue("58.8");
+});
 
 test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
   await page.goto("/");
