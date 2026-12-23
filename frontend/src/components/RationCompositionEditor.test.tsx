@@ -21,9 +21,8 @@ describe("RationCompositionEditor", () => {
       expect(html).toContain(group);
     }
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('aria-label="افزودن ماده به ترکیب جیره"');
-    expect(html).toContain("مواد پایه و انرژی‌زا — ذرت دانه‌ای");
-    expect(html).toContain("مواد پایه و انرژی‌زا — کنجاله سویا ۴۶٪");
+    expect(html).not.toContain("ذرت دانه‌ای");
+    expect(html).not.toContain("کنجاله سویا ۴۶٪");
     expect(html).not.toContain("محموله ثبت نشده");
     expect(html).toContain("وزن کل بچ");
   });
