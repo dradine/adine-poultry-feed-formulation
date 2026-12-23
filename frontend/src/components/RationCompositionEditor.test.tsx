@@ -91,7 +91,7 @@ describe("RationCompositionEditor", () => {
       catalog, batchSizeKg: 1000,
       rows: [{ ingredientId: "SOYBEAN_MEAL_46", percent: "40", weightKg: "400", priceTomanPerKg: "", basis: "percent" }],
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
-      initialExpandedGroups: ["مواد پروتئینی"],
+      initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
     expect(html).toContain("کنجاله سویا ۴۶٪");
     expect(html).toContain("نیازمند بررسی منبع");
