@@ -2194,11 +2194,11 @@ export default function App() {
           {page === "formulation" && (
             <section className="panel workspace-panel">
               <div className="panel-heading workspace-heading">
-                <button type="button" className="workspace-back-button" onClick={() => setPage("dashboard")} aria-label="بازگشت به صفحه اصلی" title="بازگشت به صفحه اصلی">
+                <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50" onClick={() => setPage("dashboard")} aria-label="بازگشت به صفحه اصلی" title="بازگشت به صفحه اصلی">
                   <ChevronLeft size={19} />
                   <span>بازگشت</span>
                 </button>
-                <div className="workspace-heading-copy">
+                <div className="min-w-0 flex-1">
                   <h3>{formulationMode === "analyze" ? "تحلیل جیره موجود" : "ساخت جیره جدید"}</h3>
                   <p>{formulationMode === "analyze" ? "ترکیب جیره را وارد کنید؛ سپس برای بررسی کفایت مواد مغذی، تحلیل را اجرا کنید." : "استاندارد گله، مواد اولیه و محدودیت‌های تولید را مشخص کنید تا موتور جیره جدید را محاسبه و سناریوها را مقایسه کند."}</p>
                 </div>
