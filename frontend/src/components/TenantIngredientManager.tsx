@@ -87,7 +87,7 @@ export function TenantIngredientManager({ records, canManage, online, collapsedB
   }
 
   async function save(record: ManagedTenantIngredient) {
-    const isSoy = /(سویا|soy(?:bean)?|soya)/i.test(form.name);
+    const isSoy = /(سویا|soy(?:bean)?|soya)/i.test(record.name) || /(سویا|soy(?:bean)?|soya)/i.test(form.name);
     if (!form.name.trim() || (isSoy && !form.grade.trim())) {
       setMessage(isSoy ? "نام ماده و گرید سویا الزامی است." : "نام ماده الزامی است.");
       return;
@@ -117,9 +117,9 @@ export function TenantIngredientManager({ records, canManage, online, collapsedB
     try {
       await onSave(record, {
         canonical_name: isSoy
-          ? `${form.name.trim().replace(/\s+(?:\d{1,2}|[۰-۹]{1,2})\s*٪?$/, "").trim()} ${form.grade.trim()}`
+          ? `${form.name.trim().replace(/\s+(?:\d{1,2}|[۰-۹]{1,2})\s*٪?$/, "").trim()} ${record.grade ?? form.grade}`
           : form.name.trim(),
-        grade: form.grade.trim() || null,
+        grade: record.grade ?? null,
         manufacturer: form.manufacturer.trim() || null,
         sku: form.sku.trim() || null,
         aliases: form.aliases.split(/[,،؛;]/).map((value) => value.trim()).filter(Boolean),
@@ -195,7 +195,7 @@ export function TenantIngredientManager({ records, canManage, online, collapsedB
                 <div className="sm:col-span-2 mt-3 w-full rounded-lg border border-slate-200 bg-slate-50 p-3">
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <label className="text-xs">نام ماده (اجباری)<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} /></label>
-                    {/(سویا|soy(?:bean)?|soya)/i.test(form.name) && <label className="text-xs">گرید سویا (اجباری)<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.grade} onChange={(event) => setForm((current) => ({ ...current, grade: event.target.value }))} /></label>}
+                    {/(سویا|soy(?:bean)?|soya)/i.test(record.name) && <label className="text-xs">گرید سویا (جزء هویت ثابت ماده)<input className="mt-1 w-full rounded-md border px-3 py-2 bg-slate-100" value={record.grade ?? ""} readOnly /><small className="block text-slate-500">برای ثبت گرید دیگر، ماده جدید با شناسه مستقل بسازید؛ گرید این ماده تغییرپذیر نیست.</small></label>}
                     <label className="text-xs">شرکت سازنده<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.manufacturer} onChange={(event) => setForm((current) => ({ ...current, manufacturer: event.target.value }))} /></label>
                     <label className="text-xs">کد کالا / SKU<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.sku} onChange={(event) => setForm((current) => ({ ...current, sku: event.target.value }))} /></label>
                     <label className="text-xs sm:col-span-2">نام‌های جایگزین<input className="mt-1 w-full rounded-md border px-3 py-2" value={form.aliases} onChange={(event) => setForm((current) => ({ ...current, aliases: event.target.value }))} /></label>
