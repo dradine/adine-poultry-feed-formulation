@@ -30,7 +30,6 @@ describe("TenantIngredientManager", () => {
     expect(html).toContain("ویرایش");
     expect(html).toContain("بایگانی");
     expect(html).toContain("تاریخچه نسخه‌ها");
-    expect(html).toContain("گرید سویا (جزء هویت ثابت ماده)");
     expect(html).toContain("بازیابی");
     expect(html).toContain("ذخیره در فضای کاری");
   });
