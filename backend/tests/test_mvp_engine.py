@@ -729,8 +729,51 @@ def test_formulation_guard_blocks_when_no_approved_ingredient_policy(monkeypatch
     async def no_policies(ingredient_ids=None):
         return []
 
+    async def approved_profiles(**_kwargs):
+        return [{
+            "requirement_profile_id": "TEST_COBB500_PROFILE",
+            "evidence_class": "breeder_recommendation",
+            "strain_profile_id": "COBB500",
+            "scope": {
+                "bird_class": "broiler",
+                "sex_basis": request.sex_basis,
+                "age_day_min": 0,
+                "age_day_max": 56,
+                "coverage_status": "complete",
+            },
+            "strain_profile_versions": {
+                "version_label": request.profile_version,
+                "approval_status": "approved",
+            },
+            "values": [{
+                "nutrient_id": item.nutrient_id,
+                "lower_value": item.lower,
+                "target_value": None,
+                "upper_value": item.upper,
+                "age_day_min": 0,
+                "age_day_max": 56,
+                "bw_g_min": None,
+                "bw_g_max": None,
+                "unit": item.unit,
+                "basis": item.basis,
+                "digestibility_system": item.digestibility_system,
+                "energy_system": item.energy_system,
+                "source_locator": "test fixture",
+            } for item in request.requirements],
+            "source_id": request.profile_provenance.source_id,
+            "source_version": request.profile_provenance.source_version,
+            "source_hash": request.profile_provenance.source_hash,
+            "approval_status": "approved",
+            "source_version_approval_status": "approved",
+            "strain_profile_approval_status": "approved",
+            "license_status": "commercial_permitted",
+            "priority": 10,
+            "policy_label": "Test fixture",
+        }]
+
     monkeypatch.setattr(engine_guard, "fetch_approved_lot_inputs", fake_lots)
     monkeypatch.setattr(engine_guard, "fetch_ingredient_use_policies", no_policies)
+    monkeypatch.setattr(engine_guard, "fetch_requirement_profiles", approved_profiles)
 
     import asyncio
 
