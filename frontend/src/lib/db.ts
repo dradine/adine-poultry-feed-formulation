@@ -81,6 +81,8 @@ class AdinehLocalDatabase extends Dexie {
     id: string; tenantId: string; name: string; category: string; updatedAt: string;
     grade?: string | null; manufacturer?: string | null; sku?: string | null;
     aliases?: string[]; nutrientProfile?: Record<string, unknown>;
+    archivedAt?: string | null; recordVersion?: number; scientificStatus?: string;
+    serverId?: string | null; cloud?: boolean;
   }, string>;
   ingredientLots!: Table<LocalIngredientLot, string>;
   coaFiles!: Table<LocalCoaFile, string>;

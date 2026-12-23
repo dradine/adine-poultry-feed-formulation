@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { EXISTING_RATION_GROUP_ORDER, existingRationGroupLabel } from "../lib/rationIngredientGroups";
+import { getIngredientProfileFields } from "../lib/ingredientProfileFields";
 
 export type RationCatalogIngredient = {
   ingredient_id: string;
@@ -11,6 +12,7 @@ export type RationCatalogIngredient = {
   manufacturer?: string;
   sku?: string;
   custom?: boolean;
+  archived?: boolean;
   nutrient_profile?: Record<string, unknown>;
 };
 
@@ -21,6 +23,10 @@ export type RationCompositionRow = {
   priceTomanPerKg: string;
   /** Which field the user last edited; used when batch size changes. */
   basis: "percent" | "weight";
+  /** Immutable display snapshot so later catalog edits do not rewrite old formulas. */
+  ingredientNameSnapshot?: string;
+  ingredientGroupSnapshot?: string;
+  ingredientGradeSnapshot?: string;
 };
 
 type Props = {
@@ -105,8 +111,10 @@ export function RationCompositionEditor({
   async function addCustom(group: string) {
     const name = (newName[group] ?? "").trim();
     const grade = (newGrade[group] ?? "").trim();
-    if (!name || (/(سویا|soybean|soya)/i.test(name) && !grade)) return;
-    const identity = /(سویا|soybean|soya)/i.test(name) ? `${name} ${grade}` : name;
+    const isSoy = /(سویا|soy(?:bean)?|soya)/i.test(name);
+    if (!name || (isSoy && !grade)) return;
+    const soyBaseName = name.replace(/\s+(?:\d{1,2}|[۰-۹]{1,2})\s*٪?$/, "").trim();
+    const identity = isSoy ? `${soyBaseName} ${grade}` : name;
     const duplicate = allCatalog.some((item) => item.canonical_name.trim().toLocaleLowerCase() === identity.toLocaleLowerCase());
     if (duplicate) return;
     const categoryByGroup: Record<string, string> = {
@@ -114,24 +122,30 @@ export function RationCompositionEditor({
       "کنسانتره‌ها": "concentrates", "مکمل‌ها و پرمیکس‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
     };
     const rawNutrients = nutrientValues[group] ?? {};
-    const nutrient_profile = Object.fromEntries(Object.entries(rawNutrients)
-      .filter(([, value]) => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0)
-      .map(([nutrient, value]) => [nutrient, {
-        value: Number(value), basis: profileBasis[group] || "as_fed",
+    const profileFields = getIngredientProfileFields(group, name);
+    const nutrient_profile = Object.fromEntries(profileFields.flatMap((field) => {
+      const rawValue = (rawNutrients[field.key] ?? "").trim();
+      if (!rawValue) return [];
+      if (field.type !== "text" && (!Number.isFinite(Number(rawValue)) || Number(rawValue) < 0)) return [];
+      return [[field.key, {
+        value: field.type === "text" ? rawValue : Number(rawValue),
+        unit: field.unit ?? null,
+        basis: profileBasis[group] || "as_fed",
         source: (profileSource[group] ?? "").trim() || null,
         method: (profileMethod[group] ?? "").trim() || null,
         evidence_status: "user_reported_unverified"
-      }]));
+      }]];
+    }));
     const ingredient: RationCatalogIngredient = {
       ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
       canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other", grade: grade || undefined,
-      data_status: Object.keys(nutrient_profile).length ? "آنالیز کاربر؛ تأیید علمی نشده" : "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده",
+      data_status: profileFields.some((field) => field.type !== "text" && Boolean(nutrient_profile[field.key])) ? "آنالیز کاربر؛ تأیید علمی نشده" : "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده",
       nutrient_profile, aliases: (newAliases[group] ?? "").split(/[,،؛;]/).map((value) => value.trim()).filter(Boolean),
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
-    setLocalCustom((current) => [...current, ingredient]);
-    await onCustomIngredientAdd?.(ingredient);
-    add(ingredient.ingredient_id);
+    if (onCustomIngredientAdd) await onCustomIngredientAdd(ingredient);
+    else setLocalCustom((current) => [...current, ingredient]);
+    add(ingredient.ingredient_id, ingredient);
     setNewName((current) => ({ ...current, [group]: "" }));
     setNewGrade((current) => ({ ...current, [group]: "" }));
     setNewManufacturer((current) => ({ ...current, [group]: "" }));
@@ -142,9 +156,15 @@ export function RationCompositionEditor({
     setProfileMethod((current) => ({ ...current, [group]: "" }));
     setShowNew((current) => ({ ...current, [group]: false }));
   }
-  function add(ingredientId: string) {
+  function add(ingredientId: string, itemOverride?: RationCatalogIngredient) {
     if (selectedIds.has(ingredientId)) return;
-    onRowsChange([...rows, { ingredientId, percent: "", weightKg: "", priceTomanPerKg: "", basis: "percent" }]);
+    const item = itemOverride ?? allCatalog.find((candidate) => candidate.ingredient_id === ingredientId);
+    onRowsChange([...rows, {
+      ingredientId, percent: "", weightKg: "", priceTomanPerKg: "", basis: "percent",
+      ingredientNameSnapshot: item?.canonical_name,
+      ingredientGroupSnapshot: item?.ingredient_group,
+      ingredientGradeSnapshot: item?.grade
+    }]);
   }
   function changeBatchSize(value: string) {
     const parsed = numberOrNull(value);
@@ -187,10 +207,18 @@ export function RationCompositionEditor({
       {groupedCatalog.map(([group, items]) => {
         const isOpen = expanded.includes(group);
         const query = (search[group] ?? "").trim().toLocaleLowerCase();
-        const available = items.filter((item) => !selectedIds.has(item.ingredient_id)
+        const available = items.filter((item) => !item.archived && !selectedIds.has(item.ingredient_id)
           && (!query || [item.canonical_name, item.ingredient_id, item.manufacturer ?? "", item.sku ?? "", ...(item.aliases ?? [])].some((value) => value.toLocaleLowerCase().includes(query))));
-        const groupRows = rows.map((row, index) => ({ row, index, item: allCatalog.find((item) => item.ingredient_id === row.ingredientId) }))
-          .filter(({ item }) => item && existingRationGroupLabel(item.ingredient_group) === group);
+        const groupRows = rows.map((row, index) => {
+          const catalogItem = allCatalog.find((item) => item.ingredient_id === row.ingredientId);
+          const item = catalogItem ? {
+            ...catalogItem,
+            canonical_name: row.ingredientNameSnapshot ?? catalogItem.canonical_name,
+            ingredient_group: row.ingredientGroupSnapshot ?? catalogItem.ingredient_group,
+            grade: row.ingredientGradeSnapshot ?? catalogItem.grade
+          } : undefined;
+          return { row, index, item };
+        }).filter(({ item }) => item && existingRationGroupLabel(item.ingredient_group) === group);
         return (
           <section key={group} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <button type="button" className="flex w-full items-center justify-between bg-slate-50 px-4 py-3 text-right font-semibold"
@@ -217,7 +245,7 @@ export function RationCompositionEditor({
                     <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newName[group] ?? ""} placeholder="مثلاً کنجاله سویا"
                       onChange={(event) => setNewName((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
                   </label>
-                  {/(سویا|soybean|soya)/i.test(newName[group] ?? "") && <label className="text-xs text-slate-600">گرید سویا (اجباری)
+                  {/(سویا|soy(?:bean)?|soya)/i.test(newName[group] ?? "") && <label className="text-xs text-slate-600">گرید سویا (اجباری)
                     <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newGrade[group] ?? ""} placeholder="مثلاً ۴۶٪"
                       onChange={(event) => setNewGrade((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
                   </label>}
@@ -236,18 +264,11 @@ export function RationCompositionEditor({
                   <details className="sm:col-span-2 rounded-lg bg-slate-50 p-3">
                     <summary className="cursor-pointer text-sm font-medium">آنالیز و مشخصات تغذیه‌ای (همه اختیاری)</summary>
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {[
-                        ["moisture_pct","رطوبت (%)"],["crude_protein_pct","پروتئین خام (%)"],["ether_extract_pct","چربی خام (%)"],
-                        ["crude_fibre_pct","فیبر خام (%)"],["NDF_pct","NDF (%)"],["ADF_pct","ADF (%)"],
-                        ["ash_pct","خاکستر (%)"],["calcium_pct","کلسیم کل (%)"],["phosphorus_total_pct","فسفر کل (%)"],
-                        ["available_phosphorus_pct","فسفر قابل استفاده (%)"],["sodium_pct","سدیم (%)"],["potassium_pct","پتاسیم (%)"],
-                        ["chloride_pct","کلر (%)"],["gross_energy_kcal_kg","انرژی ناخالص (kcal/kg)"],
-                        ["ame_kcal_kg","AME (kcal/kg)"],["amen_kcal_kg","AMEn (kcal/kg)"],
-                        ["total_lysine_pct","لیزین کل (%)"],["total_methionine_pct","متیونین کل (%)"],["total_cystine_pct","سیستین کل (%)"]
-                      ].map(([key,label]) => <label key={key} className="text-xs text-slate-600">{label}
-                        <input type="number" min="0" step="any" className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
-                          value={nutrientValues[group]?.[key] ?? ""}
-                          onChange={(event) => setNutrientValues((current) => ({ ...current, [group]: { ...(current[group] ?? {}), [key]: event.target.value } }))} disabled={disabled} />
+                      {getIngredientProfileFields(group, newName[group] ?? "").map((field) => <label key={field.key} className="text-xs text-slate-600">{field.label}{field.unit ? ` (${field.unit})` : ""}
+                        <input type={field.type === "text" ? "text" : "number"} min={field.type === "text" ? undefined : "0"} step={field.type === "text" ? undefined : "any"}
+                          placeholder={field.placeholder} className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
+                          value={nutrientValues[group]?.[field.key] ?? ""}
+                          onChange={(event) => setNutrientValues((current) => ({ ...current, [group]: { ...(current[group] ?? {}), [field.key]: event.target.value } }))} disabled={disabled} />
                       </label>)}
                       <label className="text-xs text-slate-600">مبنای آنالیز
                         <select className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileBasis[group] ?? "as_fed"}
@@ -269,7 +290,7 @@ export function RationCompositionEditor({
                   <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-amber-700">آنالیزها اختیاری‌اند؛ نام و در صورت سویا، گرید الزامی است.</p>
                     <button type="button" className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white"
-                      disabled={disabled || !(newName[group] ?? "").trim() || (/(سویا|soybean|soya)/i.test(newName[group] ?? "") && !(newGrade[group] ?? "").trim())}
+                      disabled={disabled || !(newName[group] ?? "").trim() || (/(سویا|soy(?:bean)?|soya)/i.test(newName[group] ?? "") && !(newGrade[group] ?? "").trim())}
                       onClick={() => void addCustom(group)}>ثبت و افزودن به ترکیب</button>
                   </div>
                 </div>}

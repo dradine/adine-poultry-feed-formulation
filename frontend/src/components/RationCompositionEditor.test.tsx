@@ -52,6 +52,37 @@ describe("RationCompositionEditor", () => {
     expect(html).toContain('aria-expanded="false"');
   });
 
+  it("keeps archived ingredients visible in an existing formula but out of new ingredient choices", () => {
+    const archived: RationCatalogIngredient = {
+      ingredient_id: "CUSTOM_ARCHIVED_OIL", canonical_name: "روغن آزمایشی بایگانی‌شده",
+      ingredient_group: "oils", archived: true, custom: true
+    };
+    const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
+      catalog: [...catalog, archived], batchSizeKg: 1000,
+      rows: [{ ingredientId: archived.ingredient_id, percent: "2", weightKg: "20", priceTomanPerKg: "", basis: "percent" }],
+      onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+    }));
+    expect(html).toContain("روغن آزمایشی بایگانی‌شده");
+    const optionMarkup = (html.match(/<option[^>]*>[\s\S]*?<\/option>/g) ?? []).join("");
+    expect(optionMarkup).not.toContain("روغن آزمایشی بایگانی‌شده");
+  });
+
+  it("preserves the ingredient name snapshot on an existing ration after the catalog name changes", () => {
+    const currentCatalog: RationCatalogIngredient[] = [
+      { ingredient_id: "CUSTOM_SOY", canonical_name: "کنجاله سویا ۴۸٪", ingredient_group: "protein_meals", grade: "۴۸٪", custom: true }
+    ];
+    const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
+      catalog: currentCatalog, batchSizeKg: 1000,
+      rows: [{
+        ingredientId: "CUSTOM_SOY", percent: "40", weightKg: "400", priceTomanPerKg: "", basis: "percent",
+        ingredientNameSnapshot: "کنجاله سویا ۴۶٪", ingredientGroupSnapshot: "protein_meals", ingredientGradeSnapshot: "۴۶٪"
+      }],
+      onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+    }));
+    expect(html).toContain("کنجاله سویا ۴۶٪");
+    expect(html).not.toContain("کنجاله سویا ۴۸٪");
+  });
+
   it("keeps a catalog ingredient visible when nutrient data is not yet confirmed", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000,

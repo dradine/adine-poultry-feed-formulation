@@ -17,6 +17,7 @@ import { groupExistingRationItems } from "./lib/rationIngredientGroups";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 import { RationCompositionEditor, type RationCompositionRow, type RationCatalogIngredient } from "./components/RationCompositionEditor";
+import { TenantIngredientManager, type ManagedTenantIngredient, type TenantIngredientRevision } from "./components/TenantIngredientManager";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "inventory" | "settings";
 
@@ -152,6 +153,7 @@ export default function App() {
   const [priceMessage, setPriceMessage] = useState("");
   const [coaFile, setCoaFile] = useState<File | null>(null);
   const [ingredientCatalog, setIngredientCatalog] = useState<RationCatalogIngredient[]>([]);
+  const [tenantIngredientRecords, setTenantIngredientRecords] = useState<ManagedTenantIngredient[]>([]);
   const [referenceLibrary, setReferenceLibrary] = useState<Record<string, any> | null>(null);
   const [referenceLoading, setReferenceLoading] = useState(false);
   const [referenceError, setReferenceError] = useState("");
@@ -479,6 +481,7 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
+    setTenantIngredientRecords([]);
     const loadCatalog = async () => {
       let base: RationCatalogIngredient[] = DEFAULT_INGREDIENTS;
       if (supabase) {
@@ -491,31 +494,63 @@ export default function App() {
       const localRows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
       let cloudRows: Array<Record<string, any>> = [];
       if (workspace?.tenantId && supabase && online) {
-        const { data } = await supabase.from("tenant_ingredients")
-          .select("ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status")
-          .eq("tenant_id", workspace.tenantId).is("archived_at", null);
-        cloudRows = data ?? [];
+        const { data, error } = await supabase.from("tenant_ingredients")
+          .select("tenant_ingredient_id,ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status,archived_at,record_version,created_at,updated_at")
+          .eq("tenant_id", workspace.tenantId).order("updated_at", { ascending: false });
+        if (!error) cloudRows = data ?? [];
       }
       if (!alive) return;
-      const custom: RationCatalogIngredient[] = [
-        ...cloudRows.map((row) => ({
-          ingredient_id: String(row.ingredient_code), canonical_name: String(row.canonical_name),
-          ingredient_group: String(row.ingredient_group), grade: row.grade ?? undefined,
-          manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
-          aliases: Array.isArray(row.aliases) ? row.aliases : [], nutrient_profile: row.nutrient_profile ?? {},
-          data_status: row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
-            : row.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی" : String(row.scientific_status),
-          custom: true
-        })),
-        ...localRows.map((row: any) => ({
-          ingredient_id: row.id, canonical_name: row.name, ingredient_group: row.category,
-          grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
+      const cloudManaged: ManagedTenantIngredient[] = cloudRows.map((row) => ({
+        id: String(row.ingredient_code), serverId: String(row.tenant_ingredient_id),
+        code: String(row.ingredient_code), name: String(row.canonical_name),
+        category: String(row.ingredient_group), grade: row.grade ?? null,
+        manufacturer: row.manufacturer ?? null, sku: row.sku ?? null,
+        aliases: Array.isArray(row.aliases) ? row.aliases : [],
+        nutrient_profile: row.nutrient_profile ?? {},
+        scientific_status: String(row.scientific_status ?? "nutrient_profile_missing"),
+        archived_at: row.archived_at ?? null, record_version: Number(row.record_version ?? 1),
+        created_at: row.created_at ?? null, updated_at: row.updated_at ?? null, cloud: true
+      }));
+      await Promise.all(cloudManaged.map((row) => localDb.ingredients.put({
+        id: row.code, tenantId: workspace?.tenantId ?? "local-only",
+        name: row.name, category: row.category, grade: row.grade ?? null,
+        manufacturer: row.manufacturer ?? null, sku: row.sku ?? null,
+        aliases: row.aliases, nutrientProfile: row.nutrient_profile,
+        archivedAt: row.archived_at ?? null, recordVersion: row.record_version ?? 1,
+        scientificStatus: row.scientific_status, serverId: row.serverId ?? null,
+        cloud: true, updatedAt: row.updated_at ?? new Date().toISOString()
+      })));
+      const cloudCodes = new Set(cloudManaged.map((row) => row.code));
+      const localManaged: ManagedTenantIngredient[] = localRows
+        .filter((row: any) => !cloudCodes.has(row.id))
+        .map((row: any) => ({
+          id: row.id, code: row.id, name: row.name, category: row.category,
+          grade: row.grade ?? null, manufacturer: row.manufacturer ?? null, sku: row.sku ?? null,
           aliases: row.aliases ?? [], nutrient_profile: row.nutrientProfile ?? {},
-          data_status: "ماده شخصی؛ آنالیز تغذیه‌ای تأیید نشده", custom: true
-        }))
-      ];
-      const deduplicated = custom.filter((row, index) => custom.findIndex((other) => other.ingredient_id === row.ingredient_id) === index);
-      setIngredientCatalog([...base, ...deduplicated.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id))]);
+          scientific_status: row.scientificStatus ?? (Object.keys(row.nutrientProfile ?? {}).length ? "awaiting_review" : "nutrient_profile_missing"),
+          archived_at: row.archivedAt ?? null, record_version: row.recordVersion ?? 1,
+          created_at: null, updated_at: row.updatedAt ?? null, serverId: row.serverId ?? null, cloud: Boolean(row.cloud)
+        }));
+      const managed = [...cloudManaged, ...localManaged].sort((a, b) => a.name.localeCompare(b.name));
+      setTenantIngredientRecords((current) => {
+        const byCode = new Map(current.map((row) => [row.code, row]));
+        for (const row of managed) byCode.set(row.code, row);
+        return [...byCode.values()];
+      });
+      const custom: RationCatalogIngredient[] = managed.map((row) => ({
+        ingredient_id: row.code, canonical_name: row.name, ingredient_group: row.category,
+        grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
+        aliases: row.aliases, nutrient_profile: row.nutrient_profile,
+        data_status: row.archived_at ? "ماده بایگانی‌شده؛ فقط برای سوابق جیره"
+          : row.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+          : row.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : row.scientific_status,
+        custom: true, archived: Boolean(row.archived_at)
+      }));
+      setIngredientCatalog((current) => {
+        const knownIds = new Set([...base, ...custom].map((row) => row.ingredient_id));
+        const concurrentCustom = current.filter((row) => row.custom && !knownIds.has(row.ingredient_id));
+        return [...base, ...custom.filter((row) => !base.some((item) => item.ingredient_id === row.ingredient_id)), ...concurrentCustom];
+      });
     };
     void loadCatalog();
     return () => { alive = false; };
@@ -997,6 +1032,173 @@ export default function App() {
     setRationCompositionCloudMessage(error
       ? "ذخیره ابری انجام نشد: " + error.message
       : "ترکیب جیره در فضای کاری ذخیره شد و پس از ورود به همین فضا در دستگاه‌های دیگر قابل بازیابی است.");
+  }
+
+  async function updateManagedTenantIngredient(
+    record: ManagedTenantIngredient,
+    changes: Record<string, any>,
+    changeKind: "updated" | "archived" | "restored" = "updated"
+  ) {
+    const tenantId = workspace?.tenantId ?? "local-only";
+    let updated: ManagedTenantIngredient = { ...record, ...changes };
+    if (record.cloud) {
+      if (!workspace?.tenantId || !supabase || !online || !record.serverId) {
+        throw new Error("برای ویرایش ماده ابری، اتصال آنلاین و دسترسی فضای کاری لازم است.");
+      }
+      const { data, error } = await supabase.from("tenant_ingredients")
+        .update({
+          canonical_name: changes.canonical_name ?? record.name,
+          grade: changes.grade !== undefined ? changes.grade : record.grade ?? null,
+          manufacturer: changes.manufacturer !== undefined ? changes.manufacturer : record.manufacturer ?? null,
+          sku: changes.sku !== undefined ? changes.sku : record.sku ?? null,
+          aliases: changes.aliases ?? record.aliases,
+          nutrient_profile: changes.nutrient_profile ?? record.nutrient_profile,
+          scientific_status: changes.scientific_status ?? record.scientific_status,
+          archived_at: changes.archived_at !== undefined ? changes.archived_at : record.archived_at ?? null
+        })
+        .eq("tenant_id", workspace.tenantId)
+        .eq("tenant_ingredient_id", record.serverId)
+        .select("tenant_ingredient_id,ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status,archived_at,record_version,created_at,updated_at")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("ماده به‌روزرسانی نشد؛ دسترسی و عضویت فضای کاری را بررسی کنید.");
+      updated = {
+        id: String(data.ingredient_code), serverId: String(data.tenant_ingredient_id),
+        code: String(data.ingredient_code), name: String(data.canonical_name), category: String(data.ingredient_group),
+        grade: data.grade ?? null, manufacturer: data.manufacturer ?? null, sku: data.sku ?? null,
+        aliases: Array.isArray(data.aliases) ? data.aliases : [],
+        nutrient_profile: data.nutrient_profile ?? {}, scientific_status: String(data.scientific_status),
+        archived_at: data.archived_at ?? null, record_version: Number(data.record_version ?? 1),
+        created_at: data.created_at ?? null, updated_at: data.updated_at ?? null, cloud: true
+      };
+    } else {
+      updated = {
+        ...record, name: changes.canonical_name ?? record.name,
+        grade: changes.grade !== undefined ? changes.grade : record.grade ?? null,
+        manufacturer: changes.manufacturer !== undefined ? changes.manufacturer : record.manufacturer ?? null,
+        sku: changes.sku !== undefined ? changes.sku : record.sku ?? null,
+        aliases: changes.aliases ?? record.aliases,
+        nutrient_profile: changes.nutrient_profile ?? record.nutrient_profile,
+        scientific_status: changes.scientific_status ?? record.scientific_status,
+        archived_at: changes.archived_at !== undefined ? changes.archived_at : record.archived_at ?? null,
+        record_version: (record.record_version ?? 1) + 1,
+        updated_at: new Date().toISOString()
+      };
+      const historyKey = `tenantIngredientHistory:${tenantId}:${record.code}`;
+      const savedHistory = await localDb.settings.get(historyKey);
+      const history = Array.isArray(savedHistory?.value) ? savedHistory.value as TenantIngredientRevision[] : [];
+      history.unshift({
+        revision_id: crypto.randomUUID(), record_version: updated.record_version ?? 1, change_kind: changeKind,
+        snapshot: {
+          canonical_name: updated.name, ingredient_group: updated.category, grade: updated.grade,
+          manufacturer: updated.manufacturer, sku: updated.sku, aliases: updated.aliases,
+          nutrient_profile: updated.nutrient_profile, scientific_status: updated.scientific_status,
+          archived_at: updated.archived_at
+        },
+        changed_at: updated.updated_at ?? new Date().toISOString()
+      });
+      await localDb.settings.put({ key: historyKey, value: history });
+    }
+    await localDb.ingredients.put({
+      id: updated.code, tenantId, name: updated.name, category: updated.category,
+      grade: updated.grade ?? null, manufacturer: updated.manufacturer ?? null, sku: updated.sku ?? null,
+      aliases: updated.aliases ?? [], nutrientProfile: updated.nutrient_profile ?? {},
+      archivedAt: updated.archived_at ?? null, recordVersion: updated.record_version ?? 1,
+      scientificStatus: updated.scientific_status, serverId: updated.serverId ?? null, cloud: updated.cloud,
+      updatedAt: updated.updated_at ?? new Date().toISOString()
+    });
+    setTenantIngredientRecords((current) => current.map((item) => item.code === updated.code ? updated : item));
+    setIngredientCatalog((current) => {
+      const without = current.filter((item) => item.ingredient_id !== updated.code);
+      return [...without, {
+        ingredient_id: updated.code, canonical_name: updated.name, ingredient_group: updated.category,
+        grade: updated.grade ?? undefined, manufacturer: updated.manufacturer ?? undefined, sku: updated.sku ?? undefined,
+        aliases: updated.aliases, nutrient_profile: updated.nutrient_profile,
+        data_status: updated.archived_at ? "ماده بایگانی‌شده؛ فقط برای سوابق جیره"
+          : updated.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+          : updated.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : updated.scientific_status,
+        custom: true, archived: Boolean(updated.archived_at)
+      }];
+    });
+  }
+
+  async function loadTenantIngredientHistory(record: ManagedTenantIngredient): Promise<TenantIngredientRevision[]> {
+    if (record.cloud) {
+      if (!workspace?.tenantId || !supabase || !record.serverId) return [];
+      const { data, error } = await supabase.from("tenant_ingredient_revisions")
+        .select("revision_id,record_version,change_kind,snapshot,changed_at")
+        .eq("tenant_id", workspace.tenantId)
+        .eq("tenant_ingredient_id", record.serverId)
+        .order("record_version", { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as TenantIngredientRevision[];
+    }
+    const key = `tenantIngredientHistory:${workspace?.tenantId ?? "local-only"}:${record.code}`;
+    const saved = await localDb.settings.get(key);
+    return Array.isArray(saved?.value) ? saved.value as TenantIngredientRevision[] : [];
+  }
+
+  async function archiveTenantIngredient(record: ManagedTenantIngredient) {
+    await updateManagedTenantIngredient(record, { archived_at: new Date().toISOString() }, "archived");
+  }
+
+  async function restoreTenantIngredient(record: ManagedTenantIngredient) {
+    await updateManagedTenantIngredient(record, { archived_at: null }, "restored");
+  }
+
+  async function syncLocalTenantIngredient(record: ManagedTenantIngredient) {
+    if (!workspace?.tenantId || !supabase || !online) {
+      throw new Error("برای ذخیره در فضای کاری، ورود به حساب و اتصال آنلاین لازم است.");
+    }
+    const selectFields = "tenant_ingredient_id,ingredient_code,canonical_name,ingredient_group,grade,manufacturer,sku,aliases,nutrient_profile,scientific_status,archived_at,record_version,created_at,updated_at";
+    const { data: existing, error: lookupError } = await supabase.from("tenant_ingredients")
+      .select(selectFields).eq("tenant_id", workspace.tenantId)
+      .eq("ingredient_code", record.code).maybeSingle();
+    if (lookupError) throw new Error(lookupError.message);
+    let data: Record<string, any> | null = existing as Record<string, any> | null;
+    if (!data) {
+      const { data: inserted, error } = await supabase.from("tenant_ingredients").insert({
+        tenant_id: workspace.tenantId, ingredient_code: record.code,
+        canonical_name: record.name, ingredient_group: record.category,
+        grade: record.grade ?? null, manufacturer: record.manufacturer ?? null,
+        sku: record.sku ?? null, aliases: record.aliases ?? [],
+        nutrient_profile: record.nutrient_profile ?? {},
+        scientific_status: record.scientific_status,
+        archived_at: record.archived_at ?? null
+      }).select(selectFields).single();
+      if (error) throw new Error(error.message);
+      data = inserted as Record<string, any>;
+    }
+    const synced: ManagedTenantIngredient = {
+      id: String(data.ingredient_code), serverId: String(data.tenant_ingredient_id),
+      code: String(data.ingredient_code), name: String(data.canonical_name), category: String(data.ingredient_group),
+      grade: data.grade ?? null, manufacturer: data.manufacturer ?? null, sku: data.sku ?? null,
+      aliases: Array.isArray(data.aliases) ? data.aliases : [],
+      nutrient_profile: data.nutrient_profile ?? {}, scientific_status: String(data.scientific_status),
+      archived_at: data.archived_at ?? null, record_version: Number(data.record_version ?? 1),
+      created_at: data.created_at ?? null, updated_at: data.updated_at ?? null, cloud: true
+    };
+    await localDb.ingredients.put({
+      id: synced.code, tenantId: workspace.tenantId, name: synced.name, category: synced.category,
+      grade: synced.grade ?? null, manufacturer: synced.manufacturer ?? null, sku: synced.sku ?? null,
+      aliases: synced.aliases, nutrientProfile: synced.nutrient_profile,
+      archivedAt: synced.archived_at ?? null, recordVersion: synced.record_version ?? 1,
+      scientificStatus: synced.scientific_status, serverId: synced.serverId ?? null,
+      cloud: true, updatedAt: synced.updated_at ?? new Date().toISOString()
+    });
+    setTenantIngredientRecords((current) => current.map((item) => item.code === synced.code ? synced : item));
+    setIngredientCatalog((current) => [
+      ...current.filter((item) => item.ingredient_id !== synced.code),
+      {
+        ingredient_id: synced.code, canonical_name: synced.name, ingredient_group: synced.category,
+        grade: synced.grade ?? undefined, manufacturer: synced.manufacturer ?? undefined, sku: synced.sku ?? undefined,
+        aliases: synced.aliases, nutrient_profile: synced.nutrient_profile,
+        data_status: synced.archived_at ? "ماده بایگانی‌شده؛ فقط برای سوابق جیره"
+          : synced.scientific_status === "nutrient_profile_missing" ? "ماده شخصی؛ آنالیز تغذیه‌ای ثبت نشده"
+          : synced.scientific_status === "awaiting_review" ? "آنالیز کاربر؛ در انتظار بررسی علمی" : synced.scientific_status,
+        custom: true, archived: Boolean(synced.archived_at)
+      }
+    ]);
   }
 
   function selectWorkbenchBase(inclusions: Record<string, number>, label: string) {
@@ -2185,32 +2387,80 @@ export default function App() {
                           }}
                           onCustomIngredientAdd={async (item) => {
                             const tenantId = workspace?.tenantId ?? "local-only";
+                            const scientificStatus = Object.values(item.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && typeof entry.value === "number") ? "awaiting_review" : "nutrient_profile_missing";
+                            const updatedAt = new Date().toISOString();
                             await localDb.ingredients.put({
                               id: item.ingredient_id, tenantId, name: item.canonical_name,
                               category: item.ingredient_group, grade: item.grade ?? null,
                               manufacturer: item.manufacturer ?? null, sku: item.sku ?? null,
                               aliases: item.aliases ?? [], nutrientProfile: item.nutrient_profile ?? {},
-                              updatedAt: new Date().toISOString()
+                              archivedAt: null, recordVersion: 1, scientificStatus, updatedAt
                             });
-                            let cloudSaved = false;
+                            let cloudRow: Record<string, any> | null = null;
                             if (workspace?.tenantId && supabase && online) {
-                              const { error } = await supabase.from("tenant_ingredients").insert({
+                              const { data, error } = await supabase.from("tenant_ingredients").insert({
                                 tenant_id: workspace.tenantId, ingredient_code: item.ingredient_id,
                                 canonical_name: item.canonical_name, ingredient_group: item.ingredient_group,
                                 grade: item.grade ?? null, manufacturer: item.manufacturer ?? null,
                                 sku: item.sku ?? null, aliases: item.aliases ?? [],
-                                nutrient_profile: item.nutrient_profile ?? {},
-                                scientific_status: Object.keys(item.nutrient_profile ?? {}).length ? "awaiting_review" : "nutrient_profile_missing"
-                              });
-                              cloudSaved = !error;
+                                nutrient_profile: item.nutrient_profile ?? {}, scientific_status: scientificStatus
+                              }).select("tenant_ingredient_id,record_version,archived_at,created_at,updated_at").single();
+                              if (!error && data) cloudRow = data as Record<string, any>;
                             }
-                            setManualAnalysisMessage(cloudSaved
+                            const managedRecord: ManagedTenantIngredient = {
+                              id: item.ingredient_id, serverId: cloudRow?.tenant_ingredient_id ?? null,
+                              code: item.ingredient_id, name: item.canonical_name, category: item.ingredient_group,
+                              grade: item.grade ?? null, manufacturer: item.manufacturer ?? null, sku: item.sku ?? null,
+                              aliases: item.aliases ?? [], nutrient_profile: item.nutrient_profile ?? {},
+                              scientific_status: scientificStatus, archived_at: cloudRow?.archived_at ?? null,
+                              record_version: Number(cloudRow?.record_version ?? 1), created_at: cloudRow?.created_at ?? updatedAt,
+                              updated_at: cloudRow?.updated_at ?? updatedAt, cloud: Boolean(cloudRow)
+                            };
+                            await localDb.ingredients.put({
+                              id: item.ingredient_id, tenantId, name: item.canonical_name, category: item.ingredient_group,
+                              grade: item.grade ?? null, manufacturer: item.manufacturer ?? null, sku: item.sku ?? null,
+                              aliases: item.aliases ?? [], nutrientProfile: item.nutrient_profile ?? {},
+                              archivedAt: null, recordVersion: managedRecord.record_version ?? 1,
+                              scientificStatus, serverId: managedRecord.serverId ?? null, cloud: managedRecord.cloud,
+                              updatedAt
+                            });
+                            if (!managedRecord.cloud) {
+                              const historyKey = `tenantIngredientHistory:${tenantId}:${item.ingredient_id}`;
+                              await localDb.settings.put({
+                                key: historyKey,
+                                value: [{
+                                  revision_id: crypto.randomUUID(), record_version: 1, change_kind: "created",
+                                  snapshot: {
+                                    canonical_name: item.canonical_name, ingredient_group: item.ingredient_group,
+                                    grade: item.grade ?? null, manufacturer: item.manufacturer ?? null,
+                                    sku: item.sku ?? null, aliases: item.aliases ?? [],
+                                    nutrient_profile: item.nutrient_profile ?? {}, scientific_status: scientificStatus,
+                                    archived_at: null
+                                  },
+                                  changed_at: updatedAt
+                                } satisfies TenantIngredientRevision]
+                              });
+                            }
+                            setTenantIngredientRecords((current) => [managedRecord, ...current.filter((row) => row.code !== item.ingredient_id)]);
+                            setManualAnalysisMessage(cloudRow
                               ? "ماده در فهرست اختصاصی فضای کاری ذخیره شد؛ پروفایل تغذیه‌ای آن هنوز تأیید نشده است."
-                              : "ماده در حافظه محلی این دستگاه ذخیره شد؛ برای دسترسی روی دستگاه‌های دیگر، همگام‌سازی فضای کاری لازم است.");
+                              : "ماده در حافظه محلی این دستگاه ذخیره شد؛ برای دسترسی روی دستگاه‌های دیگر، ذخیره ابری لازم است.");
                             setIngredientCatalog((current) => current.some((row) => row.ingredient_id === item.ingredient_id)
                               ? current : [...current, item]);
                           }}
                           disabled={manualAnalysisLoading}
+                        />
+                        <TenantIngredientManager
+                          records={tenantIngredientRecords}
+                          canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
+                          online={online}
+                          collapsedByDefault
+                          canSyncLocal={Boolean(workspace?.tenantId && online)}
+                          onSync={syncLocalTenantIngredient}
+                          onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
+                          onArchive={archiveTenantIngredient}
+                          onRestore={restoreTenantIngredient}
+                          onLoadHistory={loadTenantIngredientHistory}
                         />
                         {rationCompositionHasUnlinkedRows && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">یک یا چند ماده فقط در ترکیب جیره ثبت شده و هنوز به محموله و آنالیز تأییدشده متصل نیستند؛ هزینه‌گذاری انجام می‌شود، اما تحلیل علمی این اقلام تا تأیید داده و اتصال به محموله معتبر فعال نخواهد شد.</p>}
                         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -2628,6 +2878,17 @@ export default function App() {
                   </>}
               </section>
               <ResearchIngredientBank apiBaseUrl={apiBaseUrl ?? ""} accessToken={session?.access_token ?? null} tenantId={workspace?.tenantId ?? null} />
+              <TenantIngredientManager
+                records={tenantIngredientRecords}
+                canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
+                online={online}
+                canSyncLocal={Boolean(workspace?.tenantId && online)}
+                onSync={syncLocalTenantIngredient}
+                onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
+                onArchive={archiveTenantIngredient}
+                onRestore={restoreTenantIngredient}
+                onLoadHistory={loadTenantIngredientHistory}
+              />
               {showIngredientForm && (
                 <form className="ingredient-form" onSubmit={handleSaveIngredient}>
                   <label>ماده مرجع<select value={ingredientId} onChange={(event) => setIngredientId(event.target.value)} required>{ingredientCatalog.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}</select></label>
