@@ -39,6 +39,7 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toHaveCount(0);
 
   await lotStep.locator(":scope > summary").click();
+  await expect(lotStep.getByRole("button", { name: "افزودن محموله" })).toBeVisible();
   const lotAccordions = page.locator(".analysis-accordion-list");
   await expect(lotAccordions).toHaveCount(1);
   await expect(lotAccordions.locator(".analysis-accordion > summary > span")).toHaveText(rationGroups);
@@ -75,6 +76,26 @@ test("composition can be added from the top-level selector and weight converts t
   await expect(weight).toHaveValue("600");
   await weight.fill("588");
   await expect(percent).toHaveValue("58.8");
+});
+
+test("a new maize lot can be registered from analysis and is returned selected", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const lotStep = page.locator(".analysis-step-lots");
+  await lotStep.locator(":scope > summary").click();
+  await lotStep.getByRole("button", { name: "افزودن محموله" }).click();
+
+  await expect(page.getByRole("heading", { name: "بانک مواد اولیه", level: 3 })).toBeVisible();
+  await expect(page.getByLabel("ماده مرجع")).toBeVisible();
+  await page.getByLabel("ماده مرجع").selectOption("MAIZE_GRAIN");
+  await page.getByLabel("کد محموله / Lot").fill("TEST-MAIZE-ANALYSIS-001");
+  await page.getByRole("button", { name: "ذخیره محموله" }).click();
+
+  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
+  const returnedLotStep = page.locator(".analysis-step-lots");
+  await returnedLotStep.locator(":scope > summary").click();
+  const maizeLot = returnedLotStep.locator(".candidate-lot-row").filter({ hasText: "TEST-MAIZE-ANALYSIS-001" });
+  await expect(maizeLot).toBeVisible();
+  await expect(maizeLot.locator('input[type="checkbox"]')).toBeChecked();
 });
 
 test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
