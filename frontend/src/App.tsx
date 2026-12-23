@@ -2378,9 +2378,18 @@ export default function App() {
                           onRowsChange={(rows) => {
                             setRationCompositionRows(rows);
                             const next: Record<string, string> = {};
+                            const autoSelectedLotIds: string[] = [];
                             for (const row of rows) {
-                              const lot = selectedCandidateLots.find((candidate) => candidate.ingredientId === row.ingredientId);
-                              if (lot) next[lot.id] = row.percent;
+                              const alreadySelected = selectedCandidateLots.find((candidate) => candidate.ingredientId === row.ingredientId);
+                              const matchingLots = ingredients.filter((candidate) => candidate.ingredientId === row.ingredientId);
+                              const lot = alreadySelected ?? (matchingLots.length === 1 ? matchingLots[0] : undefined);
+                              if (lot) {
+                                next[lot.id] = row.percent;
+                                if (!alreadySelected) autoSelectedLotIds.push(lot.id);
+                              }
+                            }
+                            if (autoSelectedLotIds.length) {
+                              setSelectedLotIds((current) => [...new Set([...current, ...autoSelectedLotIds])]);
                             }
                             setManualInclusionInputs(next);
                             setManualAnalysisResult(null);
