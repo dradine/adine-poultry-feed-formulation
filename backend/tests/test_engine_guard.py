@@ -383,3 +383,47 @@ def test_existing_ration_analysis_resolves_profile_without_solver_lot_price_gate
     assert result["decisions"][0]["nutrient_id"] == "CP"
     assert result["decisions"][0]["source_id"] == "ROSS_GUIDE_2026"
     assert result["warnings"] == []
+
+
+def test_server_requirement_contract_rejects_duplicate_nutrients():
+    with pytest.raises(HTTPException) as exc:
+        engine_guard.validate_server_requirement_contract(
+            {"CP", "SID_LYSINE"},
+            ["CP", "SID_LYSINE", "CP"],
+        )
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "BLOCKED_DUPLICATE_REQUIREMENT_IDS"
+    assert exc.value.detail["duplicate_nutrients"] == ["CP"]
+
+
+def test_server_requirement_contract_rejects_missing_nutrients():
+    with pytest.raises(HTTPException) as exc:
+        engine_guard.validate_server_requirement_contract(
+            {"CP", "SID_LYSINE"},
+            ["CP"],
+        )
+    assert exc.value.detail["code"] == "BLOCKED_INCOMPLETE_REQUIREMENT_SET"
+    assert exc.value.detail["missing_nutrients"] == ["SID_LYSINE"]
+
+
+def test_server_requirement_contract_rejects_client_only_nutrients():
+    with pytest.raises(HTTPException) as exc:
+        engine_guard.validate_server_requirement_contract(
+            {"CP", "SID_LYSINE"},
+            ["CP", "SID_LYSINE", "UNSUPPORTED"],
+        )
+    assert exc.value.detail["code"] == "BLOCKED_INCOMPLETE_REQUIREMENT_SET"
+    assert exc.value.detail["unsupported_nutrients"] == ["UNSUPPORTED"]
+
+
+def test_server_requirement_contract_rejects_empty_server_contract():
+    with pytest.raises(HTTPException) as exc:
+        engine_guard.validate_server_requirement_contract(set(), ["CP"])
+    assert exc.value.detail["code"] == "BLOCKED_INCOMPLETE_REQUIREMENT_SET"
+
+
+def test_server_requirement_contract_accepts_exact_unique_set():
+    engine_guard.validate_server_requirement_contract(
+        {"CP", "SID_LYSINE"},
+        ["SID_LYSINE", "CP"],
+    )
