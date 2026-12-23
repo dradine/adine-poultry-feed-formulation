@@ -72,8 +72,7 @@ test("custom ingredients can be edited, archived, restored and inspected in revi
   await expect(manager.getByText("کنجاله سویا ۴۶٪")).toBeVisible();
 
   await manager.getByRole("button", { name: "ویرایش" }).click();
-  await manager.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا ۴۶٪");
-  await manager.getByLabel("گرید سویا (اجباری)").fill("۴۸٪");
+  await manager.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا فرآوری‌شده ۴۶٪");
   await manager.getByRole("button", { name: "ذخیره نسخه جدید" }).click();
   await expect(manager.getByText("نسخه 2")).toBeVisible();
   await expect(compositionEditor.getByText("کنجاله سویا ۴۶٪")).toBeVisible();
