@@ -51,9 +51,10 @@ const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximu
 const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
 
 export function RationCompositionEditor({
-  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false
+  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false,
+  initialExpandedGroups = []
 }: Props) {
-  const [expanded, setExpanded] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
