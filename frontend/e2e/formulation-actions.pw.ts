@@ -25,13 +25,25 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
 
   await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
   await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
+  const profileStep = page.locator(".analysis-step-profile");
+  const lotStep = page.locator(".analysis-step-lots");
+  const compositionStep = page.locator(".analysis-step-composition");
+  await expect(profileStep).toBeVisible();
+  await expect(lotStep).toBeVisible();
+  await expect(compositionStep).toBeVisible();
+  await expect(profileStep).not.toHaveAttribute("open");
+  await expect(lotStep).not.toHaveAttribute("open");
+  await expect(compositionStep).not.toHaveAttribute("open");
+  await profileStep.locator("summary").click();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
   await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toHaveCount(0);
 
+  await lotStep.locator("summary").click();
   const lotAccordions = page.locator(".analysis-accordion-list");
   await expect(lotAccordions).toHaveCount(1);
   await expect(lotAccordions.locator(".analysis-accordion > summary > span")).toHaveText(rationGroups);
 
+  await compositionStep.locator("summary").click();
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
   await expect(compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" })).toBeVisible();
