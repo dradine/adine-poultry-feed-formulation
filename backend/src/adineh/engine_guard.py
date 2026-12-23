@@ -260,13 +260,6 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
             },
         )
 
-    if not isinstance(request, RationAnalysisRequest):
-        request.ingredients = await fetch_approved_lot_inputs(
-            tenant_id=tenant_id,
-            supplied_ingredients=request.ingredients,
-            currency=getattr(request, "currency", None),
-        )
-
     is_arian_proxy = request.strain_profile_id == "ARIAN"
     if is_arian_proxy and (
         request.proxy_declaration is None
@@ -356,6 +349,14 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
         validate_server_requirement_contract(
             expected_ids,
             [item.nutrient_id for item in request.requirements],
+        )
+
+    # Reject an incomplete client requirement set before any lot/COA/price lookup.
+    if not isinstance(request, RationAnalysisRequest):
+        request.ingredients = await fetch_approved_lot_inputs(
+            tenant_id=tenant_id,
+            supplied_ingredients=request.ingredients,
+            currency=getattr(request, "currency", None),
         )
 
     nutrient_compatibility = None
