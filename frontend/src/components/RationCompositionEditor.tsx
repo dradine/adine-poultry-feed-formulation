@@ -51,13 +51,7 @@ const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maxi
 export function RationCompositionEditor({
   catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false
 }: Props) {
-  const [expanded, setExpanded] = useState<string[]>(() => {
-    const selectedGroups = [...new Set(rows.map((row) => {
-      const item = catalog.find((entry) => entry.ingredient_id === row.ingredientId);
-      return item ? existingRationGroupLabel(item.ingredient_group) : "";
-    }).filter(Boolean))];
-    return selectedGroups.length ? selectedGroups : [EXISTING_RATION_GROUP_ORDER[0]];
-  });
+  const [expanded, setExpanded] = useState<string[]>([]);
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
