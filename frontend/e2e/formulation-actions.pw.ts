@@ -62,7 +62,7 @@ test("build action opens the correctly labeled new-ration workspace", async ({ p
 test("custom ingredients can be edited, archived, restored and inspected in revision history", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
-  await compositionEditor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا");
+  await compositionEditor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا آزمایشی");
   await compositionEditor.getByLabel("گرید سویا (اجباری)").fill("۴۶٪");
   await compositionEditor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)").click();
   await expect(compositionEditor.getByText("فعالیت اوره‌آز")).toBeVisible();
@@ -70,14 +70,14 @@ test("custom ingredients can be edited, archived, restored and inspected in revi
 
   const manager = page.getByRole("region", { name: "مدیریت مواد شخصی" });
   await manager.getByRole("button", { name: /مواد شخصی فضای کاری/ }).click();
-  await expect(manager.getByText("کنجاله سویا ۴۶٪")).toBeVisible();
+  await expect(manager.getByText("کنجاله سویا آزمایشی ۴۶٪")).toBeVisible();
 
   await manager.getByRole("button", { name: "ویرایش" }).click();
   await expect(manager.locator('input[readonly]')).toHaveValue("۴۶٪");
-  await manager.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا فرآوری‌شده ۴۶٪");
+  await manager.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا آزمایشی فرآوری‌شده ۴۶٪");
   await manager.getByRole("button", { name: "ذخیره نسخه جدید" }).click();
   await expect(manager.getByText("نسخه 2")).toBeVisible();
-  await expect(compositionEditor.getByText("کنجاله سویا ۴۶٪")).toBeVisible();
+  await expect(compositionEditor.getByText("کنجاله سویا آزمایشی ۴۶٪")).toBeVisible();
 
   await manager.getByRole("button", { name: "تاریخچه نسخه‌ها" }).click();
   await expect(manager.getByText(/نسخه 2 · ویرایش/)).toBeVisible();
