@@ -63,7 +63,7 @@ describe("RationCompositionEditor", () => {
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
     }));
     expect(html).toContain("روغن آزمایشی بایگانی‌شده");
-    const optionMarkup = (html.match(/<option[^>]*>[\\s\\S]*?<\\/option>/g) ?? []).join("");
+    const optionMarkup = (html.match(/<option[^>]*>[\s\S]*?<\/option>/g) ?? []).join("");
     expect(optionMarkup).not.toContain("روغن آزمایشی بایگانی‌شده");
   });
 
