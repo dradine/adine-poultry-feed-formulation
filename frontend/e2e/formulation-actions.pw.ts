@@ -78,6 +78,31 @@ test("composition can be added from the top-level selector and weight converts t
   await expect(percent).toHaveValue("58.8");
 });
 
+test("ration composition provides a visible return-to-home action", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await expect(editor.getByRole("button", { name: "بازگشت به صفحه اصلی" })).toBeVisible();
+  await editor.getByRole("button", { name: "بازگشت به صفحه اصلی" }).click();
+  await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
+});
+
+test("manual ingredient entry is directly available and soybean meal 44% can be priced in the formula", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await expect(editor.getByRole("combobox", { name: "دسته ماده جدید" })).toBeVisible();
+  await editor.getByRole("combobox", { name: "دسته ماده جدید" }).selectOption("مواد پایه و انرژی‌زا");
+  await editor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" }).click();
+  await editor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا");
+  await editor.getByLabel("گرید سویا (اجباری)").fill("۴۴٪");
+  await editor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
+
+  await expect(editor.getByText("کنجاله سویا ۴۴٪")).toBeVisible();
+  await editor.getByLabel("درصد کنجاله سویا ۴۴٪").fill("12");
+  await expect(editor.getByLabel("وزن کنجاله سویا ۴۴٪")).toHaveValue("120");
+  await editor.getByLabel("قیمت کنجاله سویا ۴۴٪ به تومان").fill("25000");
+  await expect(editor.getByText("۳٬۰۰۰٬۰۰۰", { exact: true })).toBeVisible();
+});
+
 test("a new maize lot can be registered inline in analysis and is returned selected", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const lotStep = page.locator(".analysis-step-lots");

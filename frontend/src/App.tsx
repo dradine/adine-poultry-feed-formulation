@@ -63,7 +63,7 @@ const referenceNutrientLabel = (id: string) => referenceNutrientLabels[id] ?? id
 const DEFAULT_INGREDIENTS = [
   ["MAIZE_GRAIN","ذرت دانه‌ای","grains"],["WHEAT_GRAIN","گندم","grains"],["BARLEY_GRAIN","جو","grains"],
   ["SORGHUM_GRAIN","سورگوم","grains"],["RICE_BRAN","سبوس برنج","byproducts"],["WHEAT_BRAN","سبوس گندم","byproducts"],
-  ["SOYBEAN_MEAL_46","کنجاله سویا ۴۶٪","protein_meals"],["SOYBEAN_MEAL_48","کنجاله سویا ۴۸٪","protein_meals"],
+  ["SOYBEAN_MEAL_44","کنجاله سویا ۴۴٪","protein_meals"],["SOYBEAN_MEAL_46","کنجاله سویا ۴۶٪","protein_meals"],["SOYBEAN_MEAL_48","کنجاله سویا ۴۸٪","protein_meals"],
   ["SUNFLOWER_MEAL","کنجاله آفتابگردان","protein_meals"],["CANOLA_MEAL","کنجاله کانولا","protein_meals"],
   ["FISH_MEAL","پودر ماهی","protein_meals"],["POULTRY_BYPRODUCT_MEAL","پودر ضایعات طیور","protein_meals"],
   ["VEGETABLE_OIL","روغن گیاهی","oils"],["LIMESTONE","کربنات کلسیم","minerals"],
@@ -2488,6 +2488,7 @@ export default function App() {
                         <p className="muted-note">وزن بچ را مشخص کنید. با تغییر وزن هر ماده، درصد آن و با تغییر درصد، وزن آن به‌صورت خودکار محاسبه می‌شود. هیچ مقداری در فرمول اصلی نرمال یا اصلاح نمی‌شود.</p>
                         <p className="muted-note">وزن‌ها بر مبنای کیلوگرم محصول به‌صورت as-fed هستند. برای افزودنی‌های دوزمحور (مانند FTU، CFU یا mL/ton)، واحد مصرف و در صورت نیاز چگالی باید در مشخصات معتبر همان محصول تعریف شده باشد؛ تبدیل حدسی انجام نمی‌شود.</p>
                         <RationCompositionEditor
+                          onBack={() => setPage("dashboard")}
                           catalog={ingredientCatalog}
                           batchSizeKg={Number(manualBatchSizeKg)}
                           rows={rationCompositionRows}

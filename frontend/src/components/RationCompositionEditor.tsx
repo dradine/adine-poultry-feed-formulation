@@ -35,6 +35,7 @@ type Props = {
   rows: RationCompositionRow[];
   onRowsChange: (rows: RationCompositionRow[]) => void;
   onBatchSizeChange: (value: number) => void;
+  onBack?: () => void;
   onCustomIngredientAdd?: (ingredient: RationCatalogIngredient) => void | Promise<void>;
   disabled?: boolean;
   /** Optional initial expansion for focused component tests; production defaults remain collapsed. */
@@ -51,10 +52,11 @@ const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximu
 const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
 
 export function RationCompositionEditor({
-  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false,
+  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onBack, onCustomIngredientAdd, disabled = false,
   initialExpandedGroups = []
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
+  const [manualAddGroup, setManualAddGroup] = useState("مواد پایه و انرژی‌زا");
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
@@ -114,8 +116,25 @@ export function RationCompositionEditor({
     if (!name || (isSoy && !grade)) return;
     const soyBaseName = name.replace(/\s+(?:\d{1,2}|[۰-۹]{1,2})\s*٪?$/, "").trim();
     const identity = isSoy ? `${soyBaseName} ${grade}` : name;
-    const duplicate = allCatalog.some((item) => item.canonical_name.trim().toLocaleLowerCase() === identity.toLocaleLowerCase());
-    if (duplicate) return;
+    const existing = allCatalog.find((item) =>
+      !item.archived && item.canonical_name.trim().toLocaleLowerCase() === identity.toLocaleLowerCase()
+    );
+    if (existing) {
+      // A canonical ingredient may already exist in the built-in catalogue
+      // (for example soybean meal 44%). Treat this as selecting that item,
+      // not as a silent no-op that leaves the user thinking the form failed.
+      add(existing.ingredient_id, existing);
+      setNewName((current) => ({ ...current, [group]: "" }));
+      setNewGrade((current) => ({ ...current, [group]: "" }));
+      setNewManufacturer((current) => ({ ...current, [group]: "" }));
+      setNewSku((current) => ({ ...current, [group]: "" }));
+      setNewAliases((current) => ({ ...current, [group]: "" }));
+      setNutrientValues((current) => ({ ...current, [group]: {} }));
+      setProfileSource((current) => ({ ...current, [group]: "" }));
+      setProfileMethod((current) => ({ ...current, [group]: "" }));
+      setShowNew((current) => ({ ...current, [group]: false }));
+      return;
+    }
     const categoryByGroup: Record<string, string> = {
       "مواد پایه و انرژی‌زا": "base_ingredients", "مواد معدنی": "minerals", "اسیدهای آمینه": "amino_acids",
       "کنسانتره‌ها": "concentrates", "مکمل‌ها و پرمیکس‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
@@ -143,7 +162,11 @@ export function RationCompositionEditor({
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
     if (onCustomIngredientAdd) await onCustomIngredientAdd(ingredient);
-    else setLocalCustom((current) => [...current, ingredient]);
+    // Keep the just-created item in the editor immediately; the parent catalogue
+    // refresh may be asynchronous. Deduplicate when that refresh later arrives.
+    setLocalCustom((current) => current.some((item) => item.ingredient_id === ingredient.ingredient_id)
+      ? current
+      : [...current, ingredient]);
     add(ingredient.ingredient_id, ingredient);
     setNewName((current) => ({ ...current, [group]: "" }));
     setNewGrade((current) => ({ ...current, [group]: "" }));
@@ -184,6 +207,12 @@ export function RationCompositionEditor({
 
   return (
     <section className="space-y-4" dir="rtl" aria-label="ورود ترکیب جیره">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+        <div className="text-sm font-semibold text-slate-700">ترکیب مواد اولیه جیره</div>
+        {onBack && <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-100" aria-label="بازگشت به صفحه اصلی">
+          <span aria-hidden="true">→</span> بازگشت به صفحه اصلی
+        </button>}
+      </div>
       <div className="rounded-xl border border-slate-200 bg-white p-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(150px,0.7fr)_minmax(240px,1.3fr)]">
           <label className="text-sm font-medium text-slate-700">
@@ -213,7 +242,21 @@ export function RationCompositionEditor({
             </select>
           </label>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <label className="text-xs text-slate-600">دسته ماده جدید
+            <select aria-label="دسته ماده جدید" className="mr-2 rounded-md border border-slate-300 bg-white px-2 py-2 text-xs"
+              value={manualAddGroup} onChange={(event) => setManualAddGroup(event.target.value)} disabled={disabled}>
+              {groupedCatalog.map(([group]) => <option key={group} value={group}>{group}</option>)}
+            </select>
+          </label>
+          <button type="button" className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"
+            disabled={disabled} onClick={() => {
+              setExpanded((current) => current.includes(manualAddGroup) ? current : [...current, manualAddGroup]);
+              setShowNew((current) => ({ ...current, [manualAddGroup]: true }));
+            }}>+ ثبت دستی ماده اولیه جدید</button>
+          <span className="text-xs text-slate-500">اگر ماده در فهرست نیست، اینجا تعریفش کن؛ بعد از ثبت به ترکیب اضافه می‌شود.</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
           <span>جمع درصد: <strong className="text-slate-900">{numeric(totals.percent)}٪</strong></span>
           <span>جمع وزن: <strong className="text-slate-900">{numeric(totals.weight)} کیلوگرم</strong></span>
           <span>مواد انتخاب‌شده: <strong className="text-slate-900">{rows.length}</strong></span>
