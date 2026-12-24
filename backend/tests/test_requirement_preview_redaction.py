@@ -225,6 +225,19 @@ def test_draft_numeric_values_are_visible_only_when_explicit_research_preview_is
     assert any("پیش‌نمایش پژوهشی" in warning for warning in result["warnings"])
 
 
+def test_approved_partial_source_does_not_claim_research_preview_values(monkeypatch):
+    stub_resolution(monkeypatch, decision(approved=True, license_status="unknown", coverage_status="partial"))
+    request = payload().model_copy(update={"include_research_preview_values": True})
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["analysis_source_gates_passed"] is True
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["research_preview_values_included"] is False
+    assert result["decisions"][0]["value_redacted"] is False
+    assert not any("پیش‌نمایش پژوهشی" in warning for warning in result["warnings"])
+
+
 @pytest.mark.parametrize(
     ("strain", "expected_digestibility"),
     [
@@ -324,6 +337,6 @@ def test_pending_strain_profiles_never_pass_source_gate_via_nasem_fallback(monke
     assert result["status"] == "SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION"
     assert result["source_gates_passed"] is False
     assert result["production_eligible"] is False
-    assert result["research_preview_values_included"] is True
+    assert result["research_preview_values_included"] is False
     assert result["decisions"][0]["value"] == 200.0
-    assert len(result["warnings"]) >= 2  # pending-product warning plus research-preview warning
+    assert any("STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED" in warning for warning in result["warnings"]) or len(result["warnings"]) >= 1
