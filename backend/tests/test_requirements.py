@@ -125,6 +125,36 @@ def test_breeder_ambiguous_2000g_market_weight_boundary_is_blocked(strain):
         assert result.decisions[0].value == value
 
 
+@pytest.mark.parametrize("sex", ["male", "female", "as_hatched"])
+def test_cobb700_explicit_day52_gap_blocks_without_cross_phase_extrapolation(sex):
+    cobb700 = profile(
+        "COBB700_UNDATED", "breeder_recommendation", "COBB_700",
+        {"bird_class": "broiler", "sex_basis": "any", "age_day_min": 0,
+         "age_day_max": 70, "blocked_age_day_values": [52],
+         "coverage_status": "partial"},
+        [
+            row("AMEn", 2977, age_min=0, age_max=14, digestibility="not_applicable", unit="kcal/kg"),
+            row("LYSINE", 1.26, age_min=0, age_max=14, digestibility="SID"),
+            row("AMEn", 3197, age_min=53, age_max=70, digestibility="not_applicable", unit="kcal/kg"),
+            row("LYSINE", 0.94, age_min=53, age_max=70, digestibility="SID"),
+        ],
+        source="COBB_700_UNDATED", version="undated",
+    )
+    day_52 = resolve_requirements(
+        context=RequirementContext("COBB_700", sex, 52),
+        required_nutrients=["AMEn", "LYSINE"], breeder_profiles=[cobb700],
+    )
+    assert day_52.status == "BLOCKED_MISSING_REQUIREMENTS"
+    assert day_52.missing_nutrients == ("AMEn", "LYSINE")
+
+    day_53 = resolve_requirements(
+        context=RequirementContext("COBB_700", sex, 53),
+        required_nutrients=["AMEn", "LYSINE"], breeder_profiles=[cobb700],
+    )
+    assert day_53.status == "READY_BREEDER_PROFILE"
+    assert {item.nutrient_id for item in day_53.decisions} == {"AMEn", "LYSINE"}
+
+
 def test_hubbard_2200g_boundary_selects_lower_band_without_overlap():
     profiles = [
         profile("HUBBARD_18_22", "breeder_recommendation", "HUBBARD_EFFICIENCY_PLUS",
