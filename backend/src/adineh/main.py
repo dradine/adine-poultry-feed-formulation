@@ -933,7 +933,6 @@ async def resolve_requirement_set(
             "HUBBARD_REDBRO": "Hubbard REDBRO is a distinct product; the located guide is parent-stock material, not an approved broiler nutrition specification.",
             "HUBBARD_MINI": "Hubbard MINI is a distinct product; the located guide scope is not verified as a broiler nutrition specification.",
             "COBB_MVx500": "Cobb MVx500 is a distinct genotype; Cobb500 nutrient specifications and growth research must not be inherited by alias.",
-            "COBB_700": "The canonical registry ID is COBB_700; its undated source is reference-only pending version, scope, and operational approval.",
         }
         if payload.strain_profile_id in pending_profiles and not payload.include_research_preview_values:
             raise HTTPException(
@@ -944,7 +943,7 @@ async def resolve_requirement_set(
                     "strain_profile_id": payload.strain_profile_id,
                     "catalogue_status": (
                         "SOURCE_BACKED_PENDING_OPERATIONAL_CONNECTION"
-                        if payload.strain_profile_id in {"INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "COBB_700", "COBB_800"}
+                        if payload.strain_profile_id in {"INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "COBB_800"}
                         else "GENERIC_SOURCE_EXACT_PRODUCT_MAPPING_PENDING"
                         if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"}
                         else "NO_EXACT_APPROVED_NUMERIC_PROFILE"
@@ -964,7 +963,7 @@ async def resolve_requirement_set(
             allow_nasem_fallback=payload.allow_nasem_fallback,
             proxy_acknowledged=payload.proxy_acknowledged,
             digestibility_preference=payload.digestibility_preference or (
-                "SID" if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ROSS_708", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER"}
+                "SID" if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ROSS_708", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER", "COBB_700"}
                 else "digestible" if payload.strain_profile_id in {"COBB500", "COBB_800", "HUBBARD_EFFICIENCY_PLUS"}
                 else None
             ),
