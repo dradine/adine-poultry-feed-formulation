@@ -225,6 +225,22 @@ def test_draft_numeric_values_are_visible_only_when_explicit_research_preview_is
     assert any("پیش‌نمایش پژوهشی" in warning for warning in result["warnings"])
 
 
+def test_arian_ross_proxy_never_passes_arian_analysis_gate(monkeypatch):
+    stub_resolution(monkeypatch, decision(approved=True, license_status="unknown", coverage_status="partial"))
+    request = payload().model_copy(update={
+        "strain_profile_id":"ARIAN",
+        "proxy_acknowledged":True,
+        "include_research_preview_values":True,
+    })
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["analysis_source_gates_passed"] is False
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["status"] == "SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION"
+    assert any("ARIAN_PROXY_WARNING" in warning for warning in result["warnings"])
+
+
 def test_approved_partial_source_does_not_claim_research_preview_values(monkeypatch):
     stub_resolution(monkeypatch, decision(approved=True, license_status="unknown", coverage_status="partial"))
     request = payload().model_copy(update={"include_research_preview_values": True})
