@@ -275,19 +275,23 @@ export default function App() {
     [ingredients, selectedLotIds]
   );
   const manualBatchSize = Number(manualBatchSizeKg);
-  const manualPercentageTotal = selectedCandidateLots.reduce((sum, lot) => {
-    const raw = manualInclusionInputs[lot.id] ?? "";
-    const value = Number(raw);
-    return sum + (raw.trim() && Number.isFinite(value) ? value : 0);
-  }, 0);
+  const parseCompositionPercent = (raw: string) => {
+    const normalized = raw.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+      .replace(/٫/g, ".").replace(/[٬,،\\s]/g, "");
+    return normalized.trim() ? Number(normalized) : 0;
+  };
+  const manualIncludedCompositionRows = rationCompositionRows
+    .map((row) => ({ row, value: parseCompositionPercent(row.percent) }))
+    .filter(({ value }) => value > 0);
+  const manualPercentageTotal = rationCompositionRows.reduce(
+    (sum, row) => sum + parseCompositionPercent(row.percent), 0
+  );
   const manualIncludedLots = selectedCandidateLots.filter((lot) => {
     const raw = manualInclusionInputs[lot.id] ?? "";
     const value = Number(raw);
     return raw.trim() !== "" && Number.isFinite(value) && value > 0;
   });
-  const rationCompositionHasUnlinkedRows = rationCompositionRows.some(
-    (row) => !selectedCandidateLots.some((lot) => lot.ingredientId === row.ingredientId)
-  );
   const selectedCurrencies = useMemo(
     () => Array.from(new Set(selectedCandidateLots.map((lot) => lot.currency))),
     [selectedCandidateLots]
@@ -339,9 +343,13 @@ export default function App() {
     requirementPreview?.source_gates_passed && sourceSnapshotFresh
     && workspace?.tenantId && session?.access_token && online && apiBaseUrl
     && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain)
-    && manualIncludedLots.length >= 1
-    && manualIncludedLots.length === new Set(manualIncludedLots.map((lot) => lot.ingredientId)).size
-    && manualIncludedLots.every((lot) => !lotReadinessReason(lot, analysisRecords, requirementPreview.decisions ?? [], false, false))
+    && manualIncludedCompositionRows.length >= 1
+    && manualIncludedCompositionRows.every(({ row }) => {
+      const record = tenantIngredientRecords.find((item) => item.code === row.ingredientId);
+      return Object.values(record?.nutrient_profile ?? {}).some((entry: any) =>
+        entry && typeof entry === "object" && Number.isFinite(Number(entry.value))
+      );
+    })
   );
   const workbenchBaseIds = Object.keys(workbenchBaseInclusions ?? {});
   const workbenchReplacementSources = Object.keys(workbenchReplaceMap).filter((id) => Boolean(workbenchReplaceMap[id]));
@@ -2435,9 +2443,9 @@ export default function App() {
                 </div>}
                   </div>
                 </details>
-                {formulationMode === "build" && (
-                  <section className="candidate-launch-panel">
-                    <details className="analysis-step-card analysis-step-lots" open={formulationMode === "build"}>
+                <section className="candidate-launch-panel">
+                    {formulationMode === "build" && (
+                    <details className="analysis-step-card analysis-step-lots" open>
                     <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>{formulationMode === "analyze" ? "داده‌های معتبر مواد برای تحلیل علمی" : "اتصال به محموله‌های مواد"}</strong><small>{formulationMode === "analyze" ? "در صورت وجود، محموله تأییدشده را برای استفاده از آنالیز و COA انتخاب کنید؛ ثبت محموله در این صفحه انجام نمی‌شود." : "انتخاب محموله و مشاهده وضعیت تأیید آنالیز"}</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
                     <div className="analysis-step-body">
                     <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "انتخاب محموله‌های دارای داده معتبر" : "انتخاب محموله‌های قابل استفاده"}</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
@@ -2519,6 +2527,7 @@ export default function App() {
                       </div>
                     </div>
                     </details>
+                    )}
                     {formulationMode === "build" && selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
                     {formulationMode === "build" && selectedCandidateLots.length > 0 && (
                       <div className="draft-section">
@@ -2657,14 +2666,13 @@ export default function App() {
                           onRestore={restoreTenantIngredient}
                           onLoadHistory={loadTenantIngredientHistory}
                         />
-                        {rationCompositionHasUnlinkedRows && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">یک یا چند ماده فقط در ترکیب جیره ثبت شده و هنوز به محموله و آنالیز تأییدشده متصل نیستند؛ هزینه‌گذاری انجام می‌شود، اما تحلیل علمی این اقلام تا تأیید داده و اتصال به محموله معتبر فعال نخواهد شد.</p>}
                         <div className="mt-3 flex flex-wrap items-center gap-3">
                           <button type="button" className="secondary-button" onClick={() => void saveRationCompositionToWorkspace()}
                             disabled={!workspace?.tenantId || !online || manualAnalysisLoading}>ذخیره ترکیب در فضای کاری</button>
                           {rationCompositionCloudMessage && <span className="muted-note">{rationCompositionCloudMessage}</span>}
                         </div>
                         <p className="muted-note mt-2">مواد شخصی با اتصال آنلاین در فهرست اختصاصی فضای کاری ذخیره می‌شوند؛ در حالت آفلاین نسخه محلی باقی می‌ماند. ثبت ماده یا آنالیز گزارش‌شده توسط کاربر به‌تنهایی تأیید علمی نیست.</p>
-                        <button type="button" className="primary-button" disabled={manualAnalysisLoading || rationCompositionHasUnlinkedRows || !Number.isFinite(manualBatchSize) || manualBatchSize <= 0 || manualIncludedLots.length === 0 || !Number.isFinite(manualPercentageTotal) || Math.abs(manualPercentageTotal - 100) > 0.000001 || selectedCandidateLots.some((lot) => { const raw = manualInclusionInputs[lot.id] ?? ""; const value = Number(raw); return raw.trim() !== "" && (!Number.isFinite(value) || value < 0 || value > 100); })} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل جیره موجود (بدون تغییر فرمول)"}</button>
+                        <button type="button" className="primary-button" disabled={manualAnalysisLoading || !Number.isFinite(manualBatchSize) || manualBatchSize <= 0 || manualIncludedCompositionRows.length === 0 || !Number.isFinite(manualPercentageTotal) || Math.abs(manualPercentageTotal - 100) > 0.000001 || rationCompositionRows.some((row) => { const value = parseCompositionPercent(row.percent); return !Number.isFinite(value) || value < 0 || value > 100; })} onClick={() => void handleAnalyzeManualFormula()}>{manualAnalysisLoading ? "در حال تحلیل..." : "تحلیل جیره موجود (بدون تغییر فرمول)"}</button>
     
                         {manualAnalysisResult && (
                           <div className="source-preview">
@@ -2899,7 +2907,6 @@ export default function App() {
                     )}
                     </>}
                   </section>
-                )}
                 {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
                 <div className="panel-footer">
                   <span className="muted-note">پیش‌نویس محلی؛ اجرای موتور فقط پس از عبور از گیت‌های منبع و محموله</span>
@@ -2944,12 +2951,16 @@ export default function App() {
                     </button>
                   )}
                   {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
-                  {(formulationMode === "analyze" ? manualIncludedLots : selectedCandidateLots).map((lot) => {
-                    const reason = formulationMode === "analyze"
-                      ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false)
-                      : lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
-                    return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
-                  })}
+                  {formulationMode === "analyze"
+                    ? manualIncludedCompositionRows.map(({ row }) => {
+                        const record = tenantIngredientRecords.find((item) => item.code === row.ingredientId);
+                        const hasProfile = Object.values(record?.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && Number.isFinite(Number(entry.value)));
+                        return !hasProfile ? <small key={row.ingredientId}>{row.ingredientNameSnapshot ?? row.ingredientId}: آنالیز تغذیه‌ای ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود.</small> : null;
+                      })
+                    : selectedCandidateLots.map((lot) => {
+                        const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
+                        return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
+                      })}
                 </div>
               </div>
               <div className="formulation-output-actions" aria-label="اجرای نهایی فرمولاسیون">
