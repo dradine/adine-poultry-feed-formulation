@@ -38,7 +38,7 @@ type Props = {
   onBack?: () => void;
   onCustomIngredientAdd?: (ingredient: RationCatalogIngredient) => void | Promise<void>;
   disabled?: boolean;
-  /** Optional initial expansion for focused component tests; production defaults remain collapsed. */
+  /** Optional initial expansion for focused component tests. */
   initialExpandedGroups?: string[];
 };
 
@@ -67,7 +67,7 @@ export function RationCompositionEditor({
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
   const [manualAddGroup, setManualAddGroup] = useState("مواد پایه و انرژی‌زا");
-  const [ingredientSearch, setIngredientSearch] = useState("");
+  const [selectedCatalogIngredient, setSelectedCatalogIngredient] = useState("");
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
@@ -253,62 +253,75 @@ export function RationCompositionEditor({
             />
           </label>
           <div className="text-sm font-medium text-slate-700">
-            <label htmlFor="ration-ingredient-search">انتخاب مستقیم ماده اولیه</label>
+            <label htmlFor="ration-ingredient-select">انتخاب ماده اولیه از فهرست</label>
             <div className="mt-1 flex gap-2">
-              <input
-                id="ration-ingredient-search"
-                aria-label="جست‌وجو و انتخاب ماده اولیه"
-                list="ration-ingredient-options"
-                autoComplete="off"
+              <select
+                id="ration-ingredient-select"
+                aria-label="انتخاب ماده اولیه از فهرست"
                 className="min-w-0 flex-1 rounded-lg border border-emerald-300 bg-white px-3 py-2.5"
-                placeholder="نام ماده را تایپ یا از فهرست انتخاب کنید؛ مثل ذرت یا کنجاله سویا ۴۶٪"
-                value={ingredientSearch}
+                value={selectedCatalogIngredient}
                 disabled={disabled || allCatalog.every((item) => item.archived || selectedIds.has(item.ingredient_id))}
-                onChange={(event) => setIngredientSearch(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    const query = ingredientSearch.trim().toLocaleLowerCase();
-                    const match = allCatalog.find((item) => !item.archived && !selectedIds.has(item.ingredient_id)
-                      && [item.canonical_name, ...(item.aliases ?? [])].some((name) => name.trim().toLocaleLowerCase() === query));
-                    if (match) { add(match.ingredient_id, match); setIngredientSearch(""); }
-                  }
-                }}
-              />
-              <datalist id="ration-ingredient-options">
-                {groupedCatalog.flatMap(([group, items]) => items
-                  .filter((item) => !item.archived && !selectedIds.has(item.ingredient_id))
-                  .map((item) => <option key={item.ingredient_id} value={item.canonical_name}>{group}{item.grade ? ` — ${item.grade}` : ""}</option>))}
-              </datalist>
-              <button
-                type="button"
+                onChange={(event) => setSelectedCatalogIngredient(event.target.value)}
+              >
+                <option value="">یک ماده را انتخاب کنید…</option>
+                {groupedCatalog.map(([group, items]) => (
+                  <optgroup key={group} label={group}>
+                    {items.filter((item) => !item.archived && !selectedIds.has(item.ingredient_id))
+                      .map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>
+                        {item.canonical_name}{item.grade ? ` — ${item.grade}` : ""}
+                      </option>)}
+                  </optgroup>
+                ))}
+              </select>
+              <button type="button"
                 className="shrink-0 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
-                disabled={disabled || !allCatalog.some((item) => !item.archived && !selectedIds.has(item.ingredient_id)
-                  && item.canonical_name.trim().toLocaleLowerCase() === ingredientSearch.trim().toLocaleLowerCase())}
+                disabled={disabled || !selectedCatalogIngredient}
                 onClick={() => {
-                  const query = ingredientSearch.trim().toLocaleLowerCase();
-                  const match = allCatalog.find((item) => !item.archived && !selectedIds.has(item.ingredient_id)
-                    && item.canonical_name.trim().toLocaleLowerCase() === query);
-                  if (match) { add(match.ingredient_id, match); setIngredientSearch(""); }
-                }}
-              >افزودن</button>
+                  const item = allCatalog.find((candidate) => candidate.ingredient_id === selectedCatalogIngredient);
+                  if (item) add(item.ingredient_id, item);
+                  setSelectedCatalogIngredient("");
+                }}>افزودن به ترکیب</button>
             </div>
-            <p className="mt-1 text-xs font-normal text-slate-500">مواد کاتالوگ و مواد شخصیِ فعال در همین صفحه قابل انتخاب‌اند؛ نیازی به ثبت محموله نیست.</p>
+            <p className="mt-1 text-xs font-normal text-slate-500">انتخاب از کاتالوگ مستقل از ثبت محموله است.</p>
+          </div>        </div>
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <strong className="text-sm text-slate-800">ثبت دستی ماده اولیه جدید</strong>
+            <label className="text-xs text-slate-600">دسته ماده
+              <select aria-label="دسته ماده جدید" className="mr-2 rounded-md border border-slate-300 bg-white px-2 py-2 text-xs"
+                value={manualAddGroup} onChange={(event) => setManualAddGroup(event.target.value)} disabled={disabled}>
+                {groupedCatalog.map(([group]) => <option key={group} value={group}>{group}</option>)}
+              </select>
+            </label>
           </div>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-          <label className="text-xs text-slate-600">دسته ماده جدید
-            <select aria-label="دسته ماده جدید" className="mr-2 rounded-md border border-slate-300 bg-white px-2 py-2 text-xs"
-              value={manualAddGroup} onChange={(event) => setManualAddGroup(event.target.value)} disabled={disabled}>
-              {groupedCatalog.map(([group]) => <option key={group} value={group}>{group}</option>)}
-            </select>
-          </label>
-          <button type="button" className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"
-            disabled={disabled} onClick={() => {
-              setExpanded((current) => current.includes(manualAddGroup) ? current : [...current, manualAddGroup]);
-              setShowNew((current) => ({ ...current, [manualAddGroup]: true }));
-            }}>+ ثبت دستی ماده اولیه جدید</button>
-          <span className="text-xs text-slate-500">اگر ماده در فهرست نیست، اینجا تعریفش کن؛ بعد از ثبت به ترکیب اضافه می‌شود.</span>
+          <div className="grid grid-cols-1 gap-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 sm:grid-cols-2">
+            <label className="text-xs text-slate-700">نام ماده (اجباری)
+              <input aria-label="نام ماده جدید" className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm" value={newName[manualAddGroup] ?? ""} placeholder="مثلاً ذرت، کنجاله سویا، روغن"
+                onChange={(event) => setNewName((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled} />
+            </label>
+            {/(سویا|soy(?:bean)?|soya)/i.test(newName[manualAddGroup] ?? "") && <label className="text-xs text-slate-700">گرید سویا (اجباری)
+              <input aria-label="گرید ماده جدید" className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm" value={newGrade[manualAddGroup] ?? ""} placeholder="مثلاً ۴۶٪"
+                onChange={(event) => setNewGrade((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled} />
+            </label>}
+            <label className="text-xs text-slate-700">شرکت سازنده (اختیاری)
+              <input className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm" value={newManufacturer[manualAddGroup] ?? ""}
+                onChange={(event) => setNewManufacturer((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled} />
+            </label>
+            <label className="text-xs text-slate-700">کد کالا / SKU (اختیاری)
+              <input className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm" value={newSku[manualAddGroup] ?? ""}
+                onChange={(event) => setNewSku((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled} />
+            </label>
+            <label className="text-xs text-slate-700 sm:col-span-2">نام‌های جایگزین (اختیاری)
+              <input className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm" value={newAliases[manualAddGroup] ?? ""} placeholder="با ویرگول جدا کنید"
+                onChange={(event) => setNewAliases((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled} />
+            </label>
+            <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-600">آنالیز تغذیه‌ای اختیاری است؛ در صورت ثبت، تا تأیید علمی وارد تحلیل قطعی نمی‌شود.</p>
+              <button type="button" className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white"
+                disabled={disabled || !(newName[manualAddGroup] ?? "").trim() || (/(سویا|soy(?:bean)?|soya)/i.test(newName[manualAddGroup] ?? "") && !(newGrade[manualAddGroup] ?? "").trim())}
+                onClick={() => void addCustom(manualAddGroup)}>ثبت دستی و افزودن به ترکیب</button>
+            </div>
+          </div>
         </div>
         {manualAddMessage && <p role="status" className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{manualAddMessage}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
