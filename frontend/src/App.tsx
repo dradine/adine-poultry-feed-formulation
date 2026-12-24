@@ -2377,7 +2377,7 @@ export default function App() {
                     <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>{formulationMode === "analyze" ? "داده‌های معتبر مواد برای تحلیل علمی" : "اتصال به محموله‌های مواد"}</strong><small>{formulationMode === "analyze" ? "در صورت وجود، محموله تأییدشده را برای استفاده از آنالیز و COA انتخاب کنید؛ ثبت محموله در این صفحه انجام نمی‌شود." : "انتخاب محموله و مشاهده وضعیت تأیید آنالیز"}</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
                     <div className="analysis-step-body">
                     <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "انتخاب محموله‌های دارای داده معتبر" : "انتخاب محموله‌های قابل استفاده"}</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
-                    <p className="muted-note">محموله یعنی خرید/بار واقعی یک ماده (مثلاً ذرت یا کنجاله سویا) با کد، تأمین‌کننده و قیمت مستقل. اگر هنوز محموله‌ای ثبت نکرده‌اید، از دکمه زیر آن را از کاتالوگ مواد بسازید؛ سپس به همین صفحه برمی‌گردید.</p>
+                    <p className="muted-note">محموله، خرید/بار واقعی یک ماده با آنالیز و قیمت مستقل است. در تحلیل جیره فقط محموله‌های از قبل ثبت‌شده را انتخاب کنید؛ ثبت کد محموله از بخش انبار انجام می‌شود و برای ورود دستی ترکیب جیره لازم نیست.</p>
                     {formulationMode === "build" && (
                     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
                       <span className="min-w-0 flex-1 text-sm text-slate-700">ثبت محموله جدید ذرت، کنجاله سویا و سایر مواد از کاتالوگ</span>
