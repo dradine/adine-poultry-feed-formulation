@@ -2215,25 +2215,65 @@ export default function App() {
       setDraftMessage("نام جیره و سن معتبر بین ۱ تا ۷۰ روز را وارد کنید.");
       return;
     }
-    await saveFormulaDraftLocal({
-      tenantId: localScopeId,
-      name: draftName.trim(),
-      strainProfileId: draftStrain,
-      phaseCode: draftPhase,
-      ageDay,
-      sexBasis: draftSex,
-      targetMarketWeightG: Number(draftMarketWeight) || null,
+    const draftInput = {
+      tenantId: localScopeId, name: draftName.trim(), strainProfileId: draftStrain, phaseCode: draftPhase, ageDay,
+      sexBasis: draftSex, targetMarketWeightG: Number(draftMarketWeight) || null,
       marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
-      liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null,
-      earlyDeveloping,
+      liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null, earlyDeveloping,
       digestibilityPreference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference as "SID" | "digestible" | "total",
-      proxyAcknowledged: arianProxyAcknowledged
-    });
-    setDraftMessage("پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
+      proxyAcknowledged: arianProxyAcknowledged, compositionRows: rationCompositionRows, batchSizeKg: Number(manualBatchSizeKg)
+    };
+    if (editingDraftId) await updateFormulaDraftLocal(editingDraftId, draftInput);
+    else await saveFormulaDraftLocal(draftInput);
+    setDraftMessage(editingDraftId
+      ? "تغییرات پیش‌نویس همراه با ترکیب دقیق مواد ذخیره شد؛ برای تحلیل، دکمه تحلیل را جداگانه اجرا کنید."
+      : "پیش‌نویس همراه با ترکیب دقیق مواد و وزن بچ ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
     setCounts(await getLocalCounts(localScopeId));
     setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
   }
 
+  function loadDraftIntoAnalysis(draft: LocalFormulaDraft, edit: boolean) {
+    setDraftName(draft.name); setDraftStrain(draft.strainProfileId); setDraftAge(String(draft.ageDay));
+    setDraftSex(draft.sexBasis === "unknown" ? "mixed" : draft.sexBasis); setDraftPhase(draft.phaseCode);
+    setDraftMarketWeight(draft.targetMarketWeightG == null ? "" : String(draft.targetMarketWeightG));
+    setDraftMarketClass(draft.marketClass ?? "medium_large");
+    setDraftLiveWeight(draft.liveWeightG == null ? "" : String(draft.liveWeightG));
+    setDraftDigestibilityPreference(draft.digestibilityPreference ?? "auto");
+    setEarlyDeveloping(draft.earlyDeveloping); setArianProxyAcknowledged(draft.proxyAcknowledged);
+    setManualBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 1000));
+    setRationCompositionRows(draft.compositionRows ?? []); setSelectedDraftId(draft.id);
+    setEditingDraftId(edit ? draft.id : null); setFormulationMode("analyze");
+    setManualAnalysisResult(null); setManualAnalysisMessage("");
+    setDraftMessage(draft.compositionRows?.length
+      ? (edit ? "پیش‌نویس برای ویرایش بارگذاری شد؛ ترکیب مواد و مقادیر قبلی حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
+      : "این پیش‌نویس قدیمی ترکیب مواد ذخیره‌شده ندارد؛ هیچ ترکیب دیگری به آن نسبت داده نشد. مواد را وارد و سپس ذخیره کنید.");
+    setPage("formulation");
+  }
+
+  async function handleDeleteSavedDraft() {
+    if (!draftToDelete || draftDeleteConfirmation.trim() !== draftToDelete.name) return;
+    const target = draftToDelete;
+    try {
+      if (target.version > 0) {
+        if (!workspace?.tenantId || !session?.access_token || !supabase || !online) {
+          setDraftMessage("حذف پیش‌نویس همگام‌شده به اتصال آنلاین و نشست معتبر نیاز دارد؛ هیچ داده‌ای حذف نشد."); return;
+        }
+        const { data, error } = await supabase.from("ration_drafts")
+          .update({ deleted_at: new Date().toISOString() })
+          .eq("tenant_id", workspace.tenantId).eq("draft_id", target.id).is("deleted_at", null)
+          .select("draft_id").maybeSingle();
+        if (error || !data) throw new Error(error?.message ?? "رکورد ابری حذف نشد؛ دسترسی یا وضعیت رکورد را بررسی کنید.");
+      }
+      await removeLocalFormulaDraft(localScopeId, target.id);
+      if (editingDraftId === target.id) setEditingDraftId(null);
+      if (selectedDraftId === target.id) setSelectedDraftId(null);
+      setFormulaDrafts(await getLocalFormulaDrafts(localScopeId)); setCounts(await getLocalCounts(localScopeId));
+      setDraftMessage("پیش‌نویس پس از تأیید دومرحله‌ای از فهرست فعال حذف شد.");
+      setDraftToDelete(null); setDraftDeleteConfirmation("");
+    } catch (error) {
+      setDraftMessage(error instanceof Error ? "حذف انجام نشد: " + error.message : "حذف پیش‌نویس ناموفق بود.");
+    }
+  }
   return (
     <div className={`app-shell ${page === "formulation" ? "analysis-only-shell" : ""}`} dir="rtl">
       {page !== "dashboard" && <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
