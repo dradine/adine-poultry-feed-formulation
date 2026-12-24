@@ -63,7 +63,7 @@ const referenceNutrientLabel = (id: string) => referenceNutrientLabels[id] ?? id
 const DEFAULT_INGREDIENTS = [
   ["MAIZE_GRAIN","ذرت دانه‌ای","grains"],["WHEAT_GRAIN","گندم","grains"],["BARLEY_GRAIN","جو","grains"],
   ["SORGHUM_GRAIN","سورگوم","grains"],["RICE_BRAN","سبوس برنج","byproducts"],["WHEAT_BRAN","سبوس گندم","byproducts"],
-  ["SOYBEAN_MEAL_46","کنجاله سویا ۴۶٪","protein_meals"],["SOYBEAN_MEAL_48","کنجاله سویا ۴۸٪","protein_meals"],
+  ["SOYBEAN_MEAL_44","کنجاله سویا ۴۴٪","protein_meals"],["SOYBEAN_MEAL_46","کنجاله سویا ۴۶٪","protein_meals"],["SOYBEAN_MEAL_48","کنجاله سویا ۴۸٪","protein_meals"],
   ["SUNFLOWER_MEAL","کنجاله آفتابگردان","protein_meals"],["CANOLA_MEAL","کنجاله کانولا","protein_meals"],
   ["FISH_MEAL","پودر ماهی","protein_meals"],["POULTRY_BYPRODUCT_MEAL","پودر ضایعات طیور","protein_meals"],
   ["VEGETABLE_OIL","روغن گیاهی","oils"],["LIMESTONE","کربنات کلسیم","minerals"],
