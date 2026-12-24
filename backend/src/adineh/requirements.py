@@ -98,6 +98,9 @@ def _scope_matches(profile: dict[str, Any], ctx: RequirementContext) -> bool:
         float(ctx.target_market_weight_g) == float(value) for value in blocked_weights
     ):
         return False
+    blocked_days = scope.get("blocked_age_day_values") or []
+    if ctx.age_day is not None and any(int(ctx.age_day) == int(value) for value in blocked_days):
+        return False
     return True
 
 
