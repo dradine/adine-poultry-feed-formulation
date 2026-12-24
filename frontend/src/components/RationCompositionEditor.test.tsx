@@ -54,7 +54,7 @@ describe("RationCompositionEditor", () => {
     expect(html).toContain("قیمت تمام‌شده هر کیلو");
   });
 
-  it("keeps the custom ingredient form collapsed until explicitly opened", () => {
+  it("keeps manual ingredient registration visible independently of collapsed ingredient groups", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000,
       rows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "", basis: "percent" }],
@@ -62,8 +62,9 @@ describe("RationCompositionEditor", () => {
       initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
     expect(html).toContain("+ افزودن ماده جدید به این دسته");
-    expect(html).not.toContain("نام ماده (اجباری)");
-    expect(html).not.toContain("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)");
+    expect(html).toContain("ثبت دستی ماده اولیه جدید");
+    expect(html).toContain("نام ماده (اجباری)");
+    expect(html).toContain("ثبت دستی و افزودن به ترکیب");
     expect(html).toContain('aria-expanded="false"');
   });
 
