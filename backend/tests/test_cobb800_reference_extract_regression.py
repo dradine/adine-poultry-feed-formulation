@@ -130,7 +130,7 @@ def test_generic_arbor_acres_uses_its_own_official_broiler_nutrition_source():
     assert row["profile_status"] == "ANALYSIS_ONLY_APPROVED_PARTIAL"
     assert row["proxy_allowed"] == "false"
     assert "official aviagen info center pdf" in row["notes"].lower()
-    assert "not plus alias" in row["notes"].lower()
+    assert "not an arbor acres plus alias" in row["notes"].lower()
     assert "exact 2000 g blocked" in row["notes"].lower()
 
 
