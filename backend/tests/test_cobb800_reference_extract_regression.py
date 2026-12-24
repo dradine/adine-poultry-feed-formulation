@@ -117,7 +117,7 @@ def test_aviagen_product_page_links_are_explicit_and_non_proxy():
     assert override_rows == package_rows
     for strain in ("ROSS_308", "ROSS_708", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S"):
         row = override_rows[strain]
-        assert row["profile_status"] == "CONDITIONAL_OFFICIAL_PRODUCT_LINKED"
+        assert row["profile_status"] == "ANALYSIS_ONLY_APPROVED_PARTIAL"
         assert row["proxy_allowed"] == "false"
         assert "product page" in row["notes"].lower() or "product-page" in row["notes"].lower()
 
