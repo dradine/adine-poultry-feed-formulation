@@ -121,6 +121,19 @@ def test_aviagen_product_page_links_are_explicit_and_non_proxy():
         assert row["proxy_allowed"] == "false"
         assert "product page" in row["notes"].lower() or "product-page" in row["notes"].lower()
 
+def test_generic_arbor_acres_uses_its_own_official_broiler_nutrition_source():
+    root = Path(__file__).parents[1]
+    registry = root / "vendor/adineh_v163/overrides/package/core_engine/data/strain_product_registry.csv"
+    with registry.open(encoding="utf-8-sig", newline="") as stream:
+        rows = {row["strain_product_id"]: row for row in csv.DictReader(stream)}
+    row = rows["ARBOR_ACRES_BROILER_2022"]
+    assert row["profile_status"] == "ANALYSIS_ONLY_APPROVED_PARTIAL"
+    assert row["proxy_allowed"] == "false"
+    assert "official aviagen info center pdf" in row["notes"].lower()
+    assert "not plus alias" in row["notes"].lower()
+    assert "exact 2000 g blocked" in row["notes"].lower()
+
+
 def test_indian_river_standard_and_all_plant_are_separate_sources():
     root = Path(__file__).parents[1]
     registry = root / "vendor/adineh_v163/overrides/package/core_engine/data/strain_product_registry.csv"
