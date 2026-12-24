@@ -112,6 +112,20 @@ test("existing-ration analysis has no inventory-lot selector and keeps manual in
 });
 
 
+test("manual nutrient data can be attached to an existing base-catalog ingredient without creating a duplicate", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await editor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" }).click();
+  await editor.getByLabel("نام ماده (اجباری)").fill("ذرت دانه‌ای");
+  await editor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)").click();
+  await editor.getByLabel("پروتئین خام (%)").fill("8.5");
+  await editor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
+
+  await expect(editor.getByLabel("درصد ذرت دانه‌ای")).toBeVisible();
+  await expect(editor.getByText("آنالیز واردشده برای این ماده در پروفایل اختصاصی فضای کاری ذخیره شد؛ این داده هنوز تأیید آزمایشگاهی نیست.")).toBeVisible();
+  await expect(editor.getByText("ذرت دانه‌ای")).toBeVisible();
+});
+
 test("existing-ration analysis enables exact-formula review from composition alone without inventory lots", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
