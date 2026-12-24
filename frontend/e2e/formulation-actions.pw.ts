@@ -39,7 +39,7 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
   await expect(compositionEditor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" })).toBeVisible();
-  await expect(compositionEditor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" })).toBeVisible();
+  await expect(compositionEditor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" })).toBeVisible();
   await expect(compositionEditor.getByLabel("وزن کل بچ")).toBeVisible();
   await expect(compositionEditor.locator("section.overflow-hidden")).toHaveCount(7);
   for (const group of rationGroups) {
@@ -91,7 +91,7 @@ test("manual ingredient entry is directly available and soybean meal 44% can be 
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(editor.getByRole("combobox", { name: "دسته ماده جدید" })).toBeVisible();
   await editor.getByRole("combobox", { name: "دسته ماده جدید" }).selectOption("مواد پایه و انرژی‌زا");
-  await editor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" }).click();
+  await editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
   await editor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا");
   await editor.getByLabel("گرید سویا (اجباری)").fill("۴۴٪");
   await editor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
@@ -107,7 +107,7 @@ test("existing-ration analysis has no inventory-lot selector and keeps manual in
   await openExistingRationAnalysis(page);
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
-  await expect(editor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" })).toBeVisible();
+  await expect(editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" })).toBeVisible();
   await expect(editor.getByLabel("وزن کل بچ")).toBeVisible();
 });
 
@@ -115,7 +115,7 @@ test("existing-ration analysis has no inventory-lot selector and keeps manual in
 test("manual nutrient data can be attached to an existing base-catalog ingredient without creating a duplicate", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
-  await editor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" }).click();
+  await editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
   await editor.getByLabel("نام ماده (اجباری)").fill("ذرت دانه‌ای");
   await editor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)").click();
   await editor.getByLabel("پروتئین خام (%)").fill("8.5");
