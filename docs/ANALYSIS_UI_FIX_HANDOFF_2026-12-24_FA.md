@@ -148,7 +148,7 @@
 ### آزمون و انتشار PR #67
 - PR Adineh CI run `51592397932`: SUCCESS؛ build/PWA، unit tests، Playwright، backend tests و API image.
 - PR Stage 8 database run `51592397925`: SUCCESS؛ clean migrations/seeds، pgTAP، race harness و backup/restore.
-- Frontend deployment: `d538acd1-be0b-4c60-84f7-51673d5cc72c` — SUCCESS، commit `ad76dbf8069fbcbcc583ad76dbf8069fbcbcc583ad0b` 
+- Frontend deployment: `d538acd1-be0b-4c60-84f7-51673d5cc72c` — SUCCESS، commit `ad76dbf8069fbcbcc583dec75803049a5c38ad0b` 
 - Frontend brand verifier `draft-delete-frontend-deploy`: VERIFIED؛ صفحه / متن «آدینه» را نشان داد.
 - API deployment قبلی `dfdcb10d-6449-4e41-a78f-8a0d5c1c57c8` روی commit `92d7ee4c5c5a5cc05b4d11cc14e041b1673a09ef` بدون تغییر backend باقی است؛ verifierهای `/ready` و `/openapi.json` هر دو VERIFIED (HTTP 200) هستند.
 
