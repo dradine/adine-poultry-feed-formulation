@@ -2480,7 +2480,7 @@ export default function App() {
                       </div>
                     )}
                     {formulationMode === "analyze" && (
-                      <details className="analysis-step-card analysis-step-composition">
+                      <details open className="analysis-step-card analysis-step-composition">
                         <summary><span className="analysis-step-index">۰۳</span><span className="analysis-step-copy"><strong>ترکیب مواد اولیه جیره</strong><small>افزودن مواد و ورود وزن یا درصد هر ماده</small></span><span className="analysis-step-state">{rationCompositionRows.length.toLocaleString("fa-IR")} ماده</span></summary>
                         <div className="analysis-step-body">
                       <div className="candidate-result analysis-formula-editor">
