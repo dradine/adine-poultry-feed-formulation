@@ -295,3 +295,85 @@ def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(mo
     assert body["currency"] is None
     assert body["formula_changed"] is False
     assert body["optimization_performed"] is False
+
+
+def test_exact_analysis_accepts_user_entered_profile_without_inventory_lot(monkeypatch):
+    payload = _payload().model_dump(mode="json")
+    payload["requirement_policy"] = "breeder_recommendation"
+    payload["profile_provenance"]["evidence_class"] = "breeder_recommendation"
+    for requirement in payload["requirements"]:
+        requirement["provenance"]["evidence_class"] = "breeder_recommendation"
+    for ingredient in payload["ingredients"]:
+        ingredient.pop("lot_id", None)
+        ingredient["provenance"] = {
+            **_prov(evidence="user_entered"),
+            "source_version": "user-entered-v1",
+        }
+        for nutrient in ingredient["nutrients"].values():
+            nutrient["provenance"] = {
+                **_prov(evidence="user_entered"),
+                "source_version": "user-entered-v1",
+            }
+
+    async def resolve(_payload, tenant_id):
+        assert tenant_id == "tenant-1"
+        return {"status": "READY", "resolved_strain_profile_id": "ROSS_308", "warnings": []}
+
+    async def policy_preview(_context):
+        return []
+
+    def build_ingredients(_payload, run_mode, _ingredient_type, _nutrient_meta):
+        assert run_mode == "OPERATIONAL_ANALYSIS"
+        return ["direct-user-entered-ingredients"]
+
+    def build_constraints(_payload, _nutrient_type, _ratio_type):
+        return (["constraints"], [])
+
+    def exact_analysis(inclusions, ingredients, constraints, **kwargs):
+        assert inclusions == {"A": 0.65, "B": 0.35}
+        assert ingredients == ["direct-user-entered-ingredients"]
+        assert constraints == ["constraints"]
+        return {
+            "status": "PASS",
+            "active_profile_validation": {"passed": True, "mass_fraction": 1.0, "nutrient_totals": {"CP": 270}},
+            "ingredient_breakdown": {"A": {"inclusion_fraction": 0.65}, "B": {"inclusion_fraction": 0.35}},
+            "nutrient_totals": {"CP": 270},
+            "ingredient_cost_per_kg_feed": None,
+            "cost_status": "INCOMPLETE",
+            "cost_currency": None,
+            "production_eligible": False,
+        }
+
+    async def persist(_payload, result, _principal, **kwargs):
+        assert kwargs["engine_id"] == "manual_formula_analysis_v163"
+        assert kwargs["result_class"] == "analysis"
+        return result
+
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: TenantPrincipal(
+        user_id="00000000-0000-0000-0000-000000000010",
+        tenant_id="tenant-1",
+        role="owner",
+        auth_mode="supabase_jwt",
+    ))
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    monkeypatch.setattr(main_module, "preview_ingredient_use_policies", policy_preview)
+    monkeypatch.setattr(main_module, "_validate_active_metadata", lambda _payload: None)
+    monkeypatch.setattr(main_module, "_v163_runtime", lambda: (None, object, object, object, object, None, None))
+    monkeypatch.setattr(main_module, "_v163_build_ingredients", build_ingredients)
+    monkeypatch.setattr(main_module, "_v163_build_constraints", build_constraints)
+    monkeypatch.setattr(main_module, "_persist_response", persist)
+    monkeypatch.setattr("adineh_v163.manual_workbench.analyze_manual_formula", exact_analysis)
+
+    try:
+        response = TestClient(app).post("/v1/rations/analyze/v1.6.3", json=payload)
+    finally:
+        app.dependency_overrides.pop(require_tenant_context, None)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+    assert body["inclusions"] == {"A": 0.65, "B": 0.35}
+    assert body["formula_changed"] is False
+    assert body["optimization_performed"] is False
+    assert body["cost_status"] == "INCOMPLETE"
+    assert any("USER_ENTERED_INGREDIENT_PROFILE" in warning for warning in body["warnings"])
