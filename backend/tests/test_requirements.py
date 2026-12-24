@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from adineh.requirements import RequirementContext, eligible_requirement_ids, resolve_requirements
+from adineh.requirements import RequirementContext, eligible_requirement_ids, profiles_for_exact_analysis, resolve_requirements
 
 HASH = "a" * 64
 
@@ -181,6 +181,34 @@ def test_cobb800_day50_gap_blocks_and_finisher2_starts_day51():
     )
     assert day_51.status == "READY_BREEDER_PROFILE"
     assert {item.nutrient_id for item in day_51.decisions} == {"AMEn","LYSINE"}
+
+
+def test_exact_analysis_uses_only_fully_approved_profiles_when_available():
+    approved = {
+        "strain_profile_id":"COBB500","approval_status":"approved",
+        "source_version_approval_status":"approved","strain_profile_approval_status":"approved",
+        "source_id":"COBB500_2022",
+    }
+    draft_nasem = {
+        "strain_profile_id":"COBB500","approval_status":"draft",
+        "source_version_approval_status":"draft","strain_profile_approval_status":"draft",
+        "source_id":"NASEM2026_TABLE14_1",
+    }
+    approved_other_strain = {
+        "strain_profile_id":"ROSS_308","approval_status":"approved",
+        "source_version_approval_status":"approved","strain_profile_approval_status":"approved",
+        "source_id":"ROSS_2022",
+    }
+    assert profiles_for_exact_analysis("COBB500",[approved,draft_nasem,approved_other_strain]) == [approved]
+
+
+def test_exact_analysis_keeps_preview_profiles_when_no_approved_exact_strain_exists():
+    draft = {
+        "strain_profile_id":"INDIAN_RIVER","approval_status":"draft",
+        "source_version_approval_status":"draft","strain_profile_approval_status":"draft",
+        "source_id":"INDIAN_RIVER_2022",
+    }
+    assert profiles_for_exact_analysis("INDIAN_RIVER",[draft]) == [draft]
 
 
 def test_generic_arbor_acres_weight_bands_and_day51_limit_are_exact():
