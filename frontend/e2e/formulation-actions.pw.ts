@@ -78,25 +78,24 @@ test("composition can be added from the top-level selector and weight converts t
   await expect(percent).toHaveValue("58.8");
 });
 
-test("a new maize lot can be registered from analysis and is returned selected", async ({ page }) => {
+test("a new maize lot can be registered inline in analysis and is returned selected", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const lotStep = page.locator(".analysis-step-lots");
   await expect(lotStep).toHaveAttribute("open");
   await lotStep.getByRole("button", { name: "افزودن محموله" }).click();
 
-  await expect(page.getByRole("heading", { name: "بانک مواد اولیه", level: 3 })).toBeVisible();
-  await expect(page.getByLabel("ماده مرجع")).toBeVisible();
-  await page.getByLabel("ماده مرجع").selectOption("MAIZE_GRAIN");
-  await page.getByLabel("کد محموله / Lot").fill("TEST-MAIZE-ANALYSIS-001");
-  await page.getByRole("button", { name: "ذخیره محموله" }).click();
+  await expect(lotStep.getByLabel("ماده محموله جدید")).toBeVisible();
+  await lotStep.getByLabel("ماده محموله جدید").selectOption("MAIZE_GRAIN");
+  await lotStep.getByLabel("کد محموله جدید").fill("TEST-MAIZE-ANALYSIS-001");
+  await lotStep.getByRole("button", { name: "ثبت و انتخاب محموله" }).click();
 
-  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
-  const returnedLotStep = page.locator(".analysis-step-lots");
-  await returnedLotStep.locator(":scope > summary").click();
-  const maizeLot = returnedLotStep.locator(".candidate-lot-row").filter({ hasText: "TEST-MAIZE-ANALYSIS-001" });
+  await expect(lotStep.getByRole("status")).toContainText("محموله ثبت و در همین بخش انتخاب شد");
+  const maizeLot = lotStep.locator(".candidate-lot-row").filter({ hasText: "TEST-MAIZE-ANALYSIS-001" });
   await expect(maizeLot).toBeVisible();
   await expect(maizeLot.locator('input[type="checkbox"]')).toBeChecked();
+  await expect(lotStep.getByText("محموله ثبت و در همین بخش انتخاب شد")).toBeVisible();
 });
+
 
 test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
   await page.goto("/");

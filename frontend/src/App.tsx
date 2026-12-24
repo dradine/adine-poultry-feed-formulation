@@ -118,7 +118,13 @@ export default function App() {
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
-  const [returnToAnalysisAfterLotSave, setReturnToAnalysisAfterLotSave] = useState(false);
+  const [showQuickLotForm, setShowQuickLotForm] = useState(false);
+  const [quickLotIngredientId, setQuickLotIngredientId] = useState("MAIZE_GRAIN");
+  const [quickLotCode, setQuickLotCode] = useState("");
+  const [quickLotSupplier, setQuickLotSupplier] = useState("");
+  const [quickLotPrice, setQuickLotPrice] = useState("");
+  const [quickLotMessage, setQuickLotMessage] = useState("");
+  const [quickLotSaving, setQuickLotSaving] = useState(false);
   const [ingredients, setIngredients] = useState<LocalIngredientLot[]>([]);
   const [ingredientCategoryById, setIngredientCategoryById] = useState<Record<string, string>>({});
   const [analysisRecords, setAnalysisRecords] = useState<LocalIngredientAnalysis[]>([]);
@@ -257,6 +263,13 @@ export default function App() {
     () => groupExistingRationItems(candidateLotRows, (row) => resolvedIngredientCategoryById[row.lot.ingredientId]?.trim()),
     [candidateLotRows, resolvedIngredientCategoryById]
   );
+  const lotCreationCatalog = useMemo(() => {
+    const byId = new Map<string, RationCatalogIngredient>();
+    for (const item of DEFAULT_INGREDIENTS) byId.set(item.ingredient_id, item as RationCatalogIngredient);
+    for (const item of ingredientCatalog) byId.set(item.ingredient_id, item);
+    return [...byId.values()].filter((item) => !item.archived)
+      .sort((a, b) => a.canonical_name.localeCompare(b.canonical_name, "fa"));
+  }, [ingredientCatalog]);
   const selectedCandidateLots = useMemo(
     () => ingredients.filter((lot) => selectedLotIds.includes(lot.id)),
     [ingredients, selectedLotIds]
@@ -718,6 +731,52 @@ export default function App() {
     return { label: "اتصال برقرار", detail: syncMessage || (apiBaseUrl ? "درگاه همگام‌سازی آماده است." : "نشانی API امن هنوز پیکربندی نشده است."), icon: Cloud };
   }, [online, counts.pendingSync]);
 
+  async function handleAddLotFromAnalysis() {
+    const selected = lotCreationCatalog.find((item) => item.ingredient_id === quickLotIngredientId);
+    const code = quickLotCode.trim();
+    const price = quickLotPrice.trim() ? Number(quickLotPrice) : null;
+    if (!selected || !code) {
+      setQuickLotMessage("ماده اولیه و کد محموله را وارد کنید.");
+      return;
+    }
+    if (price !== null && (!Number.isFinite(price) || price <= 0)) {
+      setQuickLotMessage("قیمت باید خالی یا عددی مثبت باشد.");
+      return;
+    }
+    setQuickLotSaving(true);
+    setQuickLotMessage("");
+    try {
+      const savedLot = await saveIngredientLotLocal({
+        tenantId: localScopeId,
+        ingredientId: selected.ingredient_id,
+        ingredientName: selected.canonical_name,
+        lotCode: code,
+        supplierName: quickLotSupplier,
+        pricePerKg: price,
+        currency: priceCurrency
+      });
+      const refreshed = await getLocalIngredientLots(localScopeId);
+      setIngredients(refreshed);
+      setSelectedLotIds((current) => [
+        ...current.filter((id) => ingredients.find((lot) => lot.id === id)?.ingredientId !== savedLot.ingredientId),
+        savedLot.id
+      ]);
+      const matchingComposition = rationCompositionRows.find((row) => row.ingredientId === savedLot.ingredientId);
+      if (matchingComposition) {
+        setManualInclusionInputs((current) => ({ ...current, [savedLot.id]: matchingComposition.percent }));
+      }
+      setQuickLotCode("");
+      setQuickLotSupplier("");
+      setQuickLotPrice("");
+      setShowQuickLotForm(false);
+      setQuickLotMessage("محموله ثبت و در همین بخش انتخاب شد. وضعیت آن تا ثبت آنالیز و تأیید COA، تأییدنشده باقی می‌ماند.");
+    } catch (error) {
+      setQuickLotMessage(error instanceof Error ? error.message : "ثبت محموله انجام نشد.");
+    } finally {
+      setQuickLotSaving(false);
+    }
+  }
+
   async function handleSaveIngredient(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const selected = ingredientCatalog.find((item) => item.ingredient_id === ingredientId);
@@ -728,7 +787,7 @@ export default function App() {
     if (dmPercent !== null && (!Number.isFinite(dmPercent) || dmPercent <= 0 || dmPercent > 100)) { setSaveMessage("درصد ماده خشک باید بین صفر و صد باشد."); return; }
     if (coaFile && (coaFile.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(coaFile.type))) { setSaveMessage("فایل COA باید PDF/JPG/PNG و حداکثر ۱۰ مگابایت باشد."); return; }
     try {
-      const savedLot = await saveIngredientLotLocal({
+      await saveIngredientLotLocal({
         tenantId: localScopeId, ingredientId, ingredientName: selected.canonical_name, lotCode: lotCode.trim(),
         supplierName, originCountry, sampleId, dryMatterFraction: dmPercent === null ? null : dmPercent / 100,
         pricePerKg: price, currency: priceCurrency, coaFile
@@ -738,14 +797,7 @@ export default function App() {
       setSaveMessage("محموله در حافظه محلی ثبت شد؛ تا دریافت آنالیز معتبر و بررسی COA، تأییدنشده است.");
       setCounts(await getLocalCounts(localScopeId));
       setIngredients(await getLocalIngredientLots(localScopeId));
-      if (returnToAnalysisAfterLotSave) {
-        setSelectedLotIds((current) => [...current.filter((id) => id !== savedLot.id), savedLot.id]);
-        const matchingComposition = rationCompositionRows.find((row) => row.ingredientId === savedLot.ingredientId);
-        if (matchingComposition) setManualInclusionInputs((current) => ({ ...current, [savedLot.id]: matchingComposition.percent }));
-        setReturnToAnalysisAfterLotSave(false);
-        setPage("formulation");
-        setSaveMessage("محموله ثبت و به بخش اتصال محموله‌ها در تحلیل جیره اضافه شد. برای استفاده در تحلیل، درصد ورود را مشخص کنید.");
-      }
+
     } catch (error) {
       setSaveMessage(error instanceof Error ? error.message : "ذخیره محموله انجام نشد.");
     }
@@ -2327,14 +2379,38 @@ export default function App() {
                     <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
                     <p className="muted-note">محموله یعنی خرید/بار واقعی یک ماده (مثلاً ذرت یا کنجاله سویا) با کد، تأمین‌کننده و قیمت مستقل. اگر هنوز محموله‌ای ثبت نکرده‌اید، از دکمه زیر آن را از کاتالوگ مواد بسازید؛ سپس به همین صفحه برمی‌گردید.</p>
                     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
-                      <span className="min-w-0 flex-1 text-sm text-slate-700">ثبت محموله جدید از کاتالوگ ذرت، سویا و سایر مواد اولیه</span>
-                      <button type="button" className="primary-button" onClick={() => {
-                        setSaveMessage("");
-                        setReturnToAnalysisAfterLotSave(true);
-                        setPage("ingredients");
-                        setShowIngredientForm(true);
-                      }}><Plus size={16} /> افزودن محموله</button>
+                      <span className="min-w-0 flex-1 text-sm text-slate-700">ثبت محموله جدید ذرت، کنجاله سویا و سایر مواد از کاتالوگ</span>
+                      <button type="button" className="primary-button" aria-expanded={showQuickLotForm}
+                        onClick={() => { setShowQuickLotForm((value) => !value); setQuickLotMessage(""); }}>
+                        <Plus size={16} /> {showQuickLotForm ? "بستن فرم" : "افزودن محموله"}
+                      </button>
                     </div>
+                    {showQuickLotForm && <div className="ingredient-form">
+                      <label>ماده اولیه
+                        <select aria-label="ماده محموله جدید" value={quickLotIngredientId}
+                          onChange={(event) => setQuickLotIngredientId(event.target.value)} required>
+                          {lotCreationCatalog.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}
+                        </select>
+                      </label>
+                      <label>کد محموله / Lot
+                        <input aria-label="کد محموله جدید" value={quickLotCode} onChange={(event) => setQuickLotCode(event.target.value)}
+                          maxLength={100} required placeholder="مثلاً MAIZE-1405-01" />
+                      </label>
+                      <label>تأمین‌کننده (اختیاری)
+                        <input value={quickLotSupplier} onChange={(event) => setQuickLotSupplier(event.target.value)} maxLength={160} />
+                      </label>
+                      <label>قیمت هر کیلوگرم (اختیاری)
+                        <input aria-label="قیمت محموله جدید" type="number" min="0.001" step="any" value={quickLotPrice}
+                          onChange={(event) => setQuickLotPrice(event.target.value)} placeholder="قیمت واقعی محموله" />
+                      </label>
+                      <div className="form-actions">
+                        <button type="button" className="secondary-button" onClick={() => setShowQuickLotForm(false)}>انصراف</button>
+                        <button type="button" className="primary-button" disabled={quickLotSaving || !quickLotCode.trim()} onClick={() => void handleAddLotFromAnalysis()}>
+                          {quickLotSaving ? "در حال ثبت..." : "ثبت و انتخاب محموله"}
+                        </button>
+                      </div>
+                    </div>}
+                    {quickLotMessage && <p className="inline-message" role="status">{quickLotMessage}</p>}
                     <div className="analysis-accordion-list">
                         {candidateIngredientGroups.map(([category, rows], groupIndex) => (
                           <details className="analysis-accordion" key={category} open={groupIndex === 0}>
@@ -2953,7 +3029,7 @@ export default function App() {
                   <label>واحد پول<select value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value)}><option value="IRR">ریال (IRR)</option><option value="USD">دلار (USD)</option><option value="EUR">یورو (EUR)</option></select></label>
                   <label>گواهی آنالیز (COA)<input type="file" accept=".pdf,image/jpeg,image/png" onChange={(event) => setCoaFile(event.target.files?.[0] ?? null)} /></label>
                   {coaFile && <small className="muted-note">{coaFile.name} · {(coaFile.size / 1024).toFixed(0)} KB · پس از اتصال، در فضای خصوصی بارگذاری می‌شود.</small>}
-                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setShowIngredientForm(false); setReturnToAnalysisAfterLotSave(false); if (returnToAnalysisAfterLotSave) setPage("formulation"); }}>انصراف</button><button type="submit" className="primary-button">ذخیره محموله</button></div>
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowIngredientForm(false)}>انصراف</button><button type="submit" className="primary-button">ذخیره محموله</button></div>
                 </form>
               )}              {priceEditLotId && (
                 <form className="ingredient-form" onSubmit={handleSaveLotPrice}>
