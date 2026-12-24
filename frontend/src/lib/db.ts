@@ -72,6 +72,7 @@ export interface LocalFormulaDraft {
   createdAt: string;
   updatedAt: string;
   syncState: SyncState;
+  deletedAt?: string | null;
 }
 
 export interface OutboxOperation {
@@ -381,6 +382,7 @@ export async function updateFormulaDraftLocal(
 ) {
   const current = await localDb.formulaDrafts.get(id);
   if (!current || current.tenantId !== input.tenantId) throw new Error("پیش‌نویس در فضای کاری جاری پیدا نشد.");
+  if (current.deletedAt) throw new Error("این پیش‌نویس در صف حذف قرار دارد و دیگر قابل ویرایش نیست.");
   const now = new Date().toISOString();
   const record: LocalFormulaDraft = { ...current, ...input, updatedAt: now, syncState: "queued" };
   const related = await localDb.outbox.where("entityId").equals(id)
@@ -405,15 +407,36 @@ export async function updateFormulaDraftLocal(
   return record;
 }
 
-export async function removeLocalFormulaDraft(tenantId: string, id: string) {
+export async function queueDeleteFormulaDraftLocal(tenantId: string, id: string) {
   const current = await localDb.formulaDrafts.get(id);
   if (!current || current.tenantId !== tenantId) throw new Error("پیش‌نویس در فضای کاری جاری پیدا نشد.");
+  const related = await localDb.outbox.where("entityId").equals(id)
+    .and((operation) => operation.tenantId === tenantId && operation.entityType === "ration_draft").toArray();
+  if (related.some((operation) => operation.status === "conflict")) {
+    throw new Error("این پیش‌نویس تعارض همگام‌سازی دارد؛ ابتدا تعارض را حل کنید و سپس حذف کنید.");
+  }
+  if (current.version > 0 && related.some((operation) => operation.action === "upsert" && ["pending", "failed"].includes(operation.status))) {
+    throw new Error("این پیش‌نویس تغییرات همگام‌نشده دارد؛ ابتدا همگام‌سازی را کامل کنید و سپس حذف کنید.");
+  }
   await localDb.transaction("rw", localDb.formulaDrafts, localDb.outbox, async () => {
-    await localDb.formulaDrafts.delete(id);
-    const operations = await localDb.outbox.where("entityId").equals(id)
-      .and((operation) => operation.tenantId === tenantId && operation.entityType === "ration_draft").toArray();
-    if (operations.length) await localDb.outbox.bulkDelete(operations.map((operation) => operation.opId));
+    if (current.version < 1) {
+      await localDb.formulaDrafts.delete(id);
+      if (related.length) await localDb.outbox.bulkDelete(related.map((operation) => operation.opId));
+      return;
+    }
+    const now = new Date().toISOString();
+    const deleteOperation: OutboxOperation = {
+      opId: crypto.randomUUID(), tenantId, entityType: "ration_draft", entityId: id,
+      action: "delete", payload: {}, baseVersion: current.version, createdAt: now, status: "pending"
+    };
+    await localDb.formulaDrafts.update(id, { deletedAt: now, updatedAt: now, syncState: "queued" });
+    await localDb.outbox.add(deleteOperation);
   });
+  return { queued: current.version > 0 };
+}
+
+export async function markDraftDeleted(draftId: string) {
+  await localDb.formulaDrafts.delete(draftId);
 }
 
 export async function saveIngredientAnalysisLocal(input: Omit<LocalIngredientAnalysis, "id" | "version" | "createdAt" | "syncState" | "reviewStatus">) {
@@ -476,7 +499,7 @@ export async function markAnalysisReviewed(analysisId: string, reviewStatus: Loc
 }
 export async function getLocalFormulaDrafts(tenantId: string) {
   const rows = await localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray();
-  return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return rows.filter((row) => !row.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function getLocalIngredientLots(tenantId: string) {
@@ -741,15 +764,15 @@ export async function getPendingOutbox(tenantId: string) {
 }
 
 export async function getLocalCounts(tenantId: string) {
-  const [ingredients, drafts, pendingSync] = await Promise.all([
+  const [ingredients, draftRows, pendingSync] = await Promise.all([
     localDb.ingredientLots.where("tenantId").equals(tenantId).count(),
-    localDb.formulaDrafts.where("tenantId").equals(tenantId).count(),
+    localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray(),
     localDb.outbox.where("[tenantId+status+createdAt]").between(
       [tenantId, "pending", Dexie.minKey],
       [tenantId, "pending", Dexie.maxKey]
     ).count()
   ]);
-  return { ingredients, drafts, pendingSync };
+  return { ingredients, drafts: draftRows.filter((row) => !row.deletedAt).length, pendingSync };
 }
 
 export async function updateOutboxStatus(opId: string, status: OutboxStatus, lastError?: string, serverSnapshot?: Record<string, unknown>, serverVersion?: number) {
@@ -774,7 +797,8 @@ export async function resolveConflictUseServer(opId: string) {
       if (current) await localDb.ingredientLots.put({ ...current, lotCode: String(row.lot_code ?? current.lotCode), supplierName: (row.supplier_name as string | null) ?? current.supplierName, dryMatterFraction: (row.dry_matter_fraction as number | null) ?? current.dryMatterFraction, coaDocumentRef: (row.coa_document_ref as string | null) ?? current.coaDocumentRef, status: (row.status as LocalIngredientLot["status"]) ?? current.status, coaReviewStatus: (row.coa_review_status as LocalIngredientLot["coaReviewStatus"]) ?? current.coaReviewStatus, version, updatedAt: String(row.updated_at ?? new Date().toISOString()), syncState: "synced" });
     } else if (operation.entityType === "ration_draft") {
       const current = await localDb.formulaDrafts.get(operation.entityId);
-      if (current) await localDb.formulaDrafts.put({ ...current, name: String(row.draft_name ?? current.name), strainProfileId: String(row.strain_profile_id ?? current.strainProfileId), ageDay: Number(row.age_day ?? current.ageDay), sexBasis: (row.sex_basis as LocalFormulaDraft["sexBasis"]) ?? current.sexBasis, phaseCode: String(row.phase_code ?? current.phaseCode), targetMarketWeightG: (row.target_market_weight_g as number | null) ?? current.targetMarketWeightG, marketClass: ((row.payload as Record<string, unknown> | undefined)?.market_class as string | null) ?? current.marketClass, liveWeightG: ((row.payload as Record<string, unknown> | undefined)?.live_weight_g as number | null) ?? current.liveWeightG, earlyDeveloping: Boolean((row.payload as Record<string, unknown> | undefined)?.early_developing ?? current.earlyDeveloping), digestibilityPreference: ((row.payload as Record<string, unknown> | undefined)?.digestibility_preference as LocalFormulaDraft["digestibilityPreference"]) ?? current.digestibilityPreference, proxyAcknowledged: Boolean((row.payload as Record<string, unknown> | undefined)?.proxy_acknowledged ?? current.proxyAcknowledged), version, updatedAt: String(row.updated_at ?? new Date().toISOString()), syncState: "synced" });
+      if (current && row.deleted_at != null) await localDb.formulaDrafts.delete(operation.entityId);
+      else if (current) await localDb.formulaDrafts.put({ ...current, name: String(row.draft_name ?? current.name), strainProfileId: String(row.strain_profile_id ?? current.strainProfileId), ageDay: Number(row.age_day ?? current.ageDay), sexBasis: (row.sex_basis as LocalFormulaDraft["sexBasis"]) ?? current.sexBasis, phaseCode: String(row.phase_code ?? current.phaseCode), targetMarketWeightG: (row.target_market_weight_g as number | null) ?? current.targetMarketWeightG, marketClass: ((row.payload as Record<string, unknown> | undefined)?.market_class as string | null) ?? current.marketClass, liveWeightG: ((row.payload as Record<string, unknown> | undefined)?.live_weight_g as number | null) ?? current.liveWeightG, earlyDeveloping: Boolean((row.payload as Record<string, unknown> | undefined)?.early_developing ?? current.earlyDeveloping), digestibilityPreference: ((row.payload as Record<string, unknown> | undefined)?.digestibility_preference as LocalFormulaDraft["digestibilityPreference"]) ?? current.digestibilityPreference, proxyAcknowledged: Boolean((row.payload as Record<string, unknown> | undefined)?.proxy_acknowledged ?? current.proxyAcknowledged), deletedAt: null, version, updatedAt: String(row.updated_at ?? new Date().toISOString()), syncState: "synced" });
     } else if (operation.entityType === "ingredient_analysis") {
       const current = await localDb.ingredientAnalyses.get(operation.entityId);
       if (current) await localDb.ingredientAnalyses.put({ ...current, reviewStatus: (row.review_status as LocalIngredientAnalysis["reviewStatus"]) ?? current.reviewStatus, syncState: "synced" });

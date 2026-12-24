@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, updateFormulaDraftLocal, removeLocalFormulaDraft, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
+import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, updateFormulaDraftLocal, queueDeleteFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { fetchNativeStrainCataloguePreview, fetchV11LotMatrixPreview, formulationEndpoint, tenantAuthHeaders } from "./lib/api";
 import { downloadIngredientCoa, pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
@@ -2272,21 +2272,17 @@ export default function App() {
     if (!draftToDelete || draftDeleteConfirmation.trim() !== draftToDelete.name) return;
     const target = draftToDelete;
     try {
-      if (target.version > 0) {
-        if (!workspace?.tenantId || !session?.access_token || !supabase || !online) {
-          setDraftMessage("حذف پیش‌نویس همگام‌شده به اتصال آنلاین و نشست معتبر نیاز دارد؛ هیچ داده‌ای حذف نشد."); return;
-        }
-        const { data, error } = await supabase.from("ration_drafts")
-          .update({ deleted_at: new Date().toISOString() })
-          .eq("tenant_id", workspace.tenantId).eq("draft_id", target.id).is("deleted_at", null)
-          .select("draft_id").maybeSingle();
-        if (error || !data) throw new Error(error?.message ?? "رکورد ابری حذف نشد؛ دسترسی یا وضعیت رکورد را بررسی کنید.");
+      if (target.version > 0 && workspace?.role && !["owner", "nutritionist"].includes(workspace.role)) {
+        throw new Error("نقش فعلی اجازه حذف پیش‌نویس همگام‌شده را ندارد؛ فقط مالک یا متخصص تغذیه می‌تواند آن را حذف کند.");
       }
-      await removeLocalFormulaDraft(localScopeId, target.id);
+      const result = await queueDeleteFormulaDraftLocal(localScopeId, target.id);
       if (editingDraftId === target.id) setEditingDraftId(null);
       if (selectedDraftId === target.id) setSelectedDraftId(null);
-      setFormulaDrafts(await getLocalFormulaDrafts(localScopeId)); setCounts(await getLocalCounts(localScopeId));
-      setDraftMessage("پیش‌نویس پس از تأیید دومرحله‌ای از فهرست فعال حذف شد.");
+      setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
+      setCounts(await getLocalCounts(localScopeId));
+      setDraftMessage(result.queued
+        ? "درخواست حذف به صف امن همگام‌سازی رفت؛ پیش‌نویس پس از تأیید سرور به‌طور نهایی از حافظه محلی پاک می‌شود."
+        : "پیش‌نویس محلیِ همگام‌نشده حذف شد؛ رکورد ابری برای آن وجود نداشت.");
       setDraftToDelete(null); setDraftDeleteConfirmation("");
     } catch (error) {
       setDraftMessage(error instanceof Error ? "حذف انجام نشد: " + error.message : "حذف پیش‌نویس ناموفق بود.");
@@ -2973,7 +2969,7 @@ export default function App() {
                   {draftToDelete && <div className="notice-banner compact" role="alertdialog" aria-label="تأیید سخت‌گیرانه حذف پیش‌نویس">
                     <div className="w-full"><strong>حذف غیرقابل‌بازگشت از فهرست فعال</strong>
                       <p>برای جلوگیری از حذف اشتباهی، نام کامل این پیش‌نویس را دقیقاً وارد کنید: <strong>{draftToDelete.name}</strong>. پیش‌نویس همگام‌شده فقط پس از تأیید سرور از فهرست فعال خارج می‌شود.</p>
-                      <label>نام دقیق پیش‌نویس<input value={draftDeleteConfirmation} onChange={(event) => setDraftDeleteConfirmation(event.target.value)} autoComplete="off" /></label>
+                      <label>نام دقیق پیش‌نویس<input value={draftDeleteConfirmation} onChange={(event) => setDraftDeleteConfirmation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} autoComplete="off" /></label>
                       <div className="row-actions mt-2">
                         <button type="button" className="secondary-button" onClick={() => { setDraftToDelete(null); setDraftDeleteConfirmation(""); }}>انصراف</button>
                         <button type="button" className="primary-button danger-button" disabled={draftDeleteConfirmation.trim() !== draftToDelete.name} onClick={() => void handleDeleteSavedDraft()}>تأیید نهایی حذف</button>
