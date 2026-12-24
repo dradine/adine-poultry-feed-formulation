@@ -2448,28 +2448,28 @@ export default function App() {
                     setManualAnalysisResult(null);
                     setManualAnalysisMessage("");
                   }}>
-                    <optgroup label="پروفایل‌های دارای منبع مستقل و اتصال به resolver">
-                      <option value="COBB500">Cobb 500</option>
-                      <option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus</option>
+                    <optgroup label="منبع رسمی متصل؛ تحلیل فقط در محدوده داده تأییدشده">
+                      <option value="COBB500">Cobb 500 · تحلیل محدود</option>
+                      <option value="HUBBARD_EFFICIENCY_PLUS">Hubbard Efficiency Plus · تحلیل محدود</option>
+                      <option value="ROSS_BROILER_2022">Ross Broiler عمومی 2022 · تحلیل محدود</option>
+                      <option value="ROSS_308">Ross 308 · منبع رسمی 2022</option>
+                      <option value="ROSS_708">Ross 708 · منبع رسمی 2022</option>
+                      <option value="ARBOR_ACRES_PLUS">Arbor Acres Plus · منبع رسمی 2022</option>
+                      <option value="ARBOR_ACRES_PLUS_S">Arbor Acres Plus S · منبع رسمی 2022</option>
                     </optgroup>
-                    <optgroup label="منبع عددی موجود؛ تطبیق دقیق محصول یا اتصال عملیاتی نیازمند تکمیل">
-                      <option value="ROSS_BROILER_2022">Ross Broiler عمومی 2022 (نه پروفایل اختصاصی 308/AP)</option>
-                      <option value="ROSS_308">Ross 308</option>
+                    <optgroup label="منبع یا اتصال عملیاتی نیازمند تکمیل؛ پیش‌نمایش با هشدار">
                       <option value="ROSS_308_AP">Ross 308 AP</option>
                       <option value="ARBOR_ACRES_BROILER_2022">Arbor Acres عمومی 2022</option>
-                      <option value="ARBOR_ACRES_PLUS">Arbor Acres Plus</option>
                       <option value="INDIAN_RIVER">Indian River (Lohmann Indian River)</option>
                       <option value="ARIAN_BROILER">آرین گوشتی (پروفایل مستقل ۱۳۹۹)</option>
                       <option value="COBB700">Cobb 700</option>
                     </optgroup>
-                    <optgroup label="لاین‌های ثبت‌شده؛ پروفایل عددی مستقل هنوز تأیید نشده">
-                      <option value="ROSS_708">Ross 708</option>
+                    <optgroup label="لاین‌های ثبت‌شده؛ منبع عددی مستقل گوشتی هنوز تأیید نشده">
                       <option value="COBB800">Cobb 800</option>
                       <option value="HUBBARD_EDGE">Hubbard EDGE</option>
                       <option value="HUBBARD_REDBRO">Hubbard REDBRO (راهنمای گوشتی تأییدنشده)</option>
                       <option value="HUBBARD_MINI">Hubbard MINI (دامنه سند گوشتی تأییدنشده)</option>
                       <option value="COBB_MVx500">Cobb MVx500 (پژوهشی؛ فاقد مشخصات تغذیه‌ای مستقل)</option>
-                      <option value="ARBOR_ACRES_PLUS_S">Arbor Acres Plus S (پروفایل عددی مستقل ثبت نشده)</option>
                     </optgroup>
                   </select></label>
                   <label>سن گله (روز)<input type="number" min="1" max="70" value={draftAge} onChange={(event) => setDraftAge(event.target.value)} required /></label>
