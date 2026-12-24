@@ -39,10 +39,13 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toHaveCount(0);
 
   await lotStep.locator(":scope > summary").click();
-  await expect(lotStep.getByRole("button", { name: "افزودن محموله" })).toBeVisible();
+  await expect(lotStep.getByRole("button", { name: "افزودن محموله" })).toHaveCount(0);
+  await expect(lotStep.getByLabel("کد محموله جدید")).toHaveCount(0);
+  await expect(lotStep.getByText(/ثبت کد محموله از بخش انبار انجام می‌شود/)).toBeVisible();
   const lotAccordions = page.locator(".analysis-accordion-list");
   await expect(lotAccordions).toHaveCount(1);
   await expect(lotAccordions.locator(".analysis-accordion > summary > span")).toHaveText(rationGroups);
+  await lotStep.locator(":scope > summary").click();
 
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
