@@ -66,16 +66,23 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(analyzeButton).toBeDisabled();
 }
 
-test("composition can be added from the top-level selector and weight converts to percent", async ({ page }) => {
+test("selecting a ration ingredient reveals its inputs and Persian weight/percent values convert both ways", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await compositionEditor.getByLabel("وزن کل بچ").fill("1000");
   await compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" }).selectOption("MAIZE_GRAIN");
+  const baseGroup = compositionEditor.getByRole("button", { name: "مواد پایه و انرژی‌زا" });
+  await expect(baseGroup).toHaveAttribute("aria-expanded", "true");
   const percent = compositionEditor.getByLabel("درصد ذرت دانه‌ای");
   const weight = compositionEditor.getByLabel("وزن ذرت دانه‌ای");
-  await percent.fill("60");
+  await expect(percent).toBeVisible();
+  await expect(weight).toBeVisible();
+  await percent.fill("۶۰");
   await expect(weight).toHaveValue("600");
-  await weight.fill("588");
+  await weight.fill("۵۸۸");
   await expect(percent).toHaveValue("58.8");
+  await percent.fill("۵۸٫۸");
+  await expect(weight).toHaveValue("588");
 });
 
 test("ration composition provides a visible return-to-home action", async ({ page }) => {
