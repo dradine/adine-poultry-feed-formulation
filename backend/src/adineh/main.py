@@ -77,7 +77,7 @@ from .engine_v163_adapter import (
 )
 from .errors import AdinehError
 from .provenance import sha256_snapshot
-from .requirements import RequirementContext, resolve_requirements
+from .requirements import RequirementContext, profiles_for_exact_analysis, resolve_requirements
 from adineh_v163 import indian_river
 from adineh_v163.breeder_specs import BreederSpecError, BreederSpecResolver
 from .nasem2026_preview import (
@@ -974,6 +974,7 @@ async def resolve_requirement_set(
             )
 
         profiles = await fetch_requirement_profiles(include_draft=True)
+        profiles = profiles_for_exact_analysis(context.strain_profile_id, profiles)
         breeder_profiles = [p for p in profiles if p["evidence_class"] == "breeder_recommendation"]
         nasem_profiles = [] if payload.strain_profile_id == "ARIAN" else [p for p in profiles if p["evidence_class"] == "NASEM_minimum"]
         result = resolve_requirements(
