@@ -2378,7 +2378,8 @@ export default function App() {
                     <div className="analysis-step-body">
                     <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "انتخاب محموله‌های دارای داده معتبر" : "انتخاب محموله‌های قابل استفاده"}</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
                     <p className="muted-note">محموله یعنی خرید/بار واقعی یک ماده (مثلاً ذرت یا کنجاله سویا) با کد، تأمین‌کننده و قیمت مستقل. اگر هنوز محموله‌ای ثبت نکرده‌اید، از دکمه زیر آن را از کاتالوگ مواد بسازید؛ سپس به همین صفحه برمی‌گردید.</p>
-                    {formulationMode === "build" && (\n                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
+                    {formulationMode === "build" && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
                       <span className="min-w-0 flex-1 text-sm text-slate-700">ثبت محموله جدید ذرت، کنجاله سویا و سایر مواد از کاتالوگ</span>
                       <button type="button" className="primary-button" aria-expanded={showQuickLotForm}
                         onClick={() => { setShowQuickLotForm((value) => !value); setQuickLotMessage(""); }}>
