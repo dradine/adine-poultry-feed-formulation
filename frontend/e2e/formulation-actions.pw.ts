@@ -78,6 +78,14 @@ test("composition can be added from the top-level selector and weight converts t
   await expect(percent).toHaveValue("58.8");
 });
 
+test("ration composition provides a visible return-to-home action", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await expect(editor.getByRole("button", { name: "بازگشت به صفحه اصلی" })).toBeVisible();
+  await editor.getByRole("button", { name: "بازگشت به صفحه اصلی" }).click();
+  await expect(page.getByRole("button", { name: "تحلیل جیره موجود" })).toBeVisible();
+});
+
 test("manual ingredient entry is directly available and soybean meal 44% can be priced in the formula", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
