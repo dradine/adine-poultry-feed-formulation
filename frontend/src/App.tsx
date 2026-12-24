@@ -2441,9 +2441,9 @@ export default function App() {
                 <section className="candidate-launch-panel">
                     {formulationMode === "build" && (
                     <details className="analysis-step-card analysis-step-lots" open>
-                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>{formulationMode === "analyze" ? "داده‌های معتبر مواد برای تحلیل علمی" : "اتصال به محموله‌های مواد"}</strong><small>{formulationMode === "analyze" ? "در صورت وجود، محموله تأییدشده را برای استفاده از آنالیز و COA انتخاب کنید؛ ثبت محموله در این صفحه انجام نمی‌شود." : "انتخاب محموله و مشاهده وضعیت تأیید آنالیز"}</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
+                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>اتصال به محموله‌های مواد</strong><small>انتخاب محموله و مشاهده وضعیت تأیید آنالیز</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
                     <div className="analysis-step-body">
-                    <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "انتخاب محموله‌های دارای داده معتبر" : "انتخاب محموله‌های قابل استفاده"}</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
+                    <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
                     <p className="muted-note">محموله، خرید/بار واقعی یک ماده با آنالیز و قیمت مستقل است. در تحلیل جیره فقط محموله‌های از قبل ثبت‌شده را انتخاب کنید؛ ثبت کد محموله از بخش انبار انجام می‌شود و برای ورود دستی ترکیب جیره لازم نیست.</p>
                     {formulationMode === "build" && (
                       <>
@@ -2491,12 +2491,7 @@ export default function App() {
                               {rows.map(({ lot, reason }) => {
                                 const selected = selectedLotIds.includes(lot.id);
                                 const duplicate = selectedCandidateLots.some((item) => item.id !== lot.id && item.ingredientId === lot.ingredientId);
-                                const enteredPercent = Number(manualInclusionInputs[lot.id] ?? "");
-                                const blockingReason = formulationMode === "analyze"
-                                  ? enteredPercent > 0
-                                    ? lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? [], false, false)
-                                    : null
-                                  : reason;
+                                const blockingReason = reason;
                                 const disabled = duplicate;
                                 return <label className="candidate-lot-row" key={lot.id}>
                                   <input type="checkbox" checked={selected} disabled={disabled && !selected}
@@ -2512,7 +2507,7 @@ export default function App() {
                                         ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
                                         : current.filter((id) => id !== lot.id));
                                     }} />
-                                  <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{blockingReason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : formulationMode === "analyze" ? "درصد ورود را وارد کنید؛ ماده با درصد صفر در تحلیل لحاظ نمی‌شود." : "آماده استفاده در Candidate")}</small></span>
+                                  <span className="candidate-lot-main"><strong>{lot.ingredientName}</strong><small>{lot.lotCode} · {lot.supplierName || "تأمین‌کننده ثبت‌نشده"} · {lot.originCountry || "مبدأ ثبت‌نشده"}</small><small>{blockingReason || (duplicate ? "از این ماده اولیه یک محموله دیگر انتخاب شده است." : "آماده استفاده در Candidate")}</small></span>
                                   <span className="candidate-lot-price">{lot.pricePerKg?.toLocaleString("fa-IR") ?? "—"} {lot.currency}</span>
                                 </label>;
                               })}
