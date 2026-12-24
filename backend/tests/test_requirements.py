@@ -155,6 +155,34 @@ def test_cobb700_explicit_day52_gap_blocks_without_cross_phase_extrapolation(sex
     assert {item.nutrient_id for item in day_53.decisions} == {"AMEn", "LYSINE"}
 
 
+def test_cobb800_day50_gap_blocks_and_finisher2_starts_day51():
+    cobb800 = profile(
+        "COBB800_2026", "breeder_recommendation", "COBB_800",
+        {"bird_class":"broiler","sex_basis":"any","age_day_min":0,"age_day_max":70,
+         "blocked_age_day_values":[50],"coverage_status":"partial"},
+        [
+            row("AMEn", 3010, age_min=40, age_max=49, unit="kcal/kg"),
+            row("LYSINE", 0.84, age_min=40, age_max=49, digestibility="digestible"),
+            row("AMEn", 3130, age_min=51, age_max=None, unit="kcal/kg"),
+            row("LYSINE", 0.84, age_min=51, age_max=None, digestibility="digestible"),
+        ],
+        source="COBB800_2026", version="2026-05",
+    )
+    day_50 = resolve_requirements(
+        context=RequirementContext("COBB_800","male",50,digestibility_preference="digestible"),
+        required_nutrients=["AMEn","LYSINE"], breeder_profiles=[cobb800],
+    )
+    assert day_50.status == "BLOCKED_MISSING_REQUIREMENTS"
+    assert day_50.missing_nutrients == ("AMEn","LYSINE")
+
+    day_51 = resolve_requirements(
+        context=RequirementContext("COBB_800","male",51,digestibility_preference="digestible"),
+        required_nutrients=["AMEn","LYSINE"], breeder_profiles=[cobb800],
+    )
+    assert day_51.status == "READY_BREEDER_PROFILE"
+    assert {item.nutrient_id for item in day_51.decisions} == {"AMEn","LYSINE"}
+
+
 def test_hubbard_2200g_boundary_selects_lower_band_without_overlap():
     profiles = [
         profile("HUBBARD_18_22", "breeder_recommendation", "HUBBARD_EFFICIENCY_PLUS",
