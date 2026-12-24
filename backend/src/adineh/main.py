@@ -998,24 +998,39 @@ async def resolve_requirement_set(
             warnings.append(pending_profiles[payload.strain_profile_id])
         preview_pending = any(d.approval_status != "approved" or d.source_version_approval_status != "approved" or d.strain_profile_approval_status != "approved" for d in result.decisions)
         incomplete_coverage = any(d.coverage_status != "complete" for d in result.decisions)
+        # Exact-formula analysis may proceed on an approved subset when the source
+        # omits one or more requested nutrients. Those nutrients remain explicitly
+        # listed as missing and are never imputed. Ambiguous source matches and
+        # zero-decision results still fail closed.
+        partial_missing_only = (
+            result.status == "BLOCKED_MISSING_REQUIREMENTS"
+            and bool(result.decisions)
+            and bool(result.missing_nutrients)
+            and not result.ambiguous_nutrients
+        )
+        analysis_resolution_available = result.status.startswith("READY") or partial_missing_only
         resolved_status = result.status
         pending_profile_selected = payload.strain_profile_id in pending_profiles
-        if result.status.startswith("READY") and pending_profile_selected:
+        if analysis_resolution_available and pending_profile_selected:
             resolved_status = "SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION"
-        elif result.status.startswith("READY") and preview_pending:
+        elif analysis_resolution_available and preview_pending:
             resolved_status = "DRAFT_SOURCE_MATCH"
-        elif result.status.startswith("READY") and incomplete_coverage:
+        elif analysis_resolution_available and (incomplete_coverage or result.missing_nutrients):
             resolved_status = "PARTIAL_PROFILE_ANALYSIS_ONLY"
         # Exact-formula analysis and production formulation have different coverage
         # requirements. An approved partial source may support a clearly labelled
         # analysis of the nutrients it actually covers; it must never unlock LP
         # candidate generation or be presented as a complete adequacy assessment.
         analysis_source_gates_passed = (
-            result.status.startswith("READY")
+            analysis_resolution_available
             and not pending_profile_selected
             and not preview_pending
         )
-        source_gates_passed = analysis_source_gates_passed and not incomplete_coverage
+        source_gates_passed = (
+            analysis_source_gates_passed
+            and not incomplete_coverage
+            and not result.missing_nutrients
+        )
         ingredient_use_policies = await preview_ingredient_use_policies(context)
         decision_payloads = []
         for item in result.decisions:
