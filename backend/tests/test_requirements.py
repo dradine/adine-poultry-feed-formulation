@@ -183,6 +183,56 @@ def test_cobb800_day50_gap_blocks_and_finisher2_starts_day51():
     assert {item.nutrient_id for item in day_51.decisions} == {"AMEn","LYSINE"}
 
 
+def test_generic_arbor_acres_weight_bands_and_day51_limit_are_exact():
+    profiles = [
+        profile("AA_TABLE_1","breeder_recommendation","ARBOR_ACRES_BROILER_2022",
+            {"bird_class":"broiler","sex_basis":"any","market_weight_min_g":0,"market_weight_max_g":1999,
+             "age_day_min":0,"age_day_max":70,"blocked_market_weight_g_values":[2000],"coverage_status":"partial"},
+            [row("ME",2975,age_min=0,age_max=10,unit="kcal/kg",energy_system="ME_WPSA"),
+             row("LYSINE",1.32,age_min=0,age_max=10,digestibility="SID")],priority=10),
+        profile("AA_TABLE_2","breeder_recommendation","ARBOR_ACRES_BROILER_2022",
+            {"bird_class":"broiler","sex_basis":"any","market_weight_min_g":2001,"market_weight_max_g":3500,
+             "age_day_min":0,"age_day_max":51,"blocked_market_weight_g_values":[2000],"coverage_status":"partial"},
+            [row("ME",3000,age_min=40,age_max=51,unit="kcal/kg",energy_system="ME_WPSA"),
+             row("LYSINE",0.95,age_min=40,age_max=51,digestibility="SID")],priority=20),
+        profile("AA_TABLE_3","breeder_recommendation","ARBOR_ACRES_BROILER_2022",
+            {"bird_class":"broiler","sex_basis":"any","market_weight_min_g":3501,
+             "age_day_min":0,"age_day_max":70,"blocked_market_weight_g_values":[2000],"coverage_status":"partial"},
+            [row("ME",3100,age_min=52,age_max=70,unit="kcal/kg",energy_system="ME_WPSA"),
+             row("LYSINE",0.90,age_min=52,age_max=70,digestibility="SID")],priority=30),
+    ]
+
+    expected = [(1999,"AA_TABLE_1"),(2001,"AA_TABLE_2"),(3500,"AA_TABLE_2"),(3501,"AA_TABLE_3")]
+    for weight,profile_id in expected:
+        result=resolve_requirements(
+            context=RequirementContext("ARBOR_ACRES_BROILER_2022","male",5,target_market_weight_g=weight,digestibility_preference="SID"),
+            required_nutrients=["ME","LYSINE"],breeder_profiles=profiles,
+        )
+        assert result.status=="READY_BREEDER_PROFILE"
+        assert result.decisions[0].profile_id==profile_id
+
+    ambiguous=resolve_requirements(
+        context=RequirementContext("ARBOR_ACRES_BROILER_2022","male",5,target_market_weight_g=2000,digestibility_preference="SID"),
+        required_nutrients=["ME","LYSINE"],breeder_profiles=profiles,
+    )
+    assert ambiguous.status=="BLOCKED_MISSING_REQUIREMENTS"
+    assert ambiguous.missing_nutrients==("ME","LYSINE")
+
+    table2_day52=resolve_requirements(
+        context=RequirementContext("ARBOR_ACRES_BROILER_2022","male",52,target_market_weight_g=2800,digestibility_preference="SID"),
+        required_nutrients=["ME","LYSINE"],breeder_profiles=profiles,
+    )
+    assert table2_day52.status=="BLOCKED_MISSING_REQUIREMENTS"
+    assert table2_day52.missing_nutrients==("ME","LYSINE")
+
+    table3_day52=resolve_requirements(
+        context=RequirementContext("ARBOR_ACRES_BROILER_2022","male",52,target_market_weight_g=3600,digestibility_preference="SID"),
+        required_nutrients=["ME","LYSINE"],breeder_profiles=profiles,
+    )
+    assert table3_day52.status=="READY_BREEDER_PROFILE"
+    assert {item.nutrient_id for item in table3_day52.decisions}=={"ME","LYSINE"}
+
+
 def test_hubbard_2200g_boundary_selects_lower_band_without_overlap():
     profiles = [
         profile("HUBBARD_18_22", "breeder_recommendation", "HUBBARD_EFFICIENCY_PLUS",
