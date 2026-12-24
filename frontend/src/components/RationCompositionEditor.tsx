@@ -163,7 +163,7 @@ export function RationCompositionEditor({
         setManualAddMessage("");
         try {
           await onCustomIngredientAdd(selected);
-          setManualAddMessage("آنالیز واردشده برای این ماده در پروفایل اختصاصی فضای کاری ذخیره شد؛ این داده هنوز تأیید آزمایشگاهی نیست.");
+          setManualAddMessage("آنالیز دستی برای این ماده ثبت شد؛ این داده هنوز تأیید آزمایشگاهی نیست.");
         } catch {
           setManualAddMessage("ماده انتخاب شد، اما ذخیره آنالیز دستی در فضای کاری ناموفق بود؛ اتصال و دسترسی را بررسی کنید.");
         }
