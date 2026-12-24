@@ -6,6 +6,7 @@ import {
   type WorkspaceSyncSnapshot,
   localDb,
   markDraftSynced,
+  markDraftDeleted,
   markAnalysisSynced,
   markLotPriceSynced,
   markLotPricePending,
@@ -188,6 +189,8 @@ export async function syncPendingOperations(
         if (coa) await deleteLocalCoaFile(operation.entityId);
       } else if (operation.entityType === "ingredient_analysis") {
         await markAnalysisSynced(operation.entityId);
+      } else if (operation.entityType === "ration_draft" && operation.action === "delete") {
+        await markDraftDeleted(operation.entityId);
       } else {
         await markDraftSynced(operation.entityId, recordVersion);
       }
