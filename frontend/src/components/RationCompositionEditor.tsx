@@ -35,6 +35,7 @@ type Props = {
   rows: RationCompositionRow[];
   onRowsChange: (rows: RationCompositionRow[]) => void;
   onBatchSizeChange: (value: number) => void;
+  onBack?: () => void;
   onCustomIngredientAdd?: (ingredient: RationCatalogIngredient) => void | Promise<void>;
   disabled?: boolean;
   /** Optional initial expansion for focused component tests; production defaults remain collapsed. */
@@ -51,7 +52,7 @@ const toman = (value: number): string => new Intl.NumberFormat("fa-IR", { maximu
 const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 4 }).format(value);
 
 export function RationCompositionEditor({
-  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onCustomIngredientAdd, disabled = false,
+  catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onBack, onCustomIngredientAdd, disabled = false,
   initialExpandedGroups = []
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
@@ -185,6 +186,12 @@ export function RationCompositionEditor({
 
   return (
     <section className="space-y-4" dir="rtl" aria-label="ورود ترکیب جیره">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+        <div className="text-sm font-semibold text-slate-700">ترکیب مواد اولیه جیره</div>
+        {onBack && <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-100" aria-label="بازگشت به صفحه اصلی">
+          <span aria-hidden="true">→</span> بازگشت به صفحه اصلی
+        </button>}
+      </div>
       <div className="rounded-xl border border-slate-200 bg-white p-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(150px,0.7fr)_minmax(240px,1.3fr)]">
           <label className="text-sm font-medium text-slate-700">
