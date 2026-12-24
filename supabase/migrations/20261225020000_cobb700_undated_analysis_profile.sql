@@ -26,7 +26,7 @@ begin
 
   insert into public.strain_profile_versions(strain_profile_id,source_version_id,version_label,sex_basis,start_day,end_day,approval_status,payload)
   values ('COBB_700',v_source,'undated','any',0,70,'draft',
-    jsonb_build_object('source_selection_note',"Official Cobb700 Broiler Supplement is undated. This profile imports only the p.7 nutrient recommendation table for exact-formula analysis. AMEn and SID are explicit; available-phosphorus method is unspecified and is not converted. CP is reference-only. p.8 added vitamin/trace-mineral amounts and p.9 ideal-AA ratios remain outside the numeric requirement profile until their added/total and ideal-band semantics are separately modeled. The source covers Finisher 2 through day 51 and Finisher 3 from day 53; day 52 is blocked. Coverage is partial; no LP or production eligibility.",
+    jsonb_build_object('source_selection_note','Official Cobb700 Broiler Supplement is undated. This profile imports only the p.7 nutrient recommendation table for exact-formula analysis. AMEn and SID are explicit; available-phosphorus method is unspecified and is not converted. CP is reference-only. p.8 added vitamin/trace-mineral amounts and p.9 ideal-AA ratios remain outside the numeric requirement profile until their added/total and ideal-band semantics are separately modeled. The source covers Finisher 2 through day 51 and Finisher 3 from day 53; day 52 is blocked. Coverage is partial; no LP or production eligibility.',
       'source_mapping_type','exact_product_specific_official_supplement',
       'blocked_age_day_values',jsonb_build_array(52)))
   returning profile_version_id into v_strain_version;
@@ -63,7 +63,7 @@ begin
       coalesce(lower_value::text,''),coalesce(target_value::text,''),coalesce(upper_value::text,''),
       unit,basis,coalesce(digestibility_system,''),coalesce(energy_system,''),
       phase_code,constraint_role,source_locator),
-    E'\\n' order by age_day_min,nutrient_id
+    chr(10) order by age_day_min,nutrient_id
   ),''),'UTF8'),'sha256'),'hex')
   into v_hash
   from public.requirement_values
