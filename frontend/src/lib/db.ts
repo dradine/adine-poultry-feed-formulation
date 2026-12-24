@@ -41,6 +41,17 @@ export interface LocalCoaFile {
   createdAt: string;
 }
 
+export interface LocalRationCompositionRow {
+  ingredientId: string;
+  percent: string;
+  weightKg: string;
+  priceTomanPerKg: string;
+  basis: "percent" | "weight";
+  ingredientNameSnapshot?: string;
+  ingredientGroupSnapshot?: string;
+  ingredientGradeSnapshot?: string;
+}
+
 export interface LocalFormulaDraft {
   id: string;
   tenantId: string;
@@ -55,6 +66,8 @@ export interface LocalFormulaDraft {
   earlyDeveloping: boolean;
   digestibilityPreference: "SID" | "digestible" | "total" | null;
   proxyAcknowledged: boolean;
+  compositionRows?: LocalRationCompositionRow[];
+  batchSizeKg?: number;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -313,6 +326,27 @@ export async function markLotPricePending(lotId: string, conflict = false) {
   await localDb.ingredientLots.update(lotId, { syncState: conflict ? "conflict" : "queued" });
 }
 
+function formulaDraftSyncPayload(record: LocalFormulaDraft, now: string): Record<string, unknown> {
+  return {
+    draft_name: record.name,
+    strain_profile_id: record.strainProfileId,
+    age_day: record.ageDay,
+    sex_basis: record.sexBasis,
+    phase_code: record.phaseCode,
+    target_market_weight_g: record.targetMarketWeightG,
+    payload: {
+      created_at_local: now,
+      market_class: record.marketClass,
+      live_weight_g: record.liveWeightG,
+      early_developing: record.earlyDeveloping,
+      digestibility_preference: record.digestibilityPreference,
+      proxy_acknowledged: record.proxyAcknowledged,
+      composition_rows: record.compositionRows ?? [],
+      batch_size_kg: record.batchSizeKg ?? null
+    }
+  };
+}
+
 export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" | "version" | "createdAt" | "updatedAt" | "syncState">) {
   const now = new Date().toISOString();
   const record: LocalFormulaDraft = {
@@ -329,22 +363,7 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
     entityType: "ration_draft",
     entityId: record.id,
     action: "upsert",
-    payload: {
-      draft_name: record.name,
-      strain_profile_id: record.strainProfileId,
-      age_day: record.ageDay,
-      sex_basis: record.sexBasis,
-      phase_code: record.phaseCode,
-      target_market_weight_g: record.targetMarketWeightG,
-      payload: {
-        created_at_local: now,
-        market_class: record.marketClass,
-        live_weight_g: record.liveWeightG,
-        early_developing: record.earlyDeveloping,
-        digestibility_preference: record.digestibilityPreference,
-        proxy_acknowledged: record.proxyAcknowledged
-      }
-    },
+    payload: formulaDraftSyncPayload(record, now),
     baseVersion: 0,
     createdAt: now,
     status: "pending"
@@ -354,6 +373,47 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
     await localDb.outbox.add(operation);
   });
   return record;
+}
+
+export async function updateFormulaDraftLocal(
+  id: string,
+  input: Omit<LocalFormulaDraft, "id" | "version" | "createdAt" | "updatedAt" | "syncState">
+) {
+  const current = await localDb.formulaDrafts.get(id);
+  if (!current || current.tenantId !== input.tenantId) throw new Error("پیش‌نویس در فضای کاری جاری پیدا نشد.");
+  const now = new Date().toISOString();
+  const record: LocalFormulaDraft = { ...current, ...input, updatedAt: now, syncState: "queued" };
+  const related = await localDb.outbox.where("entityId").equals(id)
+    .and((operation) => operation.entityType === "ration_draft").toArray();
+  if (related.some((operation) => operation.status === "conflict")) {
+    throw new Error("این پیش‌نویس تعارض همگام‌سازی دارد؛ ابتدا تعارض را حل کنید و سپس ویرایش کنید.");
+  }
+  const pending = related.find((operation) => operation.action === "upsert" && ["pending", "failed"].includes(operation.status));
+  const operation: OutboxOperation = pending ? {
+    ...pending, payload: formulaDraftSyncPayload(record, now), createdAt: now, status: "pending",
+    lastError: undefined, baseVersion: current.version
+  } : {
+    opId: crypto.randomUUID(), tenantId: input.tenantId, entityType: "ration_draft", entityId: id,
+    action: "upsert", payload: formulaDraftSyncPayload(record, now), baseVersion: current.version,
+    createdAt: now, status: "pending"
+  };
+  await localDb.transaction("rw", localDb.formulaDrafts, localDb.outbox, async () => {
+    await localDb.formulaDrafts.put(record);
+    if (pending) await localDb.outbox.put(operation);
+    else await localDb.outbox.add(operation);
+  });
+  return record;
+}
+
+export async function removeLocalFormulaDraft(tenantId: string, id: string) {
+  const current = await localDb.formulaDrafts.get(id);
+  if (!current || current.tenantId !== tenantId) throw new Error("پیش‌نویس در فضای کاری جاری پیدا نشد.");
+  await localDb.transaction("rw", localDb.formulaDrafts, localDb.outbox, async () => {
+    await localDb.formulaDrafts.delete(id);
+    const operations = await localDb.outbox.where("entityId").equals(id)
+      .and((operation) => operation.tenantId === tenantId && operation.entityType === "ration_draft").toArray();
+    if (operations.length) await localDb.outbox.bulkDelete(operations.map((operation) => operation.opId));
+  });
 }
 
 export async function saveIngredientAnalysisLocal(input: Omit<LocalIngredientAnalysis, "id" | "version" | "createdAt" | "syncState" | "reviewStatus">) {
@@ -593,6 +653,15 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         earlyDeveloping: payload.early_developing === true,
         digestibilityPreference,
         proxyAcknowledged: payload.proxy_acknowledged === true,
+        compositionRows: Array.isArray(payload.composition_rows) ? payload.composition_rows.filter((item): item is LocalRationCompositionRow => {
+          if (!item || typeof item !== "object") return false;
+          const candidate = item as Record<string, unknown>;
+          return typeof candidate.ingredientId === "string" && typeof candidate.percent === "string"
+            && typeof candidate.weightKg === "string" && typeof candidate.priceTomanPerKg === "string"
+            && (candidate.basis === "percent" || candidate.basis === "weight");
+        }) : [],
+        batchSizeKg: Number.isFinite(Number(payload.batch_size_kg)) && Number(payload.batch_size_kg) > 0
+          ? Number(payload.batch_size_kg) : undefined,
         version: remoteVersion,
         createdAt: String(row.created_at ?? new Date().toISOString()),
         updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
