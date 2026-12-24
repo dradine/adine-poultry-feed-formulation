@@ -50,6 +50,10 @@ set payload=payload || jsonb_build_object(
     )
 where profile_version_id='2c86fed4-b0c7-5706-9814-d69bd1ceeb52';
 
+update public.source_versions
+set locator='https://cobbgenetics.com/assets/Cobb-Files/Cobb800_5-2026_Digital.pdf#page=20; printed pp.20-21, Table 20/21, 5-2026; SHA-256 covers the normalized 78-row Table 20 requirement extract, not the original PDF bytes; retrieved 2026-12-11'
+where source_version_id='0b1011cc-3a65-5a18-be81-8802e292e07a';
+
 update public.source_versions sv
 set hash_scope='normalized_extract',
     sha256=(
