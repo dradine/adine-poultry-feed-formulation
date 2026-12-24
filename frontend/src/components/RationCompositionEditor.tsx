@@ -68,7 +68,6 @@ export function RationCompositionEditor({
   const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
   const [manualAddGroup, setManualAddGroup] = useState("مواد پایه و انرژی‌زا");
   const [selectedCatalogIngredient, setSelectedCatalogIngredient] = useState("");
-  const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
   const [newManufacturer, setNewManufacturer] = useState<Record<string, string>>({});
@@ -329,8 +328,34 @@ export function RationCompositionEditor({
               <input className="mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm" value={newAliases[manualAddGroup] ?? ""} placeholder="با ویرگول جدا کنید"
                 onChange={(event) => setNewAliases((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled} />
             </label>
+            <details className="sm:col-span-2 rounded-lg bg-slate-50 p-3">
+              <summary className="cursor-pointer text-sm font-medium">آنالیز و مشخصات تغذیه‌ای (همه اختیاری)</summary>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {getIngredientProfileFields(manualAddGroup, newName[manualAddGroup] ?? "").map((field) => <label key={field.key} className="text-xs text-slate-600">{field.label}{field.unit ? ` (${field.unit})` : ""}
+                  <input type={field.type === "text" ? "text" : "number"} min={field.type === "text" ? undefined : "0"} step={field.type === "text" ? undefined : "any"}
+                    placeholder={field.placeholder} className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
+                    value={nutrientValues[manualAddGroup]?.[field.key] ?? ""}
+                    onChange={(event) => setNutrientValues((current) => ({ ...current, [manualAddGroup]: { ...(current[manualAddGroup] ?? {}), [field.key]: event.target.value } }))} disabled={disabled} />
+                </label>)}
+                <label className="text-xs text-slate-600">مبنای آنالیز
+                  <select className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileBasis[manualAddGroup] ?? "as_fed"}
+                    onChange={(event) => setProfileBasis((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled}>
+                    <option value="as_fed">As-fed</option><option value="dry_matter">Dry matter</option><option value="as_reported">As reported</option>
+                  </select>
+                </label>
+                <label className="text-xs text-slate-600">منبع / شماره COA (اختیاری)
+                  <input className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileSource[manualAddGroup] ?? ""}
+                    onChange={(event) => setProfileSource((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled} />
+                </label>
+                <label className="text-xs text-slate-600">روش / توضیح (اختیاری)
+                  <input className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileMethod[manualAddGroup] ?? ""}
+                    onChange={(event) => setProfileMethod((current) => ({ ...current, [manualAddGroup]: event.target.value }))} disabled={disabled} />
+                </label>
+              </div>
+              <p className="mt-2 text-xs text-amber-700">مقادیر دستی تأیید آزمایشگاهی نیستند؛ در تحلیل فقط با هشدار و بدون مجوز تولید استفاده می‌شوند.</p>
+            </details>
             <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-slate-600">آنالیز تغذیه‌ای اختیاری است؛ در صورت ثبت، تا تأیید علمی وارد تحلیل قطعی نمی‌شود.</p>
+              <p className="text-xs text-slate-600">آنالیز دستی تأیید آزمایشگاهی نیست؛ در تحلیل فقط با هشدار و بدون مجوز تولید استفاده می‌شود.</p>
               <button type="button" className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white"
                 disabled={disabled || !(newName[manualAddGroup] ?? "").trim() || (/(سویا|soy(?:bean)?|soya)/i.test(newName[manualAddGroup] ?? "") && !(newGrade[manualAddGroup] ?? "").trim())}
                 onClick={() => void addCustom(manualAddGroup)}>ثبت دستی و افزودن به ترکیب</button>
@@ -364,66 +389,6 @@ export function RationCompositionEditor({
               <span>{group}</span><span className="text-sm text-slate-500">{groupRows.length} ماده {isOpen ? "−" : "+"}</span>
             </button>
             {isOpen && <div className="space-y-3 p-3">
-              <div className="rounded-lg border border-dashed border-slate-300 p-3">
-                <button type="button" className="text-sm font-medium text-emerald-800" aria-expanded={Boolean(showNew[group])}
-                  onClick={() => setShowNew((current) => ({ ...current, [group]: !current[group] }))} disabled={disabled}>
-                  {showNew[group] ? "بستن فرم ماده جدید −" : "+ افزودن ماده جدید به این دسته"}
-                </button>
-                {showNew[group] && <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label className="text-xs text-slate-600">نام ماده (اجباری)
-                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newName[group] ?? ""} placeholder="مثلاً کنجاله سویا"
-                      onChange={(event) => setNewName((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
-                  </label>
-                  {/(سویا|soy(?:bean)?|soya)/i.test(newName[group] ?? "") && <label className="text-xs text-slate-600">گرید سویا (اجباری)
-                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newGrade[group] ?? ""} placeholder="مثلاً ۴۶٪"
-                      onChange={(event) => setNewGrade((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
-                  </label>}
-                  <label className="text-xs text-slate-600">شرکت سازنده (اختیاری)
-                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newManufacturer[group] ?? ""}
-                      onChange={(event) => setNewManufacturer((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
-                  </label>
-                  <label className="text-xs text-slate-600">کد کالا / SKU (اختیاری)
-                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newSku[group] ?? ""}
-                      onChange={(event) => setNewSku((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
-                  </label>
-                  <label className="text-xs text-slate-600 sm:col-span-2">نام‌های جایگزین فارسی یا انگلیسی (اختیاری)
-                    <input className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={newAliases[group] ?? ""} placeholder="با ویرگول جدا کنید؛ مثلاً soybean meal, SBM"
-                      onChange={(event) => setNewAliases((current) => ({ ...current, [group]: event.target.value }))} disabled={disabled} />
-                  </label>
-                  <details className="sm:col-span-2 rounded-lg bg-slate-50 p-3">
-                    <summary className="cursor-pointer text-sm font-medium">آنالیز و مشخصات تغذیه‌ای (همه اختیاری)</summary>
-                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {getIngredientProfileFields(group, newName[group] ?? "").map((field) => <label key={field.key} className="text-xs text-slate-600">{field.label}{field.unit ? ` (${field.unit})` : ""}
-                        <input type={field.type === "text" ? "text" : "number"} min={field.type === "text" ? undefined : "0"} step={field.type === "text" ? undefined : "any"}
-                          placeholder={field.placeholder} className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
-                          value={nutrientValues[group]?.[field.key] ?? ""}
-                          onChange={(event) => setNutrientValues((current) => ({ ...current, [group]: { ...(current[group] ?? {}), [field.key]: event.target.value } }))} disabled={disabled} />
-                      </label>)}
-                      <label className="text-xs text-slate-600">مبنای آنالیز
-                        <select className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileBasis[group] ?? "as_fed"}
-                          onChange={(event) => setProfileBasis((current) => ({ ...current, [group]: event.target.value }))}>
-                          <option value="as_fed">As-fed</option><option value="dry_matter">Dry matter</option><option value="as_reported">As reported</option>
-                        </select>
-                      </label>
-                      <label className="text-xs text-slate-600">منبع / شماره COA (اختیاری)
-                        <input className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileSource[group] ?? ""}
-                          onChange={(event) => setProfileSource((current) => ({ ...current, [group]: event.target.value }))} />
-                      </label>
-                      <label className="text-xs text-slate-600">روش / توضیح (اختیاری)
-                        <input className="mt-1 w-full rounded-md border px-2 py-2 text-sm" value={profileMethod[group] ?? ""}
-                          onChange={(event) => setProfileMethod((current) => ({ ...current, [group]: event.target.value }))} />
-                      </label>
-                    </div>
-                    <p className="mt-2 text-xs text-amber-700">مقادیر ثبت‌شده با وضعیت «گزارش‌شده توسط کاربر و تأییدنشده» ذخیره می‌شوند و تا بررسی منبع وارد موتور تحلیل علمی نمی‌شوند.</p>
-                  </details>
-                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-amber-700">آنالیزها اختیاری‌اند؛ نام و در صورت سویا، گرید الزامی است.</p>
-                    <button type="button" className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white"
-                      disabled={disabled || !(newName[group] ?? "").trim() || (/(سویا|soy(?:bean)?|soya)/i.test(newName[group] ?? "") && !(newGrade[group] ?? "").trim())}
-                      onClick={() => void addCustom(group)}>ثبت و افزودن به ترکیب</button>
-                  </div>
-                </div>}
-              </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-sm">
                   <thead><tr className="border-b text-right text-slate-600">
