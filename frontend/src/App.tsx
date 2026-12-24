@@ -1704,7 +1704,7 @@ export default function App() {
       license_status: "unknown"
     };
     const digestibilityPreference = draftDigestibilityPreference === "auto"
-      ? (["ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "SID"
+      ? (["ROSS_308", "ROSS_308_AP", "ROSS_708", "ROSS_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "COBB_700"].includes(draftStrain) ? "SID"
         : ["COBB500", "HUBBARD_EFFICIENCY_PLUS"].includes(draftStrain) ? "digestible" : null)
       : draftDigestibilityPreference;
     const targetWeight = Number(draftMarketWeight);
