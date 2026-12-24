@@ -1006,12 +1006,16 @@ async def resolve_requirement_set(
             resolved_status = "DRAFT_SOURCE_MATCH"
         elif result.status.startswith("READY") and incomplete_coverage:
             resolved_status = "PARTIAL_PROFILE_NOT_RUNNABLE"
-        source_gates_passed = (
+        # Exact-formula analysis and production formulation have different coverage
+        # requirements. An approved partial source may support a clearly labelled
+        # analysis of the nutrients it actually covers; it must never unlock LP
+        # candidate generation or be presented as a complete adequacy assessment.
+        analysis_source_gates_passed = (
             result.status.startswith("READY")
             and not pending_profile_selected
             and not preview_pending
-            and not incomplete_coverage
         )
+        source_gates_passed = analysis_source_gates_passed and not incomplete_coverage
         ingredient_use_policies = await preview_ingredient_use_policies(context)
         decision_payloads = []
         for item in result.decisions:
@@ -1030,6 +1034,8 @@ async def resolve_requirement_set(
             "status": resolved_status,
             "preview_only": True,
             "source_gates_passed": source_gates_passed,
+            "analysis_source_gates_passed": analysis_source_gates_passed,
+            "analysis_coverage_status": "partial" if incomplete_coverage else "complete" if result.decisions else "unavailable",
             "research_preview_values_included": research_values_included,
             "production_eligible": False if research_values_included else source_gates_passed,
             "server_enforced_inclusion_policy": True,
