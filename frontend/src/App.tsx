@@ -2981,24 +2981,26 @@ export default function App() {
               <div className="blocked-state">
                 <div className="blocked-icon"><CircleHelp size={22} /></div>
                 <div>
-                  <strong>{candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر"}</strong>
-                  <p>{!requirementPreview
-                    ? "پروفایل نیازهای تغذیه‌ای هنوز بارگذاری نشده است؛ برای دریافت آن از سرور، دکمه بارگذاری را بزنید."
-                    : requirementPreview.status === "LOADING"
-                      ? "در حال دریافت پروفایل از سرور؛ در صورت خواب بودن سرویس رایگان، درخواست برای بیدارشدن آن تا ۶۰ ثانیه منتظر می‌ماند."
-                      : requirementPreview.status === "CONNECTION_ERROR"
-                        ? "ارتباط با API برقرار نشد. نشانی API، اتصال شبکه و نشست ورود را بررسی و دوباره تلاش کنید."
-                        : !requirementPreview.source_gates_passed
-                      ? "گیت علمی پروفایل نیازهای تغذیه‌ای عبور نکرده است. فقط پروفایل‌های تأییدشده با نسخه و منبع قابل ردیابی می‌توانند وارد مسئله شوند."
-                      : !sourceSnapshotFresh
-                        ? "نسخه کش‌شده پروفایل نیازهای تغذیه‌ای منقضی یا ناموجود است؛ همگام‌سازی آنلاین لازم است."
-                        : !selectedCandidateLots.length
-                          ? "هنوز هیچ محموله‌ای برای مسئله انتخاب نشده است."
-                          : !candidateOfflineCanRun
-                            ? "یک یا چند محموله، قیمت، آنالیز هم‌مبنا یا سیاست مصرف مواد اولیه هنوز از گیت اعتبار عبور نکرده‌اند."
-                            : !online || !apiBaseUrl || !session?.access_token
-                              ? "ورودی‌ها آماده‌اند، اما اجرای موتور v1.6.3 به اتصال آنلاین و نشست معتبر نیاز دارد."
-                              : "گیت‌های داده‌ای عبور کرده‌اند؛ از دکمه اجرای حل‌گر در بخش بالا استفاده کنید."}</p>
+                  <strong>{formulationMode === "analyze" ? (manualAnalysisCanRun ? "ورودی‌های تحلیل آماده‌اند" : "علت‌های توقف تحلیل جیره") : (candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر")}</strong>
+                  <p>{formulationMode === "analyze"
+                    ? (manualAnalysisCanRun ? "پیش‌نیازهای اولیه آماده‌اند؛ با اجرای تحلیل، درصدهای فرمول ثابت می‌مانند." : manualAnalysisBlockers.join("؛ "))
+                    : (!requirementPreview
+                      ? "پروفایل نیازهای تغذیه‌ای هنوز بارگذاری نشده است؛ برای دریافت آن از سرور، دکمه بارگذاری را بزنید."
+                      : requirementPreview.status === "LOADING"
+                        ? "در حال دریافت پروفایل از سرور؛ در صورت خواب بودن سرویس رایگان، درخواست برای بیدارشدن آن تا ۶۰ ثانیه منتظر می‌ماند."
+                        : requirementPreview.status === "CONNECTION_ERROR"
+                          ? "ارتباط با API برقرار نشد. نشانی API، اتصال شبکه و نشست ورود را بررسی و دوباره تلاش کنید."
+                          : !requirementPreview.source_gates_passed
+                            ? "گیت علمی پروفایل نیازهای تغذیه‌ای عبور نکرده است."
+                            : !sourceSnapshotFresh
+                              ? "نسخه کش‌شده پروفایل نیازهای تغذیه‌ای منقضی یا ناموجود است."
+                              : !selectedCandidateLots.length
+                                ? "هنوز هیچ محموله‌ای برای مسئله انتخاب نشده است."
+                                : !candidateOfflineCanRun
+                                  ? "یک یا چند محموله، قیمت، آنالیز هم‌مبنا یا سیاست مصرف مواد اولیه هنوز از گیت اعتبار عبور نکرده‌اند."
+                                  : !online || !apiBaseUrl || !session?.access_token
+                                    ? "ورودی‌ها آماده‌اند، اما اجرای موتور v1.6.3 به اتصال آنلاین و نشست معتبر نیاز دارد."
+                                    : "گیت‌های داده‌ای عبور کرده‌اند؛ از دکمه اجرای حل‌گر در بخش بالا استفاده کنید.")}</p>
                   {(!requirementPreview || requirementPreview.status === "CONNECTION_ERROR") && (
                     <button type="button" className="secondary-button" onClick={handleResolveRequirements}>
                       {requirementPreview ? "تلاش مجدد برای بارگذاری پروفایل" : "بارگذاری پروفایل نیازهای تغذیه‌ای"}
@@ -3006,11 +3008,7 @@ export default function App() {
                   )}
                   {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
                   {formulationMode === "analyze"
-                    ? manualIncludedCompositionRows.map(({ row }) => {
-                        const record = tenantIngredientRecords.find((item) => item.code === row.ingredientId);
-                        const hasProfile = Object.values(record?.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && Number.isFinite(Number(entry.value)));
-                        return !hasProfile ? <small key={row.ingredientId}>{row.ingredientNameSnapshot ?? row.ingredientId}: آنالیز تغذیه‌ای ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود.</small> : null;
-                      })
+                    ? manualAnalysisBlockers.map((blocker, index) => <small key={index}>{blocker}</small>)
                     : selectedCandidateLots.map((lot) => {
                         const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
                         return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
