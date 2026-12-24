@@ -61,7 +61,7 @@ describe("RationCompositionEditor", () => {
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
       initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
-    expect(html).toContain("+ افزودن ماده جدید به این دسته");
+    expect(html).toContain("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)");
     expect(html).toContain("ثبت دستی ماده اولیه جدید");
     expect(html).toContain("نام ماده (اجباری)");
     expect(html).toContain("ثبت دستی و افزودن به ترکیب");
