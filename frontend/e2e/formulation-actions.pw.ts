@@ -81,7 +81,7 @@ test("composition can be added from the top-level selector and weight converts t
 test("a new maize lot can be registered from analysis and is returned selected", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const lotStep = page.locator(".analysis-step-lots");
-  await lotStep.locator(":scope > summary").click();
+  await expect(lotStep).toHaveAttribute("open");
   await lotStep.getByRole("button", { name: "افزودن محموله" }).click();
 
   await expect(page.getByRole("heading", { name: "بانک مواد اولیه", level: 3 })).toBeVisible();
