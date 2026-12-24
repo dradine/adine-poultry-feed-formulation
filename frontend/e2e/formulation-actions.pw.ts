@@ -122,7 +122,7 @@ test("manual nutrient data can be attached to an existing base-catalog ingredien
   await editor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
 
   await expect(editor.getByLabel("درصد ذرت دانه‌ای")).toBeVisible();
-  await expect(editor.getByText("آنالیز واردشده برای این ماده در پروفایل اختصاصی فضای کاری ذخیره شد؛ این داده هنوز تأیید آزمایشگاهی نیست.")).toBeVisible();
+  await expect(editor.getByText("آنالیز دستی برای این ماده ثبت شد؛ این داده هنوز تأیید آزمایشگاهی نیست.")).toBeVisible();
   await expect(editor.getByText("ذرت دانه‌ای")).toBeVisible();
 });
 
