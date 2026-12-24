@@ -382,6 +382,7 @@ export async function updateFormulaDraftLocal(
 ) {
   const current = await localDb.formulaDrafts.get(id);
   if (!current || current.tenantId !== input.tenantId) throw new Error("پیش‌نویس در فضای کاری جاری پیدا نشد.");
+  if (current.deletedAt) throw new Error("این پیش‌نویس در صف حذف قرار دارد و دیگر قابل ویرایش نیست.");
   const now = new Date().toISOString();
   const record: LocalFormulaDraft = { ...current, ...input, updatedAt: now, syncState: "queued" };
   const related = await localDb.outbox.where("entityId").equals(id)
