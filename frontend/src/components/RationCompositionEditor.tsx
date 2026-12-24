@@ -145,7 +145,11 @@ export function RationCompositionEditor({
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
     if (onCustomIngredientAdd) await onCustomIngredientAdd(ingredient);
-    else setLocalCustom((current) => [...current, ingredient]);
+    // Keep the just-created item in the editor immediately; the parent catalogue
+    // refresh may be asynchronous. Deduplicate when that refresh later arrives.
+    setLocalCustom((current) => current.some((item) => item.ingredient_id === ingredient.ingredient_id)
+      ? current
+      : [...current, ingredient]);
     add(ingredient.ingredient_id, ingredient);
     setNewName((current) => ({ ...current, [group]: "" }));
     setNewGrade((current) => ({ ...current, [group]: "" }));
