@@ -3012,7 +3012,7 @@ export default function App() {
                 <div>
                   <strong>{formulationMode === "analyze" ? (manualAnalysisCanRun ? "ورودی‌های تحلیل آماده‌اند" : "علت‌های توقف تحلیل جیره") : (candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر")}</strong>
                   <p>{formulationMode === "analyze"
-                    ? (manualAnalysisCanRun ? "پیش‌نیازهای اولیه آماده‌اند؛ با اجرای تحلیل، درصدهای فرمول ثابت می‌مانند." : manualAnalysisBlockers.join("؛ "))
+                    ? (manualAnalysisCanRun ? "پیش‌نیازهای اولیه آماده‌اند؛ با اجرای تحلیل، درصدهای فرمول ثابت می‌مانند." : "پیش‌نیازهای اجرای تحلیل در فهرست زیر آمده‌اند.")
                     : (!requirementPreview
                       ? "پروفایل نیازهای تغذیه‌ای هنوز بارگذاری نشده است؛ برای دریافت آن از سرور، دکمه بارگذاری را بزنید."
                       : requirementPreview.status === "LOADING"
