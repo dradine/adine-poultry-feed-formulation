@@ -2071,9 +2071,11 @@ async def analyze_ration(
             "currency": analysis.get("cost_currency") if analysis.get("cost_status") == "COMPLETE" else None,
             "ingredient_use_policy_assessment": policy_assessments,
             "analysis_suggestions": analysis_suggestions,
-            "warnings": list(requirement_resolution.get("warnings", [])) + policy_warnings + [
-                f"{nutrient_id}: {reason}" for nutrient_id, reason in missing_requirement_reasons.items()
-            ],
+            "warnings": list(requirement_resolution.get("warnings", []))
+                + (["USER_ENTERED_INGREDIENT_PROFILE: این تحلیل بر پایه داده‌های واردشده توسط کاربر است؛ مقادیر آزمایشگاهی تأییدشده محسوب نمی‌شوند و خروجی مجوز تولید نیست."]
+                   if any(item.lot_id is None for item in payload.ingredients) else [])
+                + policy_warnings
+                + [f"{nutrient_id}: {reason}" for nutrient_id, reason in missing_requirement_reasons.items()],
             "requirement_resolution": requirement_resolution,
             "source_snapshot_hash": request_snapshot_hash(analysis_payload),
             "engine_id": "manual_formula_analysis_v163",
