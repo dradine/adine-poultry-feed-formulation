@@ -1005,7 +1005,7 @@ async def resolve_requirement_set(
         elif result.status.startswith("READY") and preview_pending:
             resolved_status = "DRAFT_SOURCE_MATCH"
         elif result.status.startswith("READY") and incomplete_coverage:
-            resolved_status = "PARTIAL_PROFILE_NOT_RUNNABLE"
+            resolved_status = "PARTIAL_PROFILE_ANALYSIS_ONLY"
         # Exact-formula analysis and production formulation have different coverage
         # requirements. An approved partial source may support a clearly labelled
         # analysis of the nutrients it actually covers; it must never unlock LP
