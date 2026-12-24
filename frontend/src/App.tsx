@@ -13,6 +13,7 @@ import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
 import { isPositiveInclusion } from "./lib/rationInput";
+import { analysisSourceGatePassed, candidateSourceGatePassed } from "./lib/requirementGates";
 import { groupExistingRationItems } from "./lib/rationIngredientGroups";
 import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
@@ -310,7 +311,7 @@ export default function App() {
     && Date.now() - Date.parse(requirementPreview.offline_cached_at) <= 7 * 24 * 60 * 60 * 1000
   );
   const candidateOfflineCanRun = Boolean(
-    requirementPreview?.source_gates_passed && sourceSnapshotFresh && workspace?.tenantId && session?.user.id
+    candidateSourceGatePassed(requirementPreview) && sourceSnapshotFresh && workspace?.tenantId && session?.user.id
     && requirementPreview?.server_enforced_inclusion_policy === true
     && hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies)
     && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain) && selectedCandidateLots.length >= 2
@@ -322,7 +323,7 @@ export default function App() {
   const candidateReadinessBlockers = [
     ...(!workspace?.tenantId || !session?.user.id ? ["نشست معتبر و فضای کاری فعال لازم است."] : []),
     ...(!requirementPreview ? ["ابتدا منبع نیازمندی‌های سویه، جنس و سن را بررسی کنید."] : []),
-    ...(requirementPreview && !requirementPreview.source_gates_passed ? ["منبع نیازمندی یا پوشش کامل مواد مغذی هنوز از گیت علمی عبور نکرده است."] : []),
+    ...(requirementPreview && !candidateSourceGatePassed(requirementPreview) ? ["منبع نیازمندی یا پوشش کامل مواد مغذی هنوز از گیت علمی عبور نکرده است."] : []),
     ...(requirementPreview && !sourceSnapshotFresh ? ["نسخه منبع تازه نیست؛ snapshot نیازمندی‌ها را دوباره بررسی کنید."] : []),
     ...(requirementPreview?.server_enforced_inclusion_policy !== true ? ["سیاست مصرف نسخه‌دار و تأییدشده مواد اولیه در resolver حاضر نیست."] : []),
     ...(selectedCandidateLots.length > 0 && !hasApprovedIngredientUsePolicies(selectedCandidateLots.map((lot) => lot.ingredientId), requirementPreview?.ingredient_use_policies) ? ["برای یک یا چند ماده، سیاست حداقل/حداکثر مصرف با منبع و تأیید معتبر وجود ندارد."] : []),
@@ -337,9 +338,7 @@ export default function App() {
     ...selectedCandidateLots.flatMap((lot) => lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
       ? [`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`] : []),
   ];
-  const analysisSourceGatesPassed = Boolean(
-    requirementPreview?.analysis_source_gates_passed ?? requirementPreview?.source_gates_passed
-  );
+  const analysisSourceGatesPassed = analysisSourceGatePassed(requirementPreview);
   const requirementAnalysisGateBlockers = (() => {
     if (!requirementPreview || analysisSourceGatesPassed) return [];
     const decisions = (requirementPreview.decisions ?? []) as Array<Record<string, any>>;
@@ -476,7 +475,7 @@ export default function App() {
       if (online || !requirementCacheKey || !workspace?.tenantId || !session?.user.id) return;
       const cachedPreview = await localDb.settings.get(requirementCacheKey);
       const previewValue = cachedPreview?.value as { contextKey?: string; preview?: Record<string, any>; savedAt?: string } | undefined;
-      if (alive && previewValue?.contextKey === requirementContextKey && previewValue.preview?.source_gates_passed) {
+      if (alive && previewValue?.contextKey === requirementContextKey && analysisSourceGatePassed(previewValue.preview)) {
         setRequirementPreview({ ...previewValue.preview, offline_cached_at: previewValue.savedAt ?? null });
       }
       const candidateKey = `latestOfflineCandidate:${workspace.tenantId}:${session.user.id}`;
@@ -928,7 +927,7 @@ export default function App() {
     setRequirementPreview({ ...body, offline_cached_at: savedAt });
     if (requirementCacheKey) {
       try {
-        if (body.source_gates_passed) {
+        if (analysisSourceGatePassed(body)) {
           await localDb.settings.put({ key: requirementCacheKey, value: { contextKey: requirementContextKey, preview: body, savedAt } });
         } else {
           await localDb.settings.delete(requirementCacheKey);
