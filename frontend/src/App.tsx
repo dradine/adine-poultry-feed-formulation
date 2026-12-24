@@ -278,7 +278,7 @@ export default function App() {
   const parseCompositionPercent = (raw: string) => {
     const normalized = raw.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
       .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-      .replace(/٫/g, ".").replace(/[٬,،\\s]/g, "");
+      .replace(/٫/g, ".").replace(/[٬,،\s]/g, "");
     return normalized.trim() ? Number(normalized) : 0;
   };
   const manualIncludedCompositionRows = rationCompositionRows
