@@ -922,17 +922,12 @@ async def resolve_requirement_set(
         # Source-backed local adapters remain non-runnable until the same approval,
         # resolver, and independent LP/validator gates as seeded profiles are met.
         pending_profiles = {
-            "ROSS_BROILER_2022": "The Ross 2022 numeric guide is generic Ross broiler guidance; it is not an exact Ross 308 or Ross 308 AP product-specific profile. A separately named generic source profile and explicit scope review are required.",
-            "ROSS_308": "Ross 308 growth research and generic Ross nutrition data do not establish an exact Ross 308-specific numeric nutrition profile in the operational approval registry.",
             "ROSS_308_AP": "The seeded Ross 2022 guide is generic Ross broiler guidance, not a separately validated Ross 308 AP-specific nutrition profile. No automatic product alias is allowed.",
             "ARBOR_ACRES_BROILER_2022": "The Arbor Acres 2022 guide is a generic Arbor Acres broiler profile; its exact mapping to the Arbor Acres Plus product identity must be reviewed before operational use.",
-            "ARBOR_ACRES_PLUS": "The current Arbor Acres source record is generic Arbor Acres guidance; exact Arbor Acres Plus product mapping is not approved.",
-            "ARBOR_ACRES_PLUS_S": "Arbor Acres Plus S is registered, but no independently approved numeric broiler profile or exact source-to-product mapping is available.",
             "INDIAN_RIVER": "Indian River source tables are present in the v1.6.3 package, but their independent profile/phase adapter is not yet connected to the operational requirement resolver and approval registry.",
             "ARIAN_BROILER": "Arian 1399 numeric tables are present in the v1.6.3 catalogue, but the native Arian profile is not yet connected to the operational requirement resolver. No Ross proxy is applied.",
             "ARIAN": "Legacy Arian selection can explicitly request a Ross 308 proxy; acknowledgement does not convert that proxy into Arian-specific evidence or production approval.",
             "COBB700": "Cobb 700 source specifications are present in the v1.6.3 catalogue, but the exact source-version profile is not yet loaded into the operational approval registry.",
-            "ROSS_708": "No exact, source-versioned Ross 708 broiler nutrition specification is currently approved in the operational registry.",
             "COBB_800": "Cobb 800 2026 source-backed nutrient specifications are present, but the exact source-version profile remains draft and is not approved for operational use.",
             "HUBBARD_EDGE": "No exact, source-versioned Hubbard EDGE broiler nutrition specification is currently approved in the operational registry.",
             "HUBBARD_REDBRO": "Hubbard REDBRO is a distinct product; the located guide is parent-stock material, not an approved broiler nutrition specification.",
@@ -969,7 +964,7 @@ async def resolve_requirement_set(
             allow_nasem_fallback=payload.allow_nasem_fallback,
             proxy_acknowledged=payload.proxy_acknowledged,
             digestibility_preference=payload.digestibility_preference or (
-                "SID" if payload.strain_profile_id in {"ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS", "INDIAN_RIVER"}
+                "SID" if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ROSS_708", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER"}
                 else "digestible" if payload.strain_profile_id in {"COBB500", "COBB_800", "HUBBARD_EFFICIENCY_PLUS"}
                 else None
             ),
