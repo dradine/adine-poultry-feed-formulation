@@ -922,7 +922,6 @@ async def resolve_requirement_set(
         # Source-backed local adapters remain non-runnable until the same approval,
         # resolver, and independent LP/validator gates as seeded profiles are met.
         pending_profiles = {
-            "ROSS_308_AP": "The seeded Ross 2022 guide is generic Ross broiler guidance, not a separately validated Ross 308 AP-specific nutrition profile. No automatic product alias is allowed.",
             "ARBOR_ACRES_BROILER_2022": "The Arbor Acres 2022 guide is a generic Arbor Acres broiler profile; its exact mapping to the Arbor Acres Plus product identity must be reviewed before operational use.",
             "INDIAN_RIVER": "Indian River source tables are present in the v1.6.3 package, but their independent profile/phase adapter is not yet connected to the operational requirement resolver and approval registry.",
             "ARIAN_BROILER": "Arian 1399 numeric tables are present in the v1.6.3 catalogue, but the native Arian profile is not yet connected to the operational requirement resolver. No Ross proxy is applied.",
@@ -944,7 +943,7 @@ async def resolve_requirement_set(
                         "SOURCE_BACKED_PENDING_OPERATIONAL_CONNECTION"
                         if payload.strain_profile_id in {"INDIAN_RIVER", "ARIAN_BROILER", "COBB700"}
                         else "GENERIC_SOURCE_EXACT_PRODUCT_MAPPING_PENDING"
-                        if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"}
+                        if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"}
                         else "NO_EXACT_APPROVED_NUMERIC_PROFILE"
                     ),
                     "production_eligible": False,
@@ -2254,7 +2253,7 @@ async def formulate_ration_research_preview(
             allow_nasem_fallback=payload.requirement_policy in {"auto", "NASEM_minimum"} and not is_arian_proxy,
             proxy_acknowledged=not is_arian_proxy or bool(payload.proxy_declaration and payload.proxy_declaration.user_acknowledgement),
             digestibility_preference=payload.digestibility_preference or (
-                "SID" if resolved_strain in {"ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"}
+                "SID" if resolved_strain in {"ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ROSS_708", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "COBB_700"}
                 else "digestible" if resolved_strain in {"COBB500", "HUBBARD_EFFICIENCY_PLUS"}
                 else None
             ),
