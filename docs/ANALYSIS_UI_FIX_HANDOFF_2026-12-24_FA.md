@@ -132,3 +132,28 @@
 - طبق پروتکل، verifierهای ناموفق تکرار نشوند و redeploy حدسی انجام نشود. برای تست کامل فهرست پیش‌نویس‌ها و تحلیل در فضای کاری واقعی، تصویر صفحه پس از ورود/انتخاب workspace لازم است.
 - در حالت local-only، ذخیره، انتخاب و ویرایش پیش‌نویس محلی ممکن است؛ اجرای API تحلیل همچنان به نشست معتبر و workspace نیاز دارد.
 - هیچ داده تغذیه‌ای ناقص به صفر یا مقدار تخمینی تبدیل نشده است. اگر ماده پروفایل nutrient قابل استفاده نداشته باشد، تحلیل با علت مشخص متوقف می‌شود؛ برای فعال‌کردن تحلیل آن ماده باید پروفایل کاربر-واردشده و قابل ردیابی ثبت شود و هشدار تأییدنشده باقی بماند.
+
+
+## پیگیری تکمیلی حذف امن پیش‌نویس — 2026-12-24
+
+### اصلاح مسیر حذف پس از بازبینی RLS
+- PR #67 ادغام شد: https://github.com/dradine/adine-poultry-feed-formulation/pull/67
+- merge commit: `ad76dbf8069fbcbcc583dec75803049a5c38ad0b`
+- بازبینی migration نشان داد جدول `ration_drafts` برای نقش authenticated فقط SELECT دارد؛ بنابراین حذف مستقیم از Supabase client عمداً مجاز نیست.
+- حذف ابری اکنون از مسیر موجود `POST /v1/sync/batch` با entity `ration_draft` و action `delete` انجام می‌شود. RPC موجود، tenant، نقش، base_version و idempotency را کنترل می‌کند، `deleted_at` را ثبت می‌کند و رویداد audit می‌نویسد.
+- نسخه محلی تا پاسخ موفق سرور به‌صورت tombstone مخفی می‌ماند؛ فقط پس از پذیرش سرور پاک می‌شود. اگر عملیات pending یا conflict باشد، حذف متوقف می‌شود تا ویرایش همگام‌نشده یا تعارض نسخه باعث حذف ناخواسته نشود.
+- حذف پیش‌نویس ابری فقط برای نقش owner و nutritionist فعال است؛ پیش‌نویس local-only که هرگز به سرور نرفته، فقط از حافظه محلی و outbox حذف می‌شود.
+- آزمون‌های frontend برای حذف محلی، حذف ابری version-guarded، مخفی‌سازی tombstone، conflict و جلوگیری از حذف هنگام pending edit اضافه شد.
+
+### آزمون و انتشار PR #67
+- PR Adineh CI run `51592397932`: SUCCESS؛ build/PWA، unit tests، Playwright، backend tests و API image.
+- PR Stage 8 database run `51592397925`: SUCCESS؛ clean migrations/seeds، pgTAP، race harness و backup/restore.
+- Frontend deployment: `d538acd1-be0b-4c60-84f7-51673d5cc72c` — SUCCESS، commit `ad76dbf8069fbcbcc583ad76dbf8069fbcbcc583ad0b` 
+- Frontend brand verifier `draft-delete-frontend-deploy`: VERIFIED؛ صفحه / متن «آدینه» را نشان داد.
+- API deployment قبلی `dfdcb10d-6449-4e41-a78f-8a0d5c1c57c8` روی commit `92d7ee4c5c5a5cc05b4d11cc14e041b1673a09ef` بدون تغییر backend باقی است؛ verifierهای `/ready` و `/openapi.json` هر دو VERIFIED (HTTP 200) هستند.
+
+### محدودیت نهایی
+- آزمون مرورگر بدون نشست کاربر، دکمه‌های صفحه workspace را پیدا نکرد؛ صفحه قبل از نمایش workspace پشت AuthGate است و verifier ناشناس وارد حساب نمی‌شود. آزمون مرورگر فقط نشان تجاری را روی deployment جدید تأیید کرد.
+- هنوز تست end-to-end در workspace واقعی کاربر (انتخاب پیش‌نویس، ویرایش، حذف، همگام‌سازی و اجرای تحلیل) اثبات نشده است.
+- برای تحلیل API باید ورود معتبر و workspace فعال وجود داشته باشد. در local-only فقط ترکیب و پیش‌نویس محلی قابل ویرایش است.
+- اگر ماده nutrient profile معتبر و user-entered نداشته باشد، تحلیل با blocker روشن متوقف می‌شود؛ هیچ مقدار ناموجودی صفر یا تخمینی فرض نمی‌شود.
