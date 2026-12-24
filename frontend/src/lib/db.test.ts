@@ -126,7 +126,11 @@ describe("cloud workspace snapshot merge", () => {
         draft_id: "draft-1", tenant_id: "tenant-1", draft_name: "Starter",
         strain_profile_id: "ROSS_308", age_day: 10, sex_basis: "as_hatched",
         phase_code: "STARTER", target_market_weight_g: 2500,
-        payload: { market_class: "medium_large", live_weight_g: 800, early_developing: true, digestibility_preference: "SID", proxy_acknowledged: false },
+        payload: {
+          market_class: "medium_large", live_weight_g: 800, early_developing: true,
+          digestibility_preference: "SID", proxy_acknowledged: false, batch_size_kg: 1000,
+          composition_rows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "12000", basis: "percent", ingredientNameSnapshot: "ذرت" }]
+        },
         record_version: 2, created_at: "2026-12-05T00:00:00Z", updated_at: "2026-12-06T00:00:00Z"
       }],
       analyses: [{
@@ -163,7 +167,8 @@ describe("cloud workspace snapshot merge", () => {
     expect(draftsPut).toHaveBeenCalledWith([expect.objectContaining({
       id: "draft-1", name: "Starter", strainProfileId: "ROSS_308",
       digestibilityPreference: "SID", earlyDeveloping: true, version: 2,
-      syncState: "synced"
+      compositionRows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "12000", basis: "percent", ingredientNameSnapshot: "ذرت" }],
+      batchSizeKg: 1000, syncState: "synced"
     })]);
   });
 
