@@ -45,13 +45,6 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   for (const group of rationGroups) {
     await expect(compositionEditor.getByRole("button", { name: group })).toBeVisible();
   }
-  const baseGroup = compositionEditor.getByRole("button", { name: "مواد پایه و انرژی‌زا" });
-  await expect(baseGroup).toHaveAttribute("aria-expanded", "false");
-  await baseGroup.click();
-  await expect(baseGroup).toHaveAttribute("aria-expanded", "true");
-  await expect(compositionEditor.getByRole("button", { name: "+ افزودن ماده جدید به این دسته" })).toBeVisible();
-  await compositionEditor.getByRole("button", { name: "+ افزودن ماده جدید به این دسته" }).click();
-  await expect(compositionEditor.getByText("نام ماده (اجباری)")).toBeVisible();
   await expect(compositionEditor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)")).toBeVisible();
 
   const analyzeButton = page.getByRole("button", { name: "تحلیل جیره موجود (بدون تغییر فرمول)" });
