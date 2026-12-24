@@ -2374,11 +2374,11 @@ export default function App() {
                 {(
                   <section className="candidate-launch-panel">
                     <details className="analysis-step-card analysis-step-lots" open={formulationMode === "build"}>
-                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>اتصال به محموله‌های مواد</strong><small>انتخاب محموله و مشاهده وضعیت تأیید آنالیز</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
+                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>{formulationMode === "analyze" ? "داده‌های معتبر مواد برای تحلیل علمی" : "اتصال به محموله‌های مواد"}</strong><small>{formulationMode === "analyze" ? "در صورت وجود، محموله تأییدشده را برای استفاده از آنالیز و COA انتخاب کنید؛ ثبت محموله در این صفحه انجام نمی‌شود." : "انتخاب محموله و مشاهده وضعیت تأیید آنالیز"}</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
                     <div className="analysis-step-body">
-                    <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
+                    <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "انتخاب محموله‌های دارای داده معتبر" : "انتخاب محموله‌های قابل استفاده"}</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
                     <p className="muted-note">محموله یعنی خرید/بار واقعی یک ماده (مثلاً ذرت یا کنجاله سویا) با کد، تأمین‌کننده و قیمت مستقل. اگر هنوز محموله‌ای ثبت نکرده‌اید، از دکمه زیر آن را از کاتالوگ مواد بسازید؛ سپس به همین صفحه برمی‌گردید.</p>
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
+                    {formulationMode === "build" && (\n                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
                       <span className="min-w-0 flex-1 text-sm text-slate-700">ثبت محموله جدید ذرت، کنجاله سویا و سایر مواد از کاتالوگ</span>
                       <button type="button" className="primary-button" aria-expanded={showQuickLotForm}
                         onClick={() => { setShowQuickLotForm((value) => !value); setQuickLotMessage(""); }}>
@@ -2410,7 +2410,7 @@ export default function App() {
                         </button>
                       </div>
                     </div>}
-                    {quickLotMessage && <p className="inline-message" role="status">{quickLotMessage}</p>}
+                    {quickLotMessage && <p className="inline-message" role="status">{quickLotMessage}</p>}\n                    )}
                     <div className="analysis-accordion-list">
                         {candidateIngredientGroups.map(([category, rows], groupIndex) => (
                           <details className="analysis-accordion" key={category} open={groupIndex === 0}>
