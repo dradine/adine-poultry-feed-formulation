@@ -2237,13 +2237,17 @@ export default function App() {
       digestibilityPreference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference as "SID" | "digestible" | "total",
       proxyAcknowledged: arianProxyAcknowledged, compositionRows: rationCompositionRows, batchSizeKg: Number(manualBatchSizeKg)
     };
-    if (editingDraftId) await updateFormulaDraftLocal(editingDraftId, draftInput);
-    else await saveFormulaDraftLocal(draftInput);
-    setDraftMessage(editingDraftId
-      ? "تغییرات پیش‌نویس همراه با ترکیب دقیق مواد ذخیره شد؛ برای تحلیل، دکمه تحلیل را جداگانه اجرا کنید."
-      : "پیش‌نویس همراه با ترکیب دقیق مواد و وزن بچ ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
-    setCounts(await getLocalCounts(localScopeId));
-    setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
+    try {
+      if (editingDraftId) await updateFormulaDraftLocal(editingDraftId, draftInput);
+      else await saveFormulaDraftLocal(draftInput);
+      setDraftMessage(editingDraftId
+        ? "تغییرات پیش‌نویس همراه با ترکیب دقیق مواد ذخیره شد؛ برای تحلیل، دکمه تحلیل را جداگانه اجرا کنید."
+        : "پیش‌نویس همراه با ترکیب دقیق مواد و وزن بچ ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
+      setCounts(await getLocalCounts(localScopeId));
+      setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
+    } catch (error) {
+      setDraftMessage(error instanceof Error ? "ذخیره پیش‌نویس انجام نشد: " + error.message : "ذخیره پیش‌نویس ناموفق بود.");
+    }
   }
 
   function loadDraftIntoAnalysis(draft: LocalFormulaDraft, edit: boolean) {
@@ -2949,7 +2953,7 @@ export default function App() {
                 {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
                 <div className="panel-footer">
                   <span className="muted-note">پیش‌نویس محلی؛ اجرای موتور فقط پس از عبور از گیت‌های منبع و محموله</span>
-                  <button className="primary-button" type="submit"><Plus size={16} /> ذخیره پیش‌نویس</button>
+                  <button className="primary-button" type="submit"><Plus size={16} /> {editingDraftId ? "ذخیره تغییرات پیش‌نویس" : "ذخیره پیش‌نویس"}</button>
                 </div>
               </form>
               {formulaDrafts.length > 0 && (
