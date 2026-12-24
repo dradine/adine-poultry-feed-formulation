@@ -463,6 +463,13 @@ export default function App() {
   }, [requirementCacheKey, requirementContextKey, candidateContextKey, workspace?.tenantId, session?.user.id, online]);
 
   useEffect(() => {
+    if (page !== "formulation" || formulationMode !== "analyze" || requirementPreview
+      || !workspace?.tenantId || !session?.access_token || !online || !apiBaseUrl) return;
+    void handleResolveRequirements();
+  }, [page, formulationMode, requirementContextKey, requirementPreview, workspace?.tenantId, session?.access_token, online]);
+
+
+  useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", updateOnline);
