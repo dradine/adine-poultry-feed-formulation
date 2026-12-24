@@ -234,6 +234,7 @@ def test_draft_numeric_values_are_visible_only_when_explicit_research_preview_is
         ("INDIAN_RIVER", "SID"),
         ("COBB500", "digestible"),
         ("COBB_800", "digestible"),
+        ("COBB_700", "SID"),
         ("HUBBARD_EFFICIENCY_PLUS", "digestible"),
         ("ARIAN_BROILER", None),
     ],
@@ -284,7 +285,6 @@ def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch,
         "ARIAN_BROILER",
         "COBB700",
         "COBB_800",
-        "COBB_700",
         "COBB_MVx500",
         "HUBBARD_EDGE",
         "HUBBARD_REDBRO",
@@ -293,7 +293,7 @@ def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch,
 )
 @pytest.mark.parametrize(
     "strain",
-    ["ROSS_BROILER_2022", "ROSS_308", "ROSS_708", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S"],
+    ["ROSS_BROILER_2022", "ROSS_308", "ROSS_708", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "COBB_700"],
 )
 def test_official_product_linked_profiles_are_not_blocked_by_pending_product_gate(monkeypatch, strain):
     stub_resolution(monkeypatch, decision(approved=True, license_status="unknown", coverage_status="partial"))
