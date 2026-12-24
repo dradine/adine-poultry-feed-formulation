@@ -287,11 +287,6 @@ export default function App() {
   const manualPercentageTotal = rationCompositionRows.reduce(
     (sum, row) => sum + parseCompositionPercent(row.percent), 0
   );
-  const manualIncludedLots = selectedCandidateLots.filter((lot) => {
-    const raw = manualInclusionInputs[lot.id] ?? "";
-    const value = Number(raw);
-    return raw.trim() !== "" && Number.isFinite(value) && value > 0;
-  });
   const selectedCurrencies = useMemo(
     () => Array.from(new Set(selectedCandidateLots.map((lot) => lot.currency))),
     [selectedCandidateLots]
