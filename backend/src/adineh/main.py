@@ -1031,7 +1031,7 @@ async def resolve_requirement_set(
                 for numeric_field in ("value", "lower_value", "target_value", "upper_value"):
                     decision[numeric_field] = None
             decision_payloads.append(decision)
-        research_values_included = bool(payload.include_research_preview_values)
+        research_values_included = bool(payload.include_research_preview_values and preview_pending)
         if research_values_included:
             warnings.append(
                 "اعداد نیازهای منبع پیش‌نویس/درحال‌بررسی فقط برای پیش‌نمایش پژوهشی آشکار شده‌اند؛ این مقادیر تأییدشده یا مجاز برای تولید نیستند."
