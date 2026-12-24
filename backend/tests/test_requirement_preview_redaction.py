@@ -11,7 +11,7 @@ from adineh.schemas import RequirementResolutionRequest
 from adineh.security import TenantPrincipal
 
 
-def decision(*, approved: bool, license_status: str) -> RequirementDecision:
+def decision(*, approved: bool, license_status: str, coverage_status: str = "complete") -> RequirementDecision:
     status = "approved" if approved else "draft"
     return RequirementDecision(
         nutrient_id="CP",
@@ -34,7 +34,7 @@ def decision(*, approved: bool, license_status: str) -> RequirementDecision:
         ratio_energy_nutrient_id=None,
         ratio_numerator_unit=None,
         ratio_denominator_unit=None,
-        coverage_status="complete",
+        coverage_status=coverage_status,
         approval_status=status,
         source_version_approval_status=status,
         strain_profile_approval_status=status,
@@ -81,6 +81,37 @@ def stub_resolution(monkeypatch, item: RequirementDecision) -> None:
             profile_id="profile-ross",
         ),
     )
+
+
+def test_approved_partial_profile_allows_exact_analysis_but_not_production(monkeypatch):
+    stub_resolution(
+        monkeypatch,
+        decision(approved=True, license_status="unknown", coverage_status="partial"),
+    )
+    request = payload().model_copy(update={"include_research_preview_values": True})
+
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["analysis_source_gates_passed"] is True
+    assert result["analysis_coverage_status"] == "partial"
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["decisions"][0]["value"] == 200.0
+
+
+def test_unapproved_partial_profile_still_blocks_exact_analysis(monkeypatch):
+    stub_resolution(
+        monkeypatch,
+        decision(approved=False, license_status="unknown", coverage_status="partial"),
+    )
+    request = payload().model_copy(update={"include_research_preview_values": True})
+
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["analysis_source_gates_passed"] is False
+    assert result["analysis_coverage_status"] == "partial"
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
 
 
 @pytest.mark.parametrize(
