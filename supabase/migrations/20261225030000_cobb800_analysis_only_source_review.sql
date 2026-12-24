@@ -15,21 +15,21 @@ on conflict (nutrient_id) do nothing;
 update public.requirement_values
 set nutrient_id='CALCIUM_UNSPECIFIED',
     constraint_role='reference_only',
-    source_locator=source_locator || '; source labels Calcium only; basis unspecified; not total calcium'
+    source_locator=case when position('basis unspecified; not total calcium' in source_locator)>0 then source_locator else source_locator || '; source labels Calcium only; basis unspecified; not total calcium' end
 where requirement_profile_id='1f0eb157-c8ea-5ea1-9483-7a313f337927'
   and nutrient_id='CALCIUM_TOTAL';
 
 update public.requirement_values
 set constraint_role='reference_only',
     digestibility_system='available_cobb_unspecified',
-    source_locator=source_locator || '; available-phosphorus method unspecified; reference only'
+    source_locator=case when position('available-phosphorus method unspecified; reference only' in source_locator)>0 then source_locator else source_locator || '; available-phosphorus method unspecified; reference only' end
 where requirement_profile_id='1f0eb157-c8ea-5ea1-9483-7a313f337927'
   and nutrient_id='PHOSPHORUS_AVAILABLE';
 
 update public.requirement_values
-set target_value=lower_value,
+set target_value=coalesce(target_value,lower_value),
     lower_value=null,
-    source_locator=source_locator || '; AMEn is a published target, not a hard minimum'
+    source_locator=case when position('AMEn is a published target' in source_locator)>0 then source_locator else source_locator || '; AMEn is a published target, not a hard minimum' end
 where requirement_profile_id='1f0eb157-c8ea-5ea1-9483-7a313f337927'
   and nutrient_id='AMEn';
 
