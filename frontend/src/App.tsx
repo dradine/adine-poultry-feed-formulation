@@ -731,8 +731,7 @@ export default function App() {
     return { label: "اتصال برقرار", detail: syncMessage || (apiBaseUrl ? "درگاه همگام‌سازی آماده است." : "نشانی API امن هنوز پیکربندی نشده است."), icon: Cloud };
   }, [online, counts.pendingSync]);
 
-  async function handleAddLotFromAnalysis(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleAddLotFromAnalysis() {
     const selected = lotCreationCatalog.find((item) => item.ingredient_id === quickLotIngredientId);
     const code = quickLotCode.trim();
     const price = quickLotPrice.trim() ? Number(quickLotPrice) : null;
@@ -2386,7 +2385,7 @@ export default function App() {
                         <Plus size={16} /> {showQuickLotForm ? "بستن فرم" : "افزودن محموله"}
                       </button>
                     </div>
-                    {showQuickLotForm && <form className="ingredient-form" onSubmit={handleAddLotFromAnalysis}>
+                    {showQuickLotForm && <div className="ingredient-form">
                       <label>ماده اولیه
                         <select aria-label="ماده محموله جدید" value={quickLotIngredientId}
                           onChange={(event) => setQuickLotIngredientId(event.target.value)} required>
@@ -2406,11 +2405,11 @@ export default function App() {
                       </label>
                       <div className="form-actions">
                         <button type="button" className="secondary-button" onClick={() => setShowQuickLotForm(false)}>انصراف</button>
-                        <button type="submit" className="primary-button" disabled={quickLotSaving || !quickLotCode.trim()}>
+                        <button type="button" className="primary-button" disabled={quickLotSaving || !quickLotCode.trim()} onClick={() => void handleAddLotFromAnalysis()}>
                           {quickLotSaving ? "در حال ثبت..." : "ثبت و انتخاب محموله"}
                         </button>
                       </div>
-                    </form>}
+                    </div>}
                     {quickLotMessage && <p className="inline-message" role="status">{quickLotMessage}</p>}
                     <div className="analysis-accordion-list">
                         {candidateIngredientGroups.map(([category, rows], groupIndex) => (
