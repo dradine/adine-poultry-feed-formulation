@@ -26,43 +26,25 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
   await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
   const profileStep = page.locator(".analysis-step-profile");
-  const lotStep = page.locator(".analysis-step-lots");
   const compositionStep = page.locator(".analysis-step-composition");
   await expect(profileStep).toBeVisible();
-  await expect(lotStep).toBeVisible();
+  await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
   await expect(compositionStep).toBeVisible();
   await expect(profileStep).not.toHaveAttribute("open");
-  await expect(lotStep).not.toHaveAttribute("open");
   await expect(compositionStep).toHaveAttribute("open");
   await profileStep.locator(":scope > summary").click();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
   await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toHaveCount(0);
 
-  await lotStep.locator(":scope > summary").click();
-  await expect(lotStep.getByRole("button", { name: "افزودن محموله" })).toHaveCount(0);
-  await expect(lotStep.getByLabel("کد محموله جدید")).toHaveCount(0);
-  await expect(lotStep.getByText(/ثبت کد محموله از بخش انبار انجام می‌شود/)).toBeVisible();
-  const lotAccordions = page.locator(".analysis-accordion-list");
-  await expect(lotAccordions).toHaveCount(1);
-  await expect(lotAccordions.locator(".analysis-accordion > summary > span")).toHaveText(rationGroups);
-  await lotStep.locator(":scope > summary").click();
-
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
-  await expect(compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" })).toBeVisible();
-  await expect(compositionEditor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" })).toBeVisible();
+  await expect(compositionEditor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" })).toBeVisible();
+  await expect(compositionEditor.getByLabel("نام ماده جدید")).toBeVisible();
   await expect(compositionEditor.getByLabel("وزن کل بچ")).toBeVisible();
   await expect(compositionEditor.locator("section.overflow-hidden")).toHaveCount(7);
   for (const group of rationGroups) {
     await expect(compositionEditor.getByRole("button", { name: group })).toBeVisible();
   }
-  const baseGroup = compositionEditor.getByRole("button", { name: "مواد پایه و انرژی‌زا" });
-  await expect(baseGroup).toHaveAttribute("aria-expanded", "false");
-  await baseGroup.click();
-  await expect(baseGroup).toHaveAttribute("aria-expanded", "true");
-  await expect(compositionEditor.getByRole("button", { name: "+ افزودن ماده جدید به این دسته" })).toBeVisible();
-  await compositionEditor.getByRole("button", { name: "+ افزودن ماده جدید به این دسته" }).click();
-  await expect(compositionEditor.getByText("نام ماده (اجباری)")).toBeVisible();
   await expect(compositionEditor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)")).toBeVisible();
 
   const analyzeButton = page.getByRole("button", { name: "تحلیل جیره موجود (بدون تغییر فرمول)" });
@@ -74,7 +56,8 @@ test("selecting a ration ingredient reveals its inputs and Persian weight/percen
   await openExistingRationAnalysis(page);
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await compositionEditor.getByLabel("وزن کل بچ").fill("1000");
-  await compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" }).selectOption("MAIZE_GRAIN");
+  await compositionEditor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
+  await compositionEditor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
   const baseGroup = compositionEditor.getByRole("button", { name: "مواد پایه و انرژی‌زا" });
   await expect(baseGroup).toHaveAttribute("aria-expanded", "true");
   const percent = compositionEditor.getByLabel("درصد ذرت دانه‌ای");
@@ -102,10 +85,9 @@ test("manual ingredient entry is directly available and soybean meal 44% can be 
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(editor.getByRole("combobox", { name: "دسته ماده جدید" })).toBeVisible();
   await editor.getByRole("combobox", { name: "دسته ماده جدید" }).selectOption("مواد پایه و انرژی‌زا");
-  await editor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" }).click();
-  await editor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا");
-  await editor.getByLabel("گرید سویا (اجباری)").fill("۴۴٪");
-  await editor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
+  await editor.getByLabel("نام ماده جدید").fill("کنجاله سویا");
+  await editor.getByLabel("گرید ماده جدید").fill("۴۴٪");
+  await editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
 
   await expect(editor.getByText("کنجاله سویا ۴۴٪")).toBeVisible();
   await editor.getByLabel("درصد کنجاله سویا ۴۴٪").fill("12");
@@ -114,18 +96,43 @@ test("manual ingredient entry is directly available and soybean meal 44% can be 
   await expect(editor.getByText("۳٬۰۰۰٬۰۰۰", { exact: true })).toBeVisible();
 });
 
-test("analysis keeps manual ration entry separate from lot-code registration", async ({ page }) => {
+test("existing-ration analysis has no inventory-lot selector and keeps manual ingredient entry available", async ({ page }) => {
   await openExistingRationAnalysis(page);
-  const lotStep = page.locator(".analysis-step-lots");
-  await lotStep.locator(":scope > summary").click();
-  await expect(lotStep.getByRole("button", { name: "افزودن محموله" })).toHaveCount(0);
-  await expect(lotStep.getByLabel("کد محموله جدید")).toHaveCount(0);
-  await expect(lotStep.getByText(/ثبت کد محموله از بخش انبار انجام می‌شود/)).toBeVisible();
+  await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
-  await expect(editor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" })).toBeVisible();
+  await expect(editor.getByLabel("نام ماده جدید")).toBeVisible();
   await expect(editor.getByLabel("وزن کل بچ")).toBeVisible();
 });
 
+
+test("manual nutrient data can be attached to an existing base-catalog ingredient without creating a duplicate", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await editor.getByLabel("نام ماده جدید").fill("ذرت دانه‌ای");
+  await editor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)").click();
+  await editor.getByLabel("پروتئین خام (%)").fill("8.5");
+  await editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
+
+  await expect(editor.getByLabel("درصد ذرت دانه‌ای")).toBeVisible();
+  await expect(editor.getByText("آنالیز دستی برای این ماده ثبت شد؛ این داده هنوز تأیید آزمایشگاهی نیست.")).toBeVisible();
+  await expect(editor.getByText("ذرت دانه‌ای")).toBeVisible();
+});
+
+test("existing-ration analysis enables exact-formula review from composition alone without inventory lots", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await editor.getByLabel("وزن کل بچ").fill("1000");
+  await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
+  await editor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
+  await editor.getByLabel("درصد ذرت دانه‌ای").fill("60");
+  await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("SOYBEAN_MEAL_46");
+  await editor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
+  await editor.getByLabel("درصد کنجاله سویا ۴۶٪").fill("40");
+
+  await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeVisible();
+});
 
 test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
   await page.goto("/");
@@ -139,11 +146,11 @@ test("build action opens the correctly labeled new-ration workspace", async ({ p
 test("custom ingredients can be edited, archived, restored and inspected in revision history", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
-  await compositionEditor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا آزمایشی");
-  await compositionEditor.getByLabel("گرید سویا (اجباری)").fill("۴۶٪");
+  await compositionEditor.getByLabel("نام ماده جدید").fill("کنجاله سویا آزمایشی");
+  await compositionEditor.getByLabel("گرید ماده جدید").fill("۴۶٪");
   await compositionEditor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)").click();
   await expect(compositionEditor.getByText("فعالیت اوره‌آز")).toBeVisible();
-  await compositionEditor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
+  await compositionEditor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
 
   const manager = page.getByRole("region", { name: "مدیریت مواد شخصی" });
   await manager.getByRole("button", { name: /مواد شخصی فضای کاری/ }).click();

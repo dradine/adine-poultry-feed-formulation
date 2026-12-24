@@ -25,6 +25,20 @@ describe("RationCompositionEditor", () => {
     expect(html).toContain("وزن کل بچ");
   });
 
+  it("shows a real selectable catalog dropdown and visible manual entry without lot registration", () => {
+    const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
+      catalog, batchSizeKg: 1000, rows: [], onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
+    }));
+    expect(html).toContain('aria-label="انتخاب ماده اولیه از فهرست"');
+    expect(html).toContain('<optgroup label="مواد پایه و انرژی‌زا">');
+    expect(html).toContain('value="MAIZE_GRAIN"');
+    expect(html).toContain('value="SOYBEAN_MEAL_46"');
+    expect(html).toContain("ثبت دستی ماده اولیه جدید");
+    expect(html).toContain('aria-label="نام ماده جدید"');
+    expect(html).toContain("ثبت دستی و افزودن به ترکیب");
+    expect(html).toContain("انتخاب از کاتالوگ مستقل از ثبت محموله است");
+  });
+
   it("provides independent editable percent, weight and Toman price inputs", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000,
@@ -40,16 +54,17 @@ describe("RationCompositionEditor", () => {
     expect(html).toContain("قیمت تمام‌شده هر کیلو");
   });
 
-  it("keeps the custom ingredient form collapsed until explicitly opened", () => {
+  it("keeps manual ingredient registration visible independently of collapsed ingredient groups", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000,
       rows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "", basis: "percent" }],
       onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
       initialExpandedGroups: ["مواد پایه و انرژی‌زا"],
     }));
-    expect(html).toContain("+ افزودن ماده جدید به این دسته");
-    expect(html).not.toContain("نام ماده (اجباری)");
-    expect(html).not.toContain("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)");
+    expect(html).toContain("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)");
+    expect(html).toContain("ثبت دستی ماده اولیه جدید");
+    expect(html).toContain("نام ماده (اجباری)");
+    expect(html).toContain("ثبت دستی و افزودن به ترکیب");
     expect(html).toContain('aria-expanded="false"');
   });
 
