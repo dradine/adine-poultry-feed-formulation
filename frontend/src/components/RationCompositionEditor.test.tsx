@@ -25,16 +25,18 @@ describe("RationCompositionEditor", () => {
     expect(html).toContain("وزن کل بچ");
   });
 
-  it("offers a searchable direct ingredient picker from the catalog without lot registration", () => {
+  it("shows a real selectable catalog dropdown and visible manual entry without lot registration", () => {
     const html = renderToStaticMarkup(createElement(RationCompositionEditor, {
       catalog, batchSizeKg: 1000, rows: [], onRowsChange: () => undefined, onBatchSizeChange: () => undefined,
     }));
-    expect(html).toContain('aria-label="جست‌وجو و انتخاب ماده اولیه"');
-    expect(html).toContain('list="ration-ingredient-options"');
-    expect(html).toContain('<option value="ذرت دانه‌ای"');
-    expect(html).toContain('<option value="کنجاله سویا ۴۶٪"');
-    expect(html).toContain("نیازی به ثبت محموله نیست");
-    expect(html).toContain(">افزودن</button>");
+    expect(html).toContain('aria-label="انتخاب ماده اولیه از فهرست"');
+    expect(html).toContain('<optgroup label="مواد پایه و انرژی‌زا">');
+    expect(html).toContain('value="MAIZE_GRAIN"');
+    expect(html).toContain('value="SOYBEAN_MEAL_46"');
+    expect(html).toContain("ثبت دستی ماده اولیه جدید");
+    expect(html).toContain('aria-label="نام ماده جدید"');
+    expect(html).toContain("ثبت دستی و افزودن به ترکیب");
+    expect(html).toContain("انتخاب از کاتالوگ مستقل از ثبت محموله است");
   });
 
   it("provides independent editable percent, weight and Toman price inputs", () => {
