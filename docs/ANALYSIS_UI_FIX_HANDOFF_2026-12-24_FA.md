@@ -157,3 +157,46 @@
 - هنوز تست end-to-end در workspace واقعی کاربر (انتخاب پیش‌نویس، ویرایش، حذف، همگام‌سازی و اجرای تحلیل) اثبات نشده است.
 - برای تحلیل API باید ورود معتبر و workspace فعال وجود داشته باشد. در local-only فقط ترکیب و پیش‌نویس محلی قابل ویرایش است.
 - اگر ماده nutrient profile معتبر و user-entered نداشته باشد، تحلیل با blocker روشن متوقف می‌شود؛ هیچ مقدار ناموجودی صفر یا تخمینی فرض نمی‌شود.
+
+
+## رفع مانع تحلیل منبع جزئی و تشخیص دقیق گیت‌ها — 2026-12-24
+
+### علت ریشه‌ای مشاهده‌شده
+- seed function در `supabase/migrations/20261204155927_breeder_source_registry.sql` و نسخه idempotent آن، رکوردهای جدید requirement profile، source version و strain profile version را با `approval_status='draft'` ایجاد می‌کند؛ تأیید خودکار انجام نمی‌شود.
+- پروفایل Cobb500 medium/large در `supabase/seeds/20261204_breeder_profiles.sql` دارای `scope.coverage_status='partial'` است.
+- endpoint resolver می‌توانست ۱۶ ردیف را preview کند، اما gate واحد `source_gates_passed` هم تأیید منبع و هم پوشش کامل production را الزام می‌کرد؛ بنابراین حتی exact-formula analysis که backend از قبل برای partial source پشتیبانی می‌کرد، در frontend متوقف می‌شد.
+- ترکیب خالی و جمع درصد غیر از ۱۰۰ دو blocker مستقل باقی می‌مانند؛ نرمال‌سازی خودکار ممنوع است.
+
+### اصلاحات PR #68
+- PR: https://github.com/dradine/adine-poultry-feed-formulation/pull/68
+- merge commit: `5a128d9aab114dcce01e524f4b14da392b907af9`
+- پاسخ resolver اکنون دو gate مستقل دارد:
+  - `analysis_source_gates_passed`: فقط پس از READY بودن resolver و approved بودن پروفایل، نسخه منبع و نسخه سویه؛ برای exact-formula analysis.
+  - `source_gates_passed`: همان گیت سخت‌گیرانه قبلی با الزام coverage=complete؛ برای LP، ساخت جیره و مسیر production.
+- پروفایل partial پس از تأیید رسمی می‌تواند گزارش تحلیل دقیق همان مواد مغذی دارای داده را تولید کند؛ missing nutrients نامشخص باقی می‌مانند و هشدار PARTIAL_SOURCE_PROFILE_ANALYSIS_ONLY حفظ می‌شود. هیچ production eligibility صادر نمی‌شود.
+- پروفایل draft/reviewed/blocked همچنان برای تحلیل مسدود است. هیچ approval خودکاری انجام نشده است.
+- UI وضعیت‌های approval هر سه لایه، missing nutrients و ambiguity را به‌جای پیام عمومی نشان می‌دهد. متن وضعیت partial نیز تفاوت exact analysis و production را توضیح می‌دهد.
+- وضعیت resolver برای پوشش جزئی به `PARTIAL_PROFILE_ANALYSIS_ONLY` تغییر نام یافت.
+
+### اصلاح تکرار پیام PR #69
+- PR: https://github.com/dradine/adine-poultry-feed-formulation/pull/69
+- merge commit: `d7fe85c9a73c3f8a5efa64c206c046ffb2688bc9`
+- پیام نهایی تحلیل که قبلاً در بالای فرم و کنار دکمه اجرا تکرار می‌شد، فقط یک‌بار در کنار خروجی اجرا نمایش داده می‌شود.
+- فهرست blockers یک عنوان توضیحی دارد و هر دلیل فقط یک‌بار نمایش داده می‌شود.
+
+### CI و deployment
+- PR #68 Adineh CI run `51615877078`: SUCCESS؛ archive integrity، backend tests/API image و frontend/PWA.
+- PR #68 Stage 8 DB run `51615877097`: SUCCESS؛ clean migrations/seeds و database verification.
+- Main Adineh CI run `51616487893`: SUCCESS.
+- Main Stage 8 DB run `51616487876`: SUCCESS.
+- PR #69 Adineh CI run `51616953653`: SUCCESS.
+- PR #69 Stage 8 DB run `51616953631`: SUCCESS.
+- API deployment `fa6c0d03-101a-4534-b541-991d92f5436a` — SUCCESS، commit `5a128d9aab114dcce01e524f4b14da392b907af9`; `/ready` VERIFIED، HTTP 200 در 550ms.
+- Frontend deployment پس از PR #68 `b842340e-8376-4aa8-bb8f-26fc4675e4ff` — SUCCESS؛ branded entry browser verifier VERIFIED.
+- Frontend deployment پس از PR #69 `78d9a761-5fba-44d6-893d-72ce34d0d5ac` — SUCCESS؛ branded entry browser verifier VERIFIED.
+
+### شرط باقی‌مانده برای تحلیل واقعی Cobb500
+- پروفایل COBB500_2022 باید توسط مالک دارای مجوز Platform Source Reviewer، با یادداشت مستند بازبینی منبع/نسخه/دامنه، از صف استانداردهای تغذیه‌ای تأیید شود. UI این اختیار را فقط در صورت `workspace.role=owner` و `sourceReviewAllowed=true` نشان می‌دهد.
+- تا پیش از approval، تحلیل API باید مسدود بماند؛ پیام جدید وضعیت draft را روشن می‌کند.
+- پس از approval، partial coverage اجازه exact analysis با هشدار می‌دهد، اما همچنان ساخت/بهینه‌سازی جیره را باز نمی‌کند.
+- در فضای کاری واقعی هنوز لازم است حداقل یک ماده با پروفایل مغذی قابل استفاده اضافه شود و درصدهای واقعی تمام مواد جمعاً دقیقاً ۱۰۰٪ باشند. ورود مواد/درصد و اجرای کامل گزارش در نشست کاربر با verifier ناشناس قابل اثبات نیست.
