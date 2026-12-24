@@ -2588,6 +2588,19 @@ export default function App() {
                             const tenantId = workspace?.tenantId ?? "local-only";
                             const scientificStatus = Object.values(item.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && typeof entry.value === "number") ? "awaiting_review" : "nutrient_profile_missing";
                             const updatedAt = new Date().toISOString();
+                            const existingTenantRecord = tenantIngredientRecords.find((record) => record.code === item.ingredient_id);
+                            if (existingTenantRecord) {
+                              await updateManagedTenantIngredient(existingTenantRecord, {
+                                grade: item.grade ?? existingTenantRecord.grade,
+                                manufacturer: item.manufacturer ?? existingTenantRecord.manufacturer,
+                                sku: item.sku ?? existingTenantRecord.sku,
+                                aliases: [...new Set([...(existingTenantRecord.aliases ?? []), ...(item.aliases ?? [])])],
+                                nutrient_profile: { ...(existingTenantRecord.nutrient_profile ?? {}), ...(item.nutrient_profile ?? {}) },
+                                scientific_status: scientificStatus
+                              }, "updated");
+                              setManualAnalysisMessage("آنالیز دستی ماده در پروفایل اختصاصی فضای کاری ذخیره شد؛ وضعیت آن در انتظار بررسی علمی است.");
+                              return;
+                            }
                             await localDb.ingredients.put({
                               id: item.ingredient_id, tenantId, name: item.canonical_name,
                               category: item.ingredient_group, grade: item.grade ?? null,
