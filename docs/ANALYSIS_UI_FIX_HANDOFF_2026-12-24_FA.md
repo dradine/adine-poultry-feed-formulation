@@ -36,35 +36,43 @@
 - `backend/tests/test_v163_exact_analysis_api.py`
 - `docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md`
 
-## راستی‌آزمایی کد پیش از تغییرات مستندات
-- Adineh CI run `51504496497`: موفق؛ archive/scientific integrity، Backend/API image، Frontend/PWA و offline browser tests همگی سبز.
-- Stage 8 database verification run `51504496361`: موفق؛ clean migrations/seeds، pgTAP، race harness/tests و backup/restore round-trip سبز.
+## راستی‌آزمایی نهایی و وضعیت انتشار
+
+### GitHub
+- PR #65 به‌صورت squash در `integration/v1.6.3-engine` ادغام شد: https://github.com/dradine/adine-poultry-feed-formulation/pull/65
+- merge commit: `eaf3191f868956833988564227a72fda3474d872`
+- CI روی merge commit موفق:
+  - Adineh CI push run `51505526132`
+  - Stage 8 database push run `51505526177`
+  - Adineh CI pull-request run `51505532845`
+  - Stage 8 database pull-request run `51505532849`
 - Frontend: ۸۸ آزمون واحد و ۱۲ آزمون Playwright موفق.
 - Backend: compile، tests، OpenAPI، Compose validation و smoke test hardened API container موفق.
+- Database: clean migrations/seeds، pgTAP، race harness/tests و backup/restore round-trip موفق.
 
-> این سند و افزوده معماری commitهای مستنداتی هستند؛ CI برای HEAD جدید پس از افزودن این اسناد باید دوباره سبز شود. هنوز نباید merge یا deploy را فرض کرد.
+### Railway
+- Frontend deployment: `e85288de-dfa8-4af3-8f9f-846260bbf6cc` — SUCCESS
+- API deployment: `0b94bfed-d4ca-4b92-8f1c-512ca361e909` — SUCCESS
+- هر دو deployment روی commit `eaf3191f868956833988564227a72fda3474d872` و شاخه `integration/v1.6.3-engine` هستند.
+- URL frontend: `https://adineh-frontend-production.up.railway.app/`
+- URL API: `https://adineh-api-production.up.railway.app/`
 
-## وضعیت انتشار زنده
-- آخرین production frontend deployment شناخته‌شده قبل از PR65: `cc12fe15-1c69-4d19-a955-17b9e2d73f50`
-- commit زنده قبلی: `01729d53bacfbfe6ad17d6e1ac5ef48b0668d153`
-- URL بررسی frontend: `https://adineh-frontend-production.up.railway.app/`
-- تا زمان merge PR65 و موفقیت deployment جدید، تغییرات این PR در نسخه زنده نیستند.
+### Verifierهای زنده
+- API `/health`: VERIFIED، پاسخ HTTP 200 در 318ms.
+- API `/ready`: VERIFIED، پاسخ HTTP 200 در 808ms؛ اتصال پایگاه داده آماده است.
+- بررسی مرورگر رابط کاربری روی deployment جدید هنوز VERIFIED نشده است. تلاش‌های verifier در مرحله ورود/تشخیص صفحه به کنترل‌های مورد انتظار نرسیدند (یک بار دکمه ورود محلی، بار دیگر action داشبورد و بار دیگر دکمه ادامه محلی پیدا نشد). طبق پروتکل verifier، پس از شکست تکراری همان ادعا، تلاش خودکار بیشتری انجام نمی‌شود و نباید ادعای تأیید UI زنده مطرح شود.
+- بنابراین: انتشار Railway و سلامت API تأیید شده‌اند؛ آزمون‌های کد/مرورگر CI سبز هستند؛ اما مشاهده و تأیید دستی رابط زنده هنوز لازم است.
 
-## گام‌های بعدی اجباری
-1. CI و Stage 8 verification را روی HEAD نهایی (شامل اسناد) دوباره سبز کن.
-2. PR #65 را به `integration/v1.6.3-engine` merge کن؛ merge در شاخه فرعی یا گزارش به‌تنهایی تکمیل نیست.
-3. deployment جدید Railway برای frontend و API را بررسی کن و commit منتشرشده را با merge commit تطبیق بده.
-4. نسخه واقعی را در URL Railway باز کن و این موارد را smoke-test کن:
-   - صفحه اصلی ساده با دو مسیر مورد توافق پروژه؛
-   - در حالت تحلیل، ترکیب جیره و فرم دستی واقعاً دیده شوند؛
-   - Lot selector در تحلیل وجود نداشته باشد؛
-   - انتخاب کاتالوگ + دکمه افزودن، هر دو کار کنند؛
-   - وزن/درصد دوطرفه و ۶۰٪ + ۴۰٪ بدون Lot قابل ثبت باشد؛
-   - آنالیز دستی برای ماده پایه موجود ذخیره شود؛
-   - دکمه گزارش تحلیل قابل اجرا باشد و در صورت نبود پروفایل معتبر، دلیل علمی را نشان دهد؛
-   - نتیجه دستی هشدار و `production_eligible=false` داشته باشد و نام فارسی مواد در گزارش دیده شود.
-5. اگر پروفایل تغذیه‌ای ماده‌ای وجود ندارد، آن را صفر فرض نکن؛ به کاربر بگو چه داده‌ای برای آن ماده کم است.
-6. دامنه `app.adinepoultryhealth.ir` قبلاً DNS ناسازگار با Railway داشته؛ اگر URL سفارشی باز نشد، ابتدا DNS را جداگانه بررسی کن و URL Railway را معیار smoke test قرار بده.
+## بررسی دستی باقی‌مانده
+در مرورگر، `https://adineh-frontend-production.up.railway.app/` را باز کن و وارد «تحلیل جیره موجود» شو. این موارد را بررسی کن:
+1. فرم ترکیب جیره و فرم دستی ماده واقعاً دیده شوند.
+2. انتخابگر کاتالوگ و دکمه «افزودن به ترکیب» کار کنند.
+3. ورود وزن/درصد و تبدیل دوطرفه در دسترس باشد.
+4. در حالت تحلیل، هیچ پنل انتخاب یا ثبت Lot وجود نداشته باشد.
+5. دکمه «تحلیل و دریافت گزارش جیره» دیده شود و در نبود داده تغذیه‌ای معتبر، علت عدم امکان تحلیل را صریح نشان دهد.
+6. پروفایل دستی هشدار تأییدنشده داشته باشد و `production_eligible=false` بماند.
+
+اگر صفحه پس از ورود به این مسیر نرسید یا یکی از کنترل‌ها دیده نشد، یک تصویر از همان صفحه ارسال کن؛ کد را بدون شاهد جدید دوباره تغییر یا redeploy نکن.
 
 ## تعارض مستنداتی برای تصمیم بعدی
 سند `AGENTS.md` و بخش UX در سند تمرکز تحلیل، در نسخه فعلی می‌گویند داشبورد/launcher و دکمه ساخت در فاز تحلیل پنهان باشد؛ اما E2E فعلی دو اقدام اصلی صفحه ورودی را assert می‌کند و تصمیم UX قبلی پروژه نیز صفحه ورودی خلوت با دو مسیر «تحلیل جیره» و «ساخت جیره» را مطرح کرده است. در این مرحله مسیر ساخت توسعه داده نشده و UI آن خودسرانه تغییر نکرده است. پیش از بازطراحی صفحه ورودی، این تعارض باید با آخرین خواسته صریح کاربر حل شود.
