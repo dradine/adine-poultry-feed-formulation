@@ -133,7 +133,7 @@ export function RationCompositionEditor({
     );
     const categoryByGroup: Record<string, string> = {
       "مواد پایه و انرژی‌زا": "base_ingredients", "مواد معدنی": "minerals", "اسیدهای آمینه": "amino_acids",
-      "کنسانتره‌ها": "concentrates", "مکمل‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
+      "کنسانتره‌ها": "concentrates", "مکمل‌ها و پرمیکس‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
     };
     const rawNutrients = nutrientValues[group] ?? {};
     const profileFields = getIngredientProfileFields(group, name);
