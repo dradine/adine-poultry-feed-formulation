@@ -1002,7 +1002,7 @@ async def resolve_requirement_set(
         )
         analysis_resolution_available = result.status.startswith("READY") or partial_missing_only
         resolved_status = result.status
-        pending_profile_selected = payload.strain_profile_id in pending_profiles
+        pending_profile_selected = payload.strain_profile_id in pending_profiles or proxy_warning is not None
         if analysis_resolution_available and pending_profile_selected:
             resolved_status = "SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION"
         elif analysis_resolution_available and preview_pending:
