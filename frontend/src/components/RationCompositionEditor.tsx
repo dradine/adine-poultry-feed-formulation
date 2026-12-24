@@ -67,6 +67,7 @@ export function RationCompositionEditor({
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
   const [manualAddGroup, setManualAddGroup] = useState("مواد پایه و انرژی‌زا");
+  const [ingredientSearch, setIngredientSearch] = useState("");
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
@@ -251,21 +252,49 @@ export function RationCompositionEditor({
               disabled={disabled}
             />
           </label>
-          <label className="text-sm font-medium text-slate-700">
-            افزودن ماده به ترکیب
-            <select
-              aria-label="افزودن ماده به ترکیب جیره"
-              className="mt-1 w-full rounded-lg border border-emerald-300 bg-white px-3 py-2.5"
-              value=""
-              disabled={disabled || allCatalog.every((item) => item.archived || selectedIds.has(item.ingredient_id))}
-              onChange={(event) => { if (event.target.value) add(event.target.value); }}
-            >
-              <option value="">انتخاب ماده از دسته‌بندی‌ها...</option>
-              {groupedCatalog.flatMap(([group, items]) => items
-                .filter((item) => !item.archived && !selectedIds.has(item.ingredient_id))
-                .map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{group} — {item.canonical_name}</option>))}
-            </select>
-          </label>
+          <div className="text-sm font-medium text-slate-700">
+            <label htmlFor="ration-ingredient-search">انتخاب مستقیم ماده اولیه</label>
+            <div className="mt-1 flex gap-2">
+              <input
+                id="ration-ingredient-search"
+                aria-label="جست‌وجو و انتخاب ماده اولیه"
+                list="ration-ingredient-options"
+                autoComplete="off"
+                className="min-w-0 flex-1 rounded-lg border border-emerald-300 bg-white px-3 py-2.5"
+                placeholder="نام ماده را تایپ یا از فهرست انتخاب کنید؛ مثل ذرت یا کنجاله سویا ۴۶٪"
+                value={ingredientSearch}
+                disabled={disabled || allCatalog.every((item) => item.archived || selectedIds.has(item.ingredient_id))}
+                onChange={(event) => setIngredientSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    const query = ingredientSearch.trim().toLocaleLowerCase();
+                    const match = allCatalog.find((item) => !item.archived && !selectedIds.has(item.ingredient_id)
+                      && [item.canonical_name, ...(item.aliases ?? [])].some((name) => name.trim().toLocaleLowerCase() === query));
+                    if (match) { add(match.ingredient_id, match); setIngredientSearch(""); }
+                  }
+                }}
+              />
+              <datalist id="ration-ingredient-options">
+                {groupedCatalog.flatMap(([group, items]) => items
+                  .filter((item) => !item.archived && !selectedIds.has(item.ingredient_id))
+                  .map((item) => <option key={item.ingredient_id} value={item.canonical_name}>{group}{item.grade ? ` — ${item.grade}` : ""}</option>))}
+              </datalist>
+              <button
+                type="button"
+                className="shrink-0 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={disabled || !allCatalog.some((item) => !item.archived && !selectedIds.has(item.ingredient_id)
+                  && item.canonical_name.trim().toLocaleLowerCase() === ingredientSearch.trim().toLocaleLowerCase())}
+                onClick={() => {
+                  const query = ingredientSearch.trim().toLocaleLowerCase();
+                  const match = allCatalog.find((item) => !item.archived && !selectedIds.has(item.ingredient_id)
+                    && item.canonical_name.trim().toLocaleLowerCase() === query);
+                  if (match) { add(match.ingredient_id, match); setIngredientSearch(""); }
+                }}
+              >افزودن</button>
+            </div>
+            <p className="mt-1 text-xs font-normal text-slate-500">مواد کاتالوگ و مواد شخصیِ فعال در همین صفحه قابل انتخاب‌اند؛ نیازی به ثبت محموله نیست.</p>
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
           <label className="text-xs text-slate-600">دسته ماده جدید
