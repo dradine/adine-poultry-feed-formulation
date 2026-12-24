@@ -176,7 +176,6 @@ export function RationCompositionEditor({
       setNutrientValues((current) => ({ ...current, [group]: {} }));
       setProfileSource((current) => ({ ...current, [group]: "" }));
       setProfileMethod((current) => ({ ...current, [group]: "" }));
-      setShowNew((current) => ({ ...current, [group]: false }));
       return;
     }
     const ingredient: RationCatalogIngredient = {
@@ -209,7 +208,6 @@ export function RationCompositionEditor({
     setNutrientValues((current) => ({ ...current, [group]: {} }));
     setProfileSource((current) => ({ ...current, [group]: "" }));
     setProfileMethod((current) => ({ ...current, [group]: "" }));
-    setShowNew((current) => ({ ...current, [group]: false }));
   }
   function add(ingredientId: string, itemOverride?: RationCatalogIngredient) {
     if (selectedIds.has(ingredientId)) return;
