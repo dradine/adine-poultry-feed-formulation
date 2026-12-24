@@ -219,7 +219,6 @@ export default function App() {
   const [candidateMessage, setCandidateMessage] = useState("");
   const [candidateResult, setCandidateResult] = useState<Record<string, any> | null>(null);
   const [formulationMode, setFormulationMode] = useState<"build" | "analyze">("analyze");
-  const [manualInclusionInputs, setManualInclusionInputs] = useState<Record<string, string>>({});
   const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
   const [rationCompositionRows, setRationCompositionRows] = useState<RationCompositionRow[]>([]);
   const [rationCompositionRestoredFor, setRationCompositionRestoredFor] = useState<string | null>(null);
@@ -394,7 +393,6 @@ export default function App() {
     setCandidateMessage("");
     setManualAnalysisResult(null);
     setManualAnalysisMessage("");
-    setManualInclusionInputs({});
     setUnavailableIngredientIds([]);
     setLastFormulationRequest(null);
     setWorkbenchBaseInclusions(null);
@@ -415,7 +413,6 @@ export default function App() {
     setCandidateMessage("");
     setManualAnalysisResult(null);
     setManualAnalysisMessage("");
-    setManualInclusionInputs({});
     setUnavailableIngredientIds([]);
     setLastFormulationRequest(null);
     setWorkbenchBaseInclusions(null);
@@ -764,10 +761,6 @@ export default function App() {
         ...current.filter((id) => ingredients.find((lot) => lot.id === id)?.ingredientId !== savedLot.ingredientId),
         savedLot.id
       ]);
-      const matchingComposition = rationCompositionRows.find((row) => row.ingredientId === savedLot.ingredientId);
-      if (matchingComposition) {
-        setManualInclusionInputs((current) => ({ ...current, [savedLot.id]: matchingComposition.percent }));
-      }
       setQuickLotCode("");
       setQuickLotSupplier("");
       setQuickLotPrice("");
@@ -2499,10 +2492,6 @@ export default function App() {
                                       setCandidateResult(null); setCandidateMessage("");
                                       setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchPriceOverrides({}); setWorkbenchResult(null); setWorkbenchMessage("");
                                       setManualAnalysisResult(null); setManualAnalysisMessage("");
-                                      if (event.target.checked) {
-                                        const compositionRow = rationCompositionRows.find((row) => row.ingredientId === lot.ingredientId);
-                                        setManualInclusionInputs((current) => ({ ...current, [lot.id]: compositionRow?.percent ?? current[lot.id] ?? "" }));
-                                      }
                                       setSelectedLotIds((current) => event.target.checked
                                         ? [...current.filter((id) => ingredients.find((item) => item.id === id)?.ingredientId !== lot.ingredientId), lot.id]
                                         : current.filter((id) => id !== lot.id));
@@ -2562,21 +2551,6 @@ export default function App() {
                           onBatchSizeChange={(value) => setManualBatchSizeKg(Number.isFinite(value) ? String(value) : "")}
                           onRowsChange={(rows) => {
                             setRationCompositionRows(rows);
-                            const next: Record<string, string> = {};
-                            const autoSelectedLotIds: string[] = [];
-                            for (const row of rows) {
-                              const alreadySelected = selectedCandidateLots.find((candidate) => candidate.ingredientId === row.ingredientId);
-                              const matchingLots = ingredients.filter((candidate) => candidate.ingredientId === row.ingredientId);
-                              const lot = alreadySelected ?? (matchingLots.length === 1 ? matchingLots[0] : undefined);
-                              if (lot) {
-                                next[lot.id] = row.percent;
-                                if (!alreadySelected) autoSelectedLotIds.push(lot.id);
-                              }
-                            }
-                            if (autoSelectedLotIds.length) {
-                              setSelectedLotIds((current) => [...new Set([...current, ...autoSelectedLotIds])]);
-                            }
-                            setManualInclusionInputs(next);
                             setManualAnalysisResult(null);
                           }}
                           onCustomIngredientAdd={async (item) => {
