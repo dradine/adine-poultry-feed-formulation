@@ -2435,7 +2435,7 @@ export default function App() {
                 </div>}
                   </div>
                 </details>
-                {(
+                {formulationMode === "build" && (
                   <section className="candidate-launch-panel">
                     <details className="analysis-step-card analysis-step-lots" open={formulationMode === "build"}>
                     <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>{formulationMode === "analyze" ? "داده‌های معتبر مواد برای تحلیل علمی" : "اتصال به محموله‌های مواد"}</strong><small>{formulationMode === "analyze" ? "در صورت وجود، محموله تأییدشده را برای استفاده از آنالیز و COA انتخاب کنید؛ ثبت محموله در این صفحه انجام نمی‌شود." : "انتخاب محموله و مشاهده وضعیت تأیید آنالیز"}</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
