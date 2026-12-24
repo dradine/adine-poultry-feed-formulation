@@ -202,10 +202,10 @@ def test_generic_arbor_acres_weight_bands_and_day51_limit_are_exact():
              row("LYSINE",0.90,age_min=52,age_max=70,digestibility="SID")],priority=30),
     ]
 
-    expected = [(1999,"AA_TABLE_1"),(2001,"AA_TABLE_2"),(3500,"AA_TABLE_2"),(3501,"AA_TABLE_3")]
-    for weight,profile_id in expected:
+    expected = [(1999,5,"AA_TABLE_1"),(2001,45,"AA_TABLE_2"),(3500,45,"AA_TABLE_2"),(3501,55,"AA_TABLE_3")]
+    for weight,age,profile_id in expected:
         result=resolve_requirements(
-            context=RequirementContext("ARBOR_ACRES_BROILER_2022","male",5,target_market_weight_g=weight,digestibility_preference="SID"),
+            context=RequirementContext("ARBOR_ACRES_BROILER_2022","male",age,target_market_weight_g=weight,digestibility_preference="SID"),
             required_nutrients=["ME","LYSINE"],breeder_profiles=profiles,
         )
         assert result.status=="READY_BREEDER_PROFILE"
