@@ -112,6 +112,20 @@ test("existing-ration analysis has no inventory-lot selector and keeps manual in
 });
 
 
+test("existing-ration analysis enables exact-formula review from composition alone without inventory lots", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await editor.getByLabel("وزن کل بچ").fill("1000");
+  await editor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" }).selectOption("MAIZE_GRAIN");
+  await editor.getByLabel("درصد ذرت دانه‌ای").fill("60");
+  await editor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" }).selectOption("SOYBEAN_MEAL_46");
+  await editor.getByLabel("درصد کنجاله سویا ۴۶٪").fill("40");
+
+  await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
+  await expect(editor.getByRole("button", { name: "تحلیل جیره موجود (بدون تغییر فرمول)" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeVisible();
+});
+
 test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
   await page.goto("/");
   const launcher = page.getByRole("region", { name: "انتخاب عملیات اصلی" });
