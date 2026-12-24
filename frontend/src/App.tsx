@@ -867,7 +867,7 @@ export default function App() {
       digestibility_preference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference,
       include_research_preview_values: true,
       required_nutrients: [
-        ...(["COBB500", "COBB800", "INDIAN_RIVER"].includes(draftStrain) ? ["AMEn"] : ["ME"]),
+        ...(["COBB500", "COBB_700", "COBB800", "INDIAN_RIVER"].includes(draftStrain) ? ["AMEn"] : ["ME"]),
         "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
         "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE",
         ...(draftStrain === "HUBBARD_EFFICIENCY_PLUS" ? [] : ["SODIUM", "CHLORIDE", "POTASSIUM", "LINOLEIC_ACID"]),
@@ -1066,7 +1066,7 @@ export default function App() {
       return;
     }
     const digestibilityPreference = draftDigestibilityPreference === "auto"
-      ? (["ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "SID"
+      ? (["ROSS_308", "ROSS_308_AP", "ROSS_708", "ROSS_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "COBB_700"].includes(draftStrain) ? "SID"
         : ["COBB500", "HUBBARD_EFFICIENCY_PLUS"].includes(draftStrain) ? "digestible" : null)
       : draftDigestibilityPreference;
     const liveWeight = draftLiveWeight.trim() ? Number(draftLiveWeight) : null;
