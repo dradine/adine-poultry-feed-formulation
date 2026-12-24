@@ -130,7 +130,7 @@ test("existing-ration analysis enables exact-formula review from composition alo
   await editor.getByLabel("درصد کنجاله سویا ۴۶٪").fill("40");
 
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
-  await expect(editor.getByRole("button", { name: "تحلیل جیره موجود (بدون تغییر فرمول)" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeVisible();
 });
 
