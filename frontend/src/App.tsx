@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
+import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, updateFormulaDraftLocal, removeLocalFormulaDraft, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { fetchNativeStrainCataloguePreview, fetchV11LotMatrixPreview, formulationEndpoint, tenantAuthHeaders } from "./lib/api";
 import { downloadIngredientCoa, pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
@@ -245,6 +245,10 @@ export default function App() {
   const [workbenchMessage, setWorkbenchMessage] = useState("");
   const [workbenchResult, setWorkbenchResult] = useState<Record<string, any> | null>(null);
   const [draftMessage, setDraftMessage] = useState("");
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
+  const [draftToDelete, setDraftToDelete] = useState<LocalFormulaDraft | null>(null);
+  const [draftDeleteConfirmation, setDraftDeleteConfirmation] = useState("");
   const localScopeId = workspace?.tenantId ?? "local-only";
   const candidateLotRows = useMemo(() => {
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
@@ -333,18 +337,25 @@ export default function App() {
     ...selectedCandidateLots.flatMap((lot) => lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
       ? [`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`] : []),
   ];
-  const manualAnalysisCanRun = Boolean(
-    requirementPreview?.source_gates_passed && sourceSnapshotFresh
-    && workspace?.tenantId && session?.access_token && online && apiBaseUrl
-    && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain)
-    && manualIncludedCompositionRows.length >= 1
-    && manualIncludedCompositionRows.every(({ row }) => {
+  const manualAnalysisBlockers = [
+    ...(!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId ? ["برای اجرای تحلیل، اتصال آنلاین، ورود معتبر و انتخاب فضای کاری لازم است."] : []),
+    ...(!requirementPreview ? ["منبع نیازمندی‌های سویه، سن و جنس هنوز بارگذاری نشده است."] : []),
+    ...(requirementPreview?.status === "LOADING" ? ["در حال دریافت منبع نیازمندی‌ها از سرور؛ چند لحظه صبر کنید."] : []),
+    ...(requirementPreview && !requirementPreview.source_gates_passed ? [String(requirementPreview.detail ?? "منبع نیازمندی یا پوشش مواد مغذی از گیت علمی عبور نکرده است.")] : []),
+    ...(requirementPreview?.source_gates_passed && !sourceSnapshotFresh ? ["نسخه منبع نیازمندی‌ها منقضی یا نامعتبر است؛ دوباره بررسی کنید."] : []),
+    ...(requirementPreview?.source_gates_passed && !(requirementPreview.decisions?.length > 0) ? ["برای این سناریو هیچ نیازمندی قابل استفاده‌ای resolve نشده است."] : []),
+    ...(["ARIAN", "ARIAN_BROILER"].includes(draftStrain) ? ["پروفایل آرین در این مسیر به resolver عملیاتی متصل نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."] : []),
+    ...(manualIncludedCompositionRows.length === 0 ? ["حداقل یک ماده با درصد بیشتر از صفر به ترکیب اضافه کنید."] : []),
+    ...(rationCompositionRows.some((row) => { const value = parseCompositionPercent(row.percent); return !Number.isFinite(value) || value < 0 || value > 100; }) ? ["درصد ورود هر ماده باید عددی معتبر بین صفر تا ۱۰۰ باشد."] : []),
+    ...(Math.abs(manualPercentageTotal - 100) > 0.000001 ? ["جمع درصدهای فرمول باید دقیقاً ۱۰۰٪ باشد؛ هیچ نرمال‌سازی خودکاری انجام نمی‌شود."] : []),
+    ...(manualIncludedCompositionRows.length !== new Set(manualIncludedCompositionRows.map(({ row }) => row.ingredientId)).size ? ["هر ماده باید فقط یک‌بار در ترکیب جیره وجود داشته باشد."] : []),
+    ...manualIncludedCompositionRows.flatMap(({ row }) => {
       const record = tenantIngredientRecords.find((item) => item.code === row.ingredientId);
-      return Object.values(record?.nutrient_profile ?? {}).some((entry: any) =>
-        entry && typeof entry === "object" && Number.isFinite(Number(entry.value))
-      );
+      const hasProfile = Object.values(record?.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && Number.isFinite(Number(entry.value)));
+      return hasProfile ? [] : [(row.ingredientNameSnapshot ?? ingredientCatalog.find((item) => item.ingredient_id === row.ingredientId)?.canonical_name ?? row.ingredientId) + ": آنالیز تغذیه‌ای قابل استفاده ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود."];
     })
-  );
+  ];
+  const manualAnalysisCanRun = manualAnalysisBlockers.length === 0;
   const workbenchBaseIds = Object.keys(workbenchBaseInclusions ?? {});
   const workbenchReplacementSources = Object.keys(workbenchReplaceMap).filter((id) => Boolean(workbenchReplaceMap[id]));
   const workbenchReplacementTargets = workbenchReplacementSources.map((id) => workbenchReplaceMap[id]);
@@ -450,6 +461,13 @@ export default function App() {
     void restoreOfflineState();
     return () => { alive = false; };
   }, [requirementCacheKey, requirementContextKey, candidateContextKey, workspace?.tenantId, session?.user.id, online]);
+
+  useEffect(() => {
+    if (page !== "formulation" || formulationMode !== "analyze" || requirementPreview
+      || !workspace?.tenantId || !session?.access_token || !online || !apiBaseUrl) return;
+    void handleResolveRequirements();
+  }, [page, formulationMode, requirementContextKey, requirementPreview, workspace?.tenantId, session?.access_token, online]);
+
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
@@ -2211,25 +2229,69 @@ export default function App() {
       setDraftMessage("نام جیره و سن معتبر بین ۱ تا ۷۰ روز را وارد کنید.");
       return;
     }
-    await saveFormulaDraftLocal({
-      tenantId: localScopeId,
-      name: draftName.trim(),
-      strainProfileId: draftStrain,
-      phaseCode: draftPhase,
-      ageDay,
-      sexBasis: draftSex,
-      targetMarketWeightG: Number(draftMarketWeight) || null,
+    const draftInput = {
+      tenantId: localScopeId, name: draftName.trim(), strainProfileId: draftStrain, phaseCode: draftPhase, ageDay,
+      sexBasis: draftSex, targetMarketWeightG: Number(draftMarketWeight) || null,
       marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
-      liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null,
-      earlyDeveloping,
+      liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null, earlyDeveloping,
       digestibilityPreference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference as "SID" | "digestible" | "total",
-      proxyAcknowledged: arianProxyAcknowledged
-    });
-    setDraftMessage("پیش‌نویس در حافظه همین فضای کاری ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
-    setCounts(await getLocalCounts(localScopeId));
-    setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
+      proxyAcknowledged: arianProxyAcknowledged, compositionRows: rationCompositionRows, batchSizeKg: Number(manualBatchSizeKg)
+    };
+    try {
+      if (editingDraftId) await updateFormulaDraftLocal(editingDraftId, draftInput);
+      else await saveFormulaDraftLocal(draftInput);
+      setDraftMessage(editingDraftId
+        ? "تغییرات پیش‌نویس همراه با ترکیب دقیق مواد ذخیره شد؛ برای تحلیل، دکمه تحلیل را جداگانه اجرا کنید."
+        : "پیش‌نویس همراه با ترکیب دقیق مواد و وزن بچ ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
+      setCounts(await getLocalCounts(localScopeId));
+      setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
+    } catch (error) {
+      setDraftMessage(error instanceof Error ? "ذخیره پیش‌نویس انجام نشد: " + error.message : "ذخیره پیش‌نویس ناموفق بود.");
+    }
   }
 
+  function loadDraftIntoAnalysis(draft: LocalFormulaDraft, edit: boolean) {
+    setDraftName(draft.name); setDraftStrain(draft.strainProfileId); setDraftAge(String(draft.ageDay));
+    setDraftSex(draft.sexBasis === "unknown" ? "mixed" : draft.sexBasis); setDraftPhase(draft.phaseCode);
+    setDraftMarketWeight(draft.targetMarketWeightG == null ? "" : String(draft.targetMarketWeightG));
+    setDraftMarketClass(draft.marketClass ?? "medium_large");
+    setDraftLiveWeight(draft.liveWeightG == null ? "" : String(draft.liveWeightG));
+    setDraftDigestibilityPreference(draft.digestibilityPreference ?? "auto");
+    setEarlyDeveloping(draft.earlyDeveloping); setArianProxyAcknowledged(draft.proxyAcknowledged);
+    setManualBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 1000));
+    setRationCompositionRows(draft.compositionRows ?? []); setSelectedDraftId(draft.id);
+    setEditingDraftId(edit ? draft.id : null); setFormulationMode("analyze");
+    setManualAnalysisResult(null); setManualAnalysisMessage("");
+    setDraftMessage(draft.compositionRows?.length
+      ? (edit ? "پیش‌نویس برای ویرایش بارگذاری شد؛ ترکیب مواد و مقادیر قبلی حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
+      : "این پیش‌نویس قدیمی ترکیب مواد ذخیره‌شده ندارد؛ هیچ ترکیب دیگری به آن نسبت داده نشد. مواد را وارد و سپس ذخیره کنید.");
+    setPage("formulation");
+  }
+
+  async function handleDeleteSavedDraft() {
+    if (!draftToDelete || draftDeleteConfirmation.trim() !== draftToDelete.name) return;
+    const target = draftToDelete;
+    try {
+      if (target.version > 0) {
+        if (!workspace?.tenantId || !session?.access_token || !supabase || !online) {
+          setDraftMessage("حذف پیش‌نویس همگام‌شده به اتصال آنلاین و نشست معتبر نیاز دارد؛ هیچ داده‌ای حذف نشد."); return;
+        }
+        const { data, error } = await supabase.from("ration_drafts")
+          .update({ deleted_at: new Date().toISOString() })
+          .eq("tenant_id", workspace.tenantId).eq("draft_id", target.id).is("deleted_at", null)
+          .select("draft_id").maybeSingle();
+        if (error || !data) throw new Error(error?.message ?? "رکورد ابری حذف نشد؛ دسترسی یا وضعیت رکورد را بررسی کنید.");
+      }
+      await removeLocalFormulaDraft(localScopeId, target.id);
+      if (editingDraftId === target.id) setEditingDraftId(null);
+      if (selectedDraftId === target.id) setSelectedDraftId(null);
+      setFormulaDrafts(await getLocalFormulaDrafts(localScopeId)); setCounts(await getLocalCounts(localScopeId));
+      setDraftMessage("پیش‌نویس پس از تأیید دومرحله‌ای از فهرست فعال حذف شد.");
+      setDraftToDelete(null); setDraftDeleteConfirmation("");
+    } catch (error) {
+      setDraftMessage(error instanceof Error ? "حذف انجام نشد: " + error.message : "حذف پیش‌نویس ناموفق بود.");
+    }
+  }
   return (
     <div className={`app-shell ${page === "formulation" ? "analysis-only-shell" : ""}`} dir="rtl">
       {page !== "dashboard" && <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
@@ -2891,41 +2953,58 @@ export default function App() {
                 {draftMessage && <div className="inline-message"><Beaker size={17} />{draftMessage}</div>}
                 <div className="panel-footer">
                   <span className="muted-note">پیش‌نویس محلی؛ اجرای موتور فقط پس از عبور از گیت‌های منبع و محموله</span>
-                  <button className="primary-button" type="submit"><Plus size={16} /> ذخیره پیش‌نویس</button>
+                  <button className="primary-button" type="submit"><Plus size={16} /> {editingDraftId ? "ذخیره تغییرات پیش‌نویس" : "ذخیره پیش‌نویس"}</button>
                 </div>
               </form>
               {formulaDrafts.length > 0 && (
                 <div className="draft-section">
                   <div className="draft-section-heading"><strong>پیش‌نویس‌های ذخیره‌شده</strong><span>{formulaDrafts.length.toLocaleString("fa-IR")} مورد</span></div>
                   <div className="draft-list">
-                    {formulaDrafts.map((draft) => <div className="draft-row" key={draft.id}>
-                      <div><strong>{draft.name}</strong><small>{draft.strainProfileId.replaceAll("_", " ")} · روز {draft.ageDay.toLocaleString("fa-IR")} · {draft.phaseCode}</small></div>
+                    {formulaDrafts.map((draft) => <div className={"draft-row " + (selectedDraftId === draft.id ? "draft-row-selected" : "")} key={draft.id}>
+                      <div className="min-w-0 flex-1"><strong>{draft.name}</strong><small>{draft.strainProfileId.replaceAll("_", " ")} · روز {draft.ageDay.toLocaleString("fa-IR")} · {draft.phaseCode} · {draft.compositionRows?.length ?? 0} ماده · {draft.syncState === "synced" ? "همگام‌شده" : draft.syncState === "conflict" ? "دارای تعارض همگام‌سازی" : "ذخیره محلی / در صف همگام‌سازی"}</small></div>
                       <span>{new Date(draft.updatedAt).toLocaleDateString("fa-IR")}</span>
+                      <div className="row-actions">
+                        <button type="button" className="secondary-button" onClick={() => loadDraftIntoAnalysis(draft, false)}>انتخاب برای تحلیل</button>
+                        <button type="button" className="secondary-button" onClick={() => loadDraftIntoAnalysis(draft, true)}>ویرایش</button>
+                        <button type="button" className="secondary-button danger-button" onClick={() => { setDraftToDelete(draft); setDraftDeleteConfirmation(""); }}>حذف…</button>
+                      </div>
                     </div>)}
                   </div>
+                  {draftToDelete && <div className="notice-banner compact" role="alertdialog" aria-label="تأیید سخت‌گیرانه حذف پیش‌نویس">
+                    <div className="w-full"><strong>حذف غیرقابل‌بازگشت از فهرست فعال</strong>
+                      <p>برای جلوگیری از حذف اشتباهی، نام کامل این پیش‌نویس را دقیقاً وارد کنید: <strong>{draftToDelete.name}</strong>. پیش‌نویس همگام‌شده فقط پس از تأیید سرور از فهرست فعال خارج می‌شود.</p>
+                      <label>نام دقیق پیش‌نویس<input value={draftDeleteConfirmation} onChange={(event) => setDraftDeleteConfirmation(event.target.value)} autoComplete="off" /></label>
+                      <div className="row-actions mt-2">
+                        <button type="button" className="secondary-button" onClick={() => { setDraftToDelete(null); setDraftDeleteConfirmation(""); }}>انصراف</button>
+                        <button type="button" className="primary-button danger-button" disabled={draftDeleteConfirmation.trim() !== draftToDelete.name} onClick={() => void handleDeleteSavedDraft()}>تأیید نهایی حذف</button>
+                      </div>
+                    </div>
+                  </div>}
                 </div>
               )}
               <div className="blocked-state">
                 <div className="blocked-icon"><CircleHelp size={22} /></div>
                 <div>
-                  <strong>{candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر"}</strong>
-                  <p>{!requirementPreview
-                    ? "پروفایل نیازهای تغذیه‌ای هنوز بارگذاری نشده است؛ برای دریافت آن از سرور، دکمه بارگذاری را بزنید."
-                    : requirementPreview.status === "LOADING"
-                      ? "در حال دریافت پروفایل از سرور؛ در صورت خواب بودن سرویس رایگان، درخواست برای بیدارشدن آن تا ۶۰ ثانیه منتظر می‌ماند."
-                      : requirementPreview.status === "CONNECTION_ERROR"
-                        ? "ارتباط با API برقرار نشد. نشانی API، اتصال شبکه و نشست ورود را بررسی و دوباره تلاش کنید."
-                        : !requirementPreview.source_gates_passed
-                      ? "گیت علمی پروفایل نیازهای تغذیه‌ای عبور نکرده است. فقط پروفایل‌های تأییدشده با نسخه و منبع قابل ردیابی می‌توانند وارد مسئله شوند."
-                      : !sourceSnapshotFresh
-                        ? "نسخه کش‌شده پروفایل نیازهای تغذیه‌ای منقضی یا ناموجود است؛ همگام‌سازی آنلاین لازم است."
-                        : !selectedCandidateLots.length
-                          ? "هنوز هیچ محموله‌ای برای مسئله انتخاب نشده است."
-                          : !candidateOfflineCanRun
-                            ? "یک یا چند محموله، قیمت، آنالیز هم‌مبنا یا سیاست مصرف مواد اولیه هنوز از گیت اعتبار عبور نکرده‌اند."
-                            : !online || !apiBaseUrl || !session?.access_token
-                              ? "ورودی‌ها آماده‌اند، اما اجرای موتور v1.6.3 به اتصال آنلاین و نشست معتبر نیاز دارد."
-                              : "گیت‌های داده‌ای عبور کرده‌اند؛ از دکمه اجرای حل‌گر در بخش بالا استفاده کنید."}</p>
+                  <strong>{formulationMode === "analyze" ? (manualAnalysisCanRun ? "ورودی‌های تحلیل آماده‌اند" : "علت‌های توقف تحلیل جیره") : (candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر")}</strong>
+                  <p>{formulationMode === "analyze"
+                    ? (manualAnalysisCanRun ? "پیش‌نیازهای اولیه آماده‌اند؛ با اجرای تحلیل، درصدهای فرمول ثابت می‌مانند." : manualAnalysisBlockers.join("؛ "))
+                    : (!requirementPreview
+                      ? "پروفایل نیازهای تغذیه‌ای هنوز بارگذاری نشده است؛ برای دریافت آن از سرور، دکمه بارگذاری را بزنید."
+                      : requirementPreview.status === "LOADING"
+                        ? "در حال دریافت پروفایل از سرور؛ در صورت خواب بودن سرویس رایگان، درخواست برای بیدارشدن آن تا ۶۰ ثانیه منتظر می‌ماند."
+                        : requirementPreview.status === "CONNECTION_ERROR"
+                          ? "ارتباط با API برقرار نشد. نشانی API، اتصال شبکه و نشست ورود را بررسی و دوباره تلاش کنید."
+                          : !requirementPreview.source_gates_passed
+                            ? "گیت علمی پروفایل نیازهای تغذیه‌ای عبور نکرده است."
+                            : !sourceSnapshotFresh
+                              ? "نسخه کش‌شده پروفایل نیازهای تغذیه‌ای منقضی یا ناموجود است."
+                              : !selectedCandidateLots.length
+                                ? "هنوز هیچ محموله‌ای برای مسئله انتخاب نشده است."
+                                : !candidateOfflineCanRun
+                                  ? "یک یا چند محموله، قیمت، آنالیز هم‌مبنا یا سیاست مصرف مواد اولیه هنوز از گیت اعتبار عبور نکرده‌اند."
+                                  : !online || !apiBaseUrl || !session?.access_token
+                                    ? "ورودی‌ها آماده‌اند، اما اجرای موتور v1.6.3 به اتصال آنلاین و نشست معتبر نیاز دارد."
+                                    : "گیت‌های داده‌ای عبور کرده‌اند؛ از دکمه اجرای حل‌گر در بخش بالا استفاده کنید.")}</p>
                   {(!requirementPreview || requirementPreview.status === "CONNECTION_ERROR") && (
                     <button type="button" className="secondary-button" onClick={handleResolveRequirements}>
                       {requirementPreview ? "تلاش مجدد برای بارگذاری پروفایل" : "بارگذاری پروفایل نیازهای تغذیه‌ای"}
@@ -2933,11 +3012,7 @@ export default function App() {
                   )}
                   {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
                   {formulationMode === "analyze"
-                    ? manualIncludedCompositionRows.map(({ row }) => {
-                        const record = tenantIngredientRecords.find((item) => item.code === row.ingredientId);
-                        const hasProfile = Object.values(record?.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && Number.isFinite(Number(entry.value)));
-                        return !hasProfile ? <small key={row.ingredientId}>{row.ingredientNameSnapshot ?? row.ingredientId}: آنالیز تغذیه‌ای ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود.</small> : null;
-                      })
+                    ? manualAnalysisBlockers.map((blocker, index) => <small key={index}>{blocker}</small>)
                     : selectedCandidateLots.map((lot) => {
                         const reason = lotReadinessReason(lot, analysisRecords, requirementPreview?.decisions ?? []);
                         return reason ? <small key={lot.id}>{lot.ingredientName}: {reason}</small> : null;
