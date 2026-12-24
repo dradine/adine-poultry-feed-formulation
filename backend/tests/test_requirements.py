@@ -90,23 +90,34 @@ def test_nasem_fills_only_nutrients_missing_from_breeder_profile():
     assert any("SID_MET" in warning and "NASEM fallback" in warning for warning in result.warnings)
 
 
-def test_breeder_market_weight_bands_are_disjoint_at_all_boundaries():
+@pytest.mark.parametrize("strain", ["ROSS_308", "ROSS_708", "ARBOR_ACRES_PLUS"])
+def test_breeder_ambiguous_2000g_market_weight_boundary_is_blocked(strain):
     profiles = [
-        profile("ROSS_T1", "breeder_recommendation", "ROSS_308_AP",
-                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":0,"market_weight_max_g":2000},
+        profile("TABLE_1", "breeder_recommendation", strain,
+                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":0,"market_weight_max_g":2000,
+                 "blocked_market_weight_g_values":[2000]},
                 [row("SID_LYSINE",1.3,age_min=1,age_max=10)], priority=10),
-        profile("ROSS_T2", "breeder_recommendation", "ROSS_308_AP",
-                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":2001,"market_weight_max_g":3500},
+        profile("TABLE_2", "breeder_recommendation", strain,
+                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":2001,"market_weight_max_g":3500,
+                 "blocked_market_weight_g_values":[2000]},
                 [row("SID_LYSINE",1.2,age_min=1,age_max=10)], priority=20),
-        profile("ROSS_T3", "breeder_recommendation", "ROSS_308_AP",
-                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":3501},
+        profile("TABLE_3", "breeder_recommendation", strain,
+                {"bird_class":"broiler","sex_basis":"as_hatched","market_weight_min_g":3501,
+                 "blocked_market_weight_g_values":[2000]},
                 [row("SID_LYSINE",1.1,age_min=1,age_max=10)], priority=30),
     ]
-    expected = [(2000, "ROSS_T1", 1.3), (2001, "ROSS_T2", 1.2),
-                (3500, "ROSS_T2", 1.2), (3501, "ROSS_T3", 1.1)]
+    ambiguous = resolve_requirements(
+        context=RequirementContext(strain,"as_hatched",5,target_market_weight_g=2000),
+        required_nutrients=["SID_LYSINE"], breeder_profiles=profiles,
+    )
+    assert ambiguous.status == "BLOCKED_MISSING_REQUIREMENTS"
+    assert ambiguous.missing_nutrients == ("SID_LYSINE",)
+
+    expected = [(2001, "TABLE_2", 1.2), (3500, "TABLE_2", 1.2),
+                (3501, "TABLE_3", 1.1)]
     for weight, profile_id, value in expected:
         result = resolve_requirements(
-            context=RequirementContext("ROSS_308_AP","as_hatched",5,target_market_weight_g=weight),
+            context=RequirementContext(strain,"as_hatched",5,target_market_weight_g=weight),
             required_nutrients=["SID_LYSINE"], breeder_profiles=profiles,
         )
         assert result.status == "READY_BREEDER_PROFILE"
