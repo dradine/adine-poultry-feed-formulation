@@ -18,6 +18,10 @@ begin
     'https://cobbgenetics.com/assets/Cobb-Files/Cobb700_Broiler_Supplement.pdf','unknown')
   returning source_document_id into v_doc;
 
+  insert into public.strain_profiles(strain_profile_id,canonical_name,manufacturer,variant_code,is_proxy)
+  values ('COBB_700','Cobb 700','Cobb-Vantress','COBB_700',false)
+  on conflict (strain_profile_id) do nothing;
+
   insert into public.source_versions(source_document_id,version_label,retrieved_at,sha256,locator,approval_status,hash_scope)
   values (v_doc,'undated',now(),repeat('0',64),
     'https://cobbgenetics.com/assets/Cobb-Files/Cobb700_Broiler_Supplement.pdf#page=10',
