@@ -337,18 +337,25 @@ export default function App() {
     ...selectedCandidateLots.flatMap((lot) => lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
       ? [`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`] : []),
   ];
-  const manualAnalysisCanRun = Boolean(
-    requirementPreview?.source_gates_passed && sourceSnapshotFresh
-    && workspace?.tenantId && session?.access_token && online && apiBaseUrl
-    && !["ARIAN", "ARIAN_BROILER"].includes(draftStrain)
-    && manualIncludedCompositionRows.length >= 1
-    && manualIncludedCompositionRows.every(({ row }) => {
+  const manualAnalysisBlockers = [
+    ...(!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId ? ["برای اجرای تحلیل، اتصال آنلاین، ورود معتبر و انتخاب فضای کاری لازم است."] : []),
+    ...(!requirementPreview ? ["منبع نیازمندی‌های سویه، سن و جنس هنوز بارگذاری نشده است."] : []),
+    ...(requirementPreview?.status === "LOADING" ? ["در حال دریافت منبع نیازمندی‌ها از سرور؛ چند لحظه صبر کنید."] : []),
+    ...(requirementPreview && !requirementPreview.source_gates_passed ? [String(requirementPreview.detail ?? "منبع نیازمندی یا پوشش مواد مغذی از گیت علمی عبور نکرده است.")] : []),
+    ...(requirementPreview?.source_gates_passed && !sourceSnapshotFresh ? ["نسخه منبع نیازمندی‌ها منقضی یا نامعتبر است؛ دوباره بررسی کنید."] : []),
+    ...(requirementPreview?.source_gates_passed && !(requirementPreview.decisions?.length > 0) ? ["برای این سناریو هیچ نیازمندی قابل استفاده‌ای resolve نشده است."] : []),
+    ...(["ARIAN", "ARIAN_BROILER"].includes(draftStrain) ? ["پروفایل آرین در این مسیر به resolver عملیاتی متصل نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."] : []),
+    ...(manualIncludedCompositionRows.length === 0 ? ["حداقل یک ماده با درصد بیشتر از صفر به ترکیب اضافه کنید."] : []),
+    ...(rationCompositionRows.some((row) => { const value = parseCompositionPercent(row.percent); return !Number.isFinite(value) || value < 0 || value > 100; }) ? ["درصد ورود هر ماده باید عددی معتبر بین صفر تا ۱۰۰ باشد."] : []),
+    ...(Math.abs(manualPercentageTotal - 100) > 0.000001 ? ["جمع درصدهای فرمول باید دقیقاً ۱۰۰٪ باشد؛ هیچ نرمال‌سازی خودکاری انجام نمی‌شود."] : []),
+    ...(manualIncludedCompositionRows.length !== new Set(manualIncludedCompositionRows.map(({ row }) => row.ingredientId)).size ? ["هر ماده باید فقط یک‌بار در ترکیب جیره وجود داشته باشد."] : []),
+    ...manualIncludedCompositionRows.flatMap(({ row }) => {
       const record = tenantIngredientRecords.find((item) => item.code === row.ingredientId);
-      return Object.values(record?.nutrient_profile ?? {}).some((entry: any) =>
-        entry && typeof entry === "object" && Number.isFinite(Number(entry.value))
-      );
+      const hasProfile = Object.values(record?.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && Number.isFinite(Number(entry.value)));
+      return hasProfile ? [] : [(row.ingredientNameSnapshot ?? ingredientCatalog.find((item) => item.ingredient_id === row.ingredientId)?.canonical_name ?? row.ingredientId) + ": آنالیز تغذیه‌ای قابل استفاده ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود."];
     })
-  );
+  ];
+  const manualAnalysisCanRun = manualAnalysisBlockers.length === 0;
   const workbenchBaseIds = Object.keys(workbenchBaseInclusions ?? {});
   const workbenchReplacementSources = Object.keys(workbenchReplaceMap).filter((id) => Boolean(workbenchReplaceMap[id]));
   const workbenchReplacementTargets = workbenchReplacementSources.map((id) => workbenchReplaceMap[id]);
