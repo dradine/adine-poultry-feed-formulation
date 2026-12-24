@@ -39,7 +39,7 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
   await expect(compositionEditor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" })).toBeVisible();
-  await expect(compositionEditor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" })).toBeVisible();
+  await expect(compositionEditor.getByLabel("نام ماده جدید")).toBeVisible();
   await expect(compositionEditor.getByLabel("وزن کل بچ")).toBeVisible();
   await expect(compositionEditor.locator("section.overflow-hidden")).toHaveCount(7);
   for (const group of rationGroups) {
@@ -91,10 +91,9 @@ test("manual ingredient entry is directly available and soybean meal 44% can be 
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(editor.getByRole("combobox", { name: "دسته ماده جدید" })).toBeVisible();
   await editor.getByRole("combobox", { name: "دسته ماده جدید" }).selectOption("مواد پایه و انرژی‌زا");
+  await editor.getByLabel("نام ماده جدید").fill("کنجاله سویا");
+  await editor.getByLabel("گرید ماده جدید").fill("۴۴٪");
   await editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
-  await editor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا");
-  await editor.getByLabel("گرید سویا (اجباری)").fill("۴۴٪");
-  await editor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
 
   await expect(editor.getByText("کنجاله سویا ۴۴٪")).toBeVisible();
   await editor.getByLabel("درصد کنجاله سویا ۴۴٪").fill("12");
@@ -107,7 +106,7 @@ test("existing-ration analysis has no inventory-lot selector and keeps manual in
   await openExistingRationAnalysis(page);
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
-  await expect(editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" })).toBeVisible();
+  await expect(editor.getByLabel("نام ماده جدید")).toBeVisible();
   await expect(editor.getByLabel("وزن کل بچ")).toBeVisible();
 });
 
@@ -115,11 +114,10 @@ test("existing-ration analysis has no inventory-lot selector and keeps manual in
 test("manual nutrient data can be attached to an existing base-catalog ingredient without creating a duplicate", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
-  await editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
-  await editor.getByLabel("نام ماده (اجباری)").fill("ذرت دانه‌ای");
+  await editor.getByLabel("نام ماده جدید").fill("ذرت دانه‌ای");
   await editor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)").click();
   await editor.getByLabel("پروتئین خام (%)").fill("8.5");
-  await editor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
+  await editor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
 
   await expect(editor.getByLabel("درصد ذرت دانه‌ای")).toBeVisible();
   await expect(editor.getByText("آنالیز دستی برای این ماده ثبت شد؛ این داده هنوز تأیید آزمایشگاهی نیست.")).toBeVisible();
@@ -152,11 +150,11 @@ test("build action opens the correctly labeled new-ration workspace", async ({ p
 test("custom ingredients can be edited, archived, restored and inspected in revision history", async ({ page }) => {
   await openExistingRationAnalysis(page);
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
-  await compositionEditor.getByLabel("نام ماده (اجباری)").fill("کنجاله سویا آزمایشی");
-  await compositionEditor.getByLabel("گرید سویا (اجباری)").fill("۴۶٪");
+  await compositionEditor.getByLabel("نام ماده جدید").fill("کنجاله سویا آزمایشی");
+  await compositionEditor.getByLabel("گرید ماده جدید").fill("۴۶٪");
   await compositionEditor.getByText("آنالیز و مشخصات تغذیه‌ای (همه اختیاری)").click();
   await expect(compositionEditor.getByText("فعالیت اوره‌آز")).toBeVisible();
-  await compositionEditor.getByRole("button", { name: "ثبت و افزودن به ترکیب" }).click();
+  await compositionEditor.getByRole("button", { name: "ثبت دستی و افزودن به ترکیب" }).click();
 
   const manager = page.getByRole("region", { name: "مدیریت مواد شخصی" });
   await manager.getByRole("button", { name: /مواد شخصی فضای کاری/ }).click();
