@@ -277,22 +277,6 @@ def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch,
 
 @pytest.mark.parametrize(
     "strain",
-    [
-        "ARIAN",
-        "ROSS_308_AP",
-        "ARBOR_ACRES_BROILER_2022",
-        "INDIAN_RIVER",
-        "ARIAN_BROILER",
-        "COBB700",
-        "COBB_800",
-        "COBB_MVx500",
-        "HUBBARD_EDGE",
-        "HUBBARD_REDBRO",
-        "HUBBARD_MINI",
-    ],
-)
-@pytest.mark.parametrize(
-    "strain",
     ["ROSS_BROILER_2022", "ROSS_308", "ROSS_708", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "COBB_700"],
 )
 def test_official_product_linked_profiles_are_not_blocked_by_pending_product_gate(monkeypatch, strain):
@@ -311,6 +295,22 @@ def test_official_product_linked_profiles_are_not_blocked_by_pending_product_gat
     assert result["production_eligible"] is False
 
 
+@pytest.mark.parametrize(
+    "strain",
+    [
+        "ARIAN",
+        "ROSS_308_AP",
+        "ARBOR_ACRES_BROILER_2022",
+        "INDIAN_RIVER",
+        "ARIAN_BROILER",
+        "COBB700",
+        "COBB_800",
+        "COBB_MVx500",
+        "HUBBARD_EDGE",
+        "HUBBARD_REDBRO",
+        "HUBBARD_MINI",
+    ],
+)
 def test_pending_strain_profiles_never_pass_source_gate_via_nasem_fallback(monkeypatch, strain):
     # Simulate the most permissive resolver result: all rows and profile metadata approved.
     # Product/source mapping is an independent gate and must still prevent a runnable result.
