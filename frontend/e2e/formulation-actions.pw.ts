@@ -26,26 +26,15 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
   await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
   const profileStep = page.locator(".analysis-step-profile");
-  const lotStep = page.locator(".analysis-step-lots");
   const compositionStep = page.locator(".analysis-step-composition");
   await expect(profileStep).toBeVisible();
-  await expect(lotStep).toBeVisible();
+  await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
   await expect(compositionStep).toBeVisible();
   await expect(profileStep).not.toHaveAttribute("open");
-  await expect(lotStep).not.toHaveAttribute("open");
   await expect(compositionStep).toHaveAttribute("open");
   await profileStep.locator(":scope > summary").click();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
   await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toHaveCount(0);
-
-  await lotStep.locator(":scope > summary").click();
-  await expect(lotStep.getByRole("button", { name: "افزودن محموله" })).toHaveCount(0);
-  await expect(lotStep.getByLabel("کد محموله جدید")).toHaveCount(0);
-  await expect(lotStep.getByText(/ثبت کد محموله از بخش انبار انجام می‌شود/)).toBeVisible();
-  const lotAccordions = page.locator(".analysis-accordion-list");
-  await expect(lotAccordions).toHaveCount(1);
-  await expect(lotAccordions.locator(".analysis-accordion > summary > span")).toHaveText(rationGroups);
-  await lotStep.locator(":scope > summary").click();
 
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
@@ -114,13 +103,9 @@ test("manual ingredient entry is directly available and soybean meal 44% can be 
   await expect(editor.getByText("۳٬۰۰۰٬۰۰۰", { exact: true })).toBeVisible();
 });
 
-test("analysis keeps manual ration entry separate from lot-code registration", async ({ page }) => {
+test("existing-ration analysis has no inventory-lot selector and keeps manual ingredient entry available", async ({ page }) => {
   await openExistingRationAnalysis(page);
-  const lotStep = page.locator(".analysis-step-lots");
-  await lotStep.locator(":scope > summary").click();
-  await expect(lotStep.getByRole("button", { name: "افزودن محموله" })).toHaveCount(0);
-  await expect(lotStep.getByLabel("کد محموله جدید")).toHaveCount(0);
-  await expect(lotStep.getByText(/ثبت کد محموله از بخش انبار انجام می‌شود/)).toBeVisible();
+  await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(editor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" })).toBeVisible();
   await expect(editor.getByLabel("وزن کل بچ")).toBeVisible();
