@@ -132,15 +132,16 @@ def test_indian_river_standard_and_all_plant_are_separate_sources():
     assert "separate source documents" in row["source_scope"]
     assert row["proxy_allowed"] == "false"
 
-def test_ross_308_ap_generic_ross_source_remains_scope_blocked():
+def test_ross_308_ap_official_product_page_mapping_is_analysis_only():
     root = Path(__file__).parents[1]
     registry = root / "vendor/adineh_v163/overrides/package/core_engine/data/strain_product_registry.csv"
     with registry.open(encoding="utf-8-sig", newline="") as stream:
         rows = {row["strain_product_id"]: row for row in csv.DictReader(stream)}
     row = rows["ROSS_308_AP"]
-    assert row["profile_status"] == "BLOCKED_SCOPE_UNVERIFIED"
+    assert row["profile_status"] == "ANALYSIS_ONLY_APPROVED_PARTIAL"
     assert row["proxy_allowed"] == "false"
-    assert "not broiler nutrient requirements" in row["notes"].lower()
+    assert "official ross 308 ap broiler product page" in row["notes"].lower()
+    assert "exact 2000 g blocked" in row["notes"].lower()
 
 def test_updated_vendor_package_manifests_match_changed_assets():
     root = Path(__file__).parents[1]
