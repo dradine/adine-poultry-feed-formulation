@@ -788,7 +788,7 @@ export default function App() {
     if (dmPercent !== null && (!Number.isFinite(dmPercent) || dmPercent <= 0 || dmPercent > 100)) { setSaveMessage("درصد ماده خشک باید بین صفر و صد باشد."); return; }
     if (coaFile && (coaFile.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(coaFile.type))) { setSaveMessage("فایل COA باید PDF/JPG/PNG و حداکثر ۱۰ مگابایت باشد."); return; }
     try {
-      const savedLot = await saveIngredientLotLocal({
+      await saveIngredientLotLocal({
         tenantId: localScopeId, ingredientId, ingredientName: selected.canonical_name, lotCode: lotCode.trim(),
         supplierName, originCountry, sampleId, dryMatterFraction: dmPercent === null ? null : dmPercent / 100,
         pricePerKg: price, currency: priceCurrency, coaFile
@@ -3030,7 +3030,7 @@ export default function App() {
                   <label>واحد پول<select value={priceCurrency} onChange={(event) => setPriceCurrency(event.target.value)}><option value="IRR">ریال (IRR)</option><option value="USD">دلار (USD)</option><option value="EUR">یورو (EUR)</option></select></label>
                   <label>گواهی آنالیز (COA)<input type="file" accept=".pdf,image/jpeg,image/png" onChange={(event) => setCoaFile(event.target.files?.[0] ?? null)} /></label>
                   {coaFile && <small className="muted-note">{coaFile.name} · {(coaFile.size / 1024).toFixed(0)} KB · پس از اتصال، در فضای خصوصی بارگذاری می‌شود.</small>}
-                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setShowIngredientForm(false); setReturnToAnalysisAfterLotSave(false); if (returnToAnalysisAfterLotSave) setPage("formulation"); }}>انصراف</button><button type="submit" className="primary-button">ذخیره محموله</button></div>
+                  <div className="form-actions"><button type="button" className="secondary-button" onClick={() => setShowIngredientForm(false)}>انصراف</button><button type="submit" className="primary-button">ذخیره محموله</button></div>
                 </form>
               )}              {priceEditLotId && (
                 <form className="ingredient-form" onSubmit={handleSaveLotPrice}>
