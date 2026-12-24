@@ -42,9 +42,19 @@ type Props = {
   initialExpandedGroups?: string[];
 };
 
+const normalizeNumericInput = (value: string): string => {
+  let normalized = value
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/٫/g, ".")
+    .replace(/[٬\s]/g, "");
+  if (!normalized.includes(".") && /[,،]/.test(normalized)) normalized = normalized.replace(/[,،]/g, ".");
+  else normalized = normalized.replace(/[,،]/g, "");
+  return normalized;
+};
 const numberOrNull = (value: string): number | null => {
   if (!value.trim()) return null;
-  const parsed = Number(value);
+  const parsed = Number(normalizeNumericInput(value));
   return Number.isFinite(parsed) ? parsed : null;
 };
 const format = (value: number): string => value.toString();
@@ -68,6 +78,7 @@ export function RationCompositionEditor({
   const [profileSource, setProfileSource] = useState<Record<string, string>>({});
   const [profileMethod, setProfileMethod] = useState<Record<string, string>>({});
   const [localCustom, setLocalCustom] = useState<RationCatalogIngredient[]>([]);
+  const [manualAddMessage, setManualAddMessage] = useState("");
   const allCatalog = useMemo(() => [...catalog, ...localCustom.filter((item) => !catalog.some((base) => base.ingredient_id === item.ingredient_id))], [catalog, localCustom]);
   const groupedCatalog = useMemo(() => {
     const groups = new Map<string, RationCatalogIngredient[]>();
@@ -161,13 +172,21 @@ export function RationCompositionEditor({
       nutrient_profile, aliases: (newAliases[group] ?? "").split(/[,،؛;]/).map((value) => value.trim()).filter(Boolean),
       manufacturer: (newManufacturer[group] ?? "").trim() || undefined, sku: (newSku[group] ?? "").trim() || undefined, custom: true
     };
-    if (onCustomIngredientAdd) await onCustomIngredientAdd(ingredient);
-    // Keep the just-created item in the editor immediately; the parent catalogue
-    // refresh may be asynchronous. Deduplicate when that refresh later arrives.
+    // Add to the working formula immediately. Persistence is best-effort so a
+    // temporary IndexedDB/network failure cannot make the manual-entry action disappear.
+    setManualAddMessage("");
     setLocalCustom((current) => current.some((item) => item.ingredient_id === ingredient.ingredient_id)
       ? current
       : [...current, ingredient]);
     add(ingredient.ingredient_id, ingredient);
+    if (onCustomIngredientAdd) {
+      try {
+        await onCustomIngredientAdd(ingredient);
+      } catch {
+        setManualAddMessage("ماده به ترکیب فعلی اضافه شد، اما ذخیره در حافظه/فضای کاری ناموفق بود؛ پس از بررسی اتصال دوباره ذخیره کنید.");
+      }
+    }
+    // The parent catalogue refresh may be asynchronous; localCustom keeps the row visible.
     setNewName((current) => ({ ...current, [group]: "" }));
     setNewGrade((current) => ({ ...current, [group]: "" }));
     setNewManufacturer((current) => ({ ...current, [group]: "" }));
@@ -181,6 +200,12 @@ export function RationCompositionEditor({
   function add(ingredientId: string, itemOverride?: RationCatalogIngredient) {
     if (selectedIds.has(ingredientId)) return;
     const item = itemOverride ?? allCatalog.find((candidate) => candidate.ingredient_id === ingredientId);
+    // Newly selected ingredients must reveal their own accordion; otherwise the
+    // row exists in state but its weight/percent controls remain hidden.
+    if (item) {
+      const group = existingRationGroupLabel(item.ingredient_group);
+      setExpanded((current) => current.includes(group) ? current : [...current, group]);
+    }
     onRowsChange([...rows, {
       ingredientId, percent: "", weightKg: "", priceTomanPerKg: "", basis: "percent",
       ingredientNameSnapshot: item?.canonical_name,
@@ -219,7 +244,7 @@ export function RationCompositionEditor({
             وزن کل بچ (کیلوگرم)
             <input
               aria-label="وزن کل بچ"
-              type="number" min="0.001" step="any"
+              type="text" inputMode="decimal" dir="ltr"
               className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5"
               value={Number.isFinite(batchSizeKg) ? String(batchSizeKg) : ""}
               onChange={(event) => changeBatchSize(event.target.value)}
@@ -256,6 +281,7 @@ export function RationCompositionEditor({
             }}>+ ثبت دستی ماده اولیه جدید</button>
           <span className="text-xs text-slate-500">اگر ماده در فهرست نیست، اینجا تعریفش کن؛ بعد از ثبت به ترکیب اضافه می‌شود.</span>
         </div>
+        {manualAddMessage && <p role="status" className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{manualAddMessage}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
           <span>جمع درصد: <strong className="text-slate-900">{numeric(totals.percent)}٪</strong></span>
           <span>جمع وزن: <strong className="text-slate-900">{numeric(totals.weight)} کیلوگرم</strong></span>
@@ -354,11 +380,11 @@ export function RationCompositionEditor({
                       const price = numberOrNull(row.priceTomanPerKg);
                       return <tr key={row.ingredientId} className="border-b last:border-0">
                         <td className="p-2 font-medium">{item!.canonical_name}<div className="text-xs text-slate-500">{item!.data_status ?? "وضعیت آنالیز باید بررسی شود"}</div></td>
-                        <td className="p-2"><input aria-label={`درصد ${item!.canonical_name}`} type="number" min="0" max="100" step="any" value={row.percent}
+                        <td className="p-2"><input aria-label={`درصد ${item!.canonical_name}`} type="text" inputMode="decimal" dir="ltr" value={row.percent}
                           onChange={(event) => changePercent(index, event.target.value)} disabled={disabled} className="w-28 rounded-md border px-2 py-1.5" /></td>
-                        <td className="p-2"><input aria-label={`وزن ${item!.canonical_name}`} type="number" min="0" step="any" value={row.weightKg}
+                        <td className="p-2"><input aria-label={`وزن ${item!.canonical_name}`} type="text" inputMode="decimal" dir="ltr" value={row.weightKg}
                           onChange={(event) => changeWeight(index, event.target.value)} disabled={disabled} className="w-32 rounded-md border px-2 py-1.5" /></td>
-                        <td className="p-2"><input aria-label={`قیمت ${item!.canonical_name} به تومان`} type="number" min="0" step="any" value={row.priceTomanPerKg}
+                        <td className="p-2"><input aria-label={`قیمت ${item!.canonical_name} به تومان`} type="text" inputMode="decimal" dir="ltr" value={row.priceTomanPerKg}
                           onChange={(event) => patch(index, { priceTomanPerKg: event.target.value })} disabled={disabled} className="w-36 rounded-md border px-2 py-1.5" /></td>
                         <td className="p-2 tabular-nums">{weight !== null && price !== null ? toman(weight * price) : "—"}</td>
                         <td className="p-2"><button type="button" onClick={() => onRowsChange(rows.filter((_, i) => i !== index))} disabled={disabled}
