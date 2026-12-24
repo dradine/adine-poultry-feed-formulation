@@ -1728,10 +1728,49 @@ async def analyze_ration(
             server_resolved_items = []
             for requested in payload.ingredients:
                 if not requested.lot_id:
-                    raise HTTPException(
-                        status_code=422,
-                        detail={"code": "ANALYSIS_LOT_ID_REQUIRED", "ingredient_id": requested.ingredient_id},
-                    )
+                    # Explicit user-entered ingredient profiles are accepted only as
+                    # non-operational analysis inputs. The server fingerprints the
+                    # exact submitted values; they are never promoted to lab evidence.
+                    if not requested.nutrients:
+                        raise HTTPException(
+                            status_code=422,
+                            detail={"code": "ANALYSIS_NUTRIENT_PROFILE_MISSING", "ingredient_id": requested.ingredient_id,
+                                    "message": "برای این ماده هیچ مقدار مغذی ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود."},
+                        )
+                    resolved_nutrients = {}
+                    for nutrient_id, nutrient in requested.nutrients.items():
+                        if nutrient.provenance.evidence_class != "user_entered":
+                            raise HTTPException(
+                                status_code=422,
+                                detail={"code": "DIRECT_PROFILE_REQUIRES_USER_ENTERED_EVIDENCE",
+                                        "ingredient_id": requested.ingredient_id, "nutrient_id": nutrient_id},
+                            )
+                        nutrient_snapshot = {
+                            "ingredient_id": requested.ingredient_id, "nutrient_id": nutrient_id,
+                            "value": nutrient.value, "unit": nutrient.unit, "basis": nutrient.basis,
+                            "digestibility_system": nutrient.digestibility_system,
+                            "energy_system": nutrient.energy_system,
+                        }
+                        provenance = SourceProvenance(
+                            source_id="USER_ENTERED_TENANT_INGREDIENT_PROFILE",
+                            source_version=requested.provenance.source_version if requested.provenance else "user-entered-v1",
+                            source_hash=sha256_snapshot(nutrient_snapshot),
+                            locator=f"tenant_ingredients/{requested.ingredient_id}/nutrient_profile/{nutrient_id}",
+                            evidence_class="user_entered",
+                        )
+                        resolved_nutrients[nutrient_id] = nutrient.model_copy(update={"provenance": provenance})
+                    server_resolved_items.append(requested.model_copy(update={
+                        "nutrients": resolved_nutrients,
+                        "provenance": SourceProvenance(
+                            source_id="USER_ENTERED_TENANT_INGREDIENT_PROFILE",
+                            source_version=requested.provenance.source_version if requested.provenance else "user-entered-v1",
+                            source_hash=sha256_snapshot({key: value.model_dump(mode="json") for key, value in resolved_nutrients.items()}),
+                            locator=f"tenant_ingredients/{requested.ingredient_id}/nutrient_profile",
+                            evidence_class="user_entered",
+                        ),
+                        "cost_per_kg": None, "cost_currency": None, "cost_basis": None, "cost_provenance": None,
+                    }))
+                    continue
                 snapshot = await fetch_v1_1_lot_matrix_snapshot(
                     tenant_id=principal.tenant_id,
                     lot_id=str(requested.lot_id),
