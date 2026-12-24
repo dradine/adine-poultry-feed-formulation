@@ -2669,6 +2669,10 @@ export default function App() {
                         {manualAnalysisResult && (
                           <div className="source-preview">
                             <div className="draft-section-heading"><strong>گزارش تحلیل جیره</strong><span>{manualAnalysisResult.compliance_status ?? manualAnalysisResult.status}</span></div>
+                            {(manualAnalysisResult.warnings ?? []).map((warning: string, index: number) => (
+                              <p className="muted-note" key={index}>{warning}</p>
+                            ))}
+                            {manualAnalysisResult.production_eligible === false && <p className="muted-note">این خروجی برای بررسی ترکیب است و تأیید تولید یا جایگزین آنالیز آزمایشگاهی معتبر نیست.</p>}
                             <p>هزینه هر کیلو خوراک: <strong>{manualAnalysisResult.cost_status === "COMPLETE" && manualAnalysisResult.cost_per_kg_as_fed !== null ? `${Number(manualAnalysisResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} ${manualAnalysisResult.currency}` : "قیمت کامل/قابل‌محاسبه نیست"}</strong></p>
                             <p>موازنه جرمی: <strong>{(Number(manualAnalysisResult.mass_balance) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</strong></p>
                             {(manualAnalysisResult.nutrients ?? []).map((item: Record<string, any>) => (
