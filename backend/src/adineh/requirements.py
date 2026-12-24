@@ -91,6 +91,13 @@ def _scope_matches(profile: dict[str, Any], ctx: RequirementContext) -> bool:
         scope.get("market_weight_max_g"),
     ):
         return False
+    # Some breeder tables overlap at an exact printed weight boundary. A
+    # normalized numeric band must not silently resolve that source ambiguity.
+    blocked_weights = scope.get("blocked_market_weight_g_values") or []
+    if ctx.target_market_weight_g is not None and any(
+        float(ctx.target_market_weight_g) == float(value) for value in blocked_weights
+    ):
+        return False
     return True
 
 
