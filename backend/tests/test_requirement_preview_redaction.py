@@ -277,7 +277,7 @@ def test_default_amino_acid_digestibility_system_is_strain_specific(monkeypatch,
 
 @pytest.mark.parametrize(
     "strain",
-    ["ROSS_BROILER_2022", "ROSS_308", "ROSS_708", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "COBB_700", "COBB_800"],
+    ["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ROSS_708", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "COBB_700", "COBB_800"],
 )
 def test_approved_analysis_only_strain_profiles_are_not_blocked_by_pending_product_gate(monkeypatch, strain):
     stub_resolution(monkeypatch, decision(approved=True, license_status="unknown", coverage_status="partial"))
@@ -299,7 +299,6 @@ def test_approved_analysis_only_strain_profiles_are_not_blocked_by_pending_produ
     "strain",
     [
         "ARIAN",
-        "ROSS_308_AP",
         "ARBOR_ACRES_BROILER_2022",
         "INDIAN_RIVER",
         "ARIAN_BROILER",
