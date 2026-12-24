@@ -99,6 +99,75 @@ def test_approved_partial_profile_allows_exact_analysis_but_not_production(monke
     assert result["decisions"][0]["value"] == 200.0
 
 
+def test_approved_partial_resolution_with_missing_nutrients_allows_only_partial_exact_analysis(monkeypatch):
+    item = decision(approved=True, license_status="unknown", coverage_status="partial")
+
+    async def fake_fetch_requirement_profiles(*, include_draft: bool):
+        assert include_draft is True
+        return []
+
+    async def fake_preview_ingredient_use_policies(_context):
+        return []
+
+    monkeypatch.setattr(main, "preview_ingredient_use_policies", fake_preview_ingredient_use_policies)
+    monkeypatch.setattr(main, "fetch_requirement_profiles", fake_fetch_requirement_profiles)
+    monkeypatch.setattr(
+        main,
+        "resolve_requirements",
+        lambda **_kwargs: RequirementResolution(
+            status="BLOCKED_MISSING_REQUIREMENTS",
+            decisions=(item,),
+            missing_nutrients=("LEUCINE",),
+            warnings=("One requested nutrient is not covered by the approved source.",),
+            profile_id="profile-ross",
+        ),
+    )
+    request = payload().model_copy(update={"include_research_preview_values": True})
+
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["status"] == "PARTIAL_PROFILE_ANALYSIS_ONLY"
+    assert result["analysis_source_gates_passed"] is True
+    assert result["analysis_coverage_status"] == "partial"
+    assert result["missing_nutrients"] == ["LEUCINE"]
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["decisions"][0]["value"] == 200.0
+
+
+def test_ambiguous_partial_resolution_still_blocks_exact_analysis(monkeypatch):
+    item = decision(approved=True, license_status="unknown", coverage_status="partial")
+
+    async def fake_fetch_requirement_profiles(*, include_draft: bool):
+        return []
+
+    async def fake_preview_ingredient_use_policies(_context):
+        return []
+
+    monkeypatch.setattr(main, "preview_ingredient_use_policies", fake_preview_ingredient_use_policies)
+    monkeypatch.setattr(main, "fetch_requirement_profiles", fake_fetch_requirement_profiles)
+    monkeypatch.setattr(
+        main,
+        "resolve_requirements",
+        lambda **_kwargs: RequirementResolution(
+            status="BLOCKED_AMBIGUOUS_SOURCE",
+            decisions=(item,),
+            missing_nutrients=(),
+            warnings=("Ambiguous source match.",),
+            profile_id="profile-ross",
+            ambiguous_nutrients=("LYSINE",),
+        ),
+    )
+    request = payload().model_copy(update={"include_research_preview_values": True})
+
+    result = asyncio.run(main.resolve_requirement_set(request, principal()))
+
+    assert result["analysis_source_gates_passed"] is False
+    assert result["source_gates_passed"] is False
+    assert result["production_eligible"] is False
+    assert result["ambiguous_nutrients"] == ["LYSINE"]
+
+
 def test_unapproved_partial_profile_still_blocks_exact_analysis(monkeypatch):
     stub_resolution(
         monkeypatch,
