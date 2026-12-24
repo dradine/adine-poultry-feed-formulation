@@ -2942,11 +2942,26 @@ export default function App() {
                 <div className="draft-section">
                   <div className="draft-section-heading"><strong>پیش‌نویس‌های ذخیره‌شده</strong><span>{formulaDrafts.length.toLocaleString("fa-IR")} مورد</span></div>
                   <div className="draft-list">
-                    {formulaDrafts.map((draft) => <div className="draft-row" key={draft.id}>
-                      <div><strong>{draft.name}</strong><small>{draft.strainProfileId.replaceAll("_", " ")} · روز {draft.ageDay.toLocaleString("fa-IR")} · {draft.phaseCode}</small></div>
+                    {formulaDrafts.map((draft) => <div className={"draft-row " + (selectedDraftId === draft.id ? "draft-row-selected" : "")} key={draft.id}>
+                      <div className="min-w-0 flex-1"><strong>{draft.name}</strong><small>{draft.strainProfileId.replaceAll("_", " ")} · روز {draft.ageDay.toLocaleString("fa-IR")} · {draft.phaseCode} · {draft.compositionRows?.length ?? 0} ماده · {draft.syncState === "synced" ? "همگام‌شده" : draft.syncState === "conflict" ? "دارای تعارض همگام‌سازی" : "ذخیره محلی / در صف همگام‌سازی"}</small></div>
                       <span>{new Date(draft.updatedAt).toLocaleDateString("fa-IR")}</span>
+                      <div className="row-actions">
+                        <button type="button" className="secondary-button" onClick={() => loadDraftIntoAnalysis(draft, false)}>انتخاب برای تحلیل</button>
+                        <button type="button" className="secondary-button" onClick={() => loadDraftIntoAnalysis(draft, true)}>ویرایش</button>
+                        <button type="button" className="secondary-button danger-button" onClick={() => { setDraftToDelete(draft); setDraftDeleteConfirmation(""); }}>حذف…</button>
+                      </div>
                     </div>)}
                   </div>
+                  {draftToDelete && <div className="notice-banner compact" role="alertdialog" aria-label="تأیید سخت‌گیرانه حذف پیش‌نویس">
+                    <div className="w-full"><strong>حذف غیرقابل‌بازگشت از فهرست فعال</strong>
+                      <p>برای جلوگیری از حذف اشتباهی، نام کامل این پیش‌نویس را دقیقاً وارد کنید: <strong>{draftToDelete.name}</strong>. پیش‌نویس همگام‌شده فقط پس از تأیید سرور از فهرست فعال خارج می‌شود.</p>
+                      <label>نام دقیق پیش‌نویس<input value={draftDeleteConfirmation} onChange={(event) => setDraftDeleteConfirmation(event.target.value)} autoComplete="off" /></label>
+                      <div className="row-actions mt-2">
+                        <button type="button" className="secondary-button" onClick={() => { setDraftToDelete(null); setDraftDeleteConfirmation(""); }}>انصراف</button>
+                        <button type="button" className="primary-button danger-button" disabled={draftDeleteConfirmation.trim() !== draftToDelete.name} onClick={() => void handleDeleteSavedDraft()}>تأیید نهایی حذف</button>
+                      </div>
+                    </div>
+                  </div>}
                 </div>
               )}
               <div className="blocked-state">
