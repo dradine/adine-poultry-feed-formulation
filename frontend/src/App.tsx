@@ -2701,9 +2701,11 @@ export default function App() {
                             <div className="draft-section-heading"><strong>سهم مواد در تأمین مواد مغذی</strong><span>بر اساس همان درصدهای ورودی</span></div>
                             {Object.entries(manualAnalysisResult.ingredient_breakdown ?? {}).map(([ingredientId, breakdown]: [string, any]) => {
                               const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
+                              const catalogItem = ingredientCatalog.find((item) => item.ingredient_id === ingredientId);
+                              const compositionRow = rationCompositionRows.find((row) => row.ingredientId === ingredientId);
                               return (
                                 <div className="source-decision" key={ingredientId}>
-                                  <strong>{lot?.ingredientName ?? ingredientId}</strong>
+                                  <strong>{lot?.ingredientName ?? catalogItem?.canonical_name ?? compositionRow?.ingredientNameSnapshot ?? ingredientId}</strong>
                                   <small>ورود: {Number(breakdown.inclusion_percent ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 5 })}٪ · مقدار در تن: {Number(breakdown.amount_kg_per_tonne ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 3 })} کیلوگرم</small>
                                   {Object.entries(breakdown.nutrient_contribution ?? {}).map(([nutrientId, contribution]) => (
                                     <small key={nutrientId}>{referenceNutrientLabel(nutrientId)}: {Number(contribution).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}</small>
@@ -2723,7 +2725,9 @@ export default function App() {
                                     <small>{suggestion.message}</small>
                                     {(suggestion.candidate_ingredients ?? []).map((candidate: Record<string, any>) => {
                                       const lot = selectedCandidateLots.find((item) => item.ingredientId === candidate.ingredient_id);
-                                      return <small key={candidate.ingredient_id}>{lot?.ingredientName ?? candidate.ingredient_id}: مشارکت فعلی {Number(candidate.nutrient_contribution).toLocaleString("fa-IR", { maximumFractionDigits: 4 })} · سیاست: {candidate.policy_status === "WITHIN_POLICY" ? "در محدوده تأییدشده" : candidate.policy_status === "OUTSIDE_POLICY" ? "خارج از سیاست" : "فاقد سیاست تأییدشده"}</small>;
+                                      const catalogItem = ingredientCatalog.find((item) => item.ingredient_id === candidate.ingredient_id);
+                                      const compositionRow = rationCompositionRows.find((row) => row.ingredientId === candidate.ingredient_id);
+                                      return <small key={candidate.ingredient_id}>{lot?.ingredientName ?? catalogItem?.canonical_name ?? compositionRow?.ingredientNameSnapshot ?? candidate.ingredient_id}: مشارکت فعلی {Number(candidate.nutrient_contribution).toLocaleString("fa-IR", { maximumFractionDigits: 4 })} · سیاست: {candidate.policy_status === "WITHIN_POLICY" ? "در محدوده تأییدشده" : candidate.policy_status === "OUTSIDE_POLICY" ? "خارج از سیاست" : "فاقد سیاست تأییدشده"}</small>;
                                     })}
                                     <small>{suggestion.warning}</small>
                                   </div>
