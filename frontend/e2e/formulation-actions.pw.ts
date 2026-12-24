@@ -89,6 +89,7 @@ test("a new maize lot can be registered inline in analysis and is returned selec
   await lotStep.getByLabel("کد محموله جدید").fill("TEST-MAIZE-ANALYSIS-001");
   await lotStep.getByRole("button", { name: "ثبت و انتخاب محموله" }).click();
 
+  await expect(lotStep.getByRole("status")).toContainText("محموله ثبت و در همین بخش انتخاب شد");
   const maizeLot = lotStep.locator(".candidate-lot-row").filter({ hasText: "TEST-MAIZE-ANALYSIS-001" });
   await expect(maizeLot).toBeVisible();
   await expect(maizeLot.locator('input[type="checkbox"]')).toBeChecked();
