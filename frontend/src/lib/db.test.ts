@@ -327,14 +327,9 @@ describe("strict ration draft deletion", () => {
   it("queues a version-guarded server delete and hides the draft until server acceptance", async () => {
     vi.spyOn(localDb.formulaDrafts, "get").mockResolvedValue(draft(4));
     vi.spyOn(localDb.outbox, "where").mockReturnValue({
-      equals: () => ({ and: () => ({ toArray: async () => [{
-        opId: "update-1", tenantId: "tenant-1", entityType: "ration_draft",
-        entityId: "draft-1", action: "upsert", payload: {}, baseVersion: 4,
-        createdAt: "2026-12-01T00:00:00Z", status: "pending"
-      }] }) })
+      equals: () => ({ and: () => ({ toArray: async () => [] }) })
     } as never);
     const updateDraft = vi.spyOn(localDb.formulaDrafts, "update").mockResolvedValue(1);
-    const removeUpsert = vi.spyOn(localDb.outbox, "bulkDelete").mockResolvedValue(undefined);
     const addDelete = vi.spyOn(localDb.outbox, "add").mockResolvedValue("delete-1");
     vi.spyOn(localDb, "transaction").mockImplementation((async (...args: any[]) => {
       const callback = args[args.length - 1] as () => Promise<unknown>;
@@ -345,11 +340,23 @@ describe("strict ration draft deletion", () => {
 
     expect(result).toEqual({ queued: true });
     expect(updateDraft).toHaveBeenCalledWith("draft-1", expect.objectContaining({ deletedAt: expect.any(String), syncState: "queued" }));
-    expect(removeUpsert).toHaveBeenCalledWith(["update-1"]);
     expect(addDelete).toHaveBeenCalledWith(expect.objectContaining({
       tenantId: "tenant-1", entityType: "ration_draft", entityId: "draft-1",
       action: "delete", payload: {}, baseVersion: 4, status: "pending"
     }));
+  });
+
+  it("requires pending edits to sync before deleting a cloud draft", async () => {
+    vi.spyOn(localDb.formulaDrafts, "get").mockResolvedValue(draft(2));
+    vi.spyOn(localDb.outbox, "where").mockReturnValue({
+      equals: () => ({ and: () => ({ toArray: async () => [{
+        opId: "update-1", tenantId: "tenant-1", entityType: "ration_draft",
+        entityId: "draft-1", action: "upsert", payload: {}, baseVersion: 1,
+        createdAt: "2026-12-01T00:00:00Z", status: "pending"
+      }] }) })
+    } as never);
+
+    await expect(queueDeleteFormulaDraftLocal("tenant-1", "draft-1")).rejects.toThrow("تغییرات همگام‌نشده");
   });
 
   it("does not allow deletion while a sync conflict is unresolved", async () => {
