@@ -80,7 +80,7 @@ create temporary table _strain_version_clone_map (
 ) on commit drop;
 
 insert into _strain_version_clone_map
-select distinct
+select
   t.new_strain_id,
   gen_random_uuid(),
   old_spv.source_version_id,
@@ -96,7 +96,9 @@ from _strain_clone_targets t
 join public.requirement_profiles old_rp
   on old_rp.requirement_profile_id = t.old_profile_id
 join public.strain_profile_versions old_spv
-  on old_spv.profile_version_id = old_rp.profile_version_id;
+  on old_spv.profile_version_id = old_rp.profile_version_id
+group by t.new_strain_id, old_spv.source_version_id, old_spv.version_label,
+  old_spv.sex_basis, old_spv.start_day, old_spv.end_day, old_spv.payload, t.mapping_note;
 
 insert into public.strain_profile_versions (
   profile_version_id, strain_profile_id, source_version_id, version_label,
