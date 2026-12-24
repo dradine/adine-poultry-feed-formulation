@@ -414,6 +414,9 @@ export async function queueDeleteFormulaDraftLocal(tenantId: string, id: string)
   if (related.some((operation) => operation.status === "conflict")) {
     throw new Error("این پیش‌نویس تعارض همگام‌سازی دارد؛ ابتدا تعارض را حل کنید و سپس حذف کنید.");
   }
+  if (current.version > 0 && related.some((operation) => operation.action === "upsert" && ["pending", "failed"].includes(operation.status))) {
+    throw new Error("این پیش‌نویس تغییرات همگام‌نشده دارد؛ ابتدا همگام‌سازی را کامل کنید و سپس حذف کنید.");
+  }
   await localDb.transaction("rw", localDb.formulaDrafts, localDb.outbox, async () => {
     if (current.version < 1) {
       await localDb.formulaDrafts.delete(id);
@@ -421,8 +424,6 @@ export async function queueDeleteFormulaDraftLocal(tenantId: string, id: string)
       return;
     }
     const now = new Date().toISOString();
-    const obsoleteUpserts = related.filter((operation) => operation.action === "upsert" && ["pending", "failed"].includes(operation.status));
-    if (obsoleteUpserts.length) await localDb.outbox.bulkDelete(obsoleteUpserts.map((operation) => operation.opId));
     const deleteOperation: OutboxOperation = {
       opId: crypto.randomUUID(), tenantId, entityType: "ration_draft", entityId: id,
       action: "delete", payload: {}, baseVersion: current.version, createdAt: now, status: "pending"
