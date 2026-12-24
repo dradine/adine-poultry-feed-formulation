@@ -2379,39 +2379,42 @@ export default function App() {
                     <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "انتخاب محموله‌های دارای داده معتبر" : "انتخاب محموله‌های قابل استفاده"}</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
                     <p className="muted-note">محموله، خرید/بار واقعی یک ماده با آنالیز و قیمت مستقل است. در تحلیل جیره فقط محموله‌های از قبل ثبت‌شده را انتخاب کنید؛ ثبت کد محموله از بخش انبار انجام می‌شود و برای ورود دستی ترکیب جیره لازم نیست.</p>
                     {formulationMode === "build" && (
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
-                      <span className="min-w-0 flex-1 text-sm text-slate-700">ثبت محموله جدید ذرت، کنجاله سویا و سایر مواد از کاتالوگ</span>
-                      <button type="button" className="primary-button" aria-expanded={showQuickLotForm}
-                        onClick={() => { setShowQuickLotForm((value) => !value); setQuickLotMessage(""); }}>
-                        <Plus size={16} /> {showQuickLotForm ? "بستن فرم" : "افزودن محموله"}
-                      </button>
-                    </div>
-                    {showQuickLotForm && <div className="ingredient-form">
-                      <label>ماده اولیه
-                        <select aria-label="ماده محموله جدید" value={quickLotIngredientId}
-                          onChange={(event) => setQuickLotIngredientId(event.target.value)} required>
-                          {lotCreationCatalog.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}
-                        </select>
-                      </label>
-                      <label>کد محموله / Lot
-                        <input aria-label="کد محموله جدید" value={quickLotCode} onChange={(event) => setQuickLotCode(event.target.value)}
-                          maxLength={100} required placeholder="مثلاً MAIZE-1405-01" />
-                      </label>
-                      <label>تأمین‌کننده (اختیاری)
-                        <input value={quickLotSupplier} onChange={(event) => setQuickLotSupplier(event.target.value)} maxLength={160} />
-                      </label>
-                      <label>قیمت هر کیلوگرم (اختیاری)
-                        <input aria-label="قیمت محموله جدید" type="number" min="0.001" step="any" value={quickLotPrice}
-                          onChange={(event) => setQuickLotPrice(event.target.value)} placeholder="قیمت واقعی محموله" />
-                      </label>
-                      <div className="form-actions">
-                        <button type="button" className="secondary-button" onClick={() => setShowQuickLotForm(false)}>انصراف</button>
-                        <button type="button" className="primary-button" disabled={quickLotSaving || !quickLotCode.trim()} onClick={() => void handleAddLotFromAnalysis()}>
-                          {quickLotSaving ? "در حال ثبت..." : "ثبت و انتخاب محموله"}
-                        </button>
-                      </div>
-                    </div>}
-                    {quickLotMessage && <p className="inline-message" role="status">{quickLotMessage}</p>}\n                    )}
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
+                          <span className="min-w-0 flex-1 text-sm text-slate-700">ثبت محموله جدید ذرت، کنجاله سویا و سایر مواد از کاتالوگ</span>
+                          <button type="button" className="primary-button" aria-expanded={showQuickLotForm}
+                            onClick={() => { setShowQuickLotForm((value) => !value); setQuickLotMessage(""); }}>
+                            <Plus size={16} /> {showQuickLotForm ? "بستن فرم" : "افزودن محموله"}
+                          </button>
+                        </div>
+                        {showQuickLotForm && <div className="ingredient-form">
+                          <label>ماده اولیه
+                            <select aria-label="ماده محموله جدید" value={quickLotIngredientId}
+                              onChange={(event) => setQuickLotIngredientId(event.target.value)} required>
+                              {lotCreationCatalog.map((item) => <option key={item.ingredient_id} value={item.ingredient_id}>{item.canonical_name}</option>)}
+                            </select>
+                          </label>
+                          <label>کد محموله / Lot
+                            <input aria-label="کد محموله جدید" value={quickLotCode} onChange={(event) => setQuickLotCode(event.target.value)}
+                              maxLength={100} required placeholder="مثلاً MAIZE-1405-01" />
+                          </label>
+                          <label>تأمین‌کننده (اختیاری)
+                            <input value={quickLotSupplier} onChange={(event) => setQuickLotSupplier(event.target.value)} maxLength={160} />
+                          </label>
+                          <label>قیمت هر کیلوگرم (اختیاری)
+                            <input aria-label="قیمت محموله جدید" type="number" min="0.001" step="any" value={quickLotPrice}
+                              onChange={(event) => setQuickLotPrice(event.target.value)} placeholder="قیمت واقعی محموله" />
+                          </label>
+                          <div className="form-actions">
+                            <button type="button" className="secondary-button" onClick={() => setShowQuickLotForm(false)}>انصراف</button>
+                            <button type="button" className="primary-button" disabled={quickLotSaving || !quickLotCode.trim()} onClick={() => void handleAddLotFromAnalysis()}>
+                              {quickLotSaving ? "در حال ثبت..." : "ثبت و انتخاب محموله"}
+                            </button>
+                          </div>
+                        </div>}
+                        {quickLotMessage && <p className="inline-message" role="status">{quickLotMessage}</p>}
+                      </>
+                    )}
                     <div className="analysis-accordion-list">
                         {candidateIngredientGroups.map(([category, rows], groupIndex) => (
                           <details className="analysis-accordion" key={category} open={groupIndex === 0}>
