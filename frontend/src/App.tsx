@@ -2462,7 +2462,7 @@ export default function App() {
                       <option value="ARBOR_ACRES_BROILER_2022">Arbor Acres عمومی 2022</option>
                       <option value="INDIAN_RIVER">Indian River (Lohmann Indian River)</option>
                       <option value="ARIAN_BROILER">آرین گوشتی (پروفایل مستقل ۱۳۹۹)</option>
-                      <option value="COBB700">Cobb 700</option>
+                      <option value="COBB_700">Cobb 700</option>
                     </optgroup>
                     <optgroup label="لاین‌های ثبت‌شده؛ منبع عددی مستقل گوشتی هنوز تأیید نشده">
                       <option value="COBB800">Cobb 800</option>
