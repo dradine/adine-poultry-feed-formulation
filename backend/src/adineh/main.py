@@ -922,7 +922,6 @@ async def resolve_requirement_set(
         # Source-backed local adapters remain non-runnable until the same approval,
         # resolver, and independent LP/validator gates as seeded profiles are met.
         pending_profiles = {
-            "ARBOR_ACRES_BROILER_2022": "The Arbor Acres 2022 guide is a generic Arbor Acres broiler profile; its exact mapping to the Arbor Acres Plus product identity must be reviewed before operational use.",
             "INDIAN_RIVER": "Indian River source tables are present in the v1.6.3 package, but their independent profile/phase adapter is not yet connected to the operational requirement resolver and approval registry.",
             "ARIAN_BROILER": "Arian 1399 numeric tables are present in the v1.6.3 catalogue, but the native Arian profile is not yet connected to the operational requirement resolver. No Ross proxy is applied.",
             "ARIAN": "Legacy Arian selection can explicitly request a Ross 308 proxy; acknowledgement does not convert that proxy into Arian-specific evidence or production approval.",
@@ -943,7 +942,7 @@ async def resolve_requirement_set(
                         "SOURCE_BACKED_PENDING_OPERATIONAL_CONNECTION"
                         if payload.strain_profile_id in {"INDIAN_RIVER", "ARIAN_BROILER", "COBB700"}
                         else "GENERIC_SOURCE_EXACT_PRODUCT_MAPPING_PENDING"
-                        if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"}
+                        if payload.strain_profile_id in {"ROSS_BROILER_2022", "ROSS_308", "ARBOR_ACRES_PLUS"}
                         else "NO_EXACT_APPROVED_NUMERIC_PROFILE"
                     ),
                     "production_eligible": False,
