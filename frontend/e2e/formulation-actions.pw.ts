@@ -33,7 +33,7 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(compositionStep).toBeVisible();
   await expect(profileStep).not.toHaveAttribute("open");
   await expect(lotStep).not.toHaveAttribute("open");
-  await expect(compositionStep).not.toHaveAttribute("open");
+  await expect(compositionStep).toHaveAttribute("open");
   await profileStep.locator(":scope > summary").click();
   await expect(page.getByLabel("سویه / لاین")).toBeVisible();
   await expect(page.getByRole("button", { name: "ثبت محموله و آنالیز مواد اولیه" })).toHaveCount(0);
@@ -44,10 +44,11 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(lotAccordions).toHaveCount(1);
   await expect(lotAccordions.locator(".analysis-accordion > summary > span")).toHaveText(rationGroups);
 
-  await compositionStep.locator(":scope > summary").click();
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
   await expect(compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" })).toBeVisible();
+  await expect(compositionEditor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" })).toBeVisible();
+  await expect(compositionEditor.getByLabel("وزن کل بچ")).toBeVisible();
   await expect(compositionEditor.locator("section.overflow-hidden")).toHaveCount(7);
   for (const group of rationGroups) {
     await expect(compositionEditor.getByRole("button", { name: group })).toBeVisible();
