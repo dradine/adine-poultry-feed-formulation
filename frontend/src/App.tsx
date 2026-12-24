@@ -153,7 +153,7 @@ export default function App() {
   const [priceHistoryLoading, setPriceHistoryLoading] = useState(false);
   const [priceMessage, setPriceMessage] = useState("");
   const [coaFile, setCoaFile] = useState<File | null>(null);
-  const [ingredientCatalog, setIngredientCatalog] = useState<RationCatalogIngredient[]>([]);
+  const [ingredientCatalog, setIngredientCatalog] = useState<RationCatalogIngredient[]>(DEFAULT_INGREDIENTS as RationCatalogIngredient[]);
   const [tenantIngredientRecords, setTenantIngredientRecords] = useState<ManagedTenantIngredient[]>([]);
   const [referenceLibrary, setReferenceLibrary] = useState<Record<string, any> | null>(null);
   const [referenceLoading, setReferenceLoading] = useState(false);
