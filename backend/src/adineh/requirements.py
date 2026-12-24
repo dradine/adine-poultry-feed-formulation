@@ -59,6 +59,28 @@ class RequirementResolution:
     ambiguous_nutrients: tuple[str, ...] = ()
 
 
+
+def profiles_for_exact_analysis(strain_profile_id: str, profiles: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Prefer approved exact-strain profiles over draft research fallbacks.
+
+    If the selected strain has at least one fully approved profile, only its
+    approved profiles may participate in exact-formula analysis. Draft/NASEM
+    rows must not silently fill missing nutrients in an otherwise approved
+    partial profile. If no approved profile exists for the selected strain,
+    retain the supplied profiles so the API can expose a clearly blocked
+    research preview without opening the operational analysis gate.
+    """
+    supplied = list(profiles)
+    exact = [profile for profile in supplied if profile.get("strain_profile_id") == strain_profile_id]
+    approved_exact = [
+        profile for profile in exact
+        if profile.get("approval_status") == "approved"
+        and profile.get("source_version_approval_status") == "approved"
+        and profile.get("strain_profile_approval_status") == "approved"
+    ]
+    return approved_exact if approved_exact else supplied
+
+
 def _in_range(value: float | None, low: float | None, high: float | None) -> bool:
     if value is None:
         return low is None and high is None
