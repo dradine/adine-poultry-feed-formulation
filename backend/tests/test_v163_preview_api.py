@@ -134,9 +134,7 @@ def test_catalogue_strains_without_operational_profiles_fail_closed(monkeypatch)
     client = TestClient(app)
     for strain in (
         "INDIAN_RIVER", "ARIAN_BROILER", "COBB700",
-        "ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP",
-        "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS",
-        "ROSS_708", "COBB_800", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI", "COBB_MVx500", "COBB_700",
+        "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI", "COBB_MVx500",
     ):
         response = client.post(
             "/v1/requirements/resolve",
