@@ -38,7 +38,7 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
 
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await expect(compositionEditor).toBeVisible();
-  await expect(compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" })).toBeVisible();
+  await expect(compositionEditor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" })).toBeVisible();
   await expect(compositionEditor.getByRole("button", { name: "+ ثبت دستی ماده اولیه جدید" })).toBeVisible();
   await expect(compositionEditor.getByLabel("وزن کل بچ")).toBeVisible();
   await expect(compositionEditor.locator("section.overflow-hidden")).toHaveCount(7);
@@ -63,7 +63,7 @@ test("selecting a ration ingredient reveals its inputs and Persian weight/percen
   await openExistingRationAnalysis(page);
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await compositionEditor.getByLabel("وزن کل بچ").fill("1000");
-  await compositionEditor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" }).selectOption("MAIZE_GRAIN");
+  await compositionEditor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
   const baseGroup = compositionEditor.getByRole("button", { name: "مواد پایه و انرژی‌زا" });
   await expect(baseGroup).toHaveAttribute("aria-expanded", "true");
   const percent = compositionEditor.getByLabel("درصد ذرت دانه‌ای");
@@ -130,9 +130,9 @@ test("existing-ration analysis enables exact-formula review from composition alo
   await openExistingRationAnalysis(page);
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await editor.getByLabel("وزن کل بچ").fill("1000");
-  await editor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" }).selectOption("MAIZE_GRAIN");
+  await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
   await editor.getByLabel("درصد ذرت دانه‌ای").fill("60");
-  await editor.getByRole("combobox", { name: "افزودن ماده به ترکیب جیره" }).selectOption("SOYBEAN_MEAL_46");
+  await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("SOYBEAN_MEAL_46");
   await editor.getByLabel("درصد کنجاله سویا ۴۶٪").fill("40");
 
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
