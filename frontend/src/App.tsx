@@ -337,13 +337,42 @@ export default function App() {
     ...selectedCandidateLots.flatMap((lot) => lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
       ? [`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`] : []),
   ];
+  const analysisSourceGatesPassed = Boolean(
+    requirementPreview?.analysis_source_gates_passed ?? requirementPreview?.source_gates_passed
+  );
+  const requirementAnalysisGateBlockers = (() => {
+    if (!requirementPreview || analysisSourceGatesPassed) return [];
+    const decisions = (requirementPreview.decisions ?? []) as Array<Record<string, any>>;
+    const issues: string[] = [];
+    const pendingChecks = [
+      ["approval_status", "تأیید علمی پروفایل نیازمندی"],
+      ["source_version_approval_status", "تأیید نسخه منبع"],
+      ["strain_profile_approval_status", "تأیید نسخه سویه"],
+    ] as const;
+    for (const [field, label] of pendingChecks) {
+      const states = Array.from(new Set(decisions
+        .map((item) => String(item[field] ?? "unknown"))
+        .filter((state) => state !== "approved")));
+      if (states.length) issues.push(`${label} کامل نیست (وضعیت: ${states.join("، ")}).`);
+    }
+    const missing = (requirementPreview.missing_nutrients ?? []) as string[];
+    if (missing.length) issues.push(`نیازمندی‌های فاقد ردیف معتبر در منبع: ${missing.join("، ")}.`);
+    const ambiguous = (requirementPreview.ambiguous_nutrients ?? []) as string[];
+    if (ambiguous.length) issues.push(`منبع برای این مواد مغذی مبهم است و باید رفع ابهام شود: ${ambiguous.join("، ")}.`);
+    if (requirementPreview.status === "SOURCE_PROFILE_PENDING_OPERATIONAL_CONNECTION") {
+      issues.push("پروفایل این سویه هنوز به رجیستری عملیاتی متصل نشده است.");
+    }
+    if (decisions.length === 0 && requirementPreview.detail) issues.push(String(requirementPreview.detail));
+    if (!issues.length) issues.push("منبع یا نسخه آن هنوز تأیید علمی نشده یا سناریو با دامنه منبع تطبیق ندارد.");
+    return Array.from(new Set(issues));
+  })();
   const manualAnalysisBlockers = [
     ...(!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId ? ["برای اجرای تحلیل، اتصال آنلاین، ورود معتبر و انتخاب فضای کاری لازم است."] : []),
     ...(!requirementPreview ? ["منبع نیازمندی‌های سویه، سن و جنس هنوز بارگذاری نشده است."] : []),
     ...(requirementPreview?.status === "LOADING" ? ["در حال دریافت منبع نیازمندی‌ها از سرور؛ چند لحظه صبر کنید."] : []),
-    ...(requirementPreview && !requirementPreview.source_gates_passed ? [String(requirementPreview.detail ?? "منبع نیازمندی یا پوشش مواد مغذی از گیت علمی عبور نکرده است.")] : []),
-    ...(requirementPreview?.source_gates_passed && !sourceSnapshotFresh ? ["نسخه منبع نیازمندی‌ها منقضی یا نامعتبر است؛ دوباره بررسی کنید."] : []),
-    ...(requirementPreview?.source_gates_passed && !(requirementPreview.decisions?.length > 0) ? ["برای این سناریو هیچ نیازمندی قابل استفاده‌ای resolve نشده است."] : []),
+    ...requirementAnalysisGateBlockers,
+    ...(analysisSourceGatesPassed && !sourceSnapshotFresh ? ["نسخه منبع نیازمندی‌ها منقضی یا نامعتبر است؛ دوباره بررسی کنید."] : []),
+    ...(analysisSourceGatesPassed && !(requirementPreview?.decisions?.length > 0) ? ["برای این سناریو هیچ نیازمندی قابل استفاده‌ای resolve نشده است."] : []),
     ...(["ARIAN", "ARIAN_BROILER"].includes(draftStrain) ? ["پروفایل آرین در این مسیر به resolver عملیاتی متصل نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."] : []),
     ...(manualIncludedCompositionRows.length === 0 ? ["حداقل یک ماده با درصد بیشتر از صفر به ترکیب اضافه کنید."] : []),
     ...(rationCompositionRows.some((row) => { const value = parseCompositionPercent(row.percent); return !Number.isFinite(value) || value < 0 || value > 100; }) ? ["درصد ورود هر ماده باید عددی معتبر بین صفر تا ۱۰۰ باشد."] : []),
@@ -937,8 +966,8 @@ export default function App() {
     if (!requirementPreview) {
       blockers.push("ابتدا «بررسی منبع نیازمندی‌ها» را اجرا کنید.");
     } else {
-      if (!requirementPreview.source_gates_passed) {
-        blockers.push("منبع نیازمندی یا پوشش کامل مواد مغذی هنوز از گیت علمی عبور نکرده است.");
+      if (!analysisSourceGatesPassed) {
+        blockers.push(...requirementAnalysisGateBlockers);
       }
       if (!sourceSnapshotFresh) {
         blockers.push("نسخه منبع تازه نیست؛ snapshot منبع را دوباره بررسی کنید.");
@@ -2466,7 +2495,7 @@ export default function App() {
                   {requirementPreview.detail && <p className="muted-note">{typeof requirementPreview.detail === "string" ? requirementPreview.detail : JSON.stringify(requirementPreview.detail)}</p>}
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
                   {requirementPreview.ambiguous_nutrients?.length > 0 && <p className="muted-note">برای این مواد مغذی بیش از یک منبع هم‌اولویت منطبق وجود دارد: {requirementPreview.ambiguous_nutrients.join("، ")}. تا تعیین اولویت معتبر، موتور اجازه انتخاب خودکار نمی‌دهد.</p>}
-                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "تأیید علمی منبع و پوشش نیازمندی‌ها کامل است؛ آمادگی نهایی هنوز به lot تأییدشده، آنالیز معتبر، قیمت جاری و اعتبارسنجی موتور وابسته است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</p>}
+                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "تأیید علمی منبع و پوشش کامل نیازمندی‌ها برقرار است؛ آمادگی ساخت جیره همچنان به سایر گیت‌های عملیاتی وابسته است." : requirementPreview.analysis_source_gates_passed ? "منبع برای تحلیل دقیق همین فرمول تأیید شده است، اما پوشش کلی آن جزئی است؛ گزارش فقط مواد مغذی دارای داده را ارزیابی می‌کند و مجوز ساخت/تولید نیست." : "تحلیل نیز تا تکمیل تأیید علمی پروفایل، نسخه منبع و نسخه سویه متوقف می‌ماند."}</p>}
                   {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت نسخه و منبع از آن زمان قابل بازبینی زنده نیست.</p>}
                   {requirementPreview.source_gates_passed && !sourceSnapshotFresh && <p className="field-error">Snapshot تأیید منبع بیش از ۷ روز عمر دارد یا تاریخ آن نامعتبر است؛ پیش از اجرا دوباره آنلاین منبع را بررسی کنید.</p>}
                   {requirementPreview.server_enforced_inclusion_policy !== true && <p className="field-error">سیاست نسخه‌دار و تأییدشده محدودیت مصرف مواد اولیه هنوز در سرور پیاده‌سازی و تأیید نشده است. تا آن زمان بهینه‌سازی جیره مسدود است؛ حدهای ۰ تا ۱ صرفاً مقدار پیش‌فرض نرم‌افزاری‌اند و حد ایمن علمی محسوب نمی‌شوند.</p>}
@@ -2983,7 +3012,7 @@ export default function App() {
                 <div>
                   <strong>{formulationMode === "analyze" ? (manualAnalysisCanRun ? "ورودی‌های تحلیل آماده‌اند" : "علت‌های توقف تحلیل جیره") : (candidateCanRun ? "داده‌های لازم برای اجرای حل‌گر آماده است" : "وضعیت آمادگی حل‌گر")}</strong>
                   <p>{formulationMode === "analyze"
-                    ? (manualAnalysisCanRun ? "پیش‌نیازهای اولیه آماده‌اند؛ با اجرای تحلیل، درصدهای فرمول ثابت می‌مانند." : manualAnalysisBlockers.join("؛ "))
+                    ? (manualAnalysisCanRun ? "پیش‌نیازهای اولیه آماده‌اند؛ با اجرای تحلیل، درصدهای فرمول ثابت می‌مانند." : "پیش‌نیازهای اجرای تحلیل در فهرست زیر آمده‌اند.")
                     : (!requirementPreview
                       ? "پروفایل نیازهای تغذیه‌ای هنوز بارگذاری نشده است؛ برای دریافت آن از سرور، دکمه بارگذاری را بزنید."
                       : requirementPreview.status === "LOADING"
@@ -3007,6 +3036,7 @@ export default function App() {
                     </button>
                   )}
                   {(requirementPreview?.decisions?.length ?? 0) > 0 && <small>نیازمندی‌های متصل: {(requirementPreview?.decisions?.length ?? 0).toLocaleString("fa-IR")} ردیف · منبع: {requirementPreview?.decisions?.[0]?.source_id ?? "نامشخص"} · نسخه: {requirementPreview?.decisions?.[0]?.source_version ?? "نامشخص"}</small>}
+                  {analysisSourceGatesPassed && requirementPreview?.analysis_coverage_status === "partial" && <small className="muted-note">پوشش منبع جزئی است: تحلیل دقیق پس از تأیید منبع فقط برای ردیف‌های موجود انجام می‌شود؛ مواد مغذی خارج از پوشش «نامشخص» می‌مانند و هیچ مجوز تولیدی صادر نمی‌شود.</small>}
                   {formulationMode === "analyze"
                     ? manualAnalysisBlockers.map((blocker, index) => <small key={index}>{blocker}</small>)
                     : selectedCandidateLots.map((lot) => {
