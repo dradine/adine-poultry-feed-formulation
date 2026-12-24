@@ -131,25 +131,9 @@ export function RationCompositionEditor({
     const existing = allCatalog.find((item) =>
       !item.archived && item.canonical_name.trim().toLocaleLowerCase() === identity.toLocaleLowerCase()
     );
-    if (existing) {
-      // A canonical ingredient may already exist in the built-in catalogue
-      // (for example soybean meal 44%). Treat this as selecting that item,
-      // not as a silent no-op that leaves the user thinking the form failed.
-      add(existing.ingredient_id, existing);
-      setNewName((current) => ({ ...current, [group]: "" }));
-      setNewGrade((current) => ({ ...current, [group]: "" }));
-      setNewManufacturer((current) => ({ ...current, [group]: "" }));
-      setNewSku((current) => ({ ...current, [group]: "" }));
-      setNewAliases((current) => ({ ...current, [group]: "" }));
-      setNutrientValues((current) => ({ ...current, [group]: {} }));
-      setProfileSource((current) => ({ ...current, [group]: "" }));
-      setProfileMethod((current) => ({ ...current, [group]: "" }));
-      setShowNew((current) => ({ ...current, [group]: false }));
-      return;
-    }
     const categoryByGroup: Record<string, string> = {
       "مواد پایه و انرژی‌زا": "base_ingredients", "مواد معدنی": "minerals", "اسیدهای آمینه": "amino_acids",
-      "کنسانتره‌ها": "concentrates", "مکمل‌ها و پرمیکس‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
+      "کنسانتره‌ها": "concentrates", "مکمل‌ها": "premixes", "افزودنی‌ها و آنزیم‌ها": "additives", "سایر مواد اولیه": "other"
     };
     const rawNutrients = nutrientValues[group] ?? {};
     const profileFields = getIngredientProfileFields(group, name);
@@ -166,6 +150,36 @@ export function RationCompositionEditor({
         evidence_status: "user_reported_unverified"
       }]];
     }));
+    if (existing) {
+      // Existing base-catalog ingredients may also need a tenant-scoped,
+      // explicitly user-entered nutrient profile for exact-formula analysis.
+      const hasNumericProfile = Object.values(nutrient_profile).some((entry: any) =>
+        entry && typeof entry.value === "number" && Number.isFinite(entry.value)
+      );
+      const selected = hasNumericProfile
+        ? { ...existing, nutrient_profile: { ...(existing.nutrient_profile ?? {}), ...nutrient_profile }, custom: true }
+        : existing;
+      if (hasNumericProfile && onCustomIngredientAdd) {
+        setManualAddMessage("");
+        try {
+          await onCustomIngredientAdd(selected);
+          setManualAddMessage("آنالیز واردشده برای این ماده در پروفایل اختصاصی فضای کاری ذخیره شد؛ این داده هنوز تأیید آزمایشگاهی نیست.");
+        } catch {
+          setManualAddMessage("ماده انتخاب شد، اما ذخیره آنالیز دستی در فضای کاری ناموفق بود؛ اتصال و دسترسی را بررسی کنید.");
+        }
+      }
+      add(existing.ingredient_id, selected);
+      setNewName((current) => ({ ...current, [group]: "" }));
+      setNewGrade((current) => ({ ...current, [group]: "" }));
+      setNewManufacturer((current) => ({ ...current, [group]: "" }));
+      setNewSku((current) => ({ ...current, [group]: "" }));
+      setNewAliases((current) => ({ ...current, [group]: "" }));
+      setNutrientValues((current) => ({ ...current, [group]: {} }));
+      setProfileSource((current) => ({ ...current, [group]: "" }));
+      setProfileMethod((current) => ({ ...current, [group]: "" }));
+      setShowNew((current) => ({ ...current, [group]: false }));
+      return;
+    }
     const ingredient: RationCatalogIngredient = {
       ingredient_id: `CUSTOM_${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
       canonical_name: identity, ingredient_group: categoryByGroup[group] ?? "other", grade: grade || undefined,
