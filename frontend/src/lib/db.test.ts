@@ -310,7 +310,7 @@ describe("strict ration draft deletion", () => {
         createdAt: "2026-12-01T00:00:00Z", status: "pending"
       }] }) })
     } as never);
-    const remove = vi.spyOn(localDb.formulaDrafts, "delete").mockResolvedValue(1);
+    const remove = vi.spyOn(localDb.formulaDrafts, "delete").mockResolvedValue(undefined);
     const removeOutbox = vi.spyOn(localDb.outbox, "bulkDelete").mockResolvedValue(undefined);
     vi.spyOn(localDb, "transaction").mockImplementation((async (...args: any[]) => {
       const callback = args[args.length - 1] as () => Promise<unknown>;
