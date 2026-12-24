@@ -55,6 +55,7 @@ export function RationCompositionEditor({
   initialExpandedGroups = []
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
+  const [manualAddGroup, setManualAddGroup] = useState("مواد پایه و انرژی‌زا");
   const [showNew, setShowNew] = useState<Record<string, boolean>>({});
   const [newName, setNewName] = useState<Record<string, string>>({});
   const [newGrade, setNewGrade] = useState<Record<string, string>>({});
@@ -213,7 +214,21 @@ export function RationCompositionEditor({
             </select>
           </label>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <label className="text-xs text-slate-600">دسته ماده جدید
+            <select aria-label="دسته ماده جدید" className="mr-2 rounded-md border border-slate-300 bg-white px-2 py-2 text-xs"
+              value={manualAddGroup} onChange={(event) => setManualAddGroup(event.target.value)} disabled={disabled}>
+              {groupedCatalog.map(([group]) => <option key={group} value={group}>{group}</option>)}
+            </select>
+          </label>
+          <button type="button" className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"
+            disabled={disabled} onClick={() => {
+              setExpanded((current) => current.includes(manualAddGroup) ? current : [...current, manualAddGroup]);
+              setShowNew((current) => ({ ...current, [manualAddGroup]: true }));
+            }}>+ ثبت دستی ماده اولیه جدید</button>
+          <span className="text-xs text-slate-500">اگر ماده در فهرست نیست، اینجا تعریفش کن؛ بعد از ثبت به ترکیب اضافه می‌شود.</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
           <span>جمع درصد: <strong className="text-slate-900">{numeric(totals.percent)}٪</strong></span>
           <span>جمع وزن: <strong className="text-slate-900">{numeric(totals.weight)} کیلوگرم</strong></span>
           <span>مواد انتخاب‌شده: <strong className="text-slate-900">{rows.length}</strong></span>
