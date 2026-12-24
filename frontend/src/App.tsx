@@ -2969,7 +2969,7 @@ export default function App() {
                   {draftToDelete && <div className="notice-banner compact" role="alertdialog" aria-label="تأیید سخت‌گیرانه حذف پیش‌نویس">
                     <div className="w-full"><strong>حذف غیرقابل‌بازگشت از فهرست فعال</strong>
                       <p>برای جلوگیری از حذف اشتباهی، نام کامل این پیش‌نویس را دقیقاً وارد کنید: <strong>{draftToDelete.name}</strong>. پیش‌نویس همگام‌شده فقط پس از تأیید سرور از فهرست فعال خارج می‌شود.</p>
-                      <label>نام دقیق پیش‌نویس<input value={draftDeleteConfirmation} onChange={(event) => setDraftDeleteConfirmation(event.target.value)} autoComplete="off" /></label>
+                      <label>نام دقیق پیش‌نویس<input value={draftDeleteConfirmation} onChange={(event) => setDraftDeleteConfirmation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} autoComplete="off" /></label>
                       <div className="row-actions mt-2">
                         <button type="button" className="secondary-button" onClick={() => { setDraftToDelete(null); setDraftDeleteConfirmation(""); }}>انصراف</button>
                         <button type="button" className="primary-button danger-button" disabled={draftDeleteConfirmation.trim() !== draftToDelete.name} onClick={() => void handleDeleteSavedDraft()}>تأیید نهایی حذف</button>
