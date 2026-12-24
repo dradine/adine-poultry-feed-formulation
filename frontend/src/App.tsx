@@ -1063,7 +1063,7 @@ export default function App() {
           if (!["not_applicable", "total"].includes(String(decision.digestibility_system))) continue;
           const entry = profile[mapping.key];
           const rawValue = entry && typeof entry === "object" ? Number(entry.value) : Number.NaN;
-          if (!Number.isFinite(rawValue)) continue;
+          if (!Number.isFinite(rawValue) || entry.basis !== "as_fed") continue;
           const unit = String(entry.unit ?? "");
           const factor = mapping.factor ?? 1;
           const expectedUnit = decision.unit;
