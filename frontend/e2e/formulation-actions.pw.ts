@@ -57,7 +57,7 @@ test("selecting a ration ingredient reveals its inputs and Persian weight/percen
   const compositionEditor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await compositionEditor.getByLabel("وزن کل بچ").fill("1000");
   await compositionEditor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
-  await compositionEditor.getByRole("button", { name: "افزودن به ترکیب" }).click();
+  await compositionEditor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
   const baseGroup = compositionEditor.getByRole("button", { name: "مواد پایه و انرژی‌زا" });
   await expect(baseGroup).toHaveAttribute("aria-expanded", "true");
   const percent = compositionEditor.getByLabel("درصد ذرت دانه‌ای");
@@ -123,10 +123,10 @@ test("existing-ration analysis enables exact-formula review from composition alo
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
   await editor.getByLabel("وزن کل بچ").fill("1000");
   await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
-  await editor.getByRole("button", { name: "افزودن به ترکیب" }).click();
+  await editor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
   await editor.getByLabel("درصد ذرت دانه‌ای").fill("60");
   await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("SOYBEAN_MEAL_46");
-  await editor.getByRole("button", { name: "افزودن به ترکیب" }).click();
+  await editor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
   await editor.getByLabel("درصد کنجاله سویا ۴۶٪").fill("40");
 
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
