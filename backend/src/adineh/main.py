@@ -1050,7 +1050,7 @@ async def resolve_requirement_set(
             "preview_only": True,
             "source_gates_passed": source_gates_passed,
             "analysis_source_gates_passed": analysis_source_gates_passed,
-            "analysis_coverage_status": "partial" if incomplete_coverage else "complete" if result.decisions else "unavailable",
+            "analysis_coverage_status": "partial" if incomplete_coverage or result.missing_nutrients else "complete" if result.decisions else "unavailable",
             "research_preview_values_included": research_values_included,
             "production_eligible": False if research_values_included else source_gates_passed,
             "server_enforced_inclusion_policy": True,
