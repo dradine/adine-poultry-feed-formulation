@@ -978,7 +978,7 @@ export default function App() {
       include_research_preview_values: true,
       required_nutrients: [
         ...(["COBB500", "COBB_700", "COBB800", "INDIAN_RIVER"].includes(draftStrain) ? ["AMEn"] : ["ME"]),
-        "CRUDE_PROTEIN", "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
+        ...(formulationMode === "build" ? ["CRUDE_PROTEIN"] : []), "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
         "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE",
         ...(draftStrain === "HUBBARD_EFFICIENCY_PLUS" ? [] : ["SODIUM", "CHLORIDE", "POTASSIUM", "LINOLEIC_ACID"]),
         ...(draftStrain === "ROSS_308_AP" || draftStrain === "ARBOR_ACRES_PLUS" || draftStrain === "COBB800" || draftStrain === "INDIAN_RIVER" ? ["CHOLINE"] : []),
@@ -1204,7 +1204,7 @@ export default function App() {
         const record = tenantIngredientRecords.find((item) => item.code === lot.ingredientId);
         const profile = record?.nutrient_profile ?? {};
         const hasUserProfile = Object.values(profile).some((entry: any) =>
-          entry && typeof entry === "object" && entry.value !== null && entry.value !== undefined && entry.value !== "" && Number.isFinite(Number(entry.value)) && entry.basis === "as_fed"
+          entry && typeof entry === "object" && Number.isFinite(Number(entry.value)) && entry.basis === "as_fed"
         );
         const referenceConfig = referenceProfileConfig[lot.ingredientId];
         const referenceProfile = !hasUserProfile && referenceConfig
@@ -1412,7 +1412,7 @@ export default function App() {
     };
     const nutrientProfile = { ...(record.nutrient_profile ?? {}), ...(item.nutrient_profile ?? {}) };
     const hasNumericProfile = Object.values(nutrientProfile).some((entry: any) =>
-      entry && typeof entry === "object" && Number.isFinite(Number(entry.value))
+      entry && typeof entry === "object" && entry.value !== null && entry.value !== undefined && entry.value !== "" && Number.isFinite(Number(entry.value))
     );
     await updateManagedTenantIngredient(record, {
       canonical_name: item.canonical_name,
