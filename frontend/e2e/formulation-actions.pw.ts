@@ -215,7 +215,7 @@ test("saving a draft requires and preserves the ration or flock name and exact c
   const drafts = page.locator(".draft-section");
   await expect(drafts.getByText("گله آزمایشی سالن ۲")).toBeVisible();
   await expect(drafts.getByText(/1 ماده/)).toBeVisible();
-  await expect(page.getByText("پیش‌نویس جدید همراه با ترکیب دقیق مواد در حافظه محلی ذخیره شد")).toBeVisible();
+  await expect(page.getByText("پیش‌نویس جدید همراه با ترکیب دقیق مواد ذخیره شد")).toBeVisible();
 });
 
 
@@ -241,7 +241,7 @@ test("selecting a legacy empty draft and saving a composition updates that same 
   await expect(drafts.locator(".draft-row")).toHaveCount(1);
   const updatedDraft = drafts.locator(".draft-row").filter({ hasText: "گله قدیمی سالن ۳" });
   await expect(updatedDraft.getByText(/1 ماده/)).toBeVisible();
-  await expect(page.getByText("ترکیب و مشخصات همین پیش‌نویس در حافظه محلی ذخیره شد")).toBeVisible();
+  await expect(page.getByText("ترکیب و مشخصات همین پیش‌نویس ذخیره شد")).toBeVisible();
 });
 
 
