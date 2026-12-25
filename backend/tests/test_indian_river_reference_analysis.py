@@ -107,6 +107,19 @@ def test_indian_river_day14_starter_extension_requires_explicit_override_and_day
     assert "STARTER_EXTENSION_TRANSITION_REQUIRES_REVIEW" in day15["release_gate"]["issues"]
 
 
+def test_indian_river_all_plant_reference_profile_keeps_its_own_ratio_schedule():
+    result = analyze_indian_river_reference_formula(
+        inclusions={"A": 1.0}, ingredients=[_ingredient("A")],
+        target_market_weight_kg=2.4, age_day=52,
+        profile_kind="all_plant_protein_based",
+    )
+    assert result["profile_code"] == "IR_ALL_PLANT_1_7_TO_3_5KG"
+    assert result["source"]["source_id"] == "IR_NUTR_2022_AP"
+    assert len(result["ideal_aa_ratio_reference"]) == 9
+    assert "STANDARD_IDEAL_AA_RATIO_DAY_52_GAP" not in result["release_gate"]["issues"]
+    assert result["sex_basis"] == "as_hatched"
+
+
 def test_indian_river_reference_analysis_rejects_mass_imbalance():
     with pytest.raises(ValueError, match="FORMULA_MASS_BALANCE_INVALID"):
         analyze_indian_river_reference_formula(
