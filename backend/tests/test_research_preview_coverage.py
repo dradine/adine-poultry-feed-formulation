@@ -1,3 +1,4 @@
+import asyncio
 import pytest
 from fastapi import HTTPException
 from types import SimpleNamespace
@@ -28,10 +29,9 @@ def test_research_omitted_requirement_contract_fails_closed(included, omitted, r
         validate_research_omitted_requirement_ids(included, omitted, resolved)
 
 
-@pytest.mark.asyncio
-async def test_operational_requirement_resolver_rejects_research_only_omissions():
+def test_operational_requirement_resolver_rejects_research_only_omissions():
     request = SimpleNamespace(research_omitted_requirement_ids=["LYSINE"])
     with pytest.raises(HTTPException) as error:
-        await resolve_request_requirements(request, "tenant-test")
+        asyncio.run(resolve_request_requirements(request, "tenant-test"))
     assert error.value.status_code == 422
     assert error.value.detail["code"] == "RESEARCH_ONLY_OMITTED_REQUIREMENTS"
