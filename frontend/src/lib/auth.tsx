@@ -22,6 +22,7 @@ interface AuthWorkspaceContextValue {
   createWorkspace(name: string): Promise<void>;
   selectWorkspace(tenantId: string): Promise<void>;
   continueLocalOnly(): void;
+  switchToAccountMode(): void;
   clearError(): void;
 }
 
@@ -187,6 +188,7 @@ export function AuthWorkspaceProvider({ children }: { children: ReactNode }) {
     session, workspaces, workspace, loading, localOnly, error,
     signIn, signUp, signOut, createWorkspace, selectWorkspace,
     continueLocalOnly: () => setLocalOnly(true),
+    switchToAccountMode: () => { setError(""); setLocalOnly(false); },
     clearError: () => setError("")
   }), [session, workspaces, workspace, loading, localOnly, error, signIn, signUp, signOut, createWorkspace, selectWorkspace]);
 
