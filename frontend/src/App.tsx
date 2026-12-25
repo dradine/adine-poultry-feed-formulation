@@ -206,6 +206,8 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState("");
   const [draftName, setDraftName] = useState("");
   const [draftStrain, setDraftStrain] = useState("COBB500");
+  const [indianRiverProfileKind, setIndianRiverProfileKind] = useState<"standard_corn_wheat_soy" | "all_plant_protein_based">("standard_corn_wheat_soy");
+  const [indianRiverProfileCode, setIndianRiverProfileCode] = useState("");
   const [draftAge, setDraftAge] = useState("21");
   const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
   const [draftPhase, setDraftPhase] = useState("grower");
@@ -1145,8 +1147,8 @@ export default function App() {
         setManualAnalysisMessage("برای Indian River، سن معتبر و وزن هدف بازار بر حسب گرم الزامی است.");
         return;
       }
-      if (Math.abs(marketWeightG - 2000) < 1e-8) {
-        setManualAnalysisMessage("وزن هدف دقیقاً ۲۰۰۰ گرم مرز دو کلاس منبع Indian River است؛ انتخاب صریح پروفایل لازم است. فعلاً وزن هدف را با کلاس واقعی گله مشخص کنید.");
+      if (Math.abs(marketWeightG - 2000) < 1e-8 && !indianRiverProfileCode) {
+        setManualAnalysisMessage("وزن هدف دقیقاً ۲۰۰۰ گرم مرز دو کلاس منبع Indian River است؛ کلاس وزن مرجع را در فرم مشخصات گله انتخاب کنید.");
         return;
       }
 
@@ -1214,7 +1216,8 @@ export default function App() {
           body: JSON.stringify({
             age_day: ageDay,
             target_market_weight_kg: marketWeightG / 1000,
-            profile_kind: "standard_corn_wheat_soy",
+            profile_kind: indianRiverProfileKind,
+            ...(indianRiverProfileCode ? { profile_code: indianRiverProfileCode } : {}),
             inclusions: Object.fromEntries(activePercentages.map(({ lot, value }) => [lot.ingredientId, value / 100])),
             ingredients: irIngredients,
           }),
@@ -2906,6 +2909,20 @@ export default function App() {
                 {draftPhase === "pre_starter" && <p className="muted-note">پری‌استارتر فقط با پروفایل تغذیه‌ای تأییدشده برای همین سویه، جنس و سن فعال می‌شود؛ استاندارد Starter به‌صورت خودکار جایگزین آن نخواهد شد.</p>}
                 <div className="form-grid source-context-grid">
                   <label>وزن هدف کشتار (گرم)<input type="number" min="500" max="8000" value={draftMarketWeight} onChange={(event) => setDraftMarketWeight(event.target.value)} /></label>
+                  {formulationMode === "analyze" && draftStrain === "INDIAN_RIVER" && <>
+                    <label>نوع پروفایل تغذیه‌ای Indian River<select value={indianRiverProfileKind} onChange={(event) => {
+                      setIndianRiverProfileKind(event.target.value as typeof indianRiverProfileKind);
+                      setIndianRiverProfileCode("");
+                    }}><option value="standard_corn_wheat_soy">استاندارد ذرت / گندم / سویا</option><option value="all_plant_protein_based">تماماً گیاهی (All Plant Protein)</option></select></label>
+                    <label>کلاس وزن مرجع<select value={indianRiverProfileCode} onChange={(event) => setIndianRiverProfileCode(event.target.value)}>
+                      <option value="">انتخاب خودکار بر اساس وزن هدف</option>
+                      {indianRiverProfileKind === "standard_corn_wheat_soy" ? <>
+                        <option value="IR_STD_LE_2KG">تا ۲ کیلوگرم</option>
+                        <option value="IR_STD_2_0_TO_3_5KG">۲ تا ۳.۵ کیلوگرم</option>
+                        <option value="IR_STD_GT_3_5KG">بیش از ۳.۵ کیلوگرم</option>
+                      </> : <option value="IR_ALL_PLANT_1_7_TO_3_5KG">تماماً گیاهی · ۱.۷ تا ۳.۵ کیلوگرم</option>}
+                    </select></label>
+                  </>}
                   {draftStrain === "COBB500" && <label>طبقه بازار Cobb<select value={draftMarketClass} onChange={(event) => setDraftMarketClass(event.target.value)}><option value="medium_large">متوسط / درشت</option><option value="small">کوچک</option></select></label>}
                   <label>وزن زنده فعلی (گرم)<input type="number" min="50" max="8000" value={draftLiveWeight} onChange={(event) => setDraftLiveWeight(event.target.value)} placeholder="برای NASEM 14-3 لازم است" /></label>
                   <label>مبنای اسیدهای آمینه<select value={draftDigestibilityPreference} onChange={(event) => setDraftDigestibilityPreference(event.target.value)}><option value="auto">پیش‌فرض منبع سویه</option><option value="SID">SID</option><option value="digestible">قابل‌هضم (Digestible)</option><option value="total">کل (Total)</option></select></label>
