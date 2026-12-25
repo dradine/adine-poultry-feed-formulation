@@ -525,3 +525,16 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - آخرین commit تست/کد در این اصلاح: `23d70d8b648222e8566d287f6a83563e13141aae`. به‌علت نبود run متناظر برای pushهای ثبت‌شده با GitHub Contents API، CI این تغییر هنوز تأیید نشده و deploy انجام نشده است.
 
 - Test fixture correction: تست Arian باید `proxy_declaration=None` را صریحاً در fixture قرار دهد؛ این اصلاح در commit `f66eddc2103a9199eb7b2179552e98d92742ee13` ثبت شد. هنوز CI متناظر در GitHub برای commitهای ساخته‌شده با Contents API ظاهر نشده است؛ نتیجه تست اجراشده اعلام نمی‌شود.
+
+
+## تکمیل ممیزی منبع Indian River — ۲۰۲۶-۱۲-۲۶
+
+اصلاح ثبت‌شده: Indian River در مخزن از قبل داده مرجع بومی و adapter مستقل دارد؛ مسئله «نبود کاتالوگ» نبود، بلکه اتصال آن به resolver/گیت‌های عملیاتی و وضعیت draft/reference-only بود.
+- منبع عددی اصلی: Aviagen *Indian River Broiler Nutrition Specifications* (2022)، با سه جدول بر اساس وزن هدف و یک پروفایل جداگانه all-plant (2022).
+- سند همراه: *Indian River Broiler Nutrition Supplement* (2025)، منبع توضیحی درباره AMEn، پروتئین متعادل، SID AA، مواد معدنی، افزودنی‌ها و feed program؛ سند عددی جایگزین 2022 نیست.
+- Pocket Guide 2025: Starter روز 0–10؛ در صورت نرسیدن به وزن هدف، تمدید صریح Starter تا روز 14 مجاز؛ برنامه استاندارد Grower روز 11–24 است. بنابراین روز 11–14 در حالت عادی Grower است و فقط با override ثبت‌شده Starter می‌ماند. روز 15 پس از override تا 14 به بازبینی انتقال نیاز دارد؛ تمدید خودکار ممنوع.
+- فایل‌های منبع: `backend/vendor/adineh_v163/package/core_engine/data/indian_river/{Nutrient_Data_Long.csv,Phase_Map.csv,Profile_Registry.csv,AA_Ratios.csv,Source_Register.csv,QA_Findings.csv}`.
+- adapter: `backend/src/adineh_v163/indian_river.py`; آزمون: `backend/tests/v1_6_3/test_v163_indian_river.py`.
+- آزمون‌های افزوده‌شده، تفاوت source role سال 2022/2025 و مرز Starter extension را قفل می‌کنند.
+
+**محدودیت پابرجا:** Indian River هنوز مجوز ساخت/تولید عملیاتی ندارد. profile/source rows در رجیستری به‌صورت draft/reference-only هستند و coverage/solver/API integration کامل اثبات نشده است. به همین علت عمداً به `OPERATIONAL_STRAIN_PROFILE_IDS` اضافه نشد؛ اضافه‌کردن هویت بدون منبع approved و coverage کامل می‌تواند گیت تولید را باز کند. هیچ migration زنده، تغییر Supabase یا deploy در این اصلاح انجام نشد.
