@@ -5,7 +5,20 @@
 
 **قفل محدوده پروژه:** فقط مخزن `dradine/adine-poultry-feed-formulation`، شاخه `integration/v1.6.3-engine`، Supabase با ref `rizjpwmyvxvtbyzcnnvr` و Railway project/environment/service IDs ثبت‌شده در [سند قفل محدوده پروژه](docs/PROJECT_ISOLATION_GUARD_FA.md) مجازند. ورود یا تغییر هر پروژه مستقل دیگر کاربر ممنوع است. این قاعده برای تمام چت‌ها و عامل‌های بعدی لازم‌الاجراست.
 
-# وضعیت جاری پروژه — ۲۰۲۶-۱۲-۱۸
+## وضعیت معتبر جاری پروژه — ۲۰۲۶-۱۲-۲۵
+
+- محصول فقط جیره مرغ گوشتی است. صفحه ورود دقیقاً دو گزینه دارد: «تحلیل جیره موجود» و «ساخت جیره جدید». گزینه ساخت باقی می‌ماند، اما تا تکمیل تحلیل هیچ توسعه‌ای روی آن انجام نمی‌شود.
+- مرجع UI و قرارداد تحلیل: [دامنه اجرایی تحلیل جیره موجود](docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md). دستور اجباری عامل‌ها: [AGENTS.md](AGENTS.md).
+- Frontend مستقیم و تأییدشده جیره: [adineh-frontend-production.up.railway.app](https://adineh-frontend-production.up.railway.app/). API: [adineh-api-production.up.railway.app](https://adineh-api-production.up.railway.app/).
+- دامنه `app.adinepoultryhealth.ir` فعلاً به سایت مستقل کلینیک و Supabase دیگری پاسخ می‌دهد؛ قرنطینه است و نباید برای جیره استفاده یا DNS آن تغییر داده شود. جزئیات در [سند قفل محدوده پروژه](docs/PROJECT_ISOLATION_GUARD_FA.md).
+- علت توقف تحلیل قبلی: ۲۴ ماده tenant فعال در Supabase هیچ‌کدام پروفایل عددی قابل استفاده نداشتند. برای Cobb500، منبع `COBB500_2022` نسخه `2022-01` با ۱۶ ردیف تأییدشده اما پوشش جزئی متصل است.
+- مسیر تحلیل دقیق بدون Lot در حالت `RESEARCH_PREVIEW` اجرا می‌شود؛ قیمت برای تحلیل مواد مغذی اجباری نیست. داده ناقص گزارش جزئی با known subtotal و missing items می‌دهد؛ مقدار مفقود صفر نمی‌شود، درصدهای فرمول ثابت می‌مانند، re-optimization انجام نمی‌شود و `production_eligible=false` است.
+- مرجع‌های as-fed محدود فعلی: ذرت، کنجاله سویا ۴۶٪، DCP، نمک و روغن سویا/پالمِ مشخص. روغن گیاهی عمومی، فرماسید، انزیمیت و مکمل ویتامین تا دریافت هویت دقیق و برچسب/COA unknown می‌مانند.
+- PR #70 در شاخه اصلاحی `fix/existing-ration-analysis-guardrails-2026-12-25` با head `59dd5ced73247415ab08fcbd607d99b17f3b4a32` تمام آزمون‌ها را گذرانده اما هنوز merge/deploy نشده است: ۱۱۲۴ تست بک‌اند، ۱۵ تست Playwright، typecheck/unit/build/PWA، archive integrity و Stage 8 database verification موفق.
+- پس از merge باید vendor v1.6.3، deployment هر دو سرویس و verifierهای زنده بررسی شوند؛ تا آن زمان این تغییرات را در برنامه اصلی منتشرشده اعلام نکنید.
+
+
+# Snapshot تاریخی پروژه — ۲۰۲۶-۱۲-۱۸ (برای سابقه؛ وضعیت زنده در بخش بالای README است)
 
 **مرجع واحد اسناد سویه‌های گوشتی:** [رجیستری رسمی منابع و نسخه‌ها](docs/BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md) · [ممیزی تطبیق با Supabase زنده](docs/BREEDER_SOURCE_AUDIT_2026-12-18_FA.md). پیش از افزودن یا اصلاح هر پروفایل سویه، ابتدا این دو سند و سپس فایل PDF رسمی را بررسی کنید. منابع قبلی حذف نشوند؛ خطاها با provenance و وضعیت superseded/invalidated ثبت شوند.
 
