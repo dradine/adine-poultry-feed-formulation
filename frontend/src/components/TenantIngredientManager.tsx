@@ -171,12 +171,12 @@ export function TenantIngredientManager({ records, canManage, online, collapsedB
     <section className="draft-section" aria-label="مدیریت مواد شخصی">
       <button type="button" className="draft-section-heading w-full text-right" aria-expanded={expanded}
         onClick={() => setExpanded((value) => !value)}>
-        <strong>مواد شخصی فضای کاری</strong>
+        <strong>پروفایل تغذیه‌ای مواد منتخب و شخصی</strong>
         <span>{active.length.toLocaleString("fa-IR")} فعال · {archived.length.toLocaleString("fa-IR")} بایگانی · {expanded ? "بستن −" : "مدیریت +"}</span>
       </button>
       {expanded && <>
-      <p className="muted-note">ویرایش، بایگانی و بازیابی، نسخه‌های قبلی را حذف نمی‌کند. تغییرات علمی واردشده توسط کاربر همچنان تأییدنشده می‌مانند.</p>
-      {records.length === 0 ? <p className="muted-note">هنوز ماده شخصی ثبت نشده است.</p> : (
+      <p className="muted-note">مواد انتخاب‌شده از کاتالوگ نیز در اینجا قابل تکمیل‌اند. مقادیر ثبت‌شده با منبع و مبنای آن نگهداری می‌شوند، اما تا بررسی علمی تأییدنشده‌اند.</p>
+      {records.length === 0 ? <p className="muted-note">برای مواد انتخاب‌شده یا محصولات اختصاصی، پروفایل تغذیه‌ای هنوز ایجاد نشده است.</p> : (
         <div className="analysis-review-list">
           {records.map((record) => (
             <article className="analysis-review-row" key={record.id}>
