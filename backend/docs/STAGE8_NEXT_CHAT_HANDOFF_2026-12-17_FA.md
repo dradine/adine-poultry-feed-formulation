@@ -465,3 +465,15 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - Added regression coverage for feasible unpriced optimization, missing objective/cost-cap rejection and mixed-pool rejection.
 - This is a solver foundation only. Active API schema, route, adapter and UI are not yet wired to auto-build from flock details. The live tenant still has zero approved assays, variants and ingredient-use policies; no operational formula can be generated yet.
 - CI must finish on the current HEAD before this change is accepted. Next: connect price-optional schema/adapter, implement server-side requirement and variant-bound ingredient pool, define an auditable nutrition-first objective, then run real API/catalogue parity tests. PR #4 remains Draft and unmerged.
+
+
+## نتیجه نهایی آزمون solver بدون قیمت — ۲۰۲۶-۱۲-۲۶
+
+- Overlay و testها در مسیرهای version-controlled ثبت شدند و Vendor workflow run `51862886210` با SUCCESS پایان یافت.
+- CI در محیط Python 3.11: core engine برابر ۱۱۴۱ PASS؛ suite اختصاصی v1.6.3 برابر ۴۸۹ PASS؛ بانک مواد اولیه ایران ۵ PASS.
+- Backend root tests و OpenAPI generation در اجرای root CI موفق بودند؛ Frontend/PWA و offline browser نیز موفق شدند.
+- Production API image در Vendor workflow پس از انتقال base image رسمی Python از Public ECR به Docker Hub ساخته شد؛ Public ECR قبلاً به‌علت HTTP 429/Data limit exceeded مانع build شده بود.
+- Vendor workflow روی commit `a399c3bb09ff8faa8e63cd877b32b3c647e84b27` خروجی isolated package را در commit `fb0a7143a46b990e0c0d73be7b25ceed95978559` ثبت کرد. Runtime `backend/src/adineh_v163/formulation.py` شامل `price_available` و ratio scaling است.
+- این موفقیت‌ها آزمون هسته و ساخت تصویر را ثابت می‌کنند؛ هنوز API auto-build و انتخاب server-side مواد از وضعیت گله پیاده نشده است. هیچ جیره واقعی فارم ساخته نشده و هیچ خروجی کاتالوگ-به-جیره برای مشتری قابل ارائه نیست.
+- recheck زنده فقط‌خواندنی: ۲ lot؛ صفر assay تأییدشده؛ صفر variant تأییدشده؛ صفر policy مصرف تأییدشده؛ ۲۷ requirement profile تأییدشده؛ ۳۲۹۵ requirement value؛ ۲ قیمت. بنابراین ساخت عملیاتی با داده فعلی همچنان مسدود است.
+- PR #4 همچنان Open/Draft/unmerged است. پیش از هر ادغام یا انتشار، root CI را روی HEAD نهایی بعد از vendor commit نیز تکمیل کن.
