@@ -27,7 +27,7 @@ def _ingredient(ingredient_id, *, amen=2975, lys=1.32, cp=23.0):
             "LYSINE": {"value": lys, "unit": "%", "basis": "as_fed",
                        "digestibility_system": "SID", "energy_system": None, "provenance": p},
             "CRUDE_PROTEIN": {"value": cp, "unit": "%", "basis": "as_fed",
-                              "digestibility_system": "total", "energy_system": None, "provenance": p},
+                              "digestibility_system": "not_applicable", "energy_system": None, "provenance": p},
         },
     }
 
