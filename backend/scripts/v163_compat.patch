@@ -18,24 +18,6 @@
  
  
  @dataclass(frozen=True)
-@@ -147,8 +155,15 @@
-                 raise FormulationError(
-                     f"{ing.ingredient_id}: APPROVED_LOT_ASSAY status lacks same-lot assay provenance"
-                 )
--        if isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float)) or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0:
--            raise FormulationError(f"{ing.ingredient_id}: invalid cost_per_kg")
-+        zero_cost_entry_probe = run_mode == "SCENARIO" and objective_name.startswith("ENTRY_PRICE_")
-+        if (
-+            isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float))
-+            or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0
-+            or (ing.cost_per_kg == 0 and not zero_cost_entry_probe)
-+        ):
-+            raise FormulationError(
-+                f"{ing.ingredient_id}: invalid cost_per_kg; positive price is required except for the explicit entry-price probe"
-+            )
-         if not ing.cost_currency or not isinstance(ing.cost_currency, str):
-             raise FormulationError(f"{ing.ingredient_id}: cost currency is required")
-         currencies.add(ing.cost_currency)
 @@ -204,19 +219,39 @@
          if (
              not rc.numerator_nutrient_id or not rc.denominator_nutrient_id
