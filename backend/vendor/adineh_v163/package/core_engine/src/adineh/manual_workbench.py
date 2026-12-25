@@ -551,7 +551,7 @@ def analyze_manual_formula_partial(
         nutrient_rows.append({
             "nutrient_id": nutrient_id,
             "supply": None if missing_ids else supply,
-            "known_subtotal": subtotals[nutrient_id],
+            "known_subtotal": None if ratio_denominator_id else subtotals[nutrient_id],
             "known_subtotal_by_nutrient": dict(subtotals),
             "unit": _analysis_field(requirement, "unit"),
             "basis": _analysis_field(requirement, "basis"),
