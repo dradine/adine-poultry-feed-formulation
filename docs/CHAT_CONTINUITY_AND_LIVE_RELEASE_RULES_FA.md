@@ -207,7 +207,7 @@
 - Railway API service ID: `32221026-d016-4f18-9e65-cd24358d6b34`
 - Frontend: `https://adineh-frontend-production.up.railway.app`
 - API: `https://adineh-api-production.up.railway.app`
-- دامنه سفارشی برنامه جیره: `app.adinepoultryhealth.ir`
+- Frontend مستقیم و تأییدشده جیره: `https://adineh-frontend-production.up.railway.app`\n- دامنه `app.adinepoultryhealth.ir` فعلاً سایت مستقل مرکز سلامت طیور را نمایش می‌دهد و به Supabase با ref متفاوت `vzcczkavlopznljnnehp` متصل است؛ این دامنه خارج از محدوده عملیات جیره است و هیچ DNS/دامنه‌ای روی آن تغییر ندهید.
 
 هیچ repository، branch، Supabase project، Railway project/service/environment، domain، DNS، secret، storage یا workflow متعلق به سایر برنامه‌های مستقل کاربر نباید برای بررسی یا تغییر انتخاب شود. شناسه مشابه یا حساب مشترک، مجوز ورود به پروژه دیگر نیست.
 
