@@ -228,6 +228,7 @@ def test_all_registered_exact_broiler_profiles_are_connected_without_weakening_c
         "ARBOR_ACRES_BROILER_2022",
         "ARBOR_ACRES_PLUS",
         "ARBOR_ACRES_PLUS_S",
+        "ARIAN",
         "COBB_700",
         "COBB_800",
         "COBB500",
@@ -237,6 +238,14 @@ def test_all_registered_exact_broiler_profiles_are_connected_without_weakening_c
         "ROSS_708",
         "ROSS_BROILER_2022",
     }
+
+
+def test_arian_resolver_requires_explicit_proxy_acknowledgement_before_source_resolution():
+    request = SimpleNamespace(requirement_policy="auto", strain_profile_id="ARIAN")
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
+    assert exc.value.status_code == 422
+    assert "explicit acknowledgement" in str(exc.value.detail).lower()
 
 
 @pytest.mark.parametrize("strain", [
