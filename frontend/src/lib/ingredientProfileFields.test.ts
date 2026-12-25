@@ -61,4 +61,14 @@ describe("category-specific ingredient profile fields", () => {
     expect(fields.find((field) => field.key === "sid_lysine_pct")?.digestibilitySystem).toBe("SID");
     expect(keys).toContain("sid_met_cys_pct");
   });
+
+  it("allows carrier nutrient assays for premixes and additives without duplicate fields", () => {
+    for (const group of ["مکمل‌ها و پرمیکس‌ها", "افزودنی‌ها و آنزیم‌ها"]) {
+      const fields = getIngredientProfileFields(group);
+      const keys = fields.map((field) => field.key);
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(keys).toContain("crude_protein_pct");
+      expect(keys).toContain("amen_kcal_kg");
+    }
+  });
 });
