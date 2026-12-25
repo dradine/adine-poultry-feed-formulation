@@ -3309,7 +3309,7 @@ export default function App() {
                 canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
                 online={online}
                 canSyncLocal={Boolean(workspace?.tenantId && online)}
-                onSync={syncLocalTenantIngredient}
+                onSync={async (record) => { await syncLocalTenantIngredient(record); }}
                 onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
                 onArchive={archiveTenantIngredient}
                 onRestore={restoreTenantIngredient}
