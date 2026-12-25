@@ -18,7 +18,8 @@ const commonFeedFields: IngredientProfileField[] = [
   { key: "sodium_pct", label: "سدیم", unit: "%" },
   { key: "linoleic_acid_pct", label: "اسید لینولئیک", unit: "%" },
   { key: "ame_kcal_kg", label: "AME", unit: "kcal/kg" },
-  { key: "amen_kcal_kg", label: "AMEn", unit: "kcal/kg" }
+  { key: "amen_kcal_kg", label: "AMEn", unit: "kcal/kg" },
+  { key: "me_kcal_kg", label: "ME", unit: "kcal/kg" }
 ];
 
 const oilFields: IngredientProfileField[] = [
@@ -33,6 +34,7 @@ const oilFields: IngredientProfileField[] = [
   { key: "linoleic_acid_pct", label: "اسید لینولئیک", unit: "%" },
   { key: "ame_kcal_kg", label: "AME", unit: "kcal/kg" },
   { key: "amen_kcal_kg", label: "AMEn", unit: "kcal/kg" },
+  { key: "me_kcal_kg", label: "ME", unit: "kcal/kg" },
   { key: "oil_source", label: "منبع روغن", type: "text", placeholder: "مثلاً سویا، پالم، آفتابگردان" },
   { key: "refining_status", label: "وضعیت تصفیه", type: "text", placeholder: "خام / تصفیه‌شده / اسیدول" },
   { key: "fatty_acid_profile", label: "پروفایل اسیدهای چرب", type: "text" }
