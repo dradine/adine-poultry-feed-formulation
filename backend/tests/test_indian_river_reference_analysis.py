@@ -97,11 +97,13 @@ def test_indian_river_day14_starter_extension_requires_explicit_override_and_day
         target_market_weight_kg=2.4, age_day=14, starter_extension_end_day=14,
     )
     assert extended["phase"]["phase"] == "STARTER_EXTENDED"
+    assert extended["source_phase_code"] == "STARTER"
     day15 = analyze_indian_river_reference_formula(
         inclusions={"A": 1.0}, ingredients=[_ingredient("A")],
         target_market_weight_kg=2.4, age_day=15, starter_extension_end_day=14,
     )
     assert day15["phase"]["phase"] == "GROWER"
+    assert day15["source_phase_code"] == "GROWER"
     assert "STARTER_EXTENSION_TRANSITION_REQUIRES_REVIEW" in day15["release_gate"]["issues"]
 
 
