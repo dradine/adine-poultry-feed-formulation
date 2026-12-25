@@ -2850,7 +2850,7 @@ export default function App() {
                             );
                           })}
                           canSyncLocal={Boolean(workspace?.tenantId && online)}
-                          onSync={syncLocalTenantIngredient}
+                          onSync={async (record) => { await syncLocalTenantIngredient(record); }}
                           onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
                           onArchive={archiveTenantIngredient}
                           onRestore={restoreTenantIngredient}
