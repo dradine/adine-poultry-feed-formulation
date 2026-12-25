@@ -165,6 +165,7 @@ def test_exact_analysis_rejects_mass_imbalance_without_normalizing(monkeypatch):
 def test_exact_analysis_resolves_server_lot_assays_and_does_not_require_price(monkeypatch):
     payload = _payload().model_dump(mode="json")
     payload["requirement_policy"] = "breeder_recommendation"
+    payload["inclusions"] = {"MAIZE_GRAIN": 0.65, "SOYBEAN_MEAL_46": 0.35}
     payload["profile_provenance"]["evidence_class"] = "breeder_recommendation"
     base_ingredient = payload["ingredients"][0]
     payload["ingredients"] = []
