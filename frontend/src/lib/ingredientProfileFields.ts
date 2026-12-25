@@ -16,6 +16,7 @@ const commonFeedFields: IngredientProfileField[] = [
   { key: "calcium_pct", label: "کلسیم کل", unit: "%" },
   { key: "phosphorus_total_pct", label: "فسفر کل", unit: "%" },
   { key: "sodium_pct", label: "سدیم", unit: "%" },
+  { key: "linoleic_acid_pct", label: "اسید لینولئیک", unit: "%" },
   { key: "ame_kcal_kg", label: "AME", unit: "kcal/kg" },
   { key: "amen_kcal_kg", label: "AMEn", unit: "kcal/kg" }
 ];
@@ -76,9 +77,6 @@ const soybeanMealFields: IngredientProfileField[] = [
   { key: "koh_protein_solubility_pct", label: "حلالیت پروتئین در KOH", unit: "%" },
   { key: "trypsin_inhibitor_tiu_mg", label: "مهارکننده تریپسین", unit: "TIU/mg" },
   { key: "reactive_lysine_pct", label: "لیزین واکنش‌پذیر", unit: "%" },
-  { key: "total_lysine_pct", label: "لیزین کل", unit: "%" },
-  { key: "total_methionine_pct", label: "متیونین کل", unit: "%" },
-  { key: "total_cystine_pct", label: "سیستین کل", unit: "%" },
   { key: "source_crop", label: "منشأ دانه", type: "text" },
   { key: "extraction_process", label: "روش استخراج / فرآوری حرارتی", type: "text" }
 ];
@@ -87,14 +85,10 @@ const fieldsByGroup: Record<string, IngredientProfileField[]> = {
   "مواد پایه و انرژی‌زا": [
     ...commonFeedFields,
     ...aminoAcidFields,
-    { key: "linoleic_acid_pct", label: "اسید لینولئیک", unit: "%" },
     { key: "NDF_pct", label: "NDF", unit: "%" },
     { key: "ADF_pct", label: "ADF", unit: "%" },
     { key: "starch_pct", label: "نشاسته", unit: "%" },
     { key: "available_phosphorus_pct", label: "فسفر قابل استفاده", unit: "%" },
-    { key: "total_lysine_pct", label: "لیزین کل", unit: "%" },
-    { key: "total_methionine_pct", label: "متیونین کل", unit: "%" },
-    { key: "total_cystine_pct", label: "سیستین کل", unit: "%" },
     { key: "gross_energy_kcal_kg", label: "انرژی ناخالص", unit: "kcal/kg" },
     { key: "test_weight_kg_hl", label: "وزن هکتولیتر", unit: "kg/hl" },
     { key: "damaged_kernels_pct", label: "دانه آسیب‌دیده", unit: "%" },
