@@ -303,7 +303,7 @@ def solve_least_cost(
         numerator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.numerator_nutrient_id] for i in ingredients)
         denominator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.denominator_nutrient_id] for i in ingredients)
         ratios[f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}"] = (
-            numerator / denominator if denominator > 0 else math.nan
+            numerator / denominator * rc.ratio_scale if denominator > 0 else math.nan
         )
     status = "OPTIMAL" if run_mode == "OPERATIONAL" else "OPTIMAL_SCENARIO"
     actual_cost = (
