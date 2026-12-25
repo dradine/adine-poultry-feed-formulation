@@ -12,9 +12,25 @@ from .provenance import sha256_snapshot
 from .requirements import RequirementContext, eligible_requirement_ids, resolve_requirements
 from .schemas import FormulationRequest, RationAnalysisRequest
 
-# Only these product identities currently have an approved operational resolver mapping.
-# Research previews and source-catalogue previews use separate, non-production paths.
-OPERATIONAL_STRAIN_PROFILE_IDS = frozenset({"COBB500", "HUBBARD_EFFICIENCY_PLUS"})
+# Exact broiler product identities with an approved, versioned breeder profile in
+# the connected requirement registry. Membership only enables exact-source resolution;
+# it does NOT waive profile coverage, age/sex/digestibility, ingredient-policy, lot,
+# assay, or price gates. Profiles marked partial remain blocked for formulation.
+# IDs absent from this registry (e.g. Indian River until its own approved source rows
+# are connected) must never borrow another strain's values.
+OPERATIONAL_STRAIN_PROFILE_IDS = frozenset({
+    "ARBOR_ACRES_BROILER_2022",
+    "ARBOR_ACRES_PLUS",
+    "ARBOR_ACRES_PLUS_S",
+    "COBB_700",
+    "COBB_800",
+    "COBB500",
+    "HUBBARD_EFFICIENCY_PLUS",
+    "ROSS_308",
+    "ROSS_308_AP",
+    "ROSS_708",
+    "ROSS_BROILER_2022",
+})
 
 
 def ingredient_policy_scope_matches(scope: Any, context: RequirementContext) -> bool:
