@@ -308,10 +308,24 @@ async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str
 
     profiles = await fetch_requirement_profiles(include_draft=True)
     profile_provenance = request.profile_provenance
-    profile_matches = [
+    identity_profiles = [
         profile for profile in profiles
-        if resolved_strain in (profile.get("scope") or {}).get("strain_profile_ids", [profile.get("strain_profile_id")])
-        and (profile.get("strain_profile_versions") or {}).get("version_label") == request.profile_version
+        if resolved_strain in (profile.get("scope") or {}).get(
+            "strain_profile_ids", [profile.get("strain_profile_id")]
+        )
+    ]
+    if not identity_profiles:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED",
+                "strain_profile_id": request.strain_profile_id,
+                "message": "No registered source profile is mapped to this exact strain/product identity; no cross-strain source may be substituted.",
+            },
+        )
+    profile_matches = [
+        profile for profile in identity_profiles
+        if (profile.get("strain_profile_versions") or {}).get("version_label") == request.profile_version
         and profile.get("source_id") == profile_provenance.source_id
         and profile.get("source_version") == profile_provenance.source_version
         and str(profile.get("source_hash", "")).lower() == profile_provenance.source_hash.lower()
