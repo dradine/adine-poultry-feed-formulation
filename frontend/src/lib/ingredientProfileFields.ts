@@ -4,6 +4,7 @@ export type IngredientProfileField = {
   unit?: string;
   type?: "number" | "text";
   placeholder?: string;
+  digestibilitySystem?: "total" | "digestible" | "SID";
 };
 
 const commonFeedFields: IngredientProfileField[] = [
@@ -35,8 +36,40 @@ const oilFields: IngredientProfileField[] = [
   { key: "fatty_acid_profile", label: "پروفایل اسیدهای چرب", type: "text" }
 ];
 
+const aminoAcidFields: IngredientProfileField[] = [
+  { key: "total_lysine_pct", label: "لیزین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_methionine_pct", label: "متیونین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_cystine_pct", label: "سیستین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_met_cys_pct", label: "مجموع متیونین + سیستین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_threonine_pct", label: "ترئونین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_valine_pct", label: "والین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_isoleucine_pct", label: "ایزولوسین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_arginine_pct", label: "آرژینین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_tryptophan_pct", label: "تریپتوفان کل", unit: "%", digestibilitySystem: "total" },
+  { key: "total_leucine_pct", label: "لوسین کل", unit: "%", digestibilitySystem: "total" },
+  { key: "digestible_lysine_pct", label: "لیزین قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "digestible_methionine_pct", label: "متیونین قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "digestible_met_cys_pct", label: "مجموع متیونین + سیستین قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "digestible_threonine_pct", label: "ترئونین قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "digestible_valine_pct", label: "والین قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "digestible_isoleucine_pct", label: "ایزولوسین قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "digestible_arginine_pct", label: "آرژینین قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "digestible_tryptophan_pct", label: "تریپتوفان قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "digestible_leucine_pct", label: "لوسین قابل‌هضم", unit: "%", digestibilitySystem: "digestible" },
+  { key: "sid_lysine_pct", label: "لیزین SID", unit: "%", digestibilitySystem: "SID" },
+  { key: "sid_methionine_pct", label: "متیونین SID", unit: "%", digestibilitySystem: "SID" },
+  { key: "sid_met_cys_pct", label: "مجموع متیونین + سیستین SID", unit: "%", digestibilitySystem: "SID" },
+  { key: "sid_threonine_pct", label: "ترئونین SID", unit: "%", digestibilitySystem: "SID" },
+  { key: "sid_valine_pct", label: "والین SID", unit: "%", digestibilitySystem: "SID" },
+  { key: "sid_isoleucine_pct", label: "ایزولوسین SID", unit: "%", digestibilitySystem: "SID" },
+  { key: "sid_arginine_pct", label: "آرژینین SID", unit: "%", digestibilitySystem: "SID" },
+  { key: "sid_tryptophan_pct", label: "تریپتوفان SID", unit: "%", digestibilitySystem: "SID" },
+  { key: "sid_leucine_pct", label: "لوسین SID", unit: "%", digestibilitySystem: "SID" }
+];
+
 const soybeanMealFields: IngredientProfileField[] = [
   ...commonFeedFields,
+  ...aminoAcidFields,
   { key: "NDF_pct", label: "NDF", unit: "%" },
   { key: "ADF_pct", label: "ADF", unit: "%" },
   { key: "urease_activity_delta_ph", label: "فعالیت اوره‌آز", unit: "ΔpH" },
@@ -53,6 +86,8 @@ const soybeanMealFields: IngredientProfileField[] = [
 const fieldsByGroup: Record<string, IngredientProfileField[]> = {
   "مواد پایه و انرژی‌زا": [
     ...commonFeedFields,
+    ...aminoAcidFields,
+    { key: "linoleic_acid_pct", label: "اسید لینولئیک", unit: "%" },
     { key: "NDF_pct", label: "NDF", unit: "%" },
     { key: "ADF_pct", label: "ADF", unit: "%" },
     { key: "starch_pct", label: "نشاسته", unit: "%" },
@@ -100,6 +135,7 @@ const fieldsByGroup: Record<string, IngredientProfileField[]> = {
   ],
   "کنسانتره‌ها": [
     ...commonFeedFields,
+    ...aminoAcidFields,
     { key: "NDF_pct", label: "NDF", unit: "%" },
     { key: "ADF_pct", label: "ADF", unit: "%" },
     { key: "available_phosphorus_pct", label: "فسفر قابل استفاده", unit: "%" },
@@ -146,6 +182,7 @@ const fieldsByGroup: Record<string, IngredientProfileField[]> = {
   ],
   "سایر مواد اولیه": [
     ...commonFeedFields,
+    ...aminoAcidFields,
     { key: "NDF_pct", label: "NDF", unit: "%" },
     { key: "ADF_pct", label: "ADF", unit: "%" },
     { key: "starch_pct", label: "نشاسته", unit: "%" },
