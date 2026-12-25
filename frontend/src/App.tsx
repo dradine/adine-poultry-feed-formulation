@@ -365,6 +365,20 @@ export default function App() {
     if (!issues.length) issues.push("منبع یا نسخه آن هنوز تأیید علمی نشده یا سناریو با دامنه منبع تطبیق ندارد.");
     return Array.from(new Set(issues));
   })();
+  const analysisNutrientProfileKeys = new Set([
+    "crude_protein_pct", "ether_extract_pct", "crude_fibre_pct", "ash_pct",
+    "calcium_pct", "phosphorus_total_pct", "available_phosphorus_pct",
+    "sodium_pct", "chloride_pct", "potassium_pct", "linoleic_acid_pct",
+    "ame_kcal_kg", "amen_kcal_kg",
+    "total_lysine_pct", "total_methionine_pct", "total_cystine_pct", "total_met_cys_pct",
+    "total_threonine_pct", "total_valine_pct", "total_isoleucine_pct", "total_arginine_pct",
+    "total_tryptophan_pct", "total_leucine_pct",
+    "digestible_lysine_pct", "digestible_methionine_pct", "digestible_met_cys_pct",
+    "digestible_threonine_pct", "digestible_valine_pct", "digestible_isoleucine_pct",
+    "digestible_arginine_pct", "digestible_tryptophan_pct", "digestible_leucine_pct",
+    "sid_lysine_pct", "sid_methionine_pct", "sid_met_cys_pct", "sid_threonine_pct",
+    "sid_valine_pct", "sid_isoleucine_pct", "sid_arginine_pct", "sid_tryptophan_pct", "sid_leucine_pct"
+  ]);
   const manualAnalysisBlockers = [
     ...(!online ? ["اتصال اینترنت برقرار نیست؛ تحلیل آنلاین پس از برقراری اتصال در دسترس است."] : []),
     ...(!apiBaseUrl ? ["نشانی سرویس تحلیل پیکربندی نشده است؛ سرویس API در دسترس نیست."] : []),
@@ -382,8 +396,11 @@ export default function App() {
     ...(manualIncludedCompositionRows.length !== new Set(manualIncludedCompositionRows.map(({ row }) => row.ingredientId)).size ? ["هر ماده باید فقط یک‌بار در ترکیب جیره وجود داشته باشد."] : []),
     ...manualIncludedCompositionRows.flatMap(({ row }) => {
       const record = tenantIngredientRecords.find((item) => item.code === row.ingredientId);
-      const hasProfile = Object.values(record?.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && Number.isFinite(Number(entry.value)));
-      return hasProfile ? [] : [(row.ingredientNameSnapshot ?? ingredientCatalog.find((item) => item.ingredient_id === row.ingredientId)?.canonical_name ?? row.ingredientId) + ": آنالیز تغذیه‌ای قابل استفاده ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود."];
+      const hasProfile = Object.entries(record?.nutrient_profile ?? {}).some(([key, entry]: [string, any]) =>
+        analysisNutrientProfileKeys.has(key) && entry && typeof entry === "object"
+        && Number.isFinite(Number(entry.value)) && entry.basis === "as_fed"
+      );
+      return hasProfile ? [] : [(row.ingredientNameSnapshot ?? ingredientCatalog.find((item) => item.ingredient_id === row.ingredientId)?.canonical_name ?? row.ingredientId) + ": مقدار تغذیه‌ای قابل استفاده برای تحلیل (با مبنای As-fed) ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود."];
     })
   ];
   const manualAnalysisCanRun = manualAnalysisBlockers.length === 0;
@@ -2825,7 +2842,10 @@ export default function App() {
                           online={online}
                           collapsedByDefault={manualIncludedCompositionRows.length === 0 || manualIncludedCompositionRows.every(({ row }) => {
                             const record = tenantIngredientManagerRecords.find((item) => item.code === row.ingredientId);
-                            return Object.values(record?.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && Number.isFinite(Number(entry.value)));
+                            return Object.entries(record?.nutrient_profile ?? {}).some(([key, entry]: [string, any]) =>
+                              analysisNutrientProfileKeys.has(key) && entry && typeof entry === "object"
+                              && Number.isFinite(Number(entry.value)) && entry.basis === "as_fed"
+                            );
                           })}
                           canSyncLocal={Boolean(workspace?.tenantId && online)}
                           onSync={syncLocalTenantIngredient}
