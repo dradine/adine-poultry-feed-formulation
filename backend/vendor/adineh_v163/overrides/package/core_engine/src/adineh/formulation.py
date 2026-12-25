@@ -134,7 +134,9 @@ def solve_least_cost(
         raise FormulationError("at least one nutrient or ratio constraint is required")
 
     currencies = set()
-    price_flags = {bool(ing.price_available) for ing in ingredients}
+    if any(not isinstance(ing.price_available, bool) for ing in ingredients):
+        raise FormulationError("price_available must be an explicit boolean")
+    price_flags = {ing.price_available for ing in ingredients}
     if len(price_flags) != 1:
         raise FormulationError("mixed priced and unpriced ingredient pools are not allowed; either price the complete pool or formulate without prices")
     all_prices_available = price_flags == {True}
@@ -157,8 +159,13 @@ def solve_least_cost(
                 raise FormulationError(
                     f"{ing.ingredient_id}: APPROVED_LOT_ASSAY status lacks same-lot assay provenance"
                 )
-        if isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float)) or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0:
-            raise FormulationError(f"{ing.ingredient_id}: invalid cost_per_kg")
+        zero_cost_entry_probe = run_mode == "SCENARIO" and objective_name.startswith("ENTRY_PRICE_")
+        if (
+            isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float))
+            or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0
+            or (all_prices_available and ing.cost_per_kg == 0 and not zero_cost_entry_probe)
+        ):
+            raise FormulationError(f"{ing.ingredient_id}: invalid cost_per_kg; positive price is required except for the explicit entry-price probe")
         if all_prices_available:
             if not ing.cost_currency or not isinstance(ing.cost_currency, str):
                 raise FormulationError(f"{ing.ingredient_id}: cost currency is required")
