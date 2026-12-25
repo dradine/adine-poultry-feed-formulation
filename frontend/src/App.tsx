@@ -2546,7 +2546,9 @@ export default function App() {
         ? "در صف همگام‌سازی با فضای کاری قرار گرفت."
         : "فعلاً فقط روی این دستگاه ذخیره شد؛ پس از ورود به فضای کاری و اتصال آنلاین همگام می‌شود.";
       setDraftMessage(targetDraftId
-        ? `اطلاعات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} ${formulationMode === "build" ? "ساخت Candidate از ذخیره پیش‌نویس مستقل است." : "تحلیل مستقل از ذخیره است."}`
+        ? (formulationMode === "build"
+          ? `اطلاعات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} ساخت Candidate از ذخیره پیش‌نویس مستقل است.`
+          : `ترکیب و مشخصات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} تحلیل مستقل از ذخیره است.`)
         : `پیش‌نویس جدید همراه با ${formulationMode === "build" ? "مواد انتخابی و قیمت‌ها" : "ترکیب دقیق مواد"} ذخیره شد؛ ${syncStatusMessage}`);
       setCounts(await getLocalCounts(localScopeId));
       setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
@@ -2704,7 +2706,7 @@ export default function App() {
                 <span className="panel-icon">{formulationMode === "analyze" ? <Beaker size={18} /> : <Wheat size={18} />}</span>
               </div>
               <section className="candidate-launch-panel" aria-label={formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات ساخت جیره جدید"}>
-                <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "تعریف مسئله ساخت جیره جدید"}</strong><span>{formulationMode === "analyze" ? "فرمول ثابت · بدون بهینه‌سازی" : "حل‌گر inclusion مواد را تعیین می‌کند"}</span></div>
+                <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات جیره"}</strong><span>{formulationMode === "analyze" ? "فرمول ثابت · بدون بهینه‌سازی" : "حل‌گر inclusion مواد را تعیین می‌کند"}</span></div>
                 <div className="form-grid">
                   <p className="muted-note">{formulationMode === "analyze" ? "ابتدا مشخصات گله و مواد اولیه را تکمیل کنید؛ دکمه تحلیل در انتهای بخش ترکیب جیره قرار دارد." : "ابتدا سویه، جنس، سن و فاز را مشخص کنید؛ سپس مواد کاتالوگ، قیمت و پروفایل تغذیه‌ای As-fed را برای پیش‌نمایش پژوهشی انتخاب کنید. برای این مسیر lot لازم نیست."}</p>
                 </div>
