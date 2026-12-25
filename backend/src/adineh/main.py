@@ -1781,6 +1781,7 @@ async def analyze_ration(
                             "SOYBEAN_MEAL_46": {"SBM_46_GLOBAL"},
                             "DICALCIUM_PHOSPHATE": {"NASEM2026_TABLE6_1_AS_FED"},
                             "SALT": {"NASEM2026_TABLE6_1_AS_FED"},
+                            "SODIUM_CHLORIDE": {"NASEM2026_TABLE6_1_AS_FED"},
                             "SOYBEAN_OIL": {"SOYBEAN_OIL_FEEDTABLES"},
                             "PALM_OIL": {"PALM_OIL_FEEDTABLES"},
                         }
