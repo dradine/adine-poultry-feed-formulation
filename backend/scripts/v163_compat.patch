@@ -97,7 +97,7 @@
 +            numerator / denominator * rc.ratio_scale if denominator > 0 else math.nan
          )
  
- --- a/backend/src/adineh_v163/validator.py
+--- a/backend/src/adineh_v163/validator.py
 +++ b/backend/src/adineh_v163/validator.py
 @@ -24,6 +24,7 @@
      nutrient_metadata: Mapping[str, Mapping[str, object]] | None = None,
