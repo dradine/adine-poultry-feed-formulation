@@ -2690,6 +2690,8 @@ export default function App() {
                   <p className="field-error">پیش‌نیازهای باقی‌مانده برای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</p>
                 )}
                 {selectedCandidateLots.length === 0 && formulationMode === "build" && (
+                  <>
+                  <p className="muted-note">ثبت محموله برای پیش‌نمایش پژوهشی کاتالوگ‌محور لازم نیست؛ محموله و آنالیز تأییدشده فقط برای مسیر عملیاتی لازم است.</p>
                   <div className="row-actions">
                     <button type="button" className="secondary-button" onClick={() => { setPage("ingredients"); setShowIngredientForm(true); }}>
                       ثبت محموله و آنالیز (برای مسیر عملیاتی)
@@ -2698,6 +2700,7 @@ export default function App() {
                       بررسی منبع و پروفایل نیازها
                     </button>
                   </div>
+                  </>
                 )}
                 <p className="muted-note">{formulationMode === "analyze" ? (manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "برای تحلیل معتبر، سویه، سن، جنس، فاز، مواد و درصد ورود آن‌ها و شواهد ترکیب مغذی باید مشخص باشند. در صورت نبود داده معتبر، مورد نامشخص گزارش می‌شود و داده تخمینی جایگزین نخواهد شد.") : "موانع نمایش‌داده‌شده فقط مربوط به Candidate عملیاتی هستند؛ مسیر پژوهشی از کاتالوگ و پروفایل‌های صریحاً واردشده استفاده می‌کند و بدون محموله اجرا می‌شود."}</p>
               </section>
@@ -3129,7 +3132,7 @@ export default function App() {
                         <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
                         {candidateResult.preview_only && <p className="muted-note">پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · پوشش کامل همه نیازمندی‌ها: خیر</p>}
                         {candidateResult.nutrient_coverage_status === "partial" && <div className="notice-banner compact"><ShieldAlert size={18} /><div><strong>نیازمندی‌های خارج از پوشش مواد منتخب</strong><p>{(candidateResult.omitted_requirement_ids ?? []).map((id: string) => referenceNutrientLabel(id)).join("، ") || "فهرست در دسترس نیست"}</p><p>این موارد نامشخص هستند، نه صفر؛ حل‌گر فقط قیود دارای داده مشترک را رعایت کرده است.</p></div></div>}
-                        {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
+                        {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.preview_only && candidateResult.currency === "IRR" ? Number(candidateResult.cost_per_kg_as_fed) / 10 : candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.preview_only && candidateResult.currency === "IRR" ? "تومان" : candidateResult.currency}</strong></p>}
                         {Array.isArray(candidateResult.alternatives) ? candidateResult.alternatives.map((option: Record<string, any>) => (
                           <div className="source-decision" key={option.label}>
                             <strong>{option.label === "ECONOMIC_LEAST_COST" ? "جیره اقتصادی" : option.label === "BALANCED_SUPPLY_DIVERSIFIED" ? "جیره متعادل با تنوع تأمین" : option.label === "BALANCED_COST_QUALITY" ? "جیره متعادل با شاخص کیفیت" : option.label === "BALANCED_HIGHER_SPEC" ? "جیره متعادل با پروفایل سطح بالاتر" : option.label === "PREMIUM_HIGHER_SPEC" ? "جیره حرفه‌ای با پروفایل سطح بالاتر" : "جیره حرفه‌ای با شاخص کیفیت"}</strong>
