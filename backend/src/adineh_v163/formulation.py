@@ -37,6 +37,8 @@ class Ingredient:
     source_locator: str | None = None
     variant_id: str | None = None
     lot_id: str | None = None
+    # False means the ingredient matrix is valid but no verified active price is available.
+    price_available: bool = True
 
 
 @dataclass(frozen=True)
@@ -140,6 +142,16 @@ def solve_least_cost(
         raise FormulationError("at least one nutrient or ratio constraint is required")
 
     currencies = set()
+    if any(not isinstance(ing.price_available, bool) for ing in ingredients):
+        raise FormulationError("price_available must be an explicit boolean")
+    price_flags = {ing.price_available for ing in ingredients}
+    if len(price_flags) != 1:
+        raise FormulationError("mixed priced and unpriced ingredient pools are not allowed; either price the complete pool or formulate without prices")
+    all_prices_available = price_flags == {True}
+    if not all_prices_available and (objective_coefficients is None or objective_name == "MIN_COST"):
+        raise FormulationError("an unpriced formulation requires an explicit non-economic objective; MIN_COST cannot run without prices")
+    if not all_prices_available and max_cost_per_kg is not None:
+        raise FormulationError("a cost cap cannot be applied when ingredient prices are unavailable")
     for ing in ingredients:
         if ing.matrix_status not in (_OPERATIONAL_MATRIX_STATUSES if run_mode == "OPERATIONAL" else _SCENARIO_MATRIX_STATUSES):
             raise FormulationError(
@@ -159,14 +171,15 @@ def solve_least_cost(
         if (
             isinstance(ing.cost_per_kg, bool) or not isinstance(ing.cost_per_kg, (int, float))
             or not math.isfinite(ing.cost_per_kg) or ing.cost_per_kg < 0
-            or (ing.cost_per_kg == 0 and not zero_cost_entry_probe)
+            or (all_prices_available and ing.cost_per_kg == 0 and not zero_cost_entry_probe)
         ):
-            raise FormulationError(
-                f"{ing.ingredient_id}: invalid cost_per_kg; positive price is required except for the explicit entry-price probe"
-            )
-        if not ing.cost_currency or not isinstance(ing.cost_currency, str):
-            raise FormulationError(f"{ing.ingredient_id}: cost currency is required")
-        currencies.add(ing.cost_currency)
+            raise FormulationError(f"{ing.ingredient_id}: invalid cost_per_kg; positive price is required except for the explicit entry-price probe")
+        if all_prices_available:
+            if not ing.cost_currency or not isinstance(ing.cost_currency, str):
+                raise FormulationError(f"{ing.ingredient_id}: cost currency is required")
+            currencies.add(ing.cost_currency)
+        elif ing.cost_currency is not None or float(ing.cost_per_kg) != 0:
+            raise FormulationError(f"{ing.ingredient_id}: unpriced ingredients must not carry a placeholder price or currency")
         if (
             isinstance(ing.min_inclusion, bool) or isinstance(ing.max_inclusion, bool)
             or not isinstance(ing.min_inclusion, (int, float)) or not isinstance(ing.max_inclusion, (int, float)) or not math.isfinite(ing.min_inclusion) or not math.isfinite(ing.max_inclusion)
@@ -185,7 +198,7 @@ def solve_least_cost(
                 meta.validate()
             except ValueError as exc:
                 raise FormulationError(f"{ing.ingredient_id}/{n}: {exc}") from exc
-    if len(currencies) != 1:
+    if all_prices_available and len(currencies) != 1:
         raise FormulationError(f"all ingredient prices must use one currency; got {sorted(currencies)}")
 
     actual_cost_coefficients = {i.ingredient_id: float(i.cost_per_kg) for i in ingredients}
@@ -310,7 +323,7 @@ def solve_least_cost(
     if not res.success:
         return FormulationResult(
             "INFEASIBLE" if res.status == 2 else "SOLVER_ERROR",
-            {}, None, res.message, run_mode, next(iter(currencies)), None, None, False,
+            {}, None, res.message, run_mode, next(iter(currencies)) if currencies else None, None, None, False,
             tuple(sorted({i.matrix_status for i in ingredients})),
             objective_value=None, objective_name=objective_name,
             cost_cap_per_kg=max_cost_per_kg,
@@ -329,7 +342,10 @@ def solve_least_cost(
             numerator / denominator * rc.ratio_scale if denominator > 0 else math.nan
         )
     status = "OPTIMAL" if run_mode == "OPERATIONAL" else "OPTIMAL_SCENARIO"
-    actual_cost = sum(inclusions[i.ingredient_id] * float(i.cost_per_kg) for i in ingredients)
+    actual_cost = (
+        sum(inclusions[i.ingredient_id] * float(i.cost_per_kg) for i in ingredients)
+        if all_prices_available else None
+    )
     sensitivity = None
     try:
         ub_marginals = list(res.ineqlin.marginals) if A_ub else []
@@ -376,8 +392,8 @@ def solve_least_cost(
     except Exception as exc:
         sensitivity = {"status": "UNAVAILABLE", "reason": f"sensitivity extraction failed: {type(exc).__name__}"}
     return FormulationResult(
-        status, inclusions, float(actual_cost), res.message, run_mode,
-        next(iter(currencies)), totals, ratios, False,
+        status, inclusions, float(actual_cost) if actual_cost is not None else None, res.message, run_mode,
+        next(iter(currencies)) if currencies else None, totals, ratios, False,
         tuple(sorted({i.matrix_status for i in ingredients})),
         objective_value=float(res.fun), objective_name=objective_name,
         cost_cap_per_kg=max_cost_per_kg, sensitivity_report=sensitivity,
