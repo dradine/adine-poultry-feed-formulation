@@ -428,3 +428,31 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 **گام بعدی اجباری:** طراحی و پیاده‌سازی قرارداد AutoFormulation مستقل، resolver سویه/فاز از ورودی حداقلی گله، انتخاب server-side از مواد و lotهای variant-bound و تأییدشده، سپس تولید چند گزینه با solver موجود و validator مستقل. هیچ گیت علمی/داده‌ای حذف نشود. پس از تأیید داده زنده، آزمون end-to-end باید بدون ارسال ingredients/requirements/price انجام شود و همه nutrientها با همان سویه/جنس/سن/وزن و همان سیستم انرژی/هضم‌پذیری کاتالوگ مقایسه شوند. PR #4 Draft و unmerged باقی بماند.
 
 این commit صرفاً handoff و گزارش آزمون را ثبت می‌کند؛ کد اجرایی یا داده زنده تغییر نکرده است.
+
+
+## پیشرفت پیاده‌سازی قرارداد ورودی حداقلی — ۲۰۲۶-۱۲-۲۶
+
+روی شاخه `integration/v1.6.3-engine`:
+- در `backend/src/adineh/schemas.py` مدل `AutoFormulationRequest` اضافه شد.
+- ورودی اجباری: `strain_profile_id`، `age_day`، `live_weight_g`.
+- پیش‌فرض جنس `as_hatched` است و تعداد قطعه اختیاری است.
+- `target_price_per_kg` اختیاری است.
+- `preferred_ingredient_ids` و `ingredient_price_hints_per_kg` اختیاری‌اند؛ preferenceها نباید به allow-list تبدیل شوند.
+- تست‌های `backend/tests/test_auto_formulation_request.py` افزوده شدند تا درخواست حداقلی بدون ingredients/requirements/price، ورودی‌های اختیاری و رد قیمت‌های نامعتبر را بررسی کنند.
+- Commit کد/تست: `20b556e2188bb64189303d6c53282e4184ba3210` (در این نقطه HEAD شاخه).
+
+**وضعیت اتصال:** این مرحله فقط قرارداد و تست مدل است. هنوز endpoint خودکار، resolver سمت سرور برای requirements، pool انتخاب lot/variant، objective غیرقیمتی برای حالت بدون قیمت، تولید گزینه‌های قابل مقایسه، قیمت هدف به‌عنوان objective، یا UI این مسیر اضافه نشده‌اند. تا تکمیل این موارد نباید ادعای ساخت جیره خودکار شود.
+
+**CI این commit:** Root CI run `51861468718` هنگام ثبت handoff هنوز در حال اجرا بود؛ Vendor run `51861468812` pending گزارش شد. تا دریافت conclusion نهایی، PASS/FAIL اعلام نشود.
+
+### ادامه اجباری
+1. نتیجه CI همین SHA را poll کن و تست `test_auto_formulation_request.py` را در لاگ pytest پیدا و تأیید کن.
+2. AutoFormulation API را با ورودی حداقلی به requirement resolver سمت سرور متصل کن؛ profile/source/version/sex/age/weight band و پوشش کامل باید از داده ثبت‌شده استخراج شوند، نه از client.
+3. انتخاب مواد باید tenant-scoped و server-side از lotهای verified، COA-approved، variant-bound به variant تأییدشده، assay کامل و policy مصرف منطبق با سویه/سن باشد. هیچ fallback به ingredient_id به‌عنوان variant_id مجاز نیست.
+4. چون قیمت اختیاری است، موتور باید مسیر non-price objective مستقل و علمی/فنی تعریف‌شده داشته باشد؛ مقدار صفر یا قیمت مصنوعی را به LP تحمیل نکن. قیمت‌های user hint نیز تا زمان اعتبارسنجی، نباید جایگزین quote فعال شوند.
+5. برای target price، objective نزدیک‌شدن به هدف مستقل از cap فعلی `target_price_per_kg` طراحی شود؛ backward compatibility حفظ شود.
+6. بعد از ساخت هر گزینه، validator مستقل، mass balance، inclusion bounds، nutrient compatibility و source provenance اجرا شود.
+7. تست E2E با درخواست فقط سویه/سن/وزن اجرا شود؛ ابتدا fixtureهای دارای provenance واقعی و معتبر، سپس داده زنده. وقتی pool زنده خالی است، API باید دلیل دقیق را برگرداند و fail-closed بماند.
+8. تطبیق کاتالوگ فقط برای همان سویه/جنس/سن/وزن و همان energy/digestibility system انجام شود؛ برای تمام nutrientهای required، جدول requirement/supply/delta/pass ارائه شود.
+9. UI خلوت فارسی RTL برای ورودی حداقلی، گزینه‌ها، مقایسه، انتخاب، ویرایش و گزارش مشتری ساخته شود.
+10. PR #4 همچنان Draft و unmerged باقی بماند؛ deploy و UI smoke test فقط پس از تکمیل endpoint و CI انجام شود.
