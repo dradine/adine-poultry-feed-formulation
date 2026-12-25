@@ -258,7 +258,7 @@ test("starting a fresh analysis from the home screen does not overwrite the prev
 
   const drafts = page.locator(".draft-section");
   await expect(drafts.locator(".draft-row")).toHaveCount(1);
-  await page.getByRole("button", { name: "بازگشت به صفحه اصلی" }).click();
+  await page.locator(".workspace-heading").getByRole("button", { name: "بازگشت به صفحه اصلی" }).click();
   await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
 
   const freshName = page.getByLabel("نام جیره / نام گله");
