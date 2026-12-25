@@ -456,3 +456,12 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 8. تطبیق کاتالوگ فقط برای همان سویه/جنس/سن/وزن و همان energy/digestibility system انجام شود؛ برای تمام nutrientهای required، جدول requirement/supply/delta/pass ارائه شود.
 9. UI خلوت فارسی RTL برای ورودی حداقلی، گزینه‌ها، مقایسه، انتخاب، ویرایش و گزارش مشتری ساخته شود.
 10. PR #4 همچنان Draft و unmerged باقی بماند؛ deploy و UI smoke test فقط پس از تکمیل endpoint و CI انجام شود.
+
+
+## Solver price-optional update (2026-12-26)
+
+- Commits: `d81109a8314494a9b0b43b727cf81a178d0781bd` (solver overlay), `3816c1aa31672940e8de27a2e6eea95de4dc8f08` (regression tests), `d7839f82da1e683b062877cae01d3c5f027297da` (patch notes), `9a031bae57586ededfb39e17672b5635598fe626` (product rule), `88588fe21d3e2b131f7d9f385e338dcd2677490a` (architecture note).
+- The LP core now has an explicit `price_available` flag. Entirely unpriced pools require an explicit non-economic objective; mixed priced/unpriced pools and cost caps without prices are rejected; output cost/currency are null, not zero.
+- Added regression coverage for feasible unpriced optimization, missing objective/cost-cap rejection and mixed-pool rejection.
+- This is a solver foundation only. Active API schema, route, adapter and UI are not yet wired to auto-build from flock details. The live tenant still has zero approved assays, variants and ingredient-use policies; no operational formula can be generated yet.
+- CI must finish on the current HEAD before this change is accepted. Next: connect price-optional schema/adapter, implement server-side requirement and variant-bound ingredient pool, define an auditable nutrition-first objective, then run real API/catalogue parity tests. PR #4 remains Draft and unmerged.
