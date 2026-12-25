@@ -1708,7 +1708,7 @@ async def analyze_ration(
         raise HTTPException(status_code=403, detail="Only owners and nutritionists may analyze rations.")
     try:
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
-        from adineh_v163.manual_workbench import analyze_manual_formula
+        from adineh_v163.manual_workbench import analyze_manual_formula, analyze_manual_formula_partial
 
         ingredient_ids = [item.ingredient_id for item in payload.ingredients]
         lot_ids = [str(item.lot_id) for item in payload.ingredients if item.lot_id]
@@ -1736,23 +1736,155 @@ async def analyze_ration(
             )
 
         analysis_payload = payload
-        analysis_run_mode = "SCENARIO" if payload.requirement_policy == "synthetic" else "OPERATIONAL_ANALYSIS"
-        if analysis_run_mode == "OPERATIONAL_ANALYSIS":
+        analysis_run_mode = "SCENARIO" if payload.requirement_policy == "synthetic" else ("RESEARCH_PREVIEW" if any(item.lot_id is None for item in payload.ingredients) else "OPERATIONAL_ANALYSIS")
+        ingredient_profile_warnings: list[str] = []
+        reference_library_cache: dict[str, Any] | None = None
+        if analysis_run_mode in {"OPERATIONAL_ANALYSIS", "RESEARCH_PREVIEW"}:
             server_resolved_items = []
             for requested in payload.ingredients:
                 if not requested.lot_id:
-                    # Explicit user-entered ingredient profiles are accepted only as
-                    # non-operational analysis inputs. The server fingerprints the
-                    # exact submitted values; they are never promoted to lab evidence.
+                    # A missing profile remains missing. It is included in the exact
+                    # formula and reported as unknown by the v1.6.3 partial diagnostic;
+                    # it is never converted to a zero-valued nutrient matrix.
                     if not requested.nutrients:
+                        server_resolved_items.append(requested.model_copy(update={
+                            "provenance": None,
+                            "cost_per_kg": None, "cost_currency": None, "cost_basis": None, "cost_provenance": None,
+                        }))
+                        continue
+
+                    evidence_classes = {
+                        nutrient.provenance.evidence_class if nutrient.provenance else None
+                        for nutrient in requested.nutrients.values()
+                    }
+                    if evidence_classes == {"literature_prior"}:
+                        if reference_library_cache is None:
+                            reference_library_cache = await fetch_ingredient_reference_library()
+                        ingredient_provenance = requested.provenance
+                        profile_prefix = "ingredient_reference_profiles/"
+                        if ingredient_provenance is None or not ingredient_provenance.locator.startswith(profile_prefix):
+                            raise HTTPException(
+                                status_code=422,
+                                detail={"code": "REFERENCE_PROFILE_IDENTITY_REQUIRED", "ingredient_id": requested.ingredient_id},
+                            )
+                        profile_id = ingredient_provenance.locator.removeprefix(profile_prefix)
+                        reference_profile = next(
+                            (row for row in reference_library_cache.get("profiles", []) if str(row.get("profile_id")) == profile_id),
+                            None,
+                        )
+                        expected_reference_ingredient = {
+                            "SALT": "SODIUM_CHLORIDE",
+                        }.get(requested.ingredient_id, requested.ingredient_id)
+                        if (
+                            reference_profile is None
+                            or reference_profile.get("ingredient_id") != expected_reference_ingredient
+                            or reference_profile.get("basis") != "as_fed"
+                            or reference_profile.get("profile_status") not in {"partial", "approved"}
+                        ):
+                            raise HTTPException(
+                                status_code=422,
+                                detail={"code": "REFERENCE_PROFILE_NOT_COMPATIBLE", "ingredient_id": requested.ingredient_id},
+                            )
+                        source_version = reference_profile.get("source_versions") or {}
+                        source_document = source_version.get("source_documents") or {}
+                        source_id = source_document.get("source_id")
+                        version_label = source_version.get("version_label")
+                        source_hash = source_version.get("sha256")
+                        license_status = source_document.get("license_status") or "unknown"
+                        if (
+                            not source_id or not version_label or not source_hash
+                            or ingredient_provenance.source_id != source_id
+                            or ingredient_provenance.source_version != version_label
+                            or ingredient_provenance.source_hash != source_hash
+                        ):
+                            raise HTTPException(
+                                status_code=422,
+                                detail={"code": "REFERENCE_PROFILE_PROVENANCE_MISMATCH", "ingredient_id": requested.ingredient_id},
+                            )
+                        reference_aliases = {
+                            "AMEn": {"AMEN_BROILER", "AMEn", "AMEN"},
+                            "AMEN": {"AMEN_BROILER", "AMEn", "AMEN"},
+                            "PHOSPHORUS_AVAILABLE": {"AVAILABLE_P_BROILER", "PHOSPHORUS_AVAILABLE"},
+                        }
+                        resolved_nutrients = {}
+                        for nutrient_id, nutrient in requested.nutrients.items():
+                            nutrient_provenance = nutrient.provenance
+                            value_prefix = "ingredient_reference_values/"
+                            if nutrient_provenance is None or not nutrient_provenance.locator.startswith(value_prefix):
+                                raise HTTPException(
+                                    status_code=422,
+                                    detail={"code": "REFERENCE_VALUE_LOCATOR_REQUIRED", "ingredient_id": requested.ingredient_id, "nutrient_id": nutrient_id},
+                                )
+                            reference_value_id = nutrient_provenance.locator.removeprefix(value_prefix)
+                            reference_value = next(
+                                (row for row in reference_profile.get("values", []) if str(row.get("reference_value_id")) == reference_value_id),
+                                None,
+                            )
+                            allowed_ids = reference_aliases.get(nutrient_id, {nutrient_id})
+                            if (
+                                reference_value is None
+                                or reference_value.get("nutrient_id") not in allowed_ids
+                                or reference_value.get("basis") != "as_fed"
+                                or nutrient.basis != "as_fed"
+                                or nutrient_provenance.source_id != source_id
+                                or nutrient_provenance.source_version != version_label
+                                or nutrient_provenance.source_hash != source_hash
+                            ):
+                                raise HTTPException(
+                                    status_code=422,
+                                    detail={"code": "REFERENCE_VALUE_PROVENANCE_MISMATCH", "ingredient_id": requested.ingredient_id, "nutrient_id": nutrient_id},
+                                )
+                            expected_value = float(reference_value["mean_value"])
+                            source_unit = str(reference_value["unit"])
+                            if source_unit == "%" and nutrient.unit == "g/kg":
+                                expected_value *= 10.0
+                            elif source_unit != nutrient.unit:
+                                raise HTTPException(
+                                    status_code=422,
+                                    detail={"code": "REFERENCE_VALUE_UNIT_MISMATCH", "ingredient_id": requested.ingredient_id, "nutrient_id": nutrient_id},
+                                )
+                            if nutrient.value is None or not math.isclose(float(nutrient.value), expected_value, rel_tol=0.0, abs_tol=1e-8):
+                                raise HTTPException(
+                                    status_code=422,
+                                    detail={"code": "REFERENCE_VALUE_NUMERIC_MISMATCH", "ingredient_id": requested.ingredient_id, "nutrient_id": nutrient_id},
+                                )
+                            resolved_provenance = SourceProvenance(
+                                source_id=source_id,
+                                source_version=version_label,
+                                source_hash=source_hash,
+                                locator=f"ingredient_reference_values/{reference_value_id}",
+                                evidence_class="literature_prior",
+                                license_status=license_status,
+                            )
+                            resolved_nutrients[nutrient_id] = nutrient.model_copy(update={"provenance": resolved_provenance})
+                        resolved_profile_provenance = SourceProvenance(
+                            source_id=source_id,
+                            source_version=version_label,
+                            source_hash=source_hash,
+                            locator=f"ingredient_reference_profiles/{profile_id}",
+                            evidence_class="literature_prior",
+                            license_status=license_status,
+                        )
+                        server_resolved_items.append(requested.model_copy(update={
+                            "nutrients": resolved_nutrients,
+                            "provenance": resolved_profile_provenance,
+                            "cost_per_kg": None, "cost_currency": None, "cost_basis": None, "cost_provenance": None,
+                        }))
+                        ingredient_profile_warnings.append(
+                            f"REFERENCE_LITERATURE_PRIOR: {requested.ingredient_id} از منبع {source_id}/{version_label} با وضعیت منبع {source_version.get('approval_status', 'unknown')} و مجوز {license_status} استفاده شد؛ فقط پیش‌نمایش پژوهشی و غیرتولیدی."
+                        )
+                        continue
+
+                    if evidence_classes != {"user_entered"}:
                         raise HTTPException(
                             status_code=422,
-                            detail={"code": "ANALYSIS_NUTRIENT_PROFILE_MISSING", "ingredient_id": requested.ingredient_id,
-                                    "message": "برای این ماده هیچ مقدار مغذی ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود."},
+                            detail={"code": "DIRECT_PROFILE_REQUIRES_SINGLE_EXPLICIT_EVIDENCE_CLASS", "ingredient_id": requested.ingredient_id},
                         )
+                    # User-entered values are fingerprinted server-side and never
+                    # promoted to laboratory evidence.
                     resolved_nutrients = {}
                     for nutrient_id, nutrient in requested.nutrients.items():
-                        if nutrient.provenance.evidence_class != "user_entered":
+                        if nutrient.provenance is None or nutrient.provenance.evidence_class != "user_entered":
                             raise HTTPException(
                                 status_code=422,
                                 detail={"code": "DIRECT_PROFILE_REQUIRES_USER_ENTERED_EVIDENCE",
@@ -1898,13 +2030,42 @@ async def analyze_ration(
                     "message": str(exc),
                 }
         if not analyzable_requirements:
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "ANALYSIS_NO_COMPLETE_NUTRIENT_COVERAGE",
-                    "message": "No requested nutrient has a complete, comparable approved assay across every selected ingredient.",
-                    "missing_requirements": missing_requirement_reasons,
-                },
+            partial = analyze_manual_formula_partial(
+                analysis_payload.inclusions,
+                analysis_payload.ingredients,
+                analysis_payload.requirements,
+            )
+            result = {
+                **partial,
+                "status": "ANALYSIS_ONLY_NO_FORMULA_CHANGE",
+                "result_class": "analysis",
+                "compliance_status": "UNKNOWN_INCOMPLETE_DATA" if partial.get("analysis_mode") == "PARTIAL_DATA_ONLY" else partial.get("status"),
+                "inclusions": dict(payload.inclusions),
+                "mass_balance": float(partial["active_profile_validation"]["mass_fraction"]),
+                "cost_per_kg_as_fed": None,
+                "currency": None,
+                "ingredient_use_policy_assessment": [],
+                "analysis_suggestions": [],
+                "partial_data_only": True,
+                "warnings": list(requirement_resolution.get("warnings", []))
+                    + ingredient_profile_warnings
+                    + list(partial.get("warnings", []))
+                    + [f"{nutrient_id}: {reason}" for nutrient_id, reason in missing_requirement_reasons.items()],
+                "requirement_resolution": requirement_resolution,
+                "source_snapshot_hash": request_snapshot_hash(analysis_payload),
+                "engine_id": "manual_formula_analysis_v163",
+                "engine_version": "1.6.3",
+                "application_version": __version__,
+                "tenant_id": principal.tenant_id,
+                "production_eligible": False,
+                "approval_required": True,
+                "formula_changed": False,
+                "optimization_performed": False,
+            }
+            return await _persist_response(
+                analysis_payload, result, principal,
+                engine_id="manual_formula_analysis_v163",
+                result_class="analysis",
             )
         engine_payload = analysis_payload.model_copy(update={"requirements": analyzable_requirements})
         (
@@ -2085,8 +2246,9 @@ async def analyze_ration(
             "ingredient_use_policy_assessment": policy_assessments,
             "analysis_suggestions": analysis_suggestions,
             "warnings": list(requirement_resolution.get("warnings", []))
+                + ingredient_profile_warnings
                 + (["USER_ENTERED_INGREDIENT_PROFILE: این تحلیل بر پایه داده‌های واردشده توسط کاربر است؛ مقادیر آزمایشگاهی تأییدشده محسوب نمی‌شوند و خروجی مجوز تولید نیست."]
-                   if any(item.lot_id is None for item in payload.ingredients) else [])
+                   if any(item.lot_id is None and item.nutrients for item in payload.ingredients) else [])
                 + policy_warnings
                 + [f"{nutrient_id}: {reason}" for nutrient_id, reason in missing_requirement_reasons.items()],
             "requirement_resolution": requirement_resolution,
