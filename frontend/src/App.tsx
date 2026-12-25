@@ -415,7 +415,7 @@ export default function App() {
         category: catalogItem.ingredient_group, grade: catalogItem.grade ?? null,
         manufacturer: catalogItem.manufacturer ?? null, sku: catalogItem.sku ?? null,
         aliases: catalogItem.aliases ?? [], nutrient_profile: catalogItem.nutrient_profile ?? {},
-        scientific_status: "nutrient_profile_missing", archived_at: null, record_version: 1,
+        scientific_status: "nutrient_profile_missing", archived_at: null, record_version: 0,
         created_at: null, updated_at: null, cloud: false
       });
     }
