@@ -129,6 +129,7 @@ function resolveNutrientValue(
   const profileKey = mapping.byDigestibility?.[digestibility] ?? mapping.key;
   const entry = profile[profileKey];
   if (!entry || typeof entry !== "object" || entry.basis !== "as_fed") return null;
+  if (entry.value === null || entry.value === undefined || entry.value === "") return null;
   const raw = Number(entry.value);
   if (!Number.isFinite(raw) || raw < 0) return null;
   if (mapping.byDigestibility && entry.digestibility_system !== digestibility) return null;
