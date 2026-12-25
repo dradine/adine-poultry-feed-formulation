@@ -26,6 +26,9 @@ export type ResearchCandidateDecision = {
   target_value?: number | null;
   value_redacted?: boolean;
   ratio_energy_nutrient_id?: string | null;
+  ratio_numerator_unit?: string | null;
+  ratio_denominator_unit?: string | null;
+  constraint_role?: string | null;
 };
 
 const ZERO_HASH = "0".repeat(64);
@@ -167,12 +170,13 @@ export function buildResearchCandidateInputs(args: {
   const ids = args.rows.map((row) => row.ingredientId);
   const duplicateIds = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
   const unknownIngredientIds = [...new Set(ids.filter((id) => !catalogById.has(id) && !recordByCode.has(id)))];
+  const consideredDecisions = args.decisions.filter((decision) => decision.constraint_role !== "informational");
   const missingPrices: string[] = [];
   const perIngredient = args.rows.map((row) => {
     const record = recordByCode.get(row.ingredientId);
     const profile = record?.nutrient_profile ?? {};
     const nutrients: Record<string, Record<string, any>> = {};
-    for (const decision of args.decisions) {
+    for (const decision of consideredDecisions) {
       if (decision.value_redacted || (decision.lower_value == null && decision.target_value == null && decision.upper_value == null)) continue;
       const resolved = resolveNutrientValue(decision, profile, row.ingredientId, record?.record_version ?? 1);
       if (resolved) nutrients[decision.nutrient_id] = resolved;
@@ -207,20 +211,20 @@ export function buildResearchCandidateInputs(args: {
       },
     };
   });
-  const supportedDecisions = args.decisions.filter((decision) =>
+  const supportedDecisions = consideredDecisions.filter((decision) =>
     perIngredient.every((ingredient) => Boolean(ingredient.nutrients[decision.nutrient_id]))
     && (!decision.ratio_energy_nutrient_id || perIngredient.every((ingredient) => Boolean(ingredient.nutrients[decision.ratio_energy_nutrient_id!])))
     && !decision.value_redacted
     && (decision.lower_value != null || decision.target_value != null || decision.upper_value != null)
   );
   const supportedIds = new Set(supportedDecisions.map((decision) => decision.nutrient_id));
-  const omittedRequirementIds = args.decisions
+  const omittedRequirementIds = consideredDecisions
     .filter((decision) => !supportedIds.has(decision.nutrient_id))
     .map((decision) => decision.nutrient_id);
   const missingByIngredient = perIngredient.map((ingredient) => ({
     ingredientId: ingredient.ingredient_id,
     ingredientName: ingredient.canonical_name,
-    missingNutrientIds: args.decisions
+    missingNutrientIds: consideredDecisions
       .filter((decision) => !ingredient.nutrients[decision.nutrient_id])
       .map((decision) => decision.nutrient_id),
   }));
