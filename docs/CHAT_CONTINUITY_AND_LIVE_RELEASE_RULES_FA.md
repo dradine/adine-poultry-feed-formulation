@@ -1,6 +1,62 @@
 # دستورالعمل تداوم کار بین چت‌ها و انتشار قابل مشاهده در برنامه اصلی
 
-آخرین بازبینی: ۱۴۰۵/۰۹/۲۸ (۲۰۲۶-۱۲-۱۹)
+## وضعیت معتبر و مرجع شروع چت بعدی — ۱۴۰۵/۱۰/۰۴ (۲۰۲۶-۱۲-۲۵)
+
+این بخش بر هر یادداشت تاریخی پایین سند مقدم است. چت بعدی باید از همین وضعیت ادامه دهد و تصمیم‌های قدیمی متعارض را تکرار نکند.
+
+### مرز پروژه
+- تنها مخزن مجاز: `dradine/adine-poultry-feed-formulation`.
+- شاخه فعال انتشار: `integration/v1.6.3-engine`.
+- پروژه Supabase اختصاصی جیره: `rizjpwmyvxvtbyzcnnvr`.
+- Railway project/environment/service IDs و دامنه‌های مجاز فقط از `docs/PROJECT_ISOLATION_GUARD_FA.md` خوانده شوند.
+- Frontend مستقیم و تأییدشده جیره: `https://adineh-frontend-production.up.railway.app/`.
+- API مستقیم جیره: `https://adineh-api-production.up.railway.app/`.
+- دامنه `app.adinepoultryhealth.ir` فعلاً به سایت مستقل کلینیک و Supabase دیگری پاسخ می‌دهد؛ قرنطینه است. از آن استفاده نکن و DNS/دامنه‌اش را تغییر نده.
+- هیچ تغییری در مخزن، Supabase، Railway یا دامنه پروژه‌های مستقل دیگر مجاز نیست.
+
+### تصمیم قطعی رابط کاربری
+- صفحه ورود باید دقیقاً دو اقدام اصلی داشته باشد: «تحلیل جیره موجود» و «ساخت جیره جدید».
+- دکمه ساخت در داشبورد باقی می‌ماند، اما تا تکمیل و تأیید تحلیل، فقط توسعه تحلیل مجاز است؛ مسیر ساخت را توسعه/بازطراحی نکن.
+- داخل صفحه تحلیل هیچ تب ساخت، Candidate، Solver یا Re-optimization نمایش داده نشود.
+- «نام جیره / نام گله» الزامی و پیش از جزئیات آکاردئونی قابل مشاهده است.
+- انتخاب پیش‌نویس قدیمی و ذخیره ترکیب باید همان draft ID را به‌روزرسانی کند؛ شروع تحلیل تازه از داشبورد باید انتخاب قبلی را پاک کند تا پیش‌نویس قدیمی overwrite نشود.
+- پیام ذخیره باید بین «فقط روی این دستگاه» و «در صف همگام‌سازی با فضای کاری» تمایز روشن داشته باشد.
+
+### علت فنی و رفتار جدید تحلیل
+- snapshot زنده Supabase در ۲۰۲۶-۱۲-۲۵: ۶۵ ingredient_catalog، یک lot با وضعیت unverified، صفر ingredient_analyses، ۲۴ tenant_ingredients فعال که هر ۲۴ مورد پروفایل عددی ندارند، ۳۵ requirement_profiles (۲۷ approved، یک blocked، ۷ draft)، ۶۲ source_versions (۷ approved، ۵۵ draft)، صفر ingredient_use_policies، ۱۳۳ ingredient_reference_profiles (۹۱ partial، ۴۰ missing، ۲ ambiguous) و ۴۸۳ reference values.
+- برای Cobb500، منبع `COBB500_2022` نسخه `2022-01` دارای ۱۶ ردیف متصل و تأییدشده است، اما coverage جزئی است؛ فقط همان ردیف‌ها قابل تحلیل‌اند و مواد مغذی خارج از پوشش unknown می‌مانند.
+- علت اصلی توقف قبلی: همه ۲۴ ماده tenant فاقد پروفایل عددی بودند و مسیر تحلیل، نبود پروفایل را blocker کامل می‌گرفت.
+- کد PR #70 مسیر exact formula بدون lot را به `RESEARCH_PREVIEW` متصل می‌کند؛ قیمت برای تحلیل مواد مغذی اجباری نیست. پروفایل‌های مرجع فقط با ingredient/profile code دقیق، as-fed basis، شناسه value، source hash و provenance سمت سرور پذیرفته می‌شوند.
+- نگاشت محدود: ذرت، کنجاله سویا ۴۶٪، DCP، نمک و روغن سویا/پالمِ مشخص. «روغن گیاهی» عمومی، فرماسید، انزیمیت و مکمل ویتامین تا دریافت هویت دقیق و برچسب/COA unknown می‌مانند.
+- گزارش جزئی known subtotal و missing ingredients/nutrients را نشان می‌دهد؛ هیچ داده مفقودی صفر فرض نمی‌شود، درصدهای فرمول ثابت می‌مانند، re-optimization انجام نمی‌شود و `production_eligible=false` است.
+
+### وضعیت PR و آزمون‌ها
+- PR #70: `https://github.com/dradine/adine-poultry-feed-formulation/pull/70`.
+- شاخه اصلاحی: `fix/existing-ration-analysis-guardrails-2026-12-25`.
+- آخرین head هنگام ثبت: `59dd5ced73247415ab08fcbd607d99b17f3b4a32`.
+- وضعیت: همه آزمون‌های PR PASS، اما PR هنوز merge و deploy نشده است.
+- Existing ration analysis PR validation: run `51814653133` (pull_request) و `51814647682` (push) موفق؛ ۱۱۲۴ تست بک‌اند و ۱۵ تست Playwright، به‌علاوه typecheck، unit، build و PWA موفق.
+- Adineh CI: run `51814653178` موفق؛ archive/scientific asset integrity، backend tests/API image و frontend/PWA/offline browser tests همگی موفق.
+- Stage 8 database verification: run `51814653124` موفق؛ migration/seed clean database، pgTAP، race harness و backup/restore round-trip موفق.
+- این موفقیت‌ها هنوز deployment جدید را ثابت نمی‌کنند. بعد از merge باید workflowهای vendor v1.6.3، deploymentهای واقعی هر دو سرویس و verifierهای زنده دوباره بررسی شوند.
+
+### وضعیت زنده پیش از PR #70
+- Frontend deployment: `8f45fe95-d374-4f98-87bb-b5909894aa1e` روی commit `762c76165d90366f557921bde9a4f84b542980b6`.
+- API deployment: `f3ea5864-2d6f-4596-8da5-122fadaf6697` روی commit `35e53da602d36781b578fc3796b8947f97ee153d`. مقایسه tree نشان داد فایل‌های backend بین این دو commit یکسان‌اند؛ اختلاف SHA به‌تنهایی علت تحلیل نیست.
+- API قبل از درخواست در حالت sleeping بود، اما verifier پس از بیدارشدن `/ready` را با HTTP 200 و `supabase: ok` تأیید کرد.
+- verifier روی bundle مستقیم Frontend تأیید کرد که Supabase ref برابر پروژه جیره و API base URL برابر سرویس API جیره است.
+- صفحه تحلیل در مرورگر با مسیر «ادامه فقط با حافظه محلی» باز شد؛ اجرای authenticated analysis بدون نشست کاربر در اختیار عامل نیست و نباید با credential جعلی تست شود.
+
+### گام‌های اجباری بعدی
+1. PR #70 را فقط پس از تأیید mergeability و سبز بودن تمام checkها به `integration/v1.6.3-engine` ادغام کن (squash مناسب است).
+2. منتظر اجرای vendor/CI پس از merge بمان؛ مطمئن شو canonical v1.6.3 package تغییر ناخواسته نکرده است.
+3. Railway deploymentهای Frontend و API را بررسی کن؛ هر دو باید از شاخه فعال و commit مورد انتظار باشند.
+4. روی deploymentهای جدید verifier بساز: API `/ready`، bundle مستقیم Frontend برای Supabase/API ref، و browser UI در local-only mode برای نام اجباری و فرم تحلیل.
+5. برای اجرای authenticated analysis، کاربر باید با حساب خودش وارد workspace شود؛ بدون session او ادعای اجرای زنده نکن.
+6. پس از انتشار، این سند و handoff را با commit، deployment IDs، verifier IDs و نتیجه واقعی به‌روز کن.
+
+
+آخرین بازبینی: ۱۴۰۵/۱۰/۰۴ (۲۰۲۶-۱۲-۲۵)
 
 این سند دستورالعمل اجرایی دائمی برای هر دستیار، عامل یا جلسه جدیدی است که روی مخزن آدینه کار می‌کند. این قواعد بر گزارش‌های قدیمی‌تر و فرضیات جلسه‌ای مقدم‌اند؛ مگر آنکه کاربر صریحاً تصمیم جدیدی ثبت کند.
 
@@ -34,9 +90,9 @@
 
 ## ۳. معماری محصول غیرقابل تغییر خودسرانه
 
-برنامه فعلاً فقط برای جوجه گوشتی است و صفحه اصلی باید دو مسیر روشن داشته باشد:
+برنامه فعلاً فقط برای جوجه گوشتی است و صفحه اصلی باید دقیقاً دو دکمه روشن داشته باشد. گزینه ساخت در داشبورد می‌ماند، اما تا تأیید تکمیل تحلیل توسعه داده نمی‌شود:
 1. **تحلیل جیره موجود:** درصدهای ورودی دقیقاً ثابت؛ فقط تحلیل و گزارش. normalization، اصلاح خودکار و بهینه‌سازی ممنوع.
-2. **ساخت جیره جدید:** انتخاب سویه/جنس/سن/فاز/وزن هدف و شرایط قیمت/مواد؛ حل‌گر و اعتبارسنج مستقل پشت صحنه.
+2. **ساخت جیره جدید:** ورودی دوم داشبورد؛ مسیر موجود حفظ می‌شود اما فعلاً توسعه/بازطراحی نمی‌شود.
 
 پیچیدگی موتور و زیرساخت باید پشت صحنه بماند، نه اینکه به معنای حذف کنترل علمی باشد. سناریوهای اقتصادی/متعادل/حرفه‌ای، Workbench، جایگزینی مواد، موجودی، Robust و Multi-Blend طبق نقشه راه و قراردادهای موتور تکمیل شوند. پیش‌نمایش پژوهشی از Candidate عملیاتی جدا بماند.
 
@@ -73,7 +129,7 @@
 - اسناد قدیمی را بی‌صدا بازنویسی نکن؛ snapshot تاریخی را تاریخ‌دار نگه دار و وضعیت جدید را در بخش جدید ثبت کن.
 - secret، token، کلید یا داده شخصی را در سند/commit/log قرار نده.
 
-## ۶. وضعیت آخرین تغییر UI در زمان نگارش
+## ۶. سابقه تاریخی UI (برای اطلاع؛ وضعیت فعلی در بخش معتبر ابتدای سند است)
 
 - PR #23: https://github.com/dradine/adine-poultry-feed-formulation/pull/23
 - شاخه: `fix/formulation-center-single-action-v2-2026-12-19`
