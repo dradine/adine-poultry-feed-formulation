@@ -230,6 +230,7 @@ def analyze_indian_river_reference_formula(
         "status": "ANALYSIS_ONLY_NO_FORMULA_CHANGE",
         "analysis_mode": "INDIAN_RIVER_REFERENCE_COMPARISON",
         "strain_profile_id": "INDIAN_RIVER",
+        "sex_basis": "as_hatched",
         "profile_code": selected_profile,
         "profile_kind": profile_kind,
         "age_day": age_day,
@@ -261,6 +262,7 @@ def analyze_indian_river_reference_formula(
         "partial_data_only": any(row["status"] in {"MISSING_INPUT_DATA", "SOURCE_SYSTEM_MAPPING_NOT_AVAILABLE", "SOURCE_CONFLICT"} for row in nutrient_results),
         "warnings": [
             "مقایسه فقط با جدول عددی Indian River نسخه ۲۰۲۲ انجام شده است؛ مکمل ۲۰۲۵ راهنمای تفسیری است، نه جدول عددی جایگزین.",
+            "مشخصات تغذیه‌ای این منابع بر مبنای As-hatched است؛ تفکیک عددی نر/ماده از این جدول استنتاج نمی‌شود.",
             "مقادیر مواد اولیه ورودی کاربر هستند و این مسیر آنالیز lot، COA یا تأیید آزمایشگاهی را احراز نمی‌کند.",
             "مقادیر TARGET_REFERENCE و SPECIFICATION_REFERENCE به‌صورت خودکار حداقل قطعی نیستند؛ CRUDE_PROTEIN در منبع راهنمایی است، نه الزام.",
             "ADDED_AMOUNT به معنی مقدار افزوده‌شده در هر کیلو خوراک کامل است و از غلظت کل مواد اولیه استنتاج نمی‌شود.",
