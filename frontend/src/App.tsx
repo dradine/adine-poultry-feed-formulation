@@ -20,6 +20,7 @@ import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 import { RationCompositionEditor, type RationCompositionRow, type RationCatalogIngredient } from "./components/RationCompositionEditor";
 import { TenantIngredientManager, type ManagedTenantIngredient, type TenantIngredientRevision } from "./components/TenantIngredientManager";
 import { buildResearchCandidateInputs } from "./lib/researchCandidate";
+import { filterFormulaDraftsByMode, getFormulaDraftMode } from "./lib/formulaDraftModes";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "inventory" | "settings";
 
@@ -2557,12 +2558,13 @@ export default function App() {
     }
   }
 
-  function loadDraftIntoAnalysis(draft: LocalFormulaDraft, edit: boolean) {
-    if (!edit && draft.mode === "build") {
-      setDraftMessage("این پیش‌نویس برای ساخت جیره است و هنوز درصد نهایی مواد ندارد؛ برای ادامه، آن را با گزینه ویرایش ساخت باز کنید.");
+  function loadDraftIntoMode(draft: LocalFormulaDraft, expectedMode: "build" | "analyze", edit: boolean) {
+    const storedMode = getFormulaDraftMode(draft);
+    if (storedMode !== expectedMode) {
+      setDraftMessage("نوع این پیش‌نویس با محیط فعلی یکسان نیست؛ هیچ داده‌ای بارگذاری نشد.");
       return;
     }
-    const targetMode: "build" | "analyze" = edit ? (draft.mode ?? "analyze") : "analyze";
+    const targetMode = expectedMode;
     setDraftName(draft.name); setDraftStrain(draft.strainProfileId); setDraftAge(String(draft.ageDay));
     setDraftSex(draft.sexBasis === "unknown" ? "mixed" : draft.sexBasis); setDraftPhase(draft.phaseCode);
     setDraftMarketWeight(draft.targetMarketWeightG == null ? "" : String(draft.targetMarketWeightG));
@@ -2571,9 +2573,13 @@ export default function App() {
     setDraftDigestibilityPreference(draft.digestibilityPreference ?? "auto");
     setEarlyDeveloping(draft.earlyDeveloping); setArianProxyAcknowledged(draft.proxyAcknowledged);
     if (targetMode === "build") {
+      setManualBatchSizeKg("1000");
+      setRationCompositionRows([]);
       setBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 5000));
       setCandidateIngredientRows(draft.compositionRows ?? []);
     } else {
+      setBatchSizeKg("5000");
+      setCandidateIngredientRows([]);
       setManualBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 1000));
       setRationCompositionRows(draft.compositionRows ?? []);
     }
@@ -2581,6 +2587,8 @@ export default function App() {
     setEditingDraftId(edit ? draft.id : null); setFormulationMode(targetMode);
     setManualAnalysisResult(null); setManualAnalysisMessage("");
     setCandidateResult(null); setCandidateMessage("");
+    setRequirementPreview(null); setLastFormulationRequest(null);
+    setWorkbenchBaseInclusions(null); setWorkbenchResult(null); setWorkbenchMessage("");
     setDraftMessage(draft.compositionRows?.length
       ? (targetMode === "build" ? "پیش‌نویس ساخت بارگذاری شد؛ مواد انتخابی و قیمت‌های ثبت‌شده حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
       : "این پیش‌نویس قدیمی ترکیب مواد ذخیره‌شده ندارد؛ هیچ ترکیب دیگری به آن نسبت داده نشد. مواد را وارد و سپس ذخیره کنید.");
@@ -2671,8 +2679,8 @@ export default function App() {
               </div>
               <div className="dashboard-actions">
                 <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
-                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
-                  setCandidateIngredientRows([]); setBatchSizeKg("5000");
+                  setSelectedDraftId(null); setEditingDraftId(null); setDraftToDelete(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
+                  setCandidateIngredientRows([]); setBatchSizeKg("5000"); setRequirementPreview(null); setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchResult(null); setWorkbenchMessage("");
                   setFormulationMode("build");
                   setManualAnalysisResult(null); setManualAnalysisMessage("");
                   setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
@@ -2681,7 +2689,8 @@ export default function App() {
                   <span>ساخت جیره جدید</span>
                 </button>
                 <button type="button" className="dashboard-action dashboard-action-analysis" onClick={() => {
-                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
+                  setSelectedDraftId(null); setEditingDraftId(null); setDraftToDelete(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
+                  setCandidateIngredientRows([]); setBatchSizeKg("5000"); setRequirementPreview(null); setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchResult(null); setWorkbenchMessage("");
                   setFormulationMode("analyze");
                   setManualAnalysisResult(null); setManualAnalysisMessage("");
                   setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
@@ -3325,16 +3334,22 @@ export default function App() {
                   <button className="primary-button" type="submit"><Plus size={16} /> {editingDraftId ? "ذخیره تغییرات پیش‌نویس" : "ذخیره پیش‌نویس"}</button>
                 </div>
               </form>
-              {formulaDrafts.length > 0 && (
+              {filterFormulaDraftsByMode(formulaDrafts, formulationMode).length > 0 && (
                 <div className="draft-section">
-                  <div className="draft-section-heading"><strong>پیش‌نویس‌های ذخیره‌شده</strong><span>{formulaDrafts.length.toLocaleString("fa-IR")} مورد</span></div>
+                  <div className="draft-section-heading"><strong>{formulationMode === "build" ? "پیش‌نویس‌های ساخت جیره" : "پیش‌نویس‌های تحلیل جیره"}</strong><span>{filterFormulaDraftsByMode(formulaDrafts, formulationMode).length.toLocaleString("fa-IR")} مورد</span></div>
                   <div className="draft-list">
-                    {formulaDrafts.map((draft) => <div className={"draft-row " + (selectedDraftId === draft.id ? "draft-row-selected" : "")} key={draft.id}>
+                    {filterFormulaDraftsByMode(formulaDrafts, formulationMode).map((draft) => <div className={"draft-row " + (selectedDraftId === draft.id ? "draft-row-selected" : "")} key={draft.id}>
                       <div className="min-w-0 flex-1"><strong>{draft.name}</strong><small>{draft.strainProfileId.replaceAll("_", " ")} · روز {draft.ageDay.toLocaleString("fa-IR")} · {draft.phaseCode} · {draft.compositionRows?.length ?? 0} ماده · {draft.syncState === "synced" ? "همگام‌شده" : draft.syncState === "conflict" ? "دارای تعارض همگام‌سازی" : "ذخیره محلی / در صف همگام‌سازی"}</small></div>
                       <span>{new Date(draft.updatedAt).toLocaleDateString("fa-IR")}</span>
                       <div className="row-actions">
-                        <button type="button" className="secondary-button" onClick={() => loadDraftIntoAnalysis(draft, false)}>انتخاب برای تحلیل</button>
-                        <button type="button" className="secondary-button" onClick={() => loadDraftIntoAnalysis(draft, true)}>ویرایش</button>
+                        {formulationMode === "build" ? (
+                          <button type="button" className="secondary-button" onClick={() => loadDraftIntoMode(draft, "build", true)}>ویرایش پیش‌نویس ساخت</button>
+                        ) : (
+                          <>
+                            <button type="button" className="secondary-button" onClick={() => loadDraftIntoMode(draft, "analyze", false)}>بارگذاری در تحلیل</button>
+                            <button type="button" className="secondary-button" onClick={() => loadDraftIntoMode(draft, "analyze", true)}>ویرایش پیش‌نویس تحلیل</button>
+                          </>
+                        )}
                         <button type="button" className="secondary-button danger-button" onClick={() => { setDraftToDelete(draft); setDraftDeleteConfirmation(""); }}>حذف…</button>
                       </div>
                     </div>)}
