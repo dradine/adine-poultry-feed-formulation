@@ -283,6 +283,7 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
             source_locator=item.provenance.locator,
             variant_id=None,
             lot_id=str(item.lot_id) if item.lot_id else None,
+            price_available=has_price,
         ))
     return result
 
