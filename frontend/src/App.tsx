@@ -592,13 +592,19 @@ export default function App() {
       // drafts, formula rows, lots and analyses into that workspace. Values and
       // scientific approval states are preserved unchanged.
       if (workspace?.tenantId && online && workspaces.length === 1) {
-        const adoption = await adoptLocalOnlyDataToWorkspace(workspace.tenantId);
-        if (adoption.adopted > 0) {
-          setCounts(await getLocalCounts(workspace.tenantId));
-          setFormulaDrafts(await getLocalFormulaDrafts(workspace.tenantId));
-          setIngredients(await getLocalIngredientLots(workspace.tenantId));
-          setAnalysisRecords(await getLocalIngredientAnalyses(workspace.tenantId));
-          setSyncMessage("اطلاعات محلی قبلی به فضای کاری منتقل شد؛ همگام‌سازی ابری در حال انجام است.");
+        try {
+          const adoption = await adoptLocalOnlyDataToWorkspace(workspace.tenantId);
+          if (adoption.adopted > 0) {
+            setCounts(await getLocalCounts(workspace.tenantId));
+            setFormulaDrafts(await getLocalFormulaDrafts(workspace.tenantId));
+            setIngredients(await getLocalIngredientLots(workspace.tenantId));
+            setAnalysisRecords(await getLocalIngredientAnalyses(workspace.tenantId));
+            setSyncMessage("اطلاعات محلی قبلی به فضای کاری منتقل شد؛ همگام‌سازی ابری در حال انجام است.");
+          }
+        } catch (error) {
+          setSyncMessage(error instanceof Error
+            ? `انتقال اطلاعات محلی انجام نشد؛ نسخه محلی حفظ شده است: ${error.message}`
+            : "انتقال اطلاعات محلی انجام نشد؛ نسخه محلی حفظ شده است.");
         }
       }
       const localRows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
