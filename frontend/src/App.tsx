@@ -572,7 +572,14 @@ export default function App() {
       // drafts, formula rows, lots and analyses into that workspace. Values and
       // scientific approval states are preserved unchanged.
       if (workspace?.tenantId && online && workspaces.length === 1) {
-        await adoptLocalOnlyDataToWorkspace(workspace.tenantId);
+        const adoption = await adoptLocalOnlyDataToWorkspace(workspace.tenantId);
+        if (adoption.adopted > 0) {
+          setCounts(await getLocalCounts(workspace.tenantId));
+          setFormulaDrafts(await getLocalFormulaDrafts(workspace.tenantId));
+          setIngredients(await getLocalIngredientLots(workspace.tenantId));
+          setAnalysisRecords(await getLocalIngredientAnalyses(workspace.tenantId));
+          setSyncMessage("اطلاعات محلی قبلی به فضای کاری منتقل شد؛ همگام‌سازی ابری در حال انجام است.");
+        }
       }
       const localRows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
       let cloudRows: Array<Record<string, any>> = [];
