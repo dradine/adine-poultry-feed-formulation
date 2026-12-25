@@ -230,13 +230,24 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
             matrix_status = "APPROVED_LOT_ASSAY"
             evidence_class = "APPROVED_SAME_LOT_ASSAY"
         elif run_mode == "RESEARCH_PREVIEW":
-            if (
-                item.provenance.evidence_class not in {"user_entered", "literature_prior", "laboratory"}
+            if item.provenance is None or item.provenance.evidence_class not in {"user_entered", "literature_prior", "laboratory"}:
+                raise V163AdapterError(
+                    "V163_RESEARCH_PREVIEW_PROVENANCE_REQUIRED",
+                    "Research preview requires explicitly identified user-entered, literature-prior or laboratory composition.",
+                )
+            if item.cost_per_kg is None:
+                if any(value is not None for value in (item.cost_currency, item.cost_basis, item.cost_provenance)):
+                    raise V163AdapterError("V163_INCOMPLETE_PRICE_METADATA", "Omit all price fields when no verified price is available.")
+            elif (
+                item.cost_per_kg <= 0
+                or item.cost_currency != request.currency
+                or item.cost_basis != "per_kg_as_fed"
+                or item.cost_provenance is None
                 or item.cost_provenance.evidence_class not in {"user_entered", "price_quote"}
             ):
                 raise V163AdapterError(
-                    "V163_RESEARCH_PREVIEW_PROVENANCE_REQUIRED",
-                    "Research preview requires explicitly identified user-entered, literature-prior or laboratory composition and user-entered/quoted prices.",
+                    "V163_RESEARCH_PREVIEW_PRICE_PROVENANCE_REQUIRED",
+                    "A supplied research-preview price must be positive, as-fed and explicitly sourced.",
                 )
             matrix_status = "MANUAL_SCENARIO"
             evidence_class = "MANUAL_EXPERT_OVERRIDE"
