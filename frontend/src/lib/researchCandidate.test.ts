@@ -71,4 +71,22 @@ describe("catalog-based research candidate inputs", () => {
     expect(result.duplicateIds).toEqual(["A"]);
     expect(result.ingredients[0].cost_per_kg).toBeNull();
   });
+
+  it("does not coerce null or blank nutrient entries to zero", () => {
+    const result = buildResearchCandidateInputs({
+      rows: [
+        { ingredientId: "A", priceTomanPerKg: "1000" },
+        { ingredientId: "B", priceTomanPerKg: "1000" },
+      ],
+      catalog: [],
+      tenantRecords: [
+        { code: "A", nutrient_profile: { crude_protein_pct: { value: null, unit: "%", basis: "as_fed" } } },
+        { code: "B", nutrient_profile: { crude_protein_pct: { value: "", unit: "%", basis: "as_fed" } } },
+      ],
+      decisions: [{ nutrient_id: "CRUDE_PROTEIN", unit: "g/kg", basis: "as_fed", lower_value: 180 }],
+    });
+    expect(result.supportedDecisions).toHaveLength(0);
+    expect(result.ingredients.every((item) => Object.keys(item.nutrients).length === 0)).toBe(true);
+  });
+
 });
