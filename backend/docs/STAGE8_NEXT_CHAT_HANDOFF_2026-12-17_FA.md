@@ -407,3 +407,24 @@ Commit ثبت سند نیازمندی: `30ec510813edb009f4ebc9908f9f5e4198a48386
 CI روی HEAD ممیزی پیشین `4ce3e2d341f6946403222294a555dc73876cc0cd`: Root PR run `51858669570` SUCCESS، Vendor `51858662817` SUCCESS، DB `51858669563` SUCCESS؛ Root push `51858662810` در آخرین poll هنوز frontend job در حال اجرا بود. این شواهد به commitهای بعدی منتقل نمی‌شوند.
 
 در این ممیزی فقط مستندات به‌روزرسانی شد؛ هیچ کد اجرایی ساخت جیره، migration یا داده زنده تغییر نکرد.
+
+
+## آزمون پذیرش ساخت خودکار و تطبیق کاتالوگ — ۲۰۲۶-۱۲-۲۶
+
+HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3cdb0e90a5`.
+- آزمون workflow «فقط سویه/سن/وزن، قیمت و مواد اختیاری» انجام شد: FAIL / NOT IMPLEMENTED.
+- هیچ `AutoFormulationRequest` یا route خودکار مبتنی بر مشخصات گله وجود ندارد.
+- `MultiScenarioFormulationRequest` از `FormulationRequest` ارث می‌برد؛ ingredients و requirements اجباری‌اند. route چندسناریو مواد client را به adapter می‌دهد.
+- `fetch_approved_lot_inputs` ورودی خالی را رد می‌کند و lotهای supplied می‌خواهد.
+- UI هنوز Research Preview و Candidate عملیاتی نیازمند lot/محموله را نشان می‌دهد.
+- هدف قیمت هنوز در موتور Multi-Scenario سقف سخت است، نه objective نزدیک‌شدن به هدف.
+- سویه‌های عملیاتی فعلی فقط COBB500 و HUBBARD_EFFICIENCY_PLUS هستند.
+- recheck زنده فقط‌خواندنی: ۲ lot، صفر assay تأییدشده، صفر variant تأییدشده، صفر policy مصرف تأییدشده، ۲۷ requirement profile تأییدشده، ۳۲۹۵ requirement value و ۲ quote قیمت.
+- CI روی HEAD قبلی: Root run `51859813654` SUCCESS؛ Vendor run `51859813771` SUCCESS. لاگ Vendor: ۱۱۳۰ تست core engine، ۴۸۶ تست v1.6.3 و ۵ تست بانک مواد اولیه همگی PASS.
+- suite کاتالوگ، round-trip ۱٬۶۴۳ ردیف BreederSpecResolver و golden testهای Ross/Arbor Acres/Cobb 500 را اجرا می‌کند. این صحت داده مرجع را تأیید می‌کند، نه مقایسه یک جیره خودکار واقعی.
+- نمونه goldenهای Cobb 500 Medium/Large: Starter: AMEn 2900، digestible Lys 1.26%، Met 0.48%، Met+Cys 0.94%، Thr 0.86%، Arg 1.36%، Ca 0.96%، Available P منبع‌نامشخص 0.58%. Grower 1: AMEn 2950، Lys 1.16%، Met 0.47%، Met+Cys 0.88%، Thr 0.78%، Arg 1.25%، Ca 0.80%، Available P منبع‌نامشخص 0.40%.
+- این مقادیر استاندارد مرجع هستند، نه خروجی جیره؛ تا زمان ساخت جیره واقعی، گزارش انطباق خروجی با کاتالوگ ممکن نیست.
+
+**گام بعدی اجباری:** طراحی و پیاده‌سازی قرارداد AutoFormulation مستقل، resolver سویه/فاز از ورودی حداقلی گله، انتخاب server-side از مواد و lotهای variant-bound و تأییدشده، سپس تولید چند گزینه با solver موجود و validator مستقل. هیچ گیت علمی/داده‌ای حذف نشود. پس از تأیید داده زنده، آزمون end-to-end باید بدون ارسال ingredients/requirements/price انجام شود و همه nutrientها با همان سویه/جنس/سن/وزن و همان سیستم انرژی/هضم‌پذیری کاتالوگ مقایسه شوند. PR #4 Draft و unmerged باقی بماند.
+
+این commit صرفاً handoff و گزارش آزمون را ثبت می‌کند؛ کد اجرایی یا داده زنده تغییر نکرده است.
