@@ -1125,6 +1125,119 @@ export default function App() {
     if (activeLots.length !== new Set(activeLots.map((lot) => lot.ingredientId)).size) {
       blockers.push("هر ماده باید فقط یک‌بار در ترکیب جیره وجود داشته باشد.");
     }
+    if (draftStrain === "INDIAN_RIVER") {
+      if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+        setManualAnalysisMessage("برای تحلیل مرجع Indian River، اتصال آنلاین و فضای کاری واردشده لازم است.");
+        return;
+      }
+      if (activeLots.length === 0 || activeLots.length !== new Set(activeLots.map((lot) => lot.ingredientId)).size) {
+        setManualAnalysisMessage("حداقل یک ماده یکتا با درصد ورود معتبر وارد کنید.");
+        return;
+      }
+      if (percentages.some(({ value }) => !Number.isFinite(value) || value < 0 || value > 100)
+        || Math.abs(percentages.reduce((sum, item) => sum + item.value, 0) - 100) > 0.000001) {
+        setManualAnalysisMessage("جمع درصد مواد باید دقیقاً ۱۰۰٪ باشد؛ فرمول به‌صورت خودکار نرمال نمی‌شود.");
+        return;
+      }
+      const marketWeightG = Number(draftMarketWeight);
+      const ageDay = Number(draftAge);
+      if (!Number.isFinite(marketWeightG) || marketWeightG <= 0 || !Number.isInteger(ageDay) || ageDay < 0 || ageDay > 70) {
+        setManualAnalysisMessage("برای Indian River، سن معتبر و وزن هدف بازار بر حسب گرم الزامی است.");
+        return;
+      }
+      if (Math.abs(marketWeightG - 2000) < 1e-8) {
+        setManualAnalysisMessage("وزن هدف دقیقاً ۲۰۰۰ گرم مرز دو کلاس منبع Indian River است؛ انتخاب صریح پروفایل لازم است. فعلاً وزن هدف را با کلاس واقعی گله مشخص کنید.");
+        return;
+      }
+
+      const irNutrientInputs: Array<{
+        id: string; key: string; unit: string; digestibility: string; energy?: string;
+      }> = [
+        { id: "AMEn", key: "amen_kcal_kg", unit: "kcal/kg", digestibility: "not_applicable", energy: "AMEn" },
+        { id: "LYSINE", key: "sid_lysine_pct", unit: "%", digestibility: "SID" },
+        { id: "MET_CYS", key: "sid_met_cys_pct", unit: "%", digestibility: "SID" },
+        { id: "METHIONINE", key: "sid_methionine_pct", unit: "%", digestibility: "SID" },
+        { id: "THREONINE", key: "sid_threonine_pct", unit: "%", digestibility: "SID" },
+        { id: "VALINE", key: "sid_valine_pct", unit: "%", digestibility: "SID" },
+        { id: "ISOLEUCINE", key: "sid_isoleucine_pct", unit: "%", digestibility: "SID" },
+        { id: "ARGININE", key: "sid_arginine_pct", unit: "%", digestibility: "SID" },
+        { id: "TRYPTOPHAN", key: "sid_tryptophan_pct", unit: "%", digestibility: "SID" },
+        { id: "LEUCINE", key: "sid_leucine_pct", unit: "%", digestibility: "SID" },
+        { id: "CRUDE_PROTEIN", key: "crude_protein_pct", unit: "%", digestibility: "total" },
+        { id: "CALCIUM_TOTAL", key: "calcium_pct", unit: "%", digestibility: "total" },
+        { id: "AVAILABLE_P_BROILER", key: "available_phosphorus_pct", unit: "%", digestibility: "available_classical" },
+        { id: "MAGNESIUM", key: "magnesium_pct", unit: "%", digestibility: "total" },
+        { id: "SODIUM", key: "sodium_pct", unit: "%", digestibility: "total" },
+        { id: "CHLORIDE", key: "chloride_pct", unit: "%", digestibility: "total" },
+        { id: "POTASSIUM", key: "potassium_pct", unit: "%", digestibility: "total" },
+      ];
+      const irIngredients = activePercentages.map(({ lot }) => {
+        const record = tenantIngredientRecords.find((item) => item.code === lot.ingredientId);
+        const profile = record?.nutrient_profile ?? {};
+        const nutrients: Record<string, any> = {};
+        for (const config of irNutrientInputs) {
+          const entry = profile[config.key] ?? profile[config.id];
+          if (!entry || typeof entry !== "object" || entry.basis !== "as_fed") continue;
+          const value = Number(entry.value);
+          if (!Number.isFinite(value) || value < 0) continue;
+          if (entry.digestibility_system && entry.digestibility_system !== config.digestibility) continue;
+          if (config.energy && entry.energy_system && entry.energy_system !== config.energy) continue;
+          nutrients[config.id] = {
+            value,
+            unit: String(entry.unit ?? config.unit),
+            basis: "as_fed",
+            digestibility_system: config.digestibility,
+            energy_system: config.energy ?? null,
+            provenance: {
+              source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
+              source_version: `user-entered-v${record?.record_version ?? 1}`,
+              source_hash: "0".repeat(64),
+              locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile/${config.key}`,
+              evidence_class: "user_entered",
+            },
+          };
+        }
+        return {
+          ingredient_id: lot.ingredientId,
+          canonical_name: lot.ingredientName,
+          nutrients,
+        };
+      });
+      setManualAnalysisLoading(true);
+      setManualAnalysisMessage("");
+      setManualAnalysisResult(null);
+      try {
+        const response = await fetch(apiBaseUrl + "/v1/rations/analyze/indian-river-reference", {
+          method: "POST",
+          headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
+          body: JSON.stringify({
+            age_day: ageDay,
+            target_market_weight_kg: marketWeightG / 1000,
+            profile_kind: "standard_corn_wheat_soy",
+            inclusions: Object.fromEntries(activePercentages.map(({ lot, value }) => [lot.ingredientId, value / 100])),
+            ingredients: irIngredients,
+          }),
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          setManualAnalysisMessage(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? "تحلیل مرجع Indian River ناموفق بود."));
+          return;
+        }
+        if (body.status !== "ANALYSIS_ONLY_NO_FORMULA_CHANGE" || body.result_class !== "analysis"
+          || body.production_eligible !== false || body.solver_eligible !== false) {
+          setManualAnalysisMessage("پاسخ موتور با قرارداد تحلیل مرجع Indian River سازگار نیست؛ نتیجه پذیرفته نشد.");
+          return;
+        }
+        setManualAnalysisResult(body);
+        setManualAnalysisMessage("فرمول با مرجع بومی Indian River نسخه ۲۰۲۲ مقایسه شد؛ داده‌های مواد اولیه تأیید مستقل نشده‌اند و این گزارش مجوز ساخت یا تولید نیست. هیچ تغییری در فرمول اعمال نشد.");
+      } catch (error) {
+        setManualAnalysisMessage(error instanceof Error ? error.message : "ارتباط با موتور تحلیل مرجع Indian River ناموفق بود.");
+      } finally {
+        setManualAnalysisLoading(false);
+      }
+      return;
+    }
+
     // Missing nutrient profiles are reported by the API as an explicit partial result; they no longer prevent the exact formula from being submitted.
     if (blockers.length) {
       setManualAnalysisMessage("تحلیل هنوز قابل اجرا نیست: " + blockers.join("؛ "));
