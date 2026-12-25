@@ -1692,9 +1692,6 @@ export default function App() {
       if (!decisions.length) {
         blockers.push("هیچ نیازمندی عددی قابل استفاده resolve نشده است؛ منبع ممکن است ناقص، مبهم یا فاقد مجوز نمایش مقدار پژوهشی باشد.");
       }
-      if (decisions.some((item) => item.value_redacted || (item.lower_value == null && item.target_value == null && item.upper_value == null))) {
-        blockers.push("یک یا چند نیازمندی عددی پنهان یا فاقد حد معتبر است؛ با این داده حل‌گر اجرا نمی‌شود.");
-      }
       if (["ARIAN", "ARIAN_BROILER"].includes(draftStrain)) {
         blockers.push("پروفایل آرین هنوز به resolver عملیاتی این مسیر متصل نیست؛ تا تکمیل نگاشت و تأیید مستقل، خروجی برای آرین ساخته نمی‌شود.");
       }
