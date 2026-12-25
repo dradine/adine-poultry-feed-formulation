@@ -1708,7 +1708,8 @@ async def analyze_ration(
         raise HTTPException(status_code=403, detail="Only owners and nutritionists may analyze rations.")
     try:
         requirement_resolution = await resolve_request_requirements(payload, principal.tenant_id)
-        from adineh_v163.manual_workbench import analyze_manual_formula, analyze_manual_formula_partial
+        from adineh_v163.manual_workbench import analyze_manual_formula
+        from .partial_analysis import analyze_manual_formula_partial
 
         ingredient_ids = [item.ingredient_id for item in payload.ingredients]
         lot_ids = [str(item.lot_id) for item in payload.ingredients if item.lot_id]
