@@ -33,7 +33,7 @@
 ### وضعیت PR و آزمون‌ها
 - PR #70: `https://github.com/dradine/adine-poultry-feed-formulation/pull/70`.
 - شاخه اصلاحی: `fix/existing-ration-analysis-guardrails-2026-12-25`.
-- آخرین commit کد که آزمون شده: `59dd5ced73247415ab08fcbd607d99b17f3b4a32`. Head فعلی PR پس از commitهای مستنداتی: `8d371030034737667917cde131cfd2084c3dfdfe`؛ تغییرات بعد از commit کد فقط مستندات/پروتکل هستند.
+- آخرین commit کد که آزمون شده: `59dd5ced73247415ab08fcbd607d99b17f3b4a32`. commitهای بعدی نسبت به این commit کد، فقط مستندات/پروتکل را تغییر داده‌اند؛ head فعلی PR را در GitHub زنده بررسی کن و SHA تاریخی را به‌عنوان head فعلی فرض نکن.
 - وضعیت: همه آزمون‌های PR PASS، اما PR هنوز merge و deploy نشده است.
 - Existing ration analysis PR validation: run `51814653133` (pull_request) و `51814647682` (push) موفق؛ ۱۱۲۴ تست بک‌اند و ۱۵ تست Playwright، به‌علاوه typecheck، unit، build و PWA موفق.
 - Adineh CI: run `51814653178` موفق؛ archive/scientific asset integrity، backend tests/API image و frontend/PWA/offline browser tests همگی موفق.
