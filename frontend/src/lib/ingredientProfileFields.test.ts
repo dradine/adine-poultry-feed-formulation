@@ -51,4 +51,14 @@ describe("category-specific ingredient profile fields", () => {
     expect(keys).toContain("probiotic_cfu_g");
     expect(keys).toContain("processing_limitations");
   });
+
+  it("keeps total, digestible and SID amino-acid inputs distinct and non-duplicated", () => {
+    const fields = getIngredientProfileFields("مواد پایه و انرژی‌زا", "کنجاله سویا ۴۶٪");
+    const keys = fields.map((field) => field.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(fields.find((field) => field.key === "total_lysine_pct")?.digestibilitySystem).toBe("total");
+    expect(fields.find((field) => field.key === "digestible_lysine_pct")?.digestibilitySystem).toBe("digestible");
+    expect(fields.find((field) => field.key === "sid_lysine_pct")?.digestibilitySystem).toBe("SID");
+    expect(keys).toContain("sid_met_cys_pct");
+  });
 });
