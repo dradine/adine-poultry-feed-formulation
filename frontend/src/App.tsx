@@ -1163,7 +1163,7 @@ export default function App() {
         { id: "ARGININE", key: "sid_arginine_pct", unit: "%", digestibility: "SID" },
         { id: "TRYPTOPHAN", key: "sid_tryptophan_pct", unit: "%", digestibility: "SID" },
         { id: "LEUCINE", key: "sid_leucine_pct", unit: "%", digestibility: "SID" },
-        { id: "CRUDE_PROTEIN", key: "crude_protein_pct", unit: "%", digestibility: "total" },
+        { id: "CRUDE_PROTEIN", key: "crude_protein_pct", unit: "%", digestibility: "not_applicable" },
         { id: "CALCIUM_TOTAL", key: "calcium_pct", unit: "%", digestibility: "total" },
         { id: "AVAILABLE_P_BROILER", key: "available_phosphorus_pct", unit: "%", digestibility: "available_classical" },
         { id: "MAGNESIUM", key: "magnesium_pct", unit: "%", digestibility: "total" },
