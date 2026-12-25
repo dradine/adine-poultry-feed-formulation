@@ -2457,6 +2457,17 @@ async def formulate_ration_research_preview(
                 status_code=422,
                 detail={"code": "RESEARCH_OMITTED_REQUIREMENT_INVALID", "message": str(exc)},
             ) from exc
+        omitted_requirement_sources = [
+            {
+                "nutrient_id": nutrient_id,
+                "source_id": resolved_by_nutrient[nutrient_id].source_id,
+                "source_version": resolved_by_nutrient[nutrient_id].source_version,
+                "source_hash": resolved_by_nutrient[nutrient_id].source_hash,
+                "source_locator": resolved_by_nutrient[nutrient_id].source_locator,
+                "evidence_class": resolved_by_nutrient[nutrient_id].evidence_class,
+            }
+            for nutrient_id in omitted_requirement_ids
+        ]
         for item in payload.requirements:
             decision = resolved_by_nutrient.get(item.nutrient_id)
             if decision is None:
@@ -2559,6 +2570,7 @@ async def formulate_ration_research_preview(
             "nutrient_coverage_status": "partial" if omitted_requirement_ids else "selected_constraints_only",
             "full_requirement_coverage": False,
             "omitted_requirement_ids": omitted_requirement_ids,
+            "omitted_requirement_sources": omitted_requirement_sources,
             "warnings": [
                 "این خروجی صرفاً پیش‌نمایش پژوهشی است و مجوز تولید یا مصرف فارم نیست.",
                 "ترکیب مواد و قیمت‌ها از ورودی کاربر/منابع مرجع انتخاب‌شده آمده‌اند؛ تأیید محموله و سیاست مصرف مواد در این محاسبه اعمال نشده است.",
