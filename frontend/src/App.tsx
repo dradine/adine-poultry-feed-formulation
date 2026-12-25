@@ -2712,6 +2712,10 @@ export default function App() {
                     <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>مواد اولیه و قیمت برای ساخت جیره</strong><small>انتخاب از کاتالوگ؛ بدون نیاز به ثبت محموله در مسیر پژوهشی</small></span><span className="analysis-step-state">{candidateIngredientRows.length.toLocaleString("fa-IR")} ماده</span></summary>
                     <div className="analysis-step-body">
                       <p className="muted-note">در این مسیر، حل‌گر درصد ورود مواد را تعیین می‌کند؛ وزن و درصد دستی وارد نکنید. قیمت هر کیلو را به تومان وارد کنید. برای هر ماده، پروفایل تغذیه‌ای عددی As-fed لازم است. اطلاعات دستی فقط برای پیش‌نمایش پژوهشی استفاده می‌شود و تأیید آزمایشگاهی یا مجوز تولید نیست.</p>
+                      <div className="row-actions">
+                        <button type="button" className="secondary-button" onClick={() => void handleResolveRequirements()} disabled={!online || !session?.access_token || !workspace?.tenantId}>بررسی منبع نیازهای همین سویه و سن</button>
+                        <span className="muted-note">{requirementPreview ? `وضعیت منبع: ${requirementPreview.status} · ${(requirementPreview.decisions ?? []).length} قید عددی` : "منبع نیازها هنوز در این نشست بارگذاری نشده است."}</span>
+                      </div>
                       <RationCompositionEditor
                         catalog={ingredientCatalog}
                         batchSizeKg={1000}
@@ -3123,6 +3127,8 @@ export default function App() {
                     {candidateResult && (
                       <div className="candidate-result">
                         <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
+                        {candidateResult.preview_only && <p className="muted-note">پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · پوشش کامل همه نیازمندی‌ها: خیر</p>}
+                        {candidateResult.nutrient_coverage_status === "partial" && <div className="notice-banner compact"><ShieldAlert size={18} /><div><strong>نیازمندی‌های خارج از پوشش مواد منتخب</strong><p>{(candidateResult.omitted_requirement_ids ?? []).map((id: string) => referenceNutrientLabel(id)).join("، ") || "فهرست در دسترس نیست"}</p><p>این موارد نامشخص هستند، نه صفر؛ حل‌گر فقط قیود دارای داده مشترک را رعایت کرده است.</p></div></div>}
                         {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
                         {Array.isArray(candidateResult.alternatives) ? candidateResult.alternatives.map((option: Record<string, any>) => (
                           <div className="source-decision" key={option.label}>
@@ -3144,7 +3150,7 @@ export default function App() {
                           </div>
                         )) : Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                          return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
+                          return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientCatalog.find((item) => item.ingredient_id === ingredientId)?.canonical_name ?? candidateIngredientRows.find((row) => row.ingredientId === ingredientId)?.ingredientNameSnapshot ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
                         {!Array.isArray(candidateResult.alternatives) && (candidateResult.preview_only
                           ? <small>نوع خروجی: پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · وضعیت ذخیره: {candidateResult.persistence?.persisted ? "سرور" : "ثبت نشده"}</small>
