@@ -1776,9 +1776,19 @@ async def analyze_ration(
                         expected_reference_ingredient = {
                             "SALT": "SODIUM_CHLORIDE",
                         }.get(requested.ingredient_id, requested.ingredient_id)
+                        allowed_reference_profile_codes = {
+                            "MAIZE_GRAIN": {"MAIZE_GRAIN_GLOBAL"},
+                            "SOYBEAN_MEAL_46": {"SBM_46_GLOBAL"},
+                            "DICALCIUM_PHOSPHATE": {"NASEM2026_TABLE6_1_AS_FED"},
+                            "SALT": {"NASEM2026_TABLE6_1_AS_FED"},
+                            "SOYBEAN_OIL": {"SOYBEAN_OIL_FEEDTABLES"},
+                            "PALM_OIL": {"PALM_OIL_FEEDTABLES"},
+                        }
+                        allowed_codes = allowed_reference_profile_codes.get(requested.ingredient_id, set())
                         if (
                             reference_profile is None
                             or reference_profile.get("ingredient_id") != expected_reference_ingredient
+                            or reference_profile.get("profile_code") not in allowed_codes
                             or reference_profile.get("basis") != "as_fed"
                             or reference_profile.get("profile_status") not in {"partial", "approved"}
                         ):
@@ -1803,6 +1813,7 @@ async def analyze_ration(
                                 detail={"code": "REFERENCE_PROFILE_PROVENANCE_MISMATCH", "ingredient_id": requested.ingredient_id},
                             )
                         reference_aliases = {
+                            "CP": {"CRUDE_PROTEIN"},
                             "AMEn": {"AMEN_BROILER", "AMEn", "AMEN"},
                             "AMEN": {"AMEN_BROILER", "AMEn", "AMEN"},
                             "PHOSPHORUS_AVAILABLE": {"AVAILABLE_P_BROILER", "PHOSPHORUS_AVAILABLE"},
