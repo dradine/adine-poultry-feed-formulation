@@ -216,6 +216,7 @@ test("saving a draft requires and preserves the ration or flock name and exact c
   await expect(drafts.getByText("گله آزمایشی سالن ۲")).toBeVisible();
   await expect(drafts.getByText(/1 ماده/)).toBeVisible();
   await expect(page.getByText("پیش‌نویس جدید همراه با ترکیب دقیق مواد ذخیره شد")).toBeVisible();
+  await expect(page.getByText(/فعلاً فقط روی این دستگاه ذخیره شد/)).toBeVisible();
 });
 
 
