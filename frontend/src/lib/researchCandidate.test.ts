@@ -89,4 +89,15 @@ describe("catalog-based research candidate inputs", () => {
     expect(result.ingredients.every((item) => Object.keys(item.nutrients).length === 0)).toBe(true);
   });
 
+
+  it("rejects stale ingredient IDs not present in the catalog or tenant ingredient records", () => {
+    const result = buildResearchCandidateInputs({
+      rows: [{ ingredientId: "STALE", priceTomanPerKg: "1000" }],
+      catalog: [],
+      tenantRecords: [],
+      decisions: [],
+    });
+    expect(result.unknownIngredientIds).toEqual(["STALE"]);
+  });
+
 });
