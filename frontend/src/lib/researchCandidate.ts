@@ -25,6 +25,7 @@ export type ResearchCandidateDecision = {
   upper_value?: number | null;
   target_value?: number | null;
   value_redacted?: boolean;
+  ratio_energy_nutrient_id?: string | null;
 };
 
 const ZERO_HASH = "0".repeat(64);
@@ -204,6 +205,7 @@ export function buildResearchCandidateInputs(args: {
   });
   const supportedDecisions = args.decisions.filter((decision) =>
     perIngredient.every((ingredient) => Boolean(ingredient.nutrients[decision.nutrient_id]))
+    && (!decision.ratio_energy_nutrient_id || perIngredient.every((ingredient) => Boolean(ingredient.nutrients[decision.ratio_energy_nutrient_id!])))
     && !decision.value_redacted
     && (decision.lower_value != null || decision.target_value != null || decision.upper_value != null)
   );
