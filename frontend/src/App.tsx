@@ -1816,7 +1816,7 @@ export default function App() {
       const offlineRequest: OfflineLpRequest = {
         currency: selectedCurrencies[0],
         decimals: Number(draftDecimals),
-        ingredients: engine === "research" ? researchIngredientInputs : selectedCandidateLots.map((lot) => {
+        ingredients: selectedCandidateLots.map((lot) => {
           const nutrients: OfflineLpRequest["ingredients"][number]["nutrients"] = {};
           const rows = analysisRecords
             .filter((item) => item.lotId === lot.id && item.syncState === "synced" && item.reviewStatus === "approved")
@@ -1949,7 +1949,7 @@ export default function App() {
       early_developing: earlyDeveloping,
       digestibility_preference: digestibilityPreference,
       requirement_policy: "auto",
-      ingredients: selectedCandidateLots.map((lot) => {
+      ingredients: engine === "research" ? researchIngredientInputs : selectedCandidateLots.map((lot) => {
         if (engine !== "research") {
           return {
             ingredient_id: lot.ingredientId,
