@@ -1204,7 +1204,7 @@ export default function App() {
         const record = tenantIngredientRecords.find((item) => item.code === lot.ingredientId);
         const profile = record?.nutrient_profile ?? {};
         const hasUserProfile = Object.values(profile).some((entry: any) =>
-          entry && typeof entry === "object" && Number.isFinite(Number(entry.value)) && entry.basis === "as_fed"
+          entry && typeof entry === "object" && entry.value !== null && entry.value !== undefined && entry.value !== "" && Number.isFinite(Number(entry.value)) && entry.basis === "as_fed"
         );
         const referenceConfig = referenceProfileConfig[lot.ingredientId];
         const referenceProfile = !hasUserProfile && referenceConfig
