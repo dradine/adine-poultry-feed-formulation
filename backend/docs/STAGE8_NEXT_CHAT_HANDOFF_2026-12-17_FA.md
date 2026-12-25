@@ -477,3 +477,11 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - این موفقیت‌ها آزمون هسته و ساخت تصویر را ثابت می‌کنند؛ هنوز API auto-build و انتخاب server-side مواد از وضعیت گله پیاده نشده است. هیچ جیره واقعی فارم ساخته نشده و هیچ خروجی کاتالوگ-به-جیره برای مشتری قابل ارائه نیست.
 - recheck زنده فقط‌خواندنی: ۲ lot؛ صفر assay تأییدشده؛ صفر variant تأییدشده؛ صفر policy مصرف تأییدشده؛ ۲۷ requirement profile تأییدشده؛ ۳۲۹۵ requirement value؛ ۲ قیمت. بنابراین ساخت عملیاتی با داده فعلی همچنان مسدود است.
 - PR #4 همچنان Open/Draft/unmerged است. پیش از هر ادغام یا انتشار، root CI را روی HEAD نهایی بعد از vendor commit نیز تکمیل کن.
+
+
+## اصلاح یافته schema و اتصال adapter — ۲۰۲۶-۱۲-۲۶
+
+- `AutoFormulationRequest` از قبل در `backend/src/adineh/schemas.py` وجود دارد و تست‌های آن در `backend/tests/test_auto_formulation_request.py` هستند. بنابراین schema را دوباره نساز؛ آن را به route اجرایی متصل کن.
+- شکاف فعلی: route auto-build، resolver نیازمندی server-side، pool مواد variant-bound و تأییدشده، و orchestration چند گزینه‌ای هنوز پیاده نشده‌اند.
+- `backend/src/adineh/engine_v163_adapter.py` اکنون `price_available=has_price` را به Ingredient داخلی موتور می‌دهد. تست جدید adapter در `backend/tests/test_engine_v163_adapter.py` رفتار lot دارای assay و بدون قیمت را بررسی می‌کند.
+- این adapter change به‌تنهایی endpoint auto-build یا جیره واقعی تولید نمی‌کند. داده زنده همچنان صفر approved assay/variant/use-policy دارد.
