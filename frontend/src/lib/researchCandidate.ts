@@ -166,6 +166,7 @@ export function buildResearchCandidateInputs(args: {
   const recordByCode = new Map(args.tenantRecords.map((record) => [record.code, record]));
   const ids = args.rows.map((row) => row.ingredientId);
   const duplicateIds = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+  const unknownIngredientIds = [...new Set(ids.filter((id) => !catalogById.has(id) && !recordByCode.has(id)))];
   const missingPrices: string[] = [];
   const perIngredient = args.rows.map((row) => {
     const record = recordByCode.get(row.ingredientId);
@@ -181,7 +182,7 @@ export function buildResearchCandidateInputs(args: {
     const item = catalogById.get(row.ingredientId);
     return {
       ingredient_id: row.ingredientId,
-      canonical_name: item?.canonical_name ?? row.ingredientNameSnapshot ?? row.ingredientId,
+      canonical_name: item?.canonical_name ?? record?.name ?? row.ingredientNameSnapshot ?? row.ingredientId,
       nutrients,
       cost_per_kg: priceToman === null ? null : priceToman * 10,
       cost_currency: "IRR",
@@ -235,6 +236,7 @@ export function buildResearchCandidateInputs(args: {
     omittedRequirementIds,
     missingPrices: [...new Set(missingPrices)],
     duplicateIds,
+    unknownIngredientIds,
     missingByIngredient,
   };
 }
