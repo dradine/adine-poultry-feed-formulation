@@ -30,6 +30,7 @@ const oilFields: IngredientProfileField[] = [
   { key: "peroxide_value_meq_kg", label: "عدد پراکسید", unit: "meq O₂/kg" },
   { key: "anisidine_value", label: "عدد آنیزیدین", unit: "—" },
   { key: "totox_value", label: "TOTOX", unit: "—" },
+  { key: "linoleic_acid_pct", label: "اسید لینولئیک", unit: "%" },
   { key: "ame_kcal_kg", label: "AME", unit: "kcal/kg" },
   { key: "amen_kcal_kg", label: "AMEn", unit: "kcal/kg" },
   { key: "oil_source", label: "منبع روغن", type: "text", placeholder: "مثلاً سویا، پالم، آفتابگردان" },
