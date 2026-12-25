@@ -94,3 +94,54 @@ HEAD بررسی‌شده: `4ce3e2d341f6946403222294a555dc73876cc0cd`
 3. وضعیت داده زنده را دوباره فقط‌خواندنی بررسی کن.
 4. از همان موتورهای موجود توسعه بده و ابتدا قرارداد auto ingredient resolution و variant identity را تکمیل کن.
 5. خروجی candidate را هرگز به‌عنوان جیره تأییدشده مشتری نمایش نده تا گیت‌های مستقل عبور کنند.
+
+
+## ۸) آزمون واقعی امکان ساخت خودکار و تطبیق کاتالوگ — بازبینی تکمیلی ۲۰۲۶-۱۲-۲۶
+
+### نتیجه آزمون workflow ساخت خودکار
+- HEAD بررسی‌شده: `dcf3290831c3e6185c622eb7d3209b3cdb0e90a5`؛ PR #4 همچنان Open/Draft و unmerged.
+- در کد فعلی هیچ `AutoFormulationRequest` و هیچ routeای که فقط مشخصات گله را دریافت کند و مواد را سمت سرور انتخاب کند وجود ندارد.
+- تنها endpoint چندگزینه‌ای فعال `POST /v1/rations/formulate/multi-scenario` است؛ ورودی آن `MultiScenarioFormulationRequest` بوده و این schema از `FormulationRequest` ارث می‌برد.
+- `FormulationRequest` الزاماً `ingredients`، `requirements`، `profile_version`، `profile_provenance`، `phase_code`، `sex_basis`، `requirement_policy` و `currency` را از درخواست می‌خواهد. بنابراین قرارداد «فقط سویه/سن/وزن و قیمت اختیاری» هنوز پیاده نشده است.
+- handler چندسناریو همان مواد ارسالی را به `_v163_build_ingredients` می‌دهد؛ انتخاب خودکار مواد از بانک/lotهای سمت سرور در این route وجود ندارد.
+- `fetch_approved_lot_inputs` فعلی ورودی خالی را صریحاً با خطای «At least one ingredient lot is required» رد می‌کند و lot_idهای supplied را می‌خواهد؛ پس هنوز auto-pool مستقل ندارد.
+- `OPERATIONAL_STRAIN_PROFILE_IDS` فقط `COBB500` و `HUBBARD_EFFICIENCY_PLUS` را می‌پذیرد.
+- پارامتر `target_price_per_kg` در Multi-Scenario همچنان سقف سخت هزینه است، نه objective نزدیک‌شدن به قیمت هدف.
+- UI در `frontend/src/App.tsx` همچنان دکمه «ساخت جیره پیشنهادی (پیش‌نمایش پژوهشی)» و «Candidate عملیاتی (نیازمند محموله و تأیید کامل)» را دارد و مسیر عادی auto-build مشخصات‌گله‌محور را ارائه نمی‌کند.
+
+**حکم آزمون:** ساخت جیره به‌صورت خودکار از مشخصات گله در نسخه بررسی‌شده انجام نمی‌شود. آزمون پذیرش این قابلیت FAIL / NOT IMPLEMENTED است؛ این نتیجه با سبز بودن CI تغییر نمی‌کند.
+
+### داده عملیاتی زنده — recheck فقط‌خواندنی
+پروژه `rizjpwmyvxvtbyzcnnvr` با SQL فقط‌خواندنی دوباره بررسی شد:
+| گیت | تعداد |
+|---|---:|
+| ingredient_lots | 2 |
+| approved active ingredient assays | 0 |
+| approved ingredient variants | 0 |
+| approved ingredient-use policies | 0 |
+| approved requirement profiles | 27 |
+| requirement_values | 3295 |
+| ingredient_lot_prices | 2 |
+
+بنابراین حتی پس از تکمیل API، انتخاب مواد عملیاتی در حال حاضر باید به‌دلیل نبود variant/assay/policy تأییدشده متوقف شود. قیمت‌های quote به‌تنهایی ماتریس مواد یا مجوز مصرف ایجاد نمی‌کنند.
+
+### آنچه واقعاً با کاتالوگ آزموده شد
+Workflow اجراشده روی همان HEAD:
+- Root CI run `51859813654`: SUCCESS؛ Backend tests، Frontend/PWA، build و API image smoke test موفق.
+- Vendor run `51859813771`: SUCCESS.
+- لاگ job موتور v1.6.3: `1130 passed` در core-engine، `486 passed` در مجموعه اختصاصی v1.6.3، و `5 passed` در اعتبارسنج بانک مواد اولیه ایران.
+- مجموعه آزمون کاتالوگ، round-trip تعداد 1,643 ردیف منبع‌دار BreederSpecResolver را بررسی می‌کند و شناسه منبع، locator، مقدار، متادیتا و وضعیت `production_eligible=false` را تطبیق می‌دهد. آزمون‌های golden جداگانه برای فازها/بازارهای Ross و Arbor Acres و فازهای Cobb 500 نیز در suite وجود دارند.
+- این تست‌ها صحت استخراج/resolve ردیف‌های مرجع و رفتار موتور را می‌سنجند؛ **هیچ‌کدام خروجی یک جیره خودکار واقعی را با کاتالوگ مقایسه نکرده‌اند**، چون workflow auto-build و داده عملیاتی لازم موجود نیست.
+
+### نمونه مقادیر مرجع آزموده‌شده — صرفاً برای کنترل استخراج کاتالوگ
+- Cobb 500، بازار Medium/Large، Starter: AMEn = 2,900 kcal/kg؛ digestible Lys = 1.26%؛ Met = 0.48%؛ Met+Cys = 0.94%؛ Thr = 0.86%؛ Arg = 1.36%؛ Ca = 0.96%؛ Available P با سیستم نامشخص منبع = 0.58%.
+- Cobb 500، بازار Medium/Large، Grower 1: AMEn = 2,950 kcal/kg؛ digestible Lys = 1.16%؛ Met = 0.47%؛ Met+Cys = 0.88%؛ Thr = 0.78%؛ Arg = 1.25%؛ Ca = 0.80%؛ Available P با سیستم نامشخص منبع = 0.40%.
+- این اعداد فقط ردیف‌های نیاز مرجع کاتالوگ هستند، نه آنالیز یا خروجی جیره ساخته‌شده. Available P نباید به classical یا digestible P تبدیل/تعبیر شود.
+
+### تصمیم اجرایی
+1. تا زمان تکمیل AutoFormulationRequest، server-side pool و اتصال variant/lot/policy، ادعای ساخت خودکار ممنوع است.
+2. پس از پیاده‌سازی، آزمون end-to-end باید با ورودی فقط سویه/سن/وزن و بدون ingredients/requirements/price اجرا شود؛ سپس همه nutrientهای پوشش‌داده‌شده با همان strain/sex/age/weight band و همان سیستم انرژی و digestibility کاتالوگ مقایسه شوند.
+3. برای هر گزینه باید مجموع جرمی 1000 kg، قیود مواد، نیازهای کامل، مستقل بودن validator و provenance کنترل شود.
+4. خروجی واقعی مشتری تا عبور از گیت‌های علمی و lot/assay/policy قابل انتشار نیست.
+
+**نتیجه تکمیلی:** موتور v1.6.3 و آزمون‌های مرجع آن سبز هستند؛ قابلیت محصولی «ساخت خودکار جیره از وضعیت گله» هنوز پیاده‌سازی نشده و در داده زنده نیز فعلاً امکان ساخت عملیاتی وجود ندارد.
