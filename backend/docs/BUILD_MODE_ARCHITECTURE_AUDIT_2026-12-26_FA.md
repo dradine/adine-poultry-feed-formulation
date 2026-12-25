@@ -160,3 +160,17 @@ Workflow اجراشده روی همان HEAD:
 - objective غیر اقتصادی باید در لایه محصول به شکل علمی، شفاف و نسخه‌دار تعریف شود؛ صرفاً برابر قراردادن وزن‌ها یا استفاده از مقدار ساختگی مجاز نیست.
 
 **گام‌های باز برای تکمیل واقعی:** اتصال schema/API حداقلی، requirement resolver سمت سرور، server-side variant-bound pool، اتصال price-optional به adapter، چندگزینه‌ای کردن objectiveها، UI، customer report و E2E. در وضعیت live فعلی نیز نبود variant/assay/policy approved مانع ساخت عملیاتی است.
+
+
+## ۱۰) نتیجه CI نهایی overlay بدون قیمت — ۲۰۲۶-۱۲-۲۶
+
+Vendor workflow `51862886210` موفق شد:
+- compileall و source/vendor manifest validation: PASS
+- core engine: ۱۱۴۱ PASS
+- v1.6.3 regression suite: ۴۸۹ PASS
+- Iranian ingredient bank: ۵ PASS
+- production API Docker image: PASS پس از استفاده از image رسمی `python:3.11-slim-bookworm` به‌جای Public ECR که HTTP 429/Data limit exceeded می‌داد.
+- commit تولیدشده توسط Vendor workflow: `fb0a7143a46b990e0c0d73be7b25ceed95978559`.
+- Root CI پیش از ثبت مستندات نهایی روی commit قبلی: Backend tests/OpenAPI موفق و Frontend/PWA/offline browser موفق؛ root run کامل روی HEAD جدید باید جداگانه تأیید شود.
+
+**حدود نتیجه:** این CI، رفتار solver در fixtureهای کنترل‌شده را ثابت می‌کند، نه ساخت جیره واقعی با داده زنده. API ساخت خودکار از ورودی حداقلی گله هنوز وجود ندارد. پایگاه داده زنده همچنان صفر approved assay/variant/use-policy دارد؛ بنابراین production auto-build باید fail-closed بماند.
