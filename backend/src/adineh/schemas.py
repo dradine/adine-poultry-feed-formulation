@@ -614,6 +614,37 @@ class NativeStrainCataloguePreviewRequest(StrictModel):
         return self
 
 
+class IndianRiverReferenceAnalysisRequest(StrictModel):
+    """Manual exact-formula comparison to native Indian River references; never a solver input."""
+    age_day: int = Field(ge=0, le=70)
+    target_market_weight_kg: float = Field(gt=0, allow_inf_nan=False)
+    profile_code: str | None = Field(default=None, max_length=80)
+    profile_kind: Literal["standard_corn_wheat_soy", "all_plant_protein_based"] = "standard_corn_wheat_soy"
+    starter_extension_end_day: int | None = Field(default=None, ge=10, le=14)
+    inclusions: dict[str, float]
+    ingredients: list[RationAnalysisIngredient] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_reference_analysis_formula(self):
+        ingredient_ids = [item.ingredient_id for item in self.ingredients]
+        if len(ingredient_ids) != len(set(ingredient_ids)):
+            raise ValueError("Indian River analysis requires unique ingredient IDs")
+        if set(ingredient_ids) != set(self.inclusions):
+            raise ValueError("Formula inclusions must cover exactly the submitted ingredient IDs")
+        if not self.inclusions:
+            raise ValueError("At least one ingredient inclusion is required")
+        if any(
+            isinstance(value, bool) or not math.isfinite(float(value)) or not 0 <= float(value) <= 1
+            for value in self.inclusions.values()
+        ):
+            raise ValueError("Ingredient inclusions must be finite fractions between zero and one")
+        if not math.isclose(sum(float(value) for value in self.inclusions.values()), 1.0, rel_tol=0, abs_tol=1e-8):
+            raise ValueError("Exact-formula analysis requires mass balance of 1.0; the input is never normalized")
+        if any(item.lot_id is not None or item.cost_per_kg is not None for item in self.ingredients):
+            raise ValueError("This reference-only route accepts manual ingredient matrices only; server lot and price analysis use the verified lot workflow")
+        return self
+
+
 class SyncOperationRequest(StrictModel):
     operation_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
     entity_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
