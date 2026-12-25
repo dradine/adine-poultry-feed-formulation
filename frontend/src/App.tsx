@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
@@ -305,6 +305,7 @@ export default function App() {
     marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
     earlyDeveloping, digestibilityPreference: draftDigestibilityPreference, proxyAcknowledged: arianProxyAcknowledged
   });
+  const previousRequirementContextKey = useRef(requirementContextKey);
   const candidateContextKey = JSON.stringify({ requirementContextKey, decimals: Number(draftDecimals) });
   const requirementCacheKey = workspace?.tenantId && session?.user.id
     ? `approvedRequirementPreview:${workspace.tenantId}:${session.user.id}` : null;
@@ -531,7 +532,17 @@ export default function App() {
   }, [requirementCacheKey, requirementContextKey, candidateContextKey, workspace?.tenantId, session?.user.id, online]);
 
   useEffect(() => {
-    if (page !== "formulation" || formulationMode !== "analyze" || requirementPreview
+    if (previousRequirementContextKey.current === requirementContextKey) return;
+    previousRequirementContextKey.current = requirementContextKey;
+    setRequirementPreview(null);
+    setCandidateResult(null);
+    setCandidateMessage("");
+    setManualAnalysisResult(null);
+    setManualAnalysisMessage("");
+  }, [requirementContextKey]);
+
+  useEffect(() => {
+    if (page !== "formulation" || !["analyze", "build"].includes(formulationMode) || requirementPreview
       || !workspace?.tenantId || !session?.access_token || !online || !apiBaseUrl) return;
     void handleResolveRequirements();
   }, [page, formulationMode, requirementContextKey, requirementPreview, workspace?.tenantId, session?.access_token, online]);
