@@ -228,6 +228,7 @@ class FormulationRequest(StrictModel):
     decimals: int = Field(default=5, ge=2, le=8)
     proxy_declaration: ProxyDeclaration | None = None
     ingredient_use_policy_manifest: list[dict[str, Any]] = Field(default_factory=list)
+    research_omitted_requirement_ids: list[str] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")
     def validate_proxy_presence(self):
