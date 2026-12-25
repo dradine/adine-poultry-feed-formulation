@@ -396,6 +396,8 @@ def test_exact_analysis_returns_partial_report_for_missing_ingredient_profile(mo
         "evidence_class": "literature_prior",
         "license_status": "unknown",
     }
+    payload["ingredients"][0]["ingredient_id"] = "MAIZE_GRAIN"
+    payload["ingredients"][0]["canonical_name"] = "ذرت دانه‌ای"
     payload["ingredients"][0]["provenance"] = literature_provenance
     payload["ingredients"][0]["nutrients"]["CP"] = {
         "value": 200,
@@ -407,6 +409,8 @@ def test_exact_analysis_returns_partial_report_for_missing_ingredient_profile(mo
             "locator": "ingredient_reference_values/value-1",
         },
     }
+    payload["ingredients"][1]["ingredient_id"] = "SOYBEAN_MEAL_46"
+    payload["ingredients"][1]["canonical_name"] = "کنجاله سویا ۴۶٪"
     payload["ingredients"][1]["nutrients"] = {}
     payload["ingredients"][1]["provenance"] = None
 
@@ -421,8 +425,8 @@ def test_exact_analysis_returns_partial_report_for_missing_ingredient_profile(mo
         return {
             "profiles": [{
                 "profile_id": "profile-1",
-                "ingredient_id": "A",
-                "profile_code": "A_REFERENCE",
+                "ingredient_id": "MAIZE_GRAIN",
+                "profile_code": "MAIZE_GRAIN_GLOBAL",
                 "basis": "as_fed",
                 "profile_status": "partial",
                 "source_versions": {
@@ -436,7 +440,7 @@ def test_exact_analysis_returns_partial_report_for_missing_ingredient_profile(mo
                 },
                 "values": [{
                     "reference_value_id": "value-1",
-                    "nutrient_id": "CP",
+                    "nutrient_id": "CRUDE_PROTEIN",
                     "mean_value": "20",
                     "unit": "%",
                     "basis": "as_fed",
@@ -482,5 +486,5 @@ def test_exact_analysis_returns_partial_report_for_missing_ingredient_profile(mo
     assert body["nutrients"][0]["status"] == "MISSING"
     assert body["nutrients"][0]["supply"] is None
     assert body["nutrients"][0]["known_subtotal"] == pytest.approx(130.0)
-    assert body["nutrients"][0]["missing_ingredients"] == ["B"]
+    assert body["nutrients"][0]["missing_ingredients"] == ["SOYBEAN_MEAL_46"]
     assert any("REFERENCE_LITERATURE_PRIOR" in warning for warning in body["warnings"])
