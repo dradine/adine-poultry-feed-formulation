@@ -523,3 +523,5 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 
 - اصلاح تکمیلی: شناسه `ARIAN` نیز به گیت هویت resolver متصل شد، چون کد از قبل مسیر proxy صریح Ross 308 را پیاده کرده بود اما allowlist مانع رسیدن درخواست به کنترل acknowledgement می‌شد. تست جدید تضمین می‌کند بدون acknowledgement صریح، درخواست Arian رد شود. این کار Arian-specific nutrition profile ایجاد نمی‌کند و به معنی تأیید جیره بومی Arian نیست.
 - آخرین commit تست/کد در این اصلاح: `23d70d8b648222e8566d287f6a83563e13141aae`. به‌علت نبود run متناظر برای pushهای ثبت‌شده با GitHub Contents API، CI این تغییر هنوز تأیید نشده و deploy انجام نشده است.
+
+- Test fixture correction: تست Arian باید `proxy_declaration=None` را صریحاً در fixture قرار دهد؛ این اصلاح در commit `f66eddc2103a9199eb7b2179552e98d92742ee13` ثبت شد. هنوز CI متناظر در GitHub برای commitهای ساخته‌شده با Contents API ظاهر نشده است؛ نتیجه تست اجراشده اعلام نمی‌شود.
