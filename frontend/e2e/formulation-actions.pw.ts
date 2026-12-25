@@ -34,6 +34,7 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   await expect(rationName).toHaveAttribute("required", "");
   await expect(profileStep.getByLabel("نام جیره / نام گله")).toHaveCount(0);
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
+  await expect(page.getByText("برای روغن، نوع دقیق را انتخاب کنید: روغن سویا یا روغن پالم؛ «روغن گیاهی» عمومی به‌دلیل نامشخص بودن منبع، پروفایل مرجع خودکار ندارد.")).toBeVisible();
   await expect(compositionStep).toBeVisible();
   await expect(profileStep).not.toHaveAttribute("open");
   await expect(compositionStep).toHaveAttribute("open");
