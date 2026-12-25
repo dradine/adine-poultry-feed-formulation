@@ -144,7 +144,8 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
     result = []
     for item in request.ingredients:
         has_price = item.cost_per_kg is not None
-        if run_mode == "OPERATIONAL_ANALYSIS":
+        if run_mode in {"OPERATIONAL_ANALYSIS", "RESEARCH_PREVIEW"}:
+            allowed_price_evidence = {"price_quote"} if run_mode == "OPERATIONAL_ANALYSIS" else {"user_entered", "price_quote"}
             if has_price:
                 if item.cost_currency != request.currency or item.cost_basis != "per_kg_as_fed":
                     raise V163AdapterError(
@@ -155,14 +156,14 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
                     raise V163AdapterError("V163_INVALID_PRICE", f"{item.ingredient_id}: a supplied price must be positive.")
                 if (
                     item.cost_provenance is None
-                    or item.cost_provenance.evidence_class != "price_quote"
+                    or item.cost_provenance.evidence_class not in allowed_price_evidence
                     or len(item.cost_provenance.source_hash) != 64
                     or not item.cost_provenance.source_version
                     or not item.cost_provenance.locator
                 ):
                     raise V163AdapterError(
                         "V163_UNVERIFIED_PRICE_PROVENANCE",
-                        f"{item.ingredient_id}: an included price must have server-resolved active quote provenance.",
+                        f"{item.ingredient_id}: an included price must have valid explicit provenance.",
                     )
             elif any(value is not None for value in (item.cost_currency, item.cost_basis, item.cost_provenance)):
                 raise V163AdapterError(
@@ -244,6 +245,9 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
                 or item.cost_basis != "per_kg_as_fed"
                 or item.cost_provenance is None
                 or item.cost_provenance.evidence_class not in {"user_entered", "price_quote"}
+                or len(item.cost_provenance.source_hash) != 64
+                or not item.cost_provenance.source_version
+                or not item.cost_provenance.locator
             ):
                 raise V163AdapterError(
                     "V163_RESEARCH_PREVIEW_PRICE_PROVENANCE_REQUIRED",
