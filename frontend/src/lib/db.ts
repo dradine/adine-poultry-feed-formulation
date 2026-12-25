@@ -507,17 +507,19 @@ export async function getLocalFormulaDrafts(tenantId: string) {
  * This changes ownership scope only; it does not approve assays, alter values,
  * or mark any ingredient/lot as production eligible.
  */
-export async function adoptLocalOnlyDataToWorkspace(tenantId: string) {
+export async function adoptLocalOnlyDataToWorkspace(tenantId: string): Promise<{ adopted: number }> {
   if (!tenantId.trim()) throw new Error("A valid workspace is required to adopt local-only data.");
-  return localDb.transaction(
+  return await localDb.transaction(
     "rw",
-    localDb.ingredients,
-    localDb.ingredientLots,
-    localDb.ingredientAnalyses,
-    localDb.formulaDrafts,
-    localDb.outbox,
-    localDb.settings,
-    async () => {
+    [
+      localDb.ingredients,
+      localDb.ingredientLots,
+      localDb.ingredientAnalyses,
+      localDb.formulaDrafts,
+      localDb.outbox,
+      localDb.settings
+    ],
+    async (): Promise<{ adopted: number }> => {
       const moveLocalRows = async (table: any) => table.where("tenantId").equals("local-only").modify((row: any) => {
         row.tenantId = tenantId;
         if (row.payload && typeof row.payload === "object") {
