@@ -6,7 +6,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 
 def test_production_container_uses_python_and_hashed_runtime_lock():
     dockerfile = (BACKEND / "Dockerfile").read_text(encoding="utf-8")
-    assert "FROM public.ecr.aws/docker/library/python:3.11-slim-bookworm" in dockerfile
+    assert "FROM python:3.11-slim-bookworm" in dockerfile
+    assert "public.ecr.aws" not in dockerfile
     assert "requirements-prod.lock" in dockerfile
     assert "--require-hashes" in dockerfile
     assert 'pip==26.3' in dockerfile
