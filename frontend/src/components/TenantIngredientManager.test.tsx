@@ -24,7 +24,8 @@ describe("TenantIngredientManager", () => {
       onSave: async () => undefined, onArchive: async () => undefined,
       onRestore: async () => undefined, onLoadHistory: async () => []
     }));
-    expect(html).toContain("مواد شخصی فضای کاری");
+    expect(html).toContain("پروفایل تغذیه‌ای مواد منتخب و شخصی");
+    expect(html).toContain("مواد انتخاب‌شده از کاتالوگ نیز در اینجا قابل تکمیل‌اند.");
     expect(html).toContain("کنجاله سویا ۴۶٪");
     expect(html).toContain("بایگانی‌شده");
     expect(html).toContain("ویرایش");
