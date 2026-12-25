@@ -384,3 +384,26 @@ Both are now syntax-checked and executed by `.github/workflows/stage8-inventory-
 - قابلیت‌های تعریف‌شده را پیاده‌سازی‌شده اعلام نکن. تغییرات اجرایی باید در همین شاخه متصل به اپ باشند، CI همان SHA بررسی شود و deployment/نمایش واقعی راستی‌آزمایی شود.
 
 Commit ثبت سند نیازمندی: `30ec510813edb009f4ebc9908f9f5e4198a48386`.
+
+
+---
+
+## ممیزی معماری ساخت جیره — ۲۰۲۶-۱۲-۲۶
+
+**سند ممیزی الزامی:** [BUILD_MODE_ARCHITECTURE_AUDIT_2026-12-26_FA.md](BUILD_MODE_ARCHITECTURE_AUDIT_2026-12-26_FA.md)
+
+پیش از هر تغییر در workflow ساخت جیره، این سند را همراه با [BUILD_MODE_PRODUCT_REQUIREMENTS_FA.md](../../frontend/docs/BUILD_MODE_PRODUCT_REQUIREMENTS_FA.md) بخوان و وضعیت زنده را دوباره بررسی کن.
+
+یافته‌های قطعی:
+- UI ساخت هنوز به `candidateIngredientRows` برای research preview و `selectedCandidateLots` برای operational candidate متکی است؛ انتخاب دستی مواد/lot با قرارداد محصول مغایر است.
+- `MultiScenarioFormulationRequest` هنوز `FormulationRequest` را به ارث می‌برد و ورودی ingredients می‌خواهد؛ endpoint خودکار فقط با مشخصات گله وجود ندارد.
+- `target_price_per_kg` در Multi-Scenario فعلی سقف هزینه است، نه هدف نزدیک‌شونده. برای قیمت هدف باید objective مستقل و سازگار با نسخه‌های قبلی اضافه شود.
+- `OPERATIONAL_STRAIN_PROFILE_IDS` فعلاً فقط COBB500 و HUBBARD_EFFICIENCY_PLUS است؛ برای سویه دیگر alias یا fallback اضافه نکن.
+- Multi-Blend/Robust scenarioهای development/synthetic هستند و operational نیستند.
+- مدل `Ingredient` هنوز variant_id ندارد؛ Stage 8 variant-bound lot identity را لازم می‌داند.
+- ممیزی read-only پروژه live `rizjpwmyvxvtbyzcnnvr` در تاریخ فوق: ۲ lot (هر دو unverified و COA not_submitted)، صفر approved assay، دو quote قیمت IRR، صفر approved ingredient variant، صفر approved ingredient-use policy، ۲۷ approved requirement profiles و ۳۲۹۵ requirement values. هیچ DDL/write/migration اجرا نشد.
+- نتیجه: در وضعیت فعلی هیچ ورودی lot واجد شرایط برای ساخت عملیاتی وجود ندارد. این block را دور نزن و از داده فرضی/synthetic/reference-only جیره قابل ارائه نساز.
+
+CI روی HEAD ممیزی پیشین `4ce3e2d341f6946403222294a555dc73876cc0cd`: Root PR run `51858669570` SUCCESS، Vendor `51858662817` SUCCESS، DB `51858669563` SUCCESS؛ Root push `51858662810` در آخرین poll هنوز frontend job در حال اجرا بود. این شواهد به commitهای بعدی منتقل نمی‌شوند.
+
+در این ممیزی فقط مستندات به‌روزرسانی شد؛ هیچ کد اجرایی ساخت جیره، migration یا داده زنده تغییر نکرد.
