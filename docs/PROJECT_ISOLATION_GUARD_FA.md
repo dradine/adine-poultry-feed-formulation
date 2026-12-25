@@ -17,7 +17,7 @@
 | Railway API service ID | `32221026-d016-4f18-9e65-cd24358d6b34` | API جیره |
 | Frontend service URL | `https://adineh-frontend-production.up.railway.app` | میزبان رابط جیره |
 | API service URL | `https://adineh-api-production.up.railway.app` | میزبان API جیره |
-| Custom domain | `app.adinepoultryhealth.ir` | دامنه برنامه جیره؛ فقط در صورت نیاز و با بررسی DNS |
+| Verified Frontend URL | `https://adineh-frontend-production.up.railway.app` | میزبان مستقیم و تأییدشده رابط جیره |\n| Unverified/forbidden custom domain | `app.adinepoultryhealth.ir` | فعلاً به سایت مستقل مرکز سلامت طیور و Supabase با ref متفاوت `vzcczkavlopznljnnehp` پاسخ می‌دهد؛ تا تأیید صریح کاربر، استفاده/تغییر DNS/اتصال آن به جیره ممنوع است |
 
 ## ممنوعیت‌های صریح
 
