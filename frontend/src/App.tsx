@@ -2449,9 +2449,12 @@ export default function App() {
         : await saveFormulaDraftLocal(draftInput);
       setEditingDraftId(savedDraft.id);
       setSelectedDraftId(savedDraft.id);
+      const syncStatusMessage = session && workspace && online && !localOnly
+        ? "در صف همگام‌سازی با فضای کاری قرار گرفت."
+        : "فعلاً فقط روی این دستگاه ذخیره شد؛ پس از ورود به فضای کاری و اتصال آنلاین همگام می‌شود.";
       setDraftMessage(targetDraftId
-        ? "ترکیب و مشخصات همین پیش‌نویس در حافظه محلی ذخیره شد؛ همگام‌سازی ابری جداگانه انجام می‌شود و تحلیل همچنان مستقل از ذخیره است."
-        : "پیش‌نویس جدید همراه با ترکیب دقیق مواد در حافظه محلی ذخیره شد؛ همگام‌سازی ابری و اجرای تحلیل دو مرحله جداگانه‌اند.");
+        ? `ترکیب و مشخصات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} تحلیل مستقل از ذخیره است.`
+        : `پیش‌نویس جدید همراه با ترکیب دقیق مواد ذخیره شد؛ ${syncStatusMessage}`);
       setCounts(await getLocalCounts(localScopeId));
       setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
     } catch (error) {
