@@ -28,6 +28,11 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   const profileStep = page.locator(".analysis-step-profile");
   const compositionStep = page.locator(".analysis-step-composition");
   await expect(profileStep).toBeVisible();
+  const rationName = page.getByLabel("نام جیره / نام گله");
+  await expect(rationName).toBeVisible();
+  await expect(rationName).toHaveValue("");
+  await expect(rationName).toHaveAttribute("required", "");
+  await expect(profileStep.getByLabel("نام جیره / نام گله")).toHaveCount(0);
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
   await expect(compositionStep).toBeVisible();
   await expect(profileStep).not.toHaveAttribute("open");
@@ -193,4 +198,21 @@ test("mobile starts with two actions and opens the same seven-group analysis", a
   await expect(page.locator(".sidebar")).toBeHidden();
   await expect(page.locator(".mobile-bottom-nav")).toBeHidden();
   await expect(page.locator(".stats-grid")).toHaveCount(0);
+});
+
+
+test("saving a draft requires and preserves the ration or flock name and exact composition", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  await page.getByLabel("نام جیره / نام گله").fill("گله آزمایشی سالن ۲");
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await editor.getByLabel("وزن کل بچ").fill("1000");
+  await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
+  await editor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
+  await editor.getByLabel("درصد ذرت دانه‌ای").fill("100");
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+
+  const drafts = page.getByRole("region", { name: "پیش‌نویس‌های ذخیره‌شده" });
+  await expect(drafts.getByText("گله آزمایشی سالن ۲")).toBeVisible();
+  await expect(drafts.getByText(/۱ ماده/)).toBeVisible();
+  await expect(page.getByText("پیش‌نویس جدید همراه با ترکیب دقیق مواد در حافظه محلی ذخیره شد")).toBeVisible();
 });
