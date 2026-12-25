@@ -787,3 +787,33 @@ class IngredientVariantReviewerAssignRequest(StrictModel):
     reviewer_user_id: UUID = Field(strict=False)
     operation_id: UUID = Field(strict=False)
     assignment_note: str = Field(min_length=8, max_length=2000)
+
+
+class AutoFormulationRequest(StrictModel):
+    """Minimal flock-first input for server-side automatic broiler formulation.
+
+    Ingredient preferences are hints, never an allow-list. Price inputs are
+    optional and must never replace verified lot pricing or scientific gates.
+    """
+    strain_profile_id: str = Field(min_length=1, max_length=100)
+    age_day: int = Field(ge=0, le=365)
+    live_weight_g: float = Field(gt=0, allow_inf_nan=False)
+    sex_basis: Literal["male", "female", "as_hatched", "mixed"] = "as_hatched"
+    bird_count: int | None = Field(default=None, gt=0)
+    target_price_per_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    currency: str = Field(default="IRR", min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
+    preferred_ingredient_ids: list[str] = Field(default_factory=list, max_length=100)
+    ingredient_price_hints_per_kg: dict[str, float] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_optional_hints(self):
+        if len(set(self.preferred_ingredient_ids)) != len(self.preferred_ingredient_ids):
+            raise ValueError("preferred_ingredient_ids must be unique")
+        if any(not key.strip() for key in self.ingredient_price_hints_per_kg):
+            raise ValueError("Ingredient price hint keys must be non-empty ingredient IDs")
+        if any(
+            isinstance(value, bool) or not math.isfinite(value) or value <= 0
+            for value in self.ingredient_price_hints_per_kg.values()
+        ):
+            raise ValueError("Ingredient price hints must be finite positive values")
+        return self
