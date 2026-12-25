@@ -96,9 +96,8 @@
 -            numerator / denominator if denominator > 0 else math.nan
 +            numerator / denominator * rc.ratio_scale if denominator > 0 else math.nan
          )
-     status = "OPTIMAL" if run_mode == "OPERATIONAL" else "OPTIMAL_SCENARIO"
-     actual_cost = sum(inclusions[i.ingredient_id] * float(i.cost_per_kg) for i in ingredients)
---- a/backend/src/adineh_v163/validator.py
+ 
+ --- a/backend/src/adineh_v163/validator.py
 +++ b/backend/src/adineh_v163/validator.py
 @@ -24,6 +24,7 @@
      nutrient_metadata: Mapping[str, Mapping[str, object]] | None = None,
