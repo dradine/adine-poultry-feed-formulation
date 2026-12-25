@@ -202,7 +202,7 @@ export default function App() {
   const [reportMessage, setReportMessage] = useState("");
   const [syncMessage, setSyncMessage] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
-  const [draftName, setDraftName] = useState("جیره جدید");
+  const [draftName, setDraftName] = useState("");
   const [draftStrain, setDraftStrain] = useState("COBB500");
   const [draftAge, setDraftAge] = useState("21");
   const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
