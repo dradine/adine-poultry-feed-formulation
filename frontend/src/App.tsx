@@ -2922,10 +2922,11 @@ export default function App() {
                         <option value="IR_STD_GT_3_5KG">بیش از ۳.۵ کیلوگرم</option>
                       </> : <option value="IR_ALL_PLANT_1_7_TO_3_5KG">تماماً گیاهی · ۱.۷ تا ۳.۵ کیلوگرم</option>}
                     </select></label>
+                    <p className="muted-note">جداول تغذیه‌ای Indian River بر مبنای As-hatched و اسیدهای آمینه SID هستند؛ فاز از سن گله و جدول مرجع تعیین می‌شود. انتخاب جنسیت یا فاز دستی، اعداد منبع را تغییر نمی‌دهد.</p>
                   </>}
                   {draftStrain === "COBB500" && <label>طبقه بازار Cobb<select value={draftMarketClass} onChange={(event) => setDraftMarketClass(event.target.value)}><option value="medium_large">متوسط / درشت</option><option value="small">کوچک</option></select></label>}
                   <label>وزن زنده فعلی (گرم)<input type="number" min="50" max="8000" value={draftLiveWeight} onChange={(event) => setDraftLiveWeight(event.target.value)} placeholder="برای NASEM 14-3 لازم است" /></label>
-                  <label>مبنای اسیدهای آمینه<select value={draftDigestibilityPreference} onChange={(event) => setDraftDigestibilityPreference(event.target.value)}><option value="auto">پیش‌فرض منبع سویه</option><option value="SID">SID</option><option value="digestible">قابل‌هضم (Digestible)</option><option value="total">کل (Total)</option></select></label>
+                  {draftStrain !== "INDIAN_RIVER" && <label>مبنای اسیدهای آمینه<select value={draftDigestibilityPreference} onChange={(event) => setDraftDigestibilityPreference(event.target.value)}><option value="auto">پیش‌فرض منبع سویه</option><option value="SID">SID</option><option value="digestible">قابل‌هضم (Digestible)</option><option value="total">کل (Total)</option></select></label>}
                   <label className="checkbox-field"><input type="checkbox" checked={earlyDeveloping} onChange={(event) => setEarlyDeveloping(event.target.checked)} />گله با دامنه رشد Early-developing</label>
                   {draftStrain === "ARIAN" && <label className="checkbox-field"><input type="checkbox" checked={arianProxyAcknowledged} onChange={(event) => setArianProxyAcknowledged(event.target.checked)} />تأیید می‌کنم که Ross 308 فقط Proxy است، نه استاندارد رسمی آرین</label>}
                 </div>
