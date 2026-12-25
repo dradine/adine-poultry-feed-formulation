@@ -119,7 +119,9 @@ function parsePriceToman(raw: string): number | null {
 
 function resolveNutrientValue(
   decision: ResearchCandidateDecision,
-  profile: Record<string, any>
+  profile: Record<string, any>,
+  ingredientId: string,
+  recordVersion: number
 ): Record<string, any> | null {
   const mapping = nutrientFieldById[String(decision.nutrient_id)];
   if (!mapping || decision.basis !== "as_fed") return null;
@@ -144,9 +146,9 @@ function resolveNutrientValue(
     energy_system: decision.energy_system ?? null,
     provenance: {
       source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
-      source_version: "user-entered-profile",
+      source_version: `user-entered-v${recordVersion}`,
       source_hash: ZERO_HASH,
-      locator: `tenant_ingredients/profile/${decision.nutrient_id}`,
+      locator: `tenant_ingredients/${ingredientId}/nutrient_profile/${profileKey};reported_source=${String(entry.source ?? "unspecified")};method=${String(entry.method ?? "unspecified")}`,
       evidence_class: "user_entered",
       license_status: "unknown",
     },
@@ -170,7 +172,7 @@ export function buildResearchCandidateInputs(args: {
     const nutrients: Record<string, Record<string, any>> = {};
     for (const decision of args.decisions) {
       if (decision.value_redacted || (decision.lower_value == null && decision.target_value == null && decision.upper_value == null)) continue;
-      const resolved = resolveNutrientValue(decision, profile);
+      const resolved = resolveNutrientValue(decision, profile, row.ingredientId, record?.record_version ?? 1);
       if (resolved) nutrients[decision.nutrient_id] = resolved;
     }
     const priceToman = parsePriceToman(row.priceTomanPerKg);
@@ -197,7 +199,7 @@ export function buildResearchCandidateInputs(args: {
         source_id: "USER_ENTERED_CANDIDATE_PRICE",
         source_version: "manual-price-v1",
         source_hash: ZERO_HASH,
-        locator: `candidate_price/${row.ingredientId}`,
+        locator: `candidate_price/${row.ingredientId}/entered_toman_converted_to_irr_x10`,
         evidence_class: "user_entered",
         license_status: "unknown",
       },
