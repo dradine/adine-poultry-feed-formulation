@@ -110,6 +110,7 @@ export function TenantIngredientManager({ records, canManage, online, collapsedB
         basis,
         source: source.trim() || null,
         method: method.trim() || null,
+        digestibility_system: field.digestibilitySystem ?? "not_applicable",
         evidence_status: "user_reported_unverified"
       };
     }
