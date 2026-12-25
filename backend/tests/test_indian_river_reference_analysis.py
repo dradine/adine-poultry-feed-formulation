@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from adineh.main import app
 from adineh.security import TenantPrincipal, require_tenant_context
-from adine.indian_river_analysis import analyze_indian_river_reference_formula
+from adineh.indian_river_analysis import analyze_indian_river_reference_formula
 
 
 def _prov():
