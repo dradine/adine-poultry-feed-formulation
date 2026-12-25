@@ -216,3 +216,40 @@ def test_v163_adapter_preserves_all_explicit_digestibility_and_availability_syst
     with pytest.raises(V163AdapterError) as error:
         _system_id("available", None, "ambiguous available phosphorus")
     assert error.value.code == "V163_UNSUPPORTED_DIGESTIBILITY_SYSTEM"
+
+
+def test_adapter_marks_verified_unpriced_lot_matrix_without_inventing_currency():
+    from types import SimpleNamespace
+    from adineh.engine_v163_adapter import _build_ingredients, _runtime
+    from adineh.schemas import RationAnalysisIngredient
+
+    matrix = provenance(
+        "laboratory", "APPROVED_LOT_ANALYSIS_SET",
+        "ingredient_lots/lot-A/approved-analyses",
+    )
+    item = RationAnalysisIngredient(
+        ingredient_id="A",
+        lot_id="lot-A",
+        canonical_name="Ingredient A",
+        nutrients={
+            "CP": NutrientValue(
+                value=200, unit="g/kg", basis="as_fed",
+                digestibility_system="total", provenance=matrix,
+            ),
+            "ME": NutrientValue(
+                value=3000, unit="kcal/kg", basis="as_fed",
+                energy_system="ME", provenance=matrix,
+            ),
+        },
+        provenance=matrix,
+    )
+    request_payload = SimpleNamespace(ingredients=[item], currency="IRR")
+    _, V163Ingredient, _, NutrientMeta, _, _, _ = _runtime()
+    built = _build_ingredients(
+        request_payload, "OPERATIONAL_ANALYSIS", V163Ingredient, NutrientMeta
+    )
+
+    assert len(built) == 1
+    assert built[0].price_available is False
+    assert built[0].cost_per_kg == 0.0
+    assert built[0].cost_currency is None
