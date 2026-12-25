@@ -36,9 +36,19 @@ SOURCE_NUTRIENT_MAP: dict[str, tuple[str, str, str, str | None]] = {
 
 
 def _as_finite_number(value: Any) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if isinstance(value, bool) or value is None:
         return None
-    number = float(value)
+    if isinstance(value, str):
+        if not value.strip():
+            return None
+        try:
+            number = float(value)
+        except ValueError:
+            return None
+    elif isinstance(value, (int, float)):
+        number = float(value)
+    else:
+        return None
     return number if math.isfinite(number) and number >= 0 else None
 
 
