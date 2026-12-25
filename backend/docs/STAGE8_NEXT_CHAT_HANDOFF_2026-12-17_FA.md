@@ -364,3 +364,23 @@ InventoryWorkspace now receives the latest Candidate inclusion map from App.tsx 
 - `backend/scripts/stage8_inventory_race_test.sh` runs independent PostgreSQL sessions that race two 7 kg FEFO reservations against 10 kg stock, then race two batch-consume calls. It requires exactly one successful contender per race and reconciled ledger totals.
 - `backend/scripts/stage8_local_backup_restore_test.sh` dumps the local CI database, restores into a separate database using the same Postgres container binaries, then compares reference-data/inventory/migration counts and atomic RPC presence.
 Both are now syntax-checked and executed by `.github/workflows/stage8-inventory-db.yml`. Await the final CI logs before treating either gate as passed. The local round-trip is not a substitute for a live-project backup/restore drill.
+
+
+---
+
+## دستورالعمل محصول ساخت جیره و خروجی مشتری — ۲۰۲۶-۱۲-۲۶
+
+**مرجع الزامی برای همه گفت‌وگوهای بعدی:** [BUILD_MODE_PRODUCT_REQUIREMENTS_FA.md](../../frontend/docs/BUILD_MODE_PRODUCT_REQUIREMENTS_FA.md)
+
+پیش از هر تغییر در بخش ساخت، UI، API، موتور، مدل داده، draft یا گزارش مشتری، سند بالا را کامل بخوان و با HEAD و پیاده‌سازی واقعی تطبیق بده. این الزام شامل گفت‌وگوهای بعدی و ادامه همین مرحله است؛ از روی خلاصه چت یا حافظه به‌تنهایی تغییر نده.
+
+خلاصه الزام‌ها:
+- ساخت جیره از مشخصات گله آغاز می‌شود؛ سویه، سن، وزن و قیمت هدف اختیاری هر تن. کاربر در مسیر عادی مواد اولیه/درصد/محموله انتخاب نمی‌کند؛ موتور از بانک معتبر انتخاب می‌کند.
+- چند گزینه واقعی و معتبر تولید شود؛ امکان مقایسه، انتخاب، ویرایش دستی، نسخه‌بندی، بازگشت و refresh سریع قیمت/مواد مغذی/قیود پس از هر تغییر لازم است.
+- قیمت هدف نباید باعث تضعیف پنهان نیازهای تغذیه‌ای یا محدودیت‌های فنی شود.
+- خروجی نهایی گزینه منتخب باید گزارش مستقل، شیک و مدرن فارسی RTL و جدول‌محور برای مشتری باشد: جدول ترکیب مواد (درصد و kg/ton)، جدول ارزش غذایی و انطباق، هزینه هر تن، قیمت هدف/اختلاف، مشخصات گله، نسخه و provenance؛ همراه پیش‌نمایش و چاپ/PDF.
+- تحلیل جیره و ساخت جیره کاملاً مستقل بمانند؛ هیچ draft یا نتیجه‌ای بین آن‌ها نشت نکند.
+- پیش از ساخت موتور جدید، موتورهای موجود و endpointهای واقعی بررسی شوند. Multi-Blend/Robust scenarioهای synthetic را operational فرض نکن؛ handoff و سند محصول، وضعیت و گیت‌های عملیاتی را شرح می‌دهند.
+- قابلیت‌های تعریف‌شده را پیاده‌سازی‌شده اعلام نکن. تغییرات اجرایی باید در همین شاخه متصل به اپ باشند، CI همان SHA بررسی شود و deployment/نمایش واقعی راستی‌آزمایی شود.
+
+Commit ثبت سند نیازمندی: `30ec510813edb009f4ebc9908f9f5e4198a48386`.
