@@ -385,6 +385,7 @@ def test_exact_analysis_returns_partial_report_for_missing_ingredient_profile(mo
 
     payload = _payload().model_dump(mode="json")
     payload["requirement_policy"] = "breeder_recommendation"
+    payload["inclusions"] = {"MAIZE_GRAIN": 0.65, "SOYBEAN_MEAL_46": 0.35}
     payload["profile_provenance"]["evidence_class"] = "breeder_recommendation"
     for requirement in payload["requirements"]:
         requirement["provenance"]["evidence_class"] = "breeder_recommendation"
@@ -450,7 +451,7 @@ def test_exact_analysis_returns_partial_report_for_missing_ingredient_profile(mo
         }
 
     def reject_incomplete(_payload):
-        raise V163AdapterError("V163_MISSING_NUTRIENT", "ingredient B has no CP value")
+        raise V163AdapterError("V163_MISSING_NUTRIENT", "ingredient SOYBEAN_MEAL_46 has no CP value")
 
     async def persist(_payload, result, _principal, **kwargs):
         assert kwargs["engine_id"] == "manual_formula_analysis_v163"
