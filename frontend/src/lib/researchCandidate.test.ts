@@ -100,4 +100,25 @@ describe("catalog-based research candidate inputs", () => {
     expect(result.unknownIngredientIds).toEqual(["STALE"]);
   });
 
+
+  it("does not turn informational nutrient values into optimization constraints", () => {
+    const result = buildResearchCandidateInputs({
+      rows: [
+        { ingredientId: "A", priceTomanPerKg: "1000" },
+        { ingredientId: "B", priceTomanPerKg: "1000" },
+      ],
+      catalog: [],
+      tenantRecords: [
+        { code: "A", nutrient_profile: { crude_protein_pct: { value: 20, unit: "%", basis: "as_fed" } } },
+        { code: "B", nutrient_profile: { crude_protein_pct: { value: 22, unit: "%", basis: "as_fed" } } },
+      ],
+      decisions: [
+        { nutrient_id: "CRUDE_PROTEIN", unit: "g/kg", basis: "as_fed", lower_value: 180, constraint_role: "minimum" },
+        { nutrient_id: "ASH", unit: "g/kg", basis: "as_fed", target_value: 60, constraint_role: "informational" },
+      ],
+    });
+    expect(result.supportedDecisions.map((item) => item.nutrient_id)).toEqual(["CRUDE_PROTEIN"]);
+    expect(result.omittedRequirementIds).toEqual([]);
+  });
+
 });
