@@ -520,3 +520,6 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - بنابراین هیچ profileای صرفاً به‌خاطر داشتن ۱۶/۱۹ ردیف یا status=approved به `coverage_status=complete` ارتقا داده نشود. گیت `validate_formulation_coverage` حفظ شود تا وقتی coverage هر منبع با ماتریس الزامات ضروری و مستندات breeder کامل نشده باشد.
 - Indian River و Hubbard Edge/Redbro/Mini و Cobb MVx500 در رجیستری requirement مصوب بررسی‌شده منبع دقیق نداشتند؛ صرف وجود نام در فهرست UI یا جدول سویه‌ها کافی نیست. برای هرکدام باید پروفایل نیازمندی مستقل، source version/hash، دامنه سن/جنس، سیستم انرژی و digestibility و پوشش کامل وارد و بازبینی شود.
 - تغییرات کد در commitهای متوالی همین شاخه: `8143c2034aa36a14d417c06b0a47aa2ff960a838` و تست `e636c930444483180a76bc92d6b593a9ef0d8b14`. وضعیت CI باید روی آخرین commit دوباره بررسی شود.
+
+- اصلاح تکمیلی: شناسه `ARIAN` نیز به گیت هویت resolver متصل شد، چون کد از قبل مسیر proxy صریح Ross 308 را پیاده کرده بود اما allowlist مانع رسیدن درخواست به کنترل acknowledgement می‌شد. تست جدید تضمین می‌کند بدون acknowledgement صریح، درخواست Arian رد شود. این کار Arian-specific nutrition profile ایجاد نمی‌کند و به معنی تأیید جیره بومی Arian نیست.
+- آخرین commit تست/کد در این اصلاح: `23d70d8b648222e8566d287f6a83563e13141aae`. به‌علت نبود run متناظر برای pushهای ثبت‌شده با GitHub Contents API، CI این تغییر هنوز تأیید نشده و deploy انجام نشده است.
