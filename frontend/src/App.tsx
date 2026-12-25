@@ -1363,6 +1363,38 @@ export default function App() {
       : "ترکیب جیره در فضای کاری ذخیره شد و پس از ورود به همین فضا در دستگاه‌های دیگر قابل بازیابی است.");
   }
 
+  async function persistCandidateCustomIngredient(item: RationCatalogIngredient) {
+    const existing = tenantIngredientRecords.find((record) => record.code === item.ingredient_id);
+    const record: ManagedTenantIngredient = existing ?? {
+      id: item.ingredient_id,
+      code: item.ingredient_id,
+      name: item.canonical_name,
+      category: item.ingredient_group,
+      grade: item.grade ?? null,
+      manufacturer: item.manufacturer ?? null,
+      sku: item.sku ?? null,
+      aliases: item.aliases ?? [],
+      nutrient_profile: {},
+      scientific_status: "nutrient_profile_missing",
+      archived_at: null,
+      record_version: 0,
+      cloud: false,
+    };
+    const nutrientProfile = { ...(record.nutrient_profile ?? {}), ...(item.nutrient_profile ?? {}) };
+    const hasNumericProfile = Object.values(nutrientProfile).some((entry: any) =>
+      entry && typeof entry === "object" && Number.isFinite(Number(entry.value))
+    );
+    await updateManagedTenantIngredient(record, {
+      canonical_name: item.canonical_name,
+      grade: item.grade ?? record.grade ?? null,
+      manufacturer: item.manufacturer ?? record.manufacturer ?? null,
+      sku: item.sku ?? record.sku ?? null,
+      aliases: [...new Set([...(record.aliases ?? []), ...(item.aliases ?? [])])],
+      nutrient_profile: nutrientProfile,
+      scientific_status: hasNumericProfile ? "awaiting_review" : "nutrient_profile_missing",
+    }, "updated");
+  }
+
   async function updateManagedTenantIngredient(
     record: ManagedTenantIngredient,
     changes: Record<string, any>,
@@ -2641,6 +2673,40 @@ export default function App() {
                 <div className="form-grid draft-name-row">
                   <label>نام جیره / نام گله<input value={draftName} onChange={(event) => setDraftName(event.target.value)} maxLength={120} placeholder="مثلاً گله سالن ۲ ـ دوره پرورش آذر" required /></label>
                 </div>
+                {formulationMode === "build" && (
+                  <details open className="analysis-step-card analysis-step-composition">
+                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>مواد اولیه و قیمت برای ساخت جیره</strong><small>انتخاب از کاتالوگ؛ بدون نیاز به ثبت محموله در مسیر پژوهشی</small></span><span className="analysis-step-state">{candidateIngredientRows.length.toLocaleString("fa-IR")} ماده</span></summary>
+                    <div className="analysis-step-body">
+                      <p className="muted-note">در این مسیر، حل‌گر درصد ورود مواد را تعیین می‌کند؛ وزن و درصد دستی وارد نکنید. قیمت هر کیلو را به تومان وارد کنید. برای هر ماده، پروفایل تغذیه‌ای عددی As-fed لازم است. اطلاعات دستی فقط برای پیش‌نمایش پژوهشی استفاده می‌شود و تأیید آزمایشگاهی یا مجوز تولید نیست.</p>
+                      <RationCompositionEditor
+                        catalog={ingredientCatalog}
+                        batchSizeKg={1000}
+                        rows={candidateIngredientRows}
+                        selectionOnly
+                        onBatchSizeChange={() => undefined}
+                        onRowsChange={(rows) => {
+                          setCandidateIngredientRows(rows);
+                          setCandidateResult(null);
+                          setCandidateMessage("");
+                        }}
+                        onCustomIngredientAdd={persistCandidateCustomIngredient}
+                        disabled={candidateLoading}
+                      />
+                      <TenantIngredientManager
+                        records={tenantIngredientManagerRecords.filter((record) => candidateIngredientRows.some((row) => row.ingredientId === record.code))}
+                        canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
+                        online={online}
+                        collapsedByDefault={false}
+                        canSyncLocal={Boolean(workspace?.tenantId && online)}
+                        onSync={async (record) => { await syncLocalTenantIngredient(record); }}
+                        onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
+                        onArchive={archiveTenantIngredient}
+                        onRestore={restoreTenantIngredient}
+                        onLoadHistory={loadTenantIngredientHistory}
+                      />
+                    </div>
+                  </details>
+                )}
                 <details className="analysis-step-card analysis-step-profile">
                   <summary><span className="analysis-step-index">۰۱</span><span className="analysis-step-copy"><strong>مشخصات گله و استاندارد</strong><small>سویه، سن، جنسیت و مرحله پرورش</small></span><span className="analysis-step-state">برای باز کردن کلیک کنید</span></summary>
                   <div className="analysis-step-body">
