@@ -494,3 +494,16 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - Root workflow run `51863329201` روی HEAD `c204463849922e25a84cba621614df4c1fa72861`: SUCCESS؛ Backend ۱۱۴۲ PASS، OpenAPI، Compose، production API image و smoke test موفق؛ Frontend/PWA و offline browser نیز موفق.
 - Vendor workflow run `51863329206`: SUCCESS؛ Core ۱۱۴۲ PASS، v1.6.3 suite برابر ۴۸۹ PASS، بانک مواد اولیه ۵ PASS، compile/manifest validation و Docker image موفق.
 - PR #4 باز و Draft باقی مانده است. هیچ deploy به Railway انجام نشده؛ آخرین deploymentهای Railway همچنان از commitهای قدیمی‌تر هستند.
+
+
+## بازبینی مجدد پس از CI و تطبیق کد/داده زنده — ۲۰۲۶-۱۲-۲۶
+
+- Commit مرجع این بازبینی: `f781d90f9768647b77afe88738f5d0591ada9db0`.
+- Root workflow run `51863637396` و Vendor workflow run `51863637392` هر دو برای این commit با وضعیت SUCCESS پایان یافته‌اند.
+- تصحیح مسیرهای واقعی مخزن: کد backend در `backend/src/adineh/` قرار دارد، نه `backend/src/adine/`. فایل‌های اصلی بررسی‌شده: `main.py`, `schemas.py`, `database.py`, `engine_guard.py`, `engine_v163_adapter.py`.
+- `AutoFormulationRequest` در `backend/src/adineh/schemas.py` (حدود خط ۷۹۲) تعریف شده، اما در `main.py` import یا استفاده نشده و route `/v1/rations/formulate/auto` وجود ندارد. route چندسناریویی موجود همچنان `MultiScenarioFormulationRequest` را می‌گیرد که از `FormulationRequest` ارث می‌برد و ingredients/requirements را از client می‌خواهد.
+- `fetch_approved_lot_inputs` در `database.py` فقط lotهای ارسالی client را می‌پذیرد؛ ورودی خالی را رد می‌کند، قیمت فعال را اجباری می‌داند و اتصال variant را در ماتریس خروجی بررسی نمی‌کند. بنابراین هنوز server-side auto-pool با variant/lot/assay/policy و قیمت اختیاری نداریم. نباید صرفاً این تابع را به endpoint وصل کرد و آن را auto-build نامید.
+- داده زنده Supabase در بازبینی فقط‌خواندنی: ۲ lot، صفر assay تأییدشده و فعال، صفر variant تأییدشده، صفر policy مصرف تأییدشده، ۲۷ requirement profile تأییدشده، ۳۲۹۵ requirement value و ۲ قیمت. هیچ write یا migration اجرا نشد.
+- Railway production: آخرین Frontend deployment موفق روی commit قدیمی‌تر `e74b82be45bf273b3548827087b1197b599f1345` است؛ آخرین API deployment موفق روی commit قدیمی‌تر `62e2d9bc91f081af7f404eba51253ae27d26f338` است. هیچ‌یک `f781d90...` را اجرا نمی‌کنند؛ deploy جدید انجام نشد.
+- نتیجه: CI سبز است اما قابلیت «ساخت خودکار از مشخصات گله» هنوز NOT IMPLEMENTED و ساخت عملیاتی با داده زنده BLOCKED است. گام بعدی باید طراحی/پیاده‌سازی pool مستقل سمت سرور با هویت variant دقیق و resolver نیازمندی server-side باشد؛ قیمت باید optional بماند و در نبود قیمت از objective غیر اقتصادی مستند و نسخه‌دار استفاده شود، نه از sentinel صفر به‌عنوان قیمت.
+- PR #4 باید Open/Draft/unmerged باقی بماند. هیچ تغییری روی دامنه `app.adinepoultryhealth.ir` انجام نشود.
