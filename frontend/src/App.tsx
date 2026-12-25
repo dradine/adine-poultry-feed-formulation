@@ -1980,7 +1980,7 @@ export default function App() {
       early_developing: earlyDeveloping,
       digestibility_preference: digestibilityPreference,
       requirement_policy: "auto",
-      ingredients: engine === "research" ? researchIngredientInputs : selectedCandidateLots.map((lot) => {
+      ingredients: researchIngredientInputs.length > 0 ? researchIngredientInputs : selectedCandidateLots.map((lot) => {
         if (engine !== "research") {
           return {
             ingredient_id: lot.ingredientId,
@@ -2045,8 +2045,8 @@ export default function App() {
         };
       }),
       requirements,
-      currency: engine === "research" ? "IRR" : selectedCurrencies[0],
-      research_omitted_requirement_ids: engine === "research" ? researchOmittedRequirementIds : [],
+      currency: researchIngredientInputs.length > 0 ? "IRR" : selectedCurrencies[0],
+      research_omitted_requirement_ids: researchIngredientInputs.length > 0 ? researchOmittedRequirementIds : [],
       decimals: Number(draftDecimals)
     };
     setCandidateLoading(true);
