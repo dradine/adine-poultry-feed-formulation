@@ -470,7 +470,7 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 ## نتیجه نهایی آزمون solver بدون قیمت — ۲۰۲۶-۱۲-۲۶
 
 - Overlay و testها در مسیرهای version-controlled ثبت شدند و Vendor workflow run `51862886210` با SUCCESS پایان یافت.
-- CI در محیط Python 3.11: core engine برابر ۱۱۴۱ PASS؛ suite اختصاصی v1.6.3 برابر ۴۸۹ PASS؛ بانک مواد اولیه ایران ۵ PASS.
+- CI در محیط Python 3.11: core engine برابر ۱۱۴۲ PASS؛ suite اختصاصی v1.6.3 برابر ۴۸۹ PASS؛ بانک مواد اولیه ایران ۵ PASS.
 - Backend root tests و OpenAPI generation در اجرای root CI موفق بودند؛ Frontend/PWA و offline browser نیز موفق شدند.
 - Production API image در Vendor workflow پس از انتقال base image رسمی Python از Public ECR به Docker Hub ساخته شد؛ Public ECR قبلاً به‌علت HTTP 429/Data limit exceeded مانع build شده بود.
 - Vendor workflow روی commit `a399c3bb09ff8faa8e63cd877b32b3c647e84b27` خروجی isolated package را در commit `fb0a7143a46b990e0c0d73be7b25ceed95978559` ثبت کرد. Runtime `backend/src/adineh_v163/formulation.py` شامل `price_available` و ratio scaling است.
@@ -485,3 +485,12 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - شکاف فعلی: route auto-build، resolver نیازمندی server-side، pool مواد variant-bound و تأییدشده، و orchestration چند گزینه‌ای هنوز پیاده نشده‌اند.
 - `backend/src/adineh/engine_v163_adapter.py` اکنون `price_available=has_price` را به Ingredient داخلی موتور می‌دهد. تست جدید adapter در `backend/tests/test_engine_v163_adapter.py` رفتار lot دارای assay و بدون قیمت را بررسی می‌کند.
 - این adapter change به‌تنهایی endpoint auto-build یا جیره واقعی تولید نمی‌کند. داده زنده همچنان صفر approved assay/variant/use-policy دارد.
+
+
+## تأیید نهایی adapter و CI روی HEAD — ۲۰۲۶-۱۲-۲۶
+
+- تغییر adapter: `backend/src/adineh/engine_v163_adapter.py` فیلد `price_available=has_price` را به Ingredient داخلی می‌فرستد.
+- تست جدید `test_adapter_marks_verified_unpriced_lot_matrix_without_inventing_currency` با lot assay معتبر و بدون price، حالت `price_available=False`، مقدار داخلی ۰ به‌عنوان sentinel و currency برابر null را بررسی می‌کند؛ sentinel قیمت واقعی نیست.
+- Root workflow run `51863329201` روی HEAD `c204463849922e25a84cba621614df4c1fa72861`: SUCCESS؛ Backend ۱۱۴۲ PASS، OpenAPI، Compose، production API image و smoke test موفق؛ Frontend/PWA و offline browser نیز موفق.
+- Vendor workflow run `51863329206`: SUCCESS؛ Core ۱۱۴۲ PASS، v1.6.3 suite برابر ۴۸۹ PASS، بانک مواد اولیه ۵ PASS، compile/manifest validation و Docker image موفق.
+- PR #4 باز و Draft باقی مانده است. هیچ deploy به Railway انجام نشده؛ آخرین deploymentهای Railway همچنان از commitهای قدیمی‌تر هستند.
