@@ -89,14 +89,6 @@
                            "denominator_minimum": rc.denominator_minimum, "rhs_sign": -1})
  
      res = linprog(
-@@ -283,6 +326,6 @@
-         numerator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.numerator_nutrient_id] for i in ingredients)
-         denominator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.denominator_nutrient_id] for i in ingredients)
-         ratios[f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}"] = (
--            numerator / denominator if denominator > 0 else math.nan
-+            numerator / denominator * rc.ratio_scale if denominator > 0 else math.nan
-         )
- 
 --- a/backend/src/adineh_v163/validator.py
 +++ b/backend/src/adineh_v163/validator.py
 @@ -24,6 +24,7 @@
