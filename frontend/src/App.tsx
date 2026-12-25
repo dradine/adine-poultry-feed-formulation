@@ -2561,6 +2561,7 @@ export default function App() {
               </div>
               <div className="dashboard-actions">
                 <button type="button" className="dashboard-action dashboard-action-analysis" onClick={() => {
+                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
                   setFormulationMode("analyze");
                   setManualAnalysisResult(null); setManualAnalysisMessage("");
                   setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
@@ -2569,6 +2570,7 @@ export default function App() {
                   <span>تحلیل جیره موجود</span>
                 </button>
                 <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
+                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
                   setFormulationMode("build");
                   setManualAnalysisResult(null); setManualAnalysisMessage("");
                   setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
