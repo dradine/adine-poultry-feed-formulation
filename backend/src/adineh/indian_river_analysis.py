@@ -115,9 +115,14 @@ def analyze_indian_river_reference_formula(
             "nutrient_name_fa": source_row.get("nutrient_name_fa"),
             "unit": source_row.get("unit"),
             "source_value": reference,
+            "reference_value": reference,
             "source_minimum": lower,
             "source_maximum": upper,
+            "lower": lower if semantics == "RANGE" else None,
+            "upper": upper if semantics == "RANGE" else None,
             "constraint_semantics": semantics,
+            "source_id": source_row.get("source_id"),
+            "source_version": "2022",
             "source_table": source_row.get("source_table"),
             "source_page": source_row.get("source_page_printed"),
             "record_status": source_row.get("record_status"),
@@ -184,6 +189,8 @@ def analyze_indian_river_reference_formula(
 
         if semantics == "RANGE" and lower is not None and upper is not None:
             status = "BELOW_RANGE" if subtotal < lower - 1e-8 else "ABOVE_RANGE" if subtotal > upper + 1e-8 else "WITHIN_RANGE"
+            base["margin_to_lower"] = subtotal - lower
+            base["margin_to_upper"] = upper - subtotal
             interpretation = "Comparison with the published source range; it is not an independently approved farm or mill constraint."
         elif semantics == "GUIDANCE_NOT_REQUIREMENT":
             status = "GUIDANCE_BELOW" if delta is not None and delta < -1e-8 else "GUIDANCE_ABOVE" if delta is not None and delta > 1e-8 else "GUIDANCE_AT_REFERENCE"
@@ -198,6 +205,26 @@ def analyze_indian_river_reference_formula(
             "delta_to_reference": delta, "interpretation": interpretation})
 
     source_id = "IR_NUTR_2022_AP" if profile_kind == "all_plant_protein_based" else "IR_NUTR_2022_STD"
+    ingredient_breakdown = {}
+    for ingredient_id, fraction in fractions.items():
+        ingredient = by_id[ingredient_id]
+        contributions = {}
+        for nutrient_id, record in (ingredient.get("nutrients") or {}).items():
+            value = _as_finite_number(record.get("value")) if isinstance(record, Mapping) else None
+            if value is not None and isinstance(record, Mapping) and record.get("basis") == "as_fed":
+                contributions[str(nutrient_id)] = fraction * value
+        ingredient_breakdown[ingredient_id] = {
+            "inclusion_fraction": fraction,
+            "inclusion_percent": fraction * 100.0,
+            "amount_kg_per_tonne": fraction * 1000.0,
+            "nutrient_contribution": contributions,
+            "known_nutrient_ids": sorted(contributions),
+        }
+    source_url = (
+        "https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-PlantProteinBasedBroilerNutritionSpecifications2022-EN.pdf"
+        if profile_kind == "all_plant_protein_based" else
+        "https://aviagen.com/assets/Tech_Center/LIR_Broiler/IR-BroilerNutritionSpecifications2022-EN.pdf"
+    )
     return {
         "status": "ANALYSIS_ONLY_NO_FORMULA_CHANGE",
         "analysis_mode": "INDIAN_RIVER_REFERENCE_COMPARISON",
@@ -210,11 +237,15 @@ def analyze_indian_river_reference_formula(
         "mass_balance": mass_balance,
         "inclusions": dict(fractions),
         "nutrients": nutrient_results,
+        "ingredient_breakdown": ingredient_breakdown,
         "ideal_aa_ratio_reference": ratio_rows,
         "release_gate": gate,
         "source": {
             "source_id": source_id,
             "source_version": "2022",
+            "source_hash": "0f33bf7eaf07863e7ff1ca72a34577a0bf71f3573371010c9cddb33e1c400910",
+            "hash_scope": "normalized_extract",
+            "source_locator": source_url,
             "supporting_guidance_version": "2025",
         },
         "cost_per_kg_as_fed": None,
