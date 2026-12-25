@@ -2584,6 +2584,7 @@ export default function App() {
       setRationCompositionRows(draft.compositionRows ?? []);
     }
     setSelectedDraftId(draft.id);
+    setDraftToDelete(null);
     setEditingDraftId(edit ? draft.id : null); setFormulationMode(targetMode);
     setManualAnalysisResult(null); setManualAnalysisMessage("");
     setCandidateResult(null); setCandidateMessage("");
@@ -2637,7 +2638,7 @@ export default function App() {
             const Icon = item.icon;
             return (
               <button key={item.id} className={`nav-item ${page === item.id ? "active" : ""}`} onClick={() => { setPage(item.id); setMobileMenu(false); }}>
-                <Icon size={18} /><span>{item.label}</span>{page === item.id && <span className="active-mark" />}
+                <Icon size={18} /><span>{item.id === "formulation" ? (formulationMode === "build" ? "ساخت جیره" : "تحلیل جیره موجود") : item.label}</span>{page === item.id && <span className="active-mark" />}
               </button>
             );
           })}
@@ -2654,7 +2655,7 @@ export default function App() {
         {page !== "dashboard" && <header className="topbar">
           <div className="topbar-heading">
             <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu(true)} aria-label="بازکردن منو"><Menu size={20} /></button>
-            <div><span className="eyebrow">آدینه / {navigation.find((item) => item.id === page)?.label}</span><h1>{pageTitles[page]}</h1></div>
+            <div><span className="eyebrow">آدینه / {page === "formulation" ? (formulationMode === "build" ? "ساخت جیره" : "تحلیل جیره موجود") : navigation.find((item) => item.id === page)?.label}</span><h1>{page === "formulation" ? (formulationMode === "build" ? "ساخت جیره جدید" : "تحلیل جیره موجود") : pageTitles[page]}</h1></div>
           </div>
           <div className="topbar-actions">
             <div className={`connection-pill ${online ? "online" : "offline"}`}>
