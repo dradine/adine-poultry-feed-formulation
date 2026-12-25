@@ -25,7 +25,7 @@ SOURCE_NUTRIENT_MAP: dict[str, tuple[str, str, str, str | None]] = {
     "SID_ARG": ("ARGININE", "SID", None, "%"),
     "SID_TRP": ("TRYPTOPHAN", "SID", None, "%"),
     "SID_LEU": ("LEUCINE", "SID", None, "%"),
-    "CRUDE_PROTEIN": ("CRUDE_PROTEIN", "total", None, "%"),
+    "CRUDE_PROTEIN": ("CRUDE_PROTEIN", "not_applicable", None, "%"),
     "TOTAL_CALCIUM": ("CALCIUM_TOTAL", "total", None, "%"),
     "AVAILABLE_PHOSPHORUS_CLASSICAL": ("AVAILABLE_P_BROILER", "available_classical", None, "%"),
     "MAGNESIUM": ("MAGNESIUM", "total", None, "%"),
