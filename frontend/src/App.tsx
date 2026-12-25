@@ -2712,7 +2712,7 @@ export default function App() {
                 </div>
                 {formulationMode === "build" && candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                 {formulationMode === "build" && candidateReadinessBlockers.length > 0 && (
-                  <p className="field-error">پیش‌نیازهای باقی‌مانده برای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</p>
+                  <div className="notice-banner compact"><ShieldAlert size={18} /><div><strong>مسیر Candidate عملیاتی هنوز آماده نیست</strong><p>{candidateReadinessBlockers.join("؛ ")}</p><p>این فهرست مخصوص مسیر عملیاتی است؛ پیش‌نمایش پژوهشی به lot و policy تأییدشده نیاز ندارد، اما نشست و فضای کاری معتبر، منبع نیازمندی قابل resolve و پروفایل عددی As-fed مواد را لازم دارد.</p></div></div>
                 )}
                 {selectedCandidateLots.length === 0 && formulationMode === "build" && (
                   <>
