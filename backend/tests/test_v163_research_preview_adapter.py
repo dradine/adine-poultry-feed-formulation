@@ -1,5 +1,6 @@
 from adineh.main import _v163_runtime
-from adineh.engine_v163_adapter import _build_ingredients
+from adineh.engine_v163_adapter import _build_constraints, _build_ingredients
+from adineh_v163.manual_workbench import analyze_manual_formula
 from adineh.schemas import RationAnalysisRequest
 
 
@@ -48,11 +49,22 @@ def test_research_preview_exact_analysis_accepts_user_entered_values_without_pri
             "provenance": {**source, "evidence_class": "breeder_recommendation"},
         }],
     })
-    _, V163Ingredient, _, NutrientMeta, _, _, _ = _v163_runtime()
+    _, V163Ingredient, NutrientConstraint, NutrientMeta, RatioConstraint, _, _ = _v163_runtime()
 
     ingredients = _build_ingredients(payload, "RESEARCH_PREVIEW", V163Ingredient, NutrientMeta)
+    constraints, ratios = _build_constraints(payload, NutrientConstraint, RatioConstraint)
+    result = analyze_manual_formula(
+        payload.inclusions,
+        ingredients,
+        constraints,
+        ratio_constraints=ratios,
+        input_unit="FRACTION",
+    )
 
     assert len(ingredients) == 2
     assert ingredients[0].cost_per_kg == 0.0
     assert ingredients[0].nutrients_per_kg["CP"] == 200
     assert ingredients[0].evidence_class == "MANUAL_EXPERT_OVERRIDE"
+    assert result["nutrient_totals"]["CP"] == 270
+    assert result["cost_status"] == "INCOMPLETE"
+    assert result["ingredient_cost_per_kg_feed"] is None
