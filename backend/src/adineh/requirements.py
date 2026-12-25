@@ -379,3 +379,24 @@ def resolve_requirements(
         profile_id=next(iter(profile_ids)) if len(profile_ids) == 1 else None,
         ambiguous_nutrients=tuple(ambiguous),
     )
+
+
+def validate_research_omitted_requirement_ids(
+    included_requirement_ids: list[str],
+    omitted_requirement_ids: list[str],
+    resolved_requirement_ids: set[str],
+) -> list[str]:
+    """Validate and normalize research-preview requirements omitted for missing ingredient data."""
+    included = [str(value) for value in included_requirement_ids]
+    omitted = [str(value) for value in omitted_requirement_ids]
+    if len(set(included)) != len(included):
+        raise ValueError("Included nutrient requirement IDs must be unique.")
+    if len(set(omitted)) != len(omitted):
+        raise ValueError("Omitted nutrient requirement IDs must be unique.")
+    overlap = set(included) & set(omitted)
+    if overlap:
+        raise ValueError("A nutrient requirement cannot be both included and omitted.")
+    unknown = set(omitted) - set(resolved_requirement_ids)
+    if unknown:
+        raise ValueError("Omitted nutrient requirement IDs must still resolve to exact source rows for this strain/age/sex context.")
+    return sorted(omitted)
