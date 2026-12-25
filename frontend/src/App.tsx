@@ -306,6 +306,8 @@ export default function App() {
     earlyDeveloping, digestibilityPreference: draftDigestibilityPreference, proxyAcknowledged: arianProxyAcknowledged
   });
   const previousRequirementContextKey = useRef(requirementContextKey);
+  const currentRequirementContextKey = useRef(requirementContextKey);
+  currentRequirementContextKey.current = requirementContextKey;
   const candidateContextKey = JSON.stringify({ requirementContextKey, decimals: Number(draftDecimals) });
   const requirementCacheKey = workspace?.tenantId && session?.user.id
     ? `approvedRequirementPreview:${workspace.tenantId}:${session.user.id}` : null;
@@ -967,6 +969,7 @@ export default function App() {
   }
 
   async function handleResolveRequirements() {
+    const requestedContextKey = requirementContextKey;
     if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId) { setDraftMessage("برای بررسی منبع نیازمندی‌ها باید وارد فضای کاری معتبر شوید و API امن پیکربندی شده باشد."); return; }
     const ageDay = Number(draftAge);
     const targetWeight = Number(draftMarketWeight);
@@ -1019,6 +1022,7 @@ export default function App() {
     }
     if (!response) throw lastNetworkError instanceof Error ? lastNetworkError : new Error("Requirement API did not respond.");
     } catch (error) {
+      if (currentRequirementContextKey.current !== requestedContextKey) return;
       const message = error instanceof Error ? error.message : "ارتباط با سرور برقرار نشد.";
       setRequirementPreview({
         status: "CONNECTION_ERROR",
@@ -1033,6 +1037,7 @@ export default function App() {
       return;
     }
     const body = await response.json().catch(() => ({}));
+    if (currentRequirementContextKey.current !== requestedContextKey) return;
     if (!response.ok) {
       const detail = typeof body.detail === "string" ? body.detail : body.detail?.message ?? JSON.stringify(body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.");
       setRequirementPreview({
