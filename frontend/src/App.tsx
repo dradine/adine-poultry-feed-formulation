@@ -978,7 +978,7 @@ export default function App() {
       include_research_preview_values: true,
       required_nutrients: [
         ...(["COBB500", "COBB_700", "COBB800", "INDIAN_RIVER"].includes(draftStrain) ? ["AMEn"] : ["ME"]),
-        "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
+        "CRUDE_PROTEIN", "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
         "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE",
         ...(draftStrain === "HUBBARD_EFFICIENCY_PLUS" ? [] : ["SODIUM", "CHLORIDE", "POTASSIUM", "LINOLEIC_ACID"]),
         ...(draftStrain === "ROSS_308_AP" || draftStrain === "ARBOR_ACRES_PLUS" || draftStrain === "COBB800" || draftStrain === "INDIAN_RIVER" ? ["CHOLINE"] : []),
