@@ -20,11 +20,7 @@ values (
     'test_passed',
     'cd21938ef401b32a77ca8cc8514ada648c09f871e8f57812c980e1644495ad42'
 )
-on conflict (engine_id, semantic_version)
-do update set
-    code_commit = excluded.code_commit,
-    test_report_hash = excluded.test_report_hash,
-    approval_status = case
-        when public.engine_versions.approval_status = 'retired' then 'retired'
-        else 'test_passed'
-    end;
+-- Never overwrite an existing approval decision (especially blocked/rejected/retired).
+-- Existing rows require their own explicit review workflow; this migration only seeds
+-- the CI-passed software identity when it does not exist yet.
+on conflict (engine_id, semantic_version) do nothing;
