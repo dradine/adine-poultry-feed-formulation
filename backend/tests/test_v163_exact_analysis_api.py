@@ -323,7 +323,7 @@ def test_exact_analysis_accepts_user_entered_profile_without_inventory_lot(monke
         return []
 
     def build_ingredients(_payload, run_mode, _ingredient_type, _nutrient_meta):
-        assert run_mode == "OPERATIONAL_ANALYSIS"
+        assert run_mode == "RESEARCH_PREVIEW"
         return ["direct-user-entered-ingredients"]
 
     def build_constraints(_payload, _nutrient_type, _ratio_type):
@@ -377,3 +377,110 @@ def test_exact_analysis_accepts_user_entered_profile_without_inventory_lot(monke
     assert body["optimization_performed"] is False
     assert body["cost_status"] == "INCOMPLETE"
     assert any("USER_ENTERED_INGREDIENT_PROFILE" in warning for warning in body["warnings"])
+
+
+def test_exact_analysis_returns_partial_report_for_missing_ingredient_profile(monkeypatch):
+    from adineh.engine_v163_adapter import V163AdapterError
+
+    payload = _payload().model_dump(mode="json")
+    payload["requirement_policy"] = "breeder_recommendation"
+    payload["profile_provenance"]["evidence_class"] = "breeder_recommendation"
+    for requirement in payload["requirements"]:
+        requirement["provenance"]["evidence_class"] = "breeder_recommendation"
+
+    literature_provenance = {
+        "source_id": "FEEDTABLES_TEST",
+        "source_version": "feedtables-test-v1",
+        "source_hash": "b" * 64,
+        "locator": "ingredient_reference_profiles/profile-1",
+        "evidence_class": "literature_prior",
+        "license_status": "unknown",
+    }
+    payload["ingredients"][0]["provenance"] = literature_provenance
+    payload["ingredients"][0]["nutrients"]["CP"] = {
+        "value": 200,
+        "unit": "g/kg",
+        "basis": "as_fed",
+        "digestibility_system": "total",
+        "provenance": {
+            **literature_provenance,
+            "locator": "ingredient_reference_values/value-1",
+        },
+    }
+    payload["ingredients"][1]["nutrients"] = {}
+    payload["ingredients"][1]["provenance"] = None
+
+    async def resolve(_payload, tenant_id):
+        assert tenant_id == "tenant-1"
+        return {"status": "READY", "resolved_strain_profile_id": "ROSS_308", "warnings": []}
+
+    async def policy_preview(_context):
+        return []
+
+    async def fetch_reference_library():
+        return {
+            "profiles": [{
+                "profile_id": "profile-1",
+                "ingredient_id": "A",
+                "profile_code": "A_REFERENCE",
+                "basis": "as_fed",
+                "profile_status": "partial",
+                "source_versions": {
+                    "version_label": "feedtables-test-v1",
+                    "sha256": "b" * 64,
+                    "approval_status": "draft",
+                    "source_documents": {
+                        "source_id": "FEEDTABLES_TEST",
+                        "license_status": "unknown",
+                    },
+                },
+                "values": [{
+                    "reference_value_id": "value-1",
+                    "nutrient_id": "CP",
+                    "mean_value": "20",
+                    "unit": "%",
+                    "basis": "as_fed",
+                }],
+            }]
+        }
+
+    def reject_incomplete(_payload):
+        raise V163AdapterError("V163_MISSING_NUTRIENT", "ingredient B has no CP value")
+
+    async def persist(_payload, result, _principal, **kwargs):
+        assert kwargs["engine_id"] == "manual_formula_analysis_v163"
+        assert kwargs["result_class"] == "analysis"
+        return result
+
+    monkeypatch.setitem(app.dependency_overrides, require_tenant_context, lambda: TenantPrincipal(
+        user_id="00000000-0000-0000-0000-000000000010",
+        tenant_id="tenant-1",
+        role="owner",
+        auth_mode="supabase_jwt",
+    ))
+    monkeypatch.setattr(main_module, "resolve_request_requirements", resolve)
+    monkeypatch.setattr(main_module, "preview_ingredient_use_policies", policy_preview)
+    monkeypatch.setattr(main_module, "fetch_ingredient_reference_library", fetch_reference_library)
+    monkeypatch.setattr(main_module, "_validate_active_metadata", reject_incomplete)
+    monkeypatch.setattr(main_module, "_persist_response", persist)
+    monkeypatch.setattr(main_module, "request_snapshot_hash", lambda _payload: "f" * 64)
+
+    try:
+        response = TestClient(app).post("/v1/rations/analyze/v1.6.3", json=payload)
+    finally:
+        app.dependency_overrides.pop(require_tenant_context, None)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "ANALYSIS_ONLY_NO_FORMULA_CHANGE"
+    assert body["result_class"] == "analysis"
+    assert body["partial_data_only"] is True
+    assert body["production_eligible"] is False
+    assert body["formula_changed"] is False
+    assert body["optimization_performed"] is False
+    assert body["mass_balance"] == pytest.approx(1.0)
+    assert body["nutrients"][0]["status"] == "MISSING"
+    assert body["nutrients"][0]["supply"] is None
+    assert body["nutrients"][0]["known_subtotal"] == pytest.approx(130.0)
+    assert body["nutrients"][0]["missing_ingredients"] == ["B"]
+    assert any("REFERENCE_LITERATURE_PRIOR" in warning for warning in body["warnings"])
