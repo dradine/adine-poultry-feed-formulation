@@ -1762,7 +1762,7 @@ async def analyze_ration(
                             reference_library_cache = await fetch_ingredient_reference_library()
                         ingredient_provenance = requested.provenance
                         profile_prefix = "ingredient_reference_profiles/"
-                        if ingredient_provenance is None or not ingredient_provenance.locator.startswith(profile_prefix):
+                        if ingredient_provenance is None or ingredient_provenance.evidence_class != "literature_prior" or not ingredient_provenance.locator.startswith(profile_prefix):
                             raise HTTPException(
                                 status_code=422,
                                 detail={"code": "REFERENCE_PROFILE_IDENTITY_REQUIRED", "ingredient_id": requested.ingredient_id},
@@ -2029,7 +2029,10 @@ async def analyze_ration(
                     "code": exc.code,
                     "message": str(exc),
                 }
-        if not analyzable_requirements:
+        if not analyzable_requirements or any(
+            not any(value.value is not None for value in item.nutrients.values())
+            for item in analysis_payload.ingredients
+        ):
             partial = analyze_manual_formula_partial(
                 analysis_payload.inclusions,
                 analysis_payload.ingredients,
