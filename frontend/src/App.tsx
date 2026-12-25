@@ -1738,6 +1738,7 @@ export default function App() {
       if (!decisions.length) {
         blockers.push("هیچ نیازمندی عددی قابل استفاده resolve نشده است؛ منبع ممکن است ناقص، مبهم یا فاقد مجوز نمایش مقدار پژوهشی باشد.");
       }
+      if (!profileSources.length) blockers.push("فهرست نسخه‌های منبع سویه هنوز از فضای کاری بارگذاری نشده یا منبعی در دسترس نیست؛ چند لحظه بعد دوباره تلاش کنید.");
       if (["ARIAN", "ARIAN_BROILER"].includes(draftStrain)) {
         blockers.push("پروفایل آرین هنوز به resolver عملیاتی این مسیر متصل نیست؛ تا تکمیل نگاشت و تأیید مستقل، خروجی برای آرین ساخته نمی‌شود.");
       }
@@ -2815,7 +2816,7 @@ export default function App() {
                       <p className="muted-note">در این مسیر، حل‌گر درصد ورود مواد را تعیین می‌کند؛ وزن و درصد دستی وارد نکنید. قیمت هر کیلو را به تومان وارد کنید. برای هر ماده، پروفایل تغذیه‌ای عددی As-fed لازم است. اطلاعات دستی فقط برای پیش‌نمایش پژوهشی استفاده می‌شود و تأیید آزمایشگاهی یا مجوز تولید نیست.</p>
                       <div className="row-actions">
                         <button type="button" className="secondary-button" onClick={() => void handleResolveRequirements()} disabled={!online || !session?.access_token || !workspace?.tenantId}>بررسی منبع نیازهای همین سویه و سن</button>
-                        <span className="muted-note">{requirementPreview ? `وضعیت منبع: ${requirementPreview.status} · ${(requirementPreview.decisions ?? []).length} قید عددی` : "منبع نیازها هنوز در این نشست بارگذاری نشده است."}</span>
+                        <span className="muted-note">{requirementPreview ? `وضعیت منبع: ${requirementPreview.status} · ${(requirementPreview.decisions ?? []).length} قید عددی · ${profileSources.length} نسخه منبع` : "منبع نیازها هنوز در این نشست بارگذاری نشده است."}</span>
                       </div>
                       <RationCompositionEditor
                         catalog={ingredientCatalog}
