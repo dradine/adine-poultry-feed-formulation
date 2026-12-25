@@ -368,7 +368,7 @@ export default function App() {
   const analysisNutrientProfileKeys = new Set([
     "crude_protein_pct", "ether_extract_pct", "crude_fibre_pct", "ash_pct",
     "calcium_pct", "phosphorus_total_pct", "available_phosphorus_pct",
-    "sodium_pct", "chloride_pct", "potassium_pct", "linoleic_acid_pct",
+    "sodium_pct", "chloride_pct", "potassium_pct", "magnesium_pct", "choline_mg_kg", "linoleic_acid_pct",
     "ame_kcal_kg", "amen_kcal_kg",
     "total_lysine_pct", "total_methionine_pct", "total_cystine_pct", "total_met_cys_pct",
     "total_threonine_pct", "total_valine_pct", "total_isoleucine_pct", "total_arginine_pct",
