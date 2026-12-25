@@ -147,6 +147,8 @@ test("build action opens the correctly labeled new-ration workspace", async ({ p
   await launcher.getByRole("button", { name: "ساخت جیره جدید" }).click();
   await expect(page.getByRole("heading", { name: "ساخت جیره جدید", level: 3 })).toBeVisible();
   await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
+  await expect(page.getByText("مواد اولیه و قیمت برای ساخت جیره")).toBeVisible();
+  await expect(page.getByRole("button", { name: "ساخت جیره پیشنهادی (پیش‌نمایش پژوهشی)" })).toBeVisible();
 });
 
 test("custom ingredients can be edited, archived, restored and inspected in revision history", async ({ page }) => {

@@ -22,14 +22,16 @@ Before any work, read:
 - Exact-formula analysis is not re-optimization. No-lot/no-price analysis may run only as clearly labelled research preview with explicit provenance and `production_eligible=false`.
 - Reference priors must be exact-identity, exact-profile-code, as-fed, server-verified and visibly labelled. Product-specific additives/premixes without exact specification or COA remain unknown.
 
-## Current UI/product decision — authoritative 2026-12-25
-- The initial page is a minimal dashboard with exactly two primary actions: `تحلیل جیره موجود` and `ساخت جیره جدید`.
-- Keep both actions visible. The build action remains an entry option, but do not develop, redesign, or expand the build workflow until the user explicitly confirms that analysis is complete. Any older instruction to hide the dashboard or hide the build entry button is superseded.
-- The analysis page itself must not expose build tabs, candidate generation, optimization, or unrelated modules.
-- In the analysis form, `نام جیره / نام گله` is required and visible before collapsed details.
-- Selecting a saved draft for analysis and saving must update that same draft ID, including legacy drafts with no composition. Starting a fresh analysis from the home dashboard must clear the previously selected draft so a new ration cannot overwrite an old one.
-- Draft-save messaging must distinguish local-only storage from a draft queued for workspace synchronization.
-- Keep the interface Persian RTL, compact, grouped by ingredient category, and usable on mobile. Preserve weight/percentage conversion and exact inclusions.
+## Current UI/product decision — authoritative 2026-12-26
+- The initial page retains exactly two primary actions: `تحلیل جیره موجود` and `ساخت جیره جدید`.
+- User explicitly changed the development priority on 2026-12-26: pause all further work on existing-ration analysis and complete the new-ration builder first. Do not remove the analysis entry point or discard its implementation; only suspend feature work there until the builder is complete and verified.
+- Build has two strictly separated tracks:
+  1. Research Candidate preview: catalog-first ingredient selection, explicit user-entered composition data and prices, no mandatory inventory lot/COA; it is visibly research-only, records provenance, and always has `production_eligible=false`.
+  2. Operational Candidate: requires authenticated session and active workspace, exact source-resolved requirements with complete scientific coverage, approved versioned ingredient-use policies, same-tenant verified lot assays/COA where required, and valid active prices. Never bypass these gates.
+- Missing nutrient data is unknown, never zero. A research preview may use only the nutrient constraints actually supported by every selected ingredient; all omitted requirements must be explicitly listed as unknown and the result must never imply complete nutritional adequacy.
+- Do not use draft literature/reference data as approved operational values. Any literature prior used in a research preview must be exact-profile/source/version/hash verified server-side and visibly labelled.
+- Exact-formula analysis remains separate from new-ration optimization. Do not change the existing analysis semantics while implementing the builder.
+- Keep the interface Persian RTL, compact, grouped by ingredient category, and mobile-usable. The build workflow should not force inventory-lot creation merely to create a research preview.
 
 ## Analysis execution and scientific gates
 - Do not disable scientific, source, tenant, provenance, or production gates merely to enable a button.

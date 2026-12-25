@@ -66,6 +66,7 @@ export interface LocalFormulaDraft {
   earlyDeveloping: boolean;
   digestibilityPreference: "SID" | "digestible" | "total" | null;
   proxyAcknowledged: boolean;
+  mode?: "build" | "analyze";
   compositionRows?: LocalRationCompositionRow[];
   batchSizeKg?: number;
   version: number;
@@ -342,6 +343,7 @@ function formulaDraftSyncPayload(record: LocalFormulaDraft, now: string): Record
       early_developing: record.earlyDeveloping,
       digestibility_preference: record.digestibilityPreference,
       proxy_acknowledged: record.proxyAcknowledged,
+      mode: record.mode ?? "analyze",
       composition_rows: record.compositionRows ?? [],
       batch_size_kg: record.batchSizeKg ?? null
     }
@@ -726,6 +728,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         earlyDeveloping: payload.early_developing === true,
         digestibilityPreference,
         proxyAcknowledged: payload.proxy_acknowledged === true,
+        mode: payload.mode === "build" ? "build" : "analyze",
         compositionRows: Array.isArray(payload.composition_rows) ? payload.composition_rows.filter((item): item is LocalRationCompositionRow => {
           if (!item || typeof item !== "object") return false;
           const candidate = item as Record<string, unknown>;

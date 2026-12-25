@@ -213,6 +213,11 @@ def validate_server_requirement_contract(expected_ids: set[str], supplied_ids: l
 
 async def resolve_request_requirements(request: Any, tenant_id: str) -> dict[str, Any]:
     """Validate all client-supplied requirements against approved, versioned database rows."""
+    if getattr(request, "research_omitted_requirement_ids", None):
+        raise HTTPException(status_code=422, detail={
+            "code": "RESEARCH_ONLY_OMITTED_REQUIREMENTS",
+            "message": "Omitted nutrient requirements are allowed only on the explicitly labelled research-preview endpoint.",
+        })
     policy = request.requirement_policy
     if policy == "synthetic":
         if os.getenv("APP_ENV", "production").lower() != "development":

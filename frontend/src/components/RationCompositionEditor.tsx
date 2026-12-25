@@ -40,6 +40,8 @@ type Props = {
   disabled?: boolean;
   /** Optional initial expansion for focused component tests. */
   initialExpandedGroups?: string[];
+  /** Select available ingredients for an LP candidate without fixing their inclusion. */
+  selectionOnly?: boolean;
 };
 
 const normalizeNumericInput = (value: string): string => {
@@ -63,7 +65,7 @@ const numeric = (value: number): string => new Intl.NumberFormat("fa-IR", { maxi
 
 export function RationCompositionEditor({
   catalog, batchSizeKg, rows, onRowsChange, onBatchSizeChange, onBack, onCustomIngredientAdd, disabled = false,
-  initialExpandedGroups = []
+  initialExpandedGroups = [], selectionOnly = false
 }: Props) {
   const [expanded, setExpanded] = useState<string[]>(initialExpandedGroups);
   const [manualAddGroup, setManualAddGroup] = useState("مواد پایه و انرژی‌زا");
@@ -245,14 +247,14 @@ export function RationCompositionEditor({
   return (
     <section className="space-y-4" dir="rtl" aria-label="ورود ترکیب جیره">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-        <div className="text-sm font-semibold text-slate-700">ترکیب مواد اولیه جیره</div>
+        <div className="text-sm font-semibold text-slate-700">{selectionOnly ? "مواد اولیه قابل استفاده در ساخت جیره" : "ترکیب مواد اولیه جیره"}</div>
         {onBack && <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-100" aria-label="بازگشت به صفحه اصلی">
           <span aria-hidden="true">→</span> بازگشت به صفحه اصلی
         </button>}
       </div>
       <div className="rounded-xl border border-slate-200 bg-white p-3">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(150px,0.7fr)_minmax(240px,1.3fr)]">
-          <label className="text-sm font-medium text-slate-700">
+        <div className={selectionOnly ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-3 md:grid-cols-[minmax(150px,0.7fr)_minmax(240px,1.3fr)]"}>
+          {!selectionOnly && <label className="text-sm font-medium text-slate-700">
             وزن کل بچ (کیلوگرم)
             <input
               aria-label="وزن کل بچ"
@@ -262,7 +264,7 @@ export function RationCompositionEditor({
               onChange={(event) => changeBatchSize(event.target.value)}
               disabled={disabled}
             />
-          </label>
+          </label>}
           <div className="text-sm font-medium text-slate-700">
             <label htmlFor="ration-ingredient-select">انتخاب ماده اولیه از فهرست</label>
             <div className="mt-1 flex gap-2">
@@ -293,7 +295,7 @@ export function RationCompositionEditor({
                   setSelectedCatalogIngredient("");
                 }}>افزودن به ترکیب</button>
             </div>
-            <p className="mt-1 text-xs font-normal text-slate-500">انتخاب از کاتالوگ مستقل از ثبت محموله است.</p>
+            <p className="mt-1 text-xs font-normal text-slate-500">{selectionOnly ? "انتخاب از کاتالوگ برای پیش‌نمایش پژوهشی مستقل از ثبت محموله است؛ مقدار ورود هر ماده را حل‌گر تعیین می‌کند." : "انتخاب از کاتالوگ مستقل از ثبت محموله است."}</p>
             <p className="mt-1 text-xs font-normal text-amber-700">برای روغن، نوع دقیق را انتخاب کنید: روغن سویا یا روغن پالم؛ «روغن گیاهی» عمومی به‌دلیل نامشخص بودن منبع، پروفایل مرجع خودکار ندارد.</p>
           </div>        </div>
         <div className="mt-3 border-t border-slate-100 pt-3">
@@ -362,11 +364,13 @@ export function RationCompositionEditor({
           </div>
         </div>
         {manualAddMessage && <p role="status" className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{manualAddMessage}</p>}
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
-          <span>جمع درصد: <strong className="text-slate-900">{numeric(totals.percent)}٪</strong></span>
-          <span>جمع وزن: <strong className="text-slate-900">{numeric(totals.weight)} کیلوگرم</strong></span>
-          <span>مواد انتخاب‌شده: <strong className="text-slate-900">{rows.length}</strong></span>
-        </div>
+        {selectionOnly
+          ? <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600"><span>مواد انتخاب‌شده برای حل‌گر: <strong className="text-slate-900">{rows.length}</strong></span><span>قیمت مثبت برای تمام مواد لازم است.</span></div>
+          : <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
+              <span>جمع درصد: <strong className="text-slate-900">{numeric(totals.percent)}٪</strong></span>
+              <span>جمع وزن: <strong className="text-slate-900">{numeric(totals.weight)} کیلوگرم</strong></span>
+              <span>مواد انتخاب‌شده: <strong className="text-slate-900">{rows.length}</strong></span>
+            </div>}
       </div>
 
       {groupedCatalog.map(([group]) => {
@@ -391,8 +395,11 @@ export function RationCompositionEditor({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-sm">
                   <thead><tr className="border-b text-right text-slate-600">
-                    <th className="p-2">ماده اولیه</th><th className="p-2">درصد (%)</th><th className="p-2">وزن (کیلوگرم)</th>
-                    <th className="p-2">قیمت هر کیلو (تومان)</th><th className="p-2">هزینه ردیف (تومان)</th><th className="p-2">عملیات</th>
+                    <th className="p-2">ماده اولیه</th>
+                    {!selectionOnly && <><th className="p-2">درصد (%)</th><th className="p-2">وزن (کیلوگرم)</th></>}
+                    <th className="p-2">قیمت هر کیلو (تومان)</th>
+                    {!selectionOnly && <th className="p-2">هزینه ردیف (تومان)</th>}
+                    <th className="p-2">عملیات</th>
                   </tr></thead>
                   <tbody>
                     {groupRows.map(({ row, index, item }) => {
@@ -400,18 +407,20 @@ export function RationCompositionEditor({
                       const price = numberOrNull(row.priceTomanPerKg);
                       return <tr key={row.ingredientId} className="border-b last:border-0">
                         <td className="p-2 font-medium">{item!.canonical_name}<div className="text-xs text-slate-500">{item!.data_status ?? "وضعیت آنالیز باید بررسی شود"}</div></td>
-                        <td className="p-2"><input aria-label={`درصد ${item!.canonical_name}`} type="text" inputMode="decimal" dir="ltr" value={row.percent}
-                          onChange={(event) => changePercent(index, event.target.value)} disabled={disabled} className="w-28 rounded-md border px-2 py-1.5" /></td>
-                        <td className="p-2"><input aria-label={`وزن ${item!.canonical_name}`} type="text" inputMode="decimal" dir="ltr" value={row.weightKg}
-                          onChange={(event) => changeWeight(index, event.target.value)} disabled={disabled} className="w-32 rounded-md border px-2 py-1.5" /></td>
+                        {!selectionOnly && <>
+                          <td className="p-2"><input aria-label={`درصد ${item!.canonical_name}`} type="text" inputMode="decimal" dir="ltr" value={row.percent}
+                            onChange={(event) => changePercent(index, event.target.value)} disabled={disabled} className="w-28 rounded-md border px-2 py-1.5" /></td>
+                          <td className="p-2"><input aria-label={`وزن ${item!.canonical_name}`} type="text" inputMode="decimal" dir="ltr" value={row.weightKg}
+                            onChange={(event) => changeWeight(index, event.target.value)} disabled={disabled} className="w-32 rounded-md border px-2 py-1.5" /></td>
+                        </>}
                         <td className="p-2"><input aria-label={`قیمت ${item!.canonical_name} به تومان`} type="text" inputMode="decimal" dir="ltr" value={row.priceTomanPerKg}
                           onChange={(event) => patch(index, { priceTomanPerKg: event.target.value })} disabled={disabled} className="w-36 rounded-md border px-2 py-1.5" /></td>
-                        <td className="p-2 tabular-nums">{weight !== null && price !== null ? toman(weight * price) : "—"}</td>
+                        {!selectionOnly && <td className="p-2 tabular-nums">{weight !== null && price !== null ? toman(weight * price) : "—"}</td>}
                         <td className="p-2"><button type="button" onClick={() => onRowsChange(rows.filter((_, i) => i !== index))} disabled={disabled}
                           className="rounded-md px-2 py-1 text-rose-700 hover:bg-rose-50">حذف</button></td>
                       </tr>;
                     })}
-                    {groupRows.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-500">هنوز ماده‌ای به این بخش اضافه نشده؛ از فهرست بالا انتخاب کنید.</td></tr>}
+                    {groupRows.length === 0 && <tr><td colSpan={selectionOnly ? 3 : 6} className="p-4 text-center text-slate-500">هنوز ماده‌ای به این بخش اضافه نشده؛ از فهرست بالا انتخاب کنید.</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -419,13 +428,15 @@ export function RationCompositionEditor({
           </section>
         );
       })}
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-        <div className="flex flex-wrap justify-between gap-2"><span>جمع هزینه بچ</span><strong>{totals.missingPrice ? "قیمت برخی مواد وارد نشده" : `${toman(totals.cost)} تومان`}</strong></div>
-        <div className="mt-1 flex flex-wrap justify-between gap-2"><span>قیمت تمام‌شده هر کیلو</span><strong>{totals.missingPrice || batchSizeKg <= 0 ? "قابل محاسبه نیست" : `${toman(totals.cost / batchSizeKg)} تومان`}</strong></div>
-        {Math.abs(totals.percent - 100) > 1e-8 && <p className="mt-2 text-amber-700">اختلاف جمع درصد با ۱۰۰٪: {numeric(totals.percent - 100)} واحد درصد؛ هیچ اصلاح خودکاری انجام نمی‌شود.</p>}
-        {rows.length > 0 && Math.abs(totals.weight - batchSizeKg) > Math.max(1e-8, Math.abs(batchSizeKg) * 1e-8) && <p className="mt-1 text-amber-700">اختلاف جمع وزن با وزن کل بچ: {numeric(totals.weight - batchSizeKg)} کیلوگرم؛ مقدارها خودکار اصلاح نمی‌شوند.</p>}
-        {totals.missingPrice && <p className="mt-1 text-amber-700">قیمت بعضی مواد واردشده خالی است؛ قیمت صفرِ واردشده معتبر و از قیمت خالی متمایز است.</p>}
-      </div>
+      {!selectionOnly
+        ? <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+            <div className="flex flex-wrap justify-between gap-2"><span>جمع هزینه بچ</span><strong>{totals.missingPrice ? "قیمت برخی مواد وارد نشده" : `${toman(totals.cost)} تومان`}</strong></div>
+            <div className="mt-1 flex flex-wrap justify-between gap-2"><span>قیمت تمام‌شده هر کیلو</span><strong>{totals.missingPrice || batchSizeKg <= 0 ? "قابل محاسبه نیست" : `${toman(totals.cost / batchSizeKg)} تومان`}</strong></div>
+            {Math.abs(totals.percent - 100) > 1e-8 && <p className="mt-2 text-amber-700">اختلاف جمع درصد با ۱۰۰٪: {numeric(totals.percent - 100)} واحد درصد؛ هیچ اصلاح خودکاری انجام نمی‌شود.</p>}
+            {rows.length > 0 && Math.abs(totals.weight - batchSizeKg) > Math.max(1e-8, Math.abs(batchSizeKg) * 1e-8) && <p className="mt-1 text-amber-700">اختلاف جمع وزن با وزن کل بچ: {numeric(totals.weight - batchSizeKg)} کیلوگرم؛ مقدارها خودکار اصلاح نمی‌شوند.</p>}
+            {totals.missingPrice && <p className="mt-1 text-amber-700">قیمت بعضی مواد واردشده خالی است؛ قیمت صفرِ واردشده معتبر و از قیمت خالی متمایز است.</p>}
+          </div>
+        : <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm"><div className="flex flex-wrap justify-between gap-2"><span>مواد انتخاب‌شده</span><strong>{rows.length.toLocaleString("fa-IR")}</strong></div>{totals.missingPrice && <p className="mt-1 text-amber-700">برای بعضی مواد قیمت مثبت ثبت نشده است؛ پیش‌نمایش اقتصادی اجرا نمی‌شود.</p>}</div>}
     </section>
   );
 }

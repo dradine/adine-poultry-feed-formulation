@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
-  Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
+  Plus, Settings, ShieldAlert, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
 import { localDb, adoptLocalOnlyDataToWorkspace, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, updateFormulaDraftLocal, queueDeleteFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
@@ -19,6 +19,7 @@ import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 import { RationCompositionEditor, type RationCompositionRow, type RationCatalogIngredient } from "./components/RationCompositionEditor";
 import { TenantIngredientManager, type ManagedTenantIngredient, type TenantIngredientRevision } from "./components/TenantIngredientManager";
+import { buildResearchCandidateInputs } from "./lib/researchCandidate";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "inventory" | "settings";
 
@@ -113,7 +114,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
 }
 
 export default function App() {
-  const { workspace, workspaces, session, localOnly, signOut, selectWorkspace, switchToAccountMode } = useAuthWorkspace();
+  const { workspace, workspaces, session, loading: authWorkspaceLoading, localOnly, signOut, selectWorkspace, switchToAccountMode } = useAuthWorkspace();
   const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
@@ -222,6 +223,8 @@ export default function App() {
   const [formulationMode, setFormulationMode] = useState<"build" | "analyze">("analyze");
   const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
   const [rationCompositionRows, setRationCompositionRows] = useState<RationCompositionRow[]>([]);
+  const [candidateIngredientRows, setCandidateIngredientRows] = useState<RationCompositionRow[]>([]);
+  const [candidateIngredientRowsRestoredFor, setCandidateIngredientRowsRestoredFor] = useState<string | null>(null);
   const [rationCompositionRestoredFor, setRationCompositionRestoredFor] = useState<string | null>(null);
   const [rationCompositionCloudMessage, setRationCompositionCloudMessage] = useState("");
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
@@ -302,6 +305,9 @@ export default function App() {
     marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
     earlyDeveloping, digestibilityPreference: draftDigestibilityPreference, proxyAcknowledged: arianProxyAcknowledged
   });
+  const previousRequirementContextKey = useRef(requirementContextKey);
+  const currentRequirementContextKey = useRef(requirementContextKey);
+  currentRequirementContextKey.current = requirementContextKey;
   const candidateContextKey = JSON.stringify({ requirementContextKey, decimals: Number(draftDecimals) });
   const requirementCacheKey = workspace?.tenantId && session?.user.id
     ? `approvedRequirementPreview:${workspace.tenantId}:${session.user.id}` : null;
@@ -321,7 +327,7 @@ export default function App() {
   );
   const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
   const candidateReadinessBlockers = [
-    ...(!workspace?.tenantId || !session?.user.id ? ["نشست معتبر و فضای کاری فعال لازم است."] : []),
+    ...(authWorkspaceLoading ? ["در حال بارگذاری نشست و فضای کاری؛ چند لحظه صبر کنید."] : (!workspace?.tenantId || !session?.user.id ? ["نشست معتبر و فضای کاری فعال لازم است."] : [])),
     ...(!requirementPreview ? ["ابتدا منبع نیازمندی‌های سویه، جنس و سن را بررسی کنید."] : []),
     ...(requirementPreview && !candidateSourceGatePassed(requirementPreview) ? ["منبع نیازمندی یا پوشش کامل مواد مغذی هنوز از گیت علمی عبور نکرده است."] : []),
     ...(requirementPreview && !sourceSnapshotFresh ? ["نسخه منبع تازه نیست؛ snapshot نیازمندی‌ها را دوباره بررسی کنید."] : []),
@@ -382,7 +388,7 @@ export default function App() {
   const manualAnalysisBlockers = [
     ...(!online ? ["اتصال اینترنت برقرار نیست؛ تحلیل آنلاین پس از برقراری اتصال در دسترس است."] : []),
     ...(!apiBaseUrl ? ["نشانی سرویس تحلیل پیکربندی نشده است؛ سرویس API در دسترس نیست."] : []),
-    ...(!session?.access_token ? ["نشست کاربری فعال نیست؛ از دکمه «ورود به فضای کاری برای اجرای تحلیل» وارد حساب شوید. اطلاعات محلی پس از ورود به فضای کاری شما منتقل می‌شود."] : []),
+    ...(!session?.access_token ? ["نشست کاربری فعال نیست؛ از دکمه «ورود به فضای کاری برای ساخت جیره» وارد حساب شوید. اطلاعات محلی پس از ورود به فضای کاری شما منتقل می‌شود."] : []),
     ...(session?.access_token && !workspace?.tenantId ? ["حساب وارد شده است، اما فضای کاری انتخاب نشده؛ یک فضای کاری را انتخاب کنید."] : []),
     ...(!requirementPreview ? ["منبع نیازمندی‌های سویه، سن و جنس هنوز بارگذاری نشده است."] : []),
     ...(requirementPreview?.status === "LOADING" ? ["در حال دریافت منبع نیازمندی‌ها از سرور؛ چند لحظه صبر کنید."] : []),
@@ -406,7 +412,7 @@ export default function App() {
   const manualAnalysisCanRun = manualAnalysisBlockers.length === 0;
   const tenantIngredientManagerRecords = useMemo<ManagedTenantIngredient[]>(() => {
     const byCode = new Map(tenantIngredientRecords.map((record) => [record.code, record]));
-    for (const row of rationCompositionRows) {
+    for (const row of [...rationCompositionRows, ...candidateIngredientRows]) {
       if (byCode.has(row.ingredientId)) continue;
       const catalogItem = ingredientCatalog.find((item) => item.ingredient_id === row.ingredientId);
       if (!catalogItem) continue;
@@ -420,7 +426,7 @@ export default function App() {
       });
     }
     return [...byCode.values()].sort((a, b) => a.name.localeCompare(b.name, "fa"));
-  }, [tenantIngredientRecords, rationCompositionRows, ingredientCatalog]);
+  }, [tenantIngredientRecords, rationCompositionRows, candidateIngredientRows, ingredientCatalog]);
   const workbenchBaseIds = Object.keys(workbenchBaseInclusions ?? {});
   const workbenchReplacementSources = Object.keys(workbenchReplaceMap).filter((id) => Boolean(workbenchReplaceMap[id]));
   const workbenchReplacementTargets = workbenchReplacementSources.map((id) => workbenchReplaceMap[id]);
@@ -528,7 +534,17 @@ export default function App() {
   }, [requirementCacheKey, requirementContextKey, candidateContextKey, workspace?.tenantId, session?.user.id, online]);
 
   useEffect(() => {
-    if (page !== "formulation" || formulationMode !== "analyze" || requirementPreview
+    if (previousRequirementContextKey.current === requirementContextKey) return;
+    previousRequirementContextKey.current = requirementContextKey;
+    setRequirementPreview(null);
+    setCandidateResult(null);
+    setCandidateMessage("");
+    setManualAnalysisResult(null);
+    setManualAnalysisMessage("");
+  }, [requirementContextKey]);
+
+  useEffect(() => {
+    if (page !== "formulation" || !["analyze", "build"].includes(formulationMode) || requirementPreview
       || !workspace?.tenantId || !session?.access_token || !online || !apiBaseUrl) return;
     void handleResolveRequirements();
   }, [page, formulationMode, requirementContextKey, requirementPreview, workspace?.tenantId, session?.access_token, online]);
@@ -728,6 +744,35 @@ export default function App() {
     });
   }, [localScopeId, rationCompositionRestoredFor, rationCompositionRows, manualBatchSizeKg]);
 
+  useEffect(() => {
+    let alive = true;
+    setCandidateIngredientRows([]);
+    setCandidateIngredientRowsRestoredFor(null);
+    const restoreCandidateRows = async () => {
+      const key = `candidateIngredientRows:${localScopeId}`;
+      const saved = await localDb.settings.get(key);
+      let rows = (saved?.value as { rows?: RationCompositionRow[] } | undefined)?.rows;
+      if (!Array.isArray(rows) && localScopeId !== "local-only") {
+        const localOnly = await localDb.settings.get("candidateIngredientRows:local-only");
+        const localRows = (localOnly?.value as { rows?: RationCompositionRow[] } | undefined)?.rows;
+        if (Array.isArray(localRows)) rows = localRows;
+      }
+      if (!alive) return;
+      if (Array.isArray(rows)) setCandidateIngredientRows(rows);
+      setCandidateIngredientRowsRestoredFor(localScopeId);
+    };
+    void restoreCandidateRows();
+    return () => { alive = false; };
+  }, [localScopeId]);
+
+  useEffect(() => {
+    if (candidateIngredientRowsRestoredFor !== localScopeId) return;
+    void localDb.settings.put({
+      key: `candidateIngredientRows:${localScopeId}`,
+      value: { rows: candidateIngredientRows, savedAt: new Date().toISOString() }
+    });
+  }, [localScopeId, candidateIngredientRowsRestoredFor, candidateIngredientRows]);
+
 
   useEffect(() => {
     let alive = true;
@@ -924,6 +969,7 @@ export default function App() {
   }
 
   async function handleResolveRequirements() {
+    const requestedContextKey = requirementContextKey;
     if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId) { setDraftMessage("برای بررسی منبع نیازمندی‌ها باید وارد فضای کاری معتبر شوید و API امن پیکربندی شده باشد."); return; }
     const ageDay = Number(draftAge);
     const targetWeight = Number(draftMarketWeight);
@@ -946,7 +992,7 @@ export default function App() {
       include_research_preview_values: true,
       required_nutrients: [
         ...(["COBB500", "COBB_700", "COBB800", "INDIAN_RIVER"].includes(draftStrain) ? ["AMEn"] : ["ME"]),
-        "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
+        ...(formulationMode === "build" ? ["CRUDE_PROTEIN"] : []), "LYSINE", "MET_CYS", "METHIONINE", "THREONINE", "VALINE", "ISOLEUCINE",
         "ARGININE", "TRYPTOPHAN", "LEUCINE", "CALCIUM_TOTAL", "PHOSPHORUS_AVAILABLE",
         ...(draftStrain === "HUBBARD_EFFICIENCY_PLUS" ? [] : ["SODIUM", "CHLORIDE", "POTASSIUM", "LINOLEIC_ACID"]),
         ...(draftStrain === "ROSS_308_AP" || draftStrain === "ARBOR_ACRES_PLUS" || draftStrain === "COBB800" || draftStrain === "INDIAN_RIVER" ? ["CHOLINE"] : []),
@@ -976,6 +1022,7 @@ export default function App() {
     }
     if (!response) throw lastNetworkError instanceof Error ? lastNetworkError : new Error("Requirement API did not respond.");
     } catch (error) {
+      if (currentRequirementContextKey.current !== requestedContextKey) return;
       const message = error instanceof Error ? error.message : "ارتباط با سرور برقرار نشد.";
       setRequirementPreview({
         status: "CONNECTION_ERROR",
@@ -990,6 +1037,7 @@ export default function App() {
       return;
     }
     const body = await response.json().catch(() => ({}));
+    if (currentRequirementContextKey.current !== requestedContextKey) return;
     if (!response.ok) {
       const detail = typeof body.detail === "string" ? body.detail : body.detail?.message ?? JSON.stringify(body.detail ?? "منبع تأییدشده برای این دامنه یافت نشد.");
       setRequirementPreview({
@@ -1361,6 +1409,38 @@ export default function App() {
       : "ترکیب جیره در فضای کاری ذخیره شد و پس از ورود به همین فضا در دستگاه‌های دیگر قابل بازیابی است.");
   }
 
+  async function persistCandidateCustomIngredient(item: RationCatalogIngredient) {
+    const existing = tenantIngredientRecords.find((record) => record.code === item.ingredient_id);
+    const record: ManagedTenantIngredient = existing ?? {
+      id: item.ingredient_id,
+      code: item.ingredient_id,
+      name: item.canonical_name,
+      category: item.ingredient_group,
+      grade: item.grade ?? null,
+      manufacturer: item.manufacturer ?? null,
+      sku: item.sku ?? null,
+      aliases: item.aliases ?? [],
+      nutrient_profile: {},
+      scientific_status: "nutrient_profile_missing",
+      archived_at: null,
+      record_version: 0,
+      cloud: false,
+    };
+    const nutrientProfile = { ...(record.nutrient_profile ?? {}), ...(item.nutrient_profile ?? {}) };
+    const hasNumericProfile = Object.values(nutrientProfile).some((entry: any) =>
+      entry && typeof entry === "object" && entry.value !== null && entry.value !== undefined && entry.value !== "" && Number.isFinite(Number(entry.value))
+    );
+    await updateManagedTenantIngredient(record, {
+      canonical_name: item.canonical_name,
+      grade: item.grade ?? record.grade ?? null,
+      manufacturer: item.manufacturer ?? record.manufacturer ?? null,
+      sku: item.sku ?? record.sku ?? null,
+      aliases: [...new Set([...(record.aliases ?? []), ...(item.aliases ?? [])])],
+      nutrient_profile: nutrientProfile,
+      scientific_status: hasNumericProfile ? "awaiting_review" : "nutrient_profile_missing",
+    }, "updated");
+  }
+
   async function updateManagedTenantIngredient(
     record: ManagedTenantIngredient,
     changes: Record<string, any>,
@@ -1644,6 +1724,9 @@ export default function App() {
       return;
     }
     const decisions = (requirementPreview?.decisions ?? []) as Array<Record<string, any>>;
+    let activeDecisions = decisions;
+    let researchIngredientInputs: Array<Record<string, any>> = [];
+    let researchOmittedRequirementIds: string[] = [];
     if (engine === "research") {
       const blockers: string[] = [];
       if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
@@ -1655,30 +1738,43 @@ export default function App() {
       if (!decisions.length) {
         blockers.push("هیچ نیازمندی عددی قابل استفاده resolve نشده است؛ منبع ممکن است ناقص، مبهم یا فاقد مجوز نمایش مقدار پژوهشی باشد.");
       }
-      if (decisions.some((item) => item.value_redacted || (item.lower_value == null && item.target_value == null && item.upper_value == null))) {
-        blockers.push("یک یا چند نیازمندی عددی پنهان یا فاقد حد معتبر است؛ با این داده حل‌گر اجرا نمی‌شود.");
-      }
+      if (!profileSources.length) blockers.push("فهرست نسخه‌های منبع سویه هنوز از فضای کاری بارگذاری نشده یا منبعی در دسترس نیست؛ چند لحظه بعد دوباره تلاش کنید.");
       if (["ARIAN", "ARIAN_BROILER"].includes(draftStrain)) {
         blockers.push("پروفایل آرین هنوز به resolver عملیاتی این مسیر متصل نیست؛ تا تکمیل نگاشت و تأیید مستقل، خروجی برای آرین ساخته نمی‌شود.");
       }
-      if (selectedCandidateLots.length < 2) {
-        blockers.push("حداقل دو محموله واقعی و متمایز لازم است؛ در حال حاضر محموله کافی در فضای کاری انتخاب نشده است.");
-      }
-      if (selectedCandidateLots.length !== new Set(selectedCandidateLots.map((lot) => lot.ingredientId)).size) {
-        blockers.push("برای هر ماده اولیه فقط یک محموله یکتا انتخاب کنید.");
-      }
-      if (selectedCandidateLots.length > 0 && selectedCurrencies.length !== 1) {
-        blockers.push("قیمت تمام محموله‌ها باید مثبت و با واحد پول یکسان باشد.");
-      }
-      for (const lot of selectedCandidateLots) {
-        if (lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0) {
-          blockers.push(`${lot.ingredientName}: قیمت معتبر و مثبت ثبت نشده است.`);
-        }
-        const rows = analysisRecords.filter((item) => item.lotId === lot.id && !["rejected", "superseded"].includes(item.reviewStatus));
-        if (!rows.length) blockers.push(`${lot.ingredientName}: هیچ داده ترکیب تغذیه‌ای برای پیش‌نمایش وارد نشده است.`);
-      }
+      const selectedRows = candidateIngredientRows.filter((row) => row.ingredientId.trim());
+      if (selectedRows.length < 2) blockers.push("برای ساخت پیش‌نمایش پژوهشی، حداقل دو ماده از کاتالوگ انتخاب کنید؛ ثبت محموله لازم نیست.");
+      const built = buildResearchCandidateInputs({
+        rows: selectedRows,
+        catalog: ingredientCatalog,
+        tenantRecords: tenantIngredientRecords,
+        decisions: decisions as any,
+      });
+      if (built.duplicateIds.length) blockers.push("هر ماده باید فقط یک‌بار در فهرست مواد انتخابی ثبت شود.");
+      if (built.unknownIngredientIds.length) blockers.push("یک یا چند ماده انتخابی در کاتالوگ/مواد اختصاصی این فضای کاری شناخته‌شده نیست؛ آن‌ها را دوباره از کاتالوگ انتخاب کنید.");
+      if (built.missingPrices.length) blockers.push("برای همه مواد انتخابی قیمت مثبت به تومان وارد کنید؛ قیمت خالی یا صفر پذیرفته نیست.");
+      if (!built.supportedDecisions.length) blockers.push("هیچ قید تغذیه‌ای مشترکی برای تمام مواد منتخب، با پروفایل عددی As-fed پیدا نشد. پروفایل مواد را در بخش زیر تکمیل کنید؛ داده مفقود صفر فرض نمی‌شود.");
+      const supportedIds = new Set(built.supportedDecisions.map((item) => item.nutrient_id));
+      const hasEnergy = built.supportedDecisions.some((item) => ["AMEn", "AMEN", "AMEN_BROILER", "ME", "AME"].includes(String(item.nutrient_id)));
+      const hasProtein = built.supportedDecisions.some((item) => ["CP", "CRUDE_PROTEIN"].includes(String(item.nutrient_id)));
+      if (built.supportedDecisions.length && (!hasEnergy || !hasProtein)) blockers.push("برای پیش‌نمایش حداقلی، انرژی AMEn و پروتئین خام باید برای تمام مواد منتخب با مبنای As-fed موجود باشد.");
       if (blockers.length) {
-        setCandidateMessage("تولید پیش‌نمایش متوقف شد: " + blockers.join("؛ "));
+        const missingSummary = built.missingByIngredient.map((item) => {
+          const missing = item.missingNutrientIds.slice(0, 5).join("، ");
+          return missing ? `${item.ingredientName}: ${missing}${item.missingNutrientIds.length > 5 ? " و موارد دیگر" : ""}` : "";
+        }).filter(Boolean).join("؛ ");
+        setCandidateMessage("پیش‌نمایش پژوهشی متوقف شد: " + blockers.join("؛ ") + (missingSummary ? " | داده‌های ناموجود: " + missingSummary : ""));
+        return;
+      }
+      activeDecisions = built.supportedDecisions as Array<Record<string, any>>;
+      researchIngredientInputs = built.ingredients as Array<Record<string, any>>;
+      researchOmittedRequirementIds = built.omittedRequirementIds;
+      if (researchIngredientInputs.some((item) => !Number.isFinite(Number(item.cost_per_kg)) || Number(item.cost_per_kg) <= 0)) {
+        setCandidateMessage("قیمت مثبت و معتبر برای تمام مواد انتخابی لازم است.");
+        return;
+      }
+      if (!supportedIds.size) {
+        setCandidateMessage("هیچ قید تغذیه‌ای مشترک و قابل استفاده‌ای وجود ندارد؛ حل‌گر اجرا نشد.");
         return;
       }
     } else if (!decisions.length || selectedCandidateLots.length < 2) {
@@ -1692,7 +1788,7 @@ export default function App() {
       locator: decision.source_locator,
       evidence_class: decision.evidence_class,
     });
-    const firstDecision = decisions[0];
+    const firstDecision = activeDecisions[0];
     const profileVersionMatch = profileSources.map((row) => {
       const strain = Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions;
       const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
@@ -1713,25 +1809,19 @@ export default function App() {
       && profileVersionMatch.version?.sha256
       && profileVersionMatch.source?.source_id
     );
-    if (!matchedProfileVersion && (engine !== "research" || draftStrain === "ARIAN")) {
-      setCandidateMessage("ساخت Candidate عملیاتی متوقف شد: نسخه و منبع پروفایل سویه با منبع انتخاب‌شده تطبیق ندارد.");
+    if (!matchedProfileVersion) {
+      setCandidateMessage("نسخه و منبع پروفایل سویه با منبع نیازمندی انتخاب‌شده تطبیق ندارد؛ برای جلوگیری از ساخت بر پایه منبع نامعتبر، پیش‌نمایش متوقف شد.");
       return;
     }
-    const profileVersionRow = profileVersionMatch?.strain ?? { version_label: "USER_SELECTED_PREVIEW" };
-    const provenance = matchedProfileVersion ? {
+    const profileVersionRow = profileVersionMatch!.strain;
+    const provenance = {
       source_id: profileVersionMatch!.source.source_id,
       source_version: profileVersionMatch!.version.version_label,
       source_hash: profileVersionMatch!.version.sha256,
       locator: profileVersionMatch!.version.locator ?? firstDecision.source_locator,
       evidence_class: draftStrain === "ARIAN" ? "owner_proxy" : firstDecision.evidence_class,
-    } : {
-      source_id: "USER_SELECTED_STRAIN_CONTEXT",
-      source_version: "user-selected-preview-v1",
-      source_hash: "0".repeat(64),
-      locator: "User-selected strain context; breeder profile approval is not asserted.",
-      evidence_class: "user_entered",
     };
-    const requirements = decisions.map((decision) => ({
+    const requirements = activeDecisions.map((decision) => ({
       nutrient_id: decision.nutrient_id,
       unit: decision.unit,
       basis: decision.basis,
@@ -1748,12 +1838,14 @@ export default function App() {
       setCandidateMessage("یک یا چند نیازمندی حد پایین/بالای قابل‌استفاده ندارند؛ این پروفایل هنوز برای LP آماده نیست.");
       return;
     }
-    const invalidPriceLot = selectedCandidateLots.find((lot) =>
-      lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
-    );
-    if (invalidPriceLot) {
-      setCandidateMessage(`قیمت معتبر و مثبت برای محموله ${invalidPriceLot.lotCode} ثبت نشده است؛ قیمت صفر یا خالی به‌عنوان ورودی حل‌گر پذیرفته نمی‌شود.`);
-      return;
+    if (engine !== "research") {
+      const invalidPriceLot = selectedCandidateLots.find((lot) =>
+        lot.pricePerKg === null || !Number.isFinite(lot.pricePerKg) || lot.pricePerKg <= 0
+      );
+      if (invalidPriceLot) {
+        setCandidateMessage(`قیمت معتبر و مثبت برای محموله ${invalidPriceLot.lotCode} ثبت نشده است؛ قیمت صفر یا خالی به‌عنوان ورودی حل‌گر پذیرفته نمی‌شود.`);
+        return;
+      }
     }
     const isOnlineRun = Boolean(online && apiBaseUrl && session?.access_token);
     if (engine === "research" && !isOnlineRun) {
@@ -1905,7 +1997,7 @@ export default function App() {
       early_developing: earlyDeveloping,
       digestibility_preference: digestibilityPreference,
       requirement_policy: "auto",
-      ingredients: selectedCandidateLots.map((lot) => {
+      ingredients: researchIngredientInputs.length > 0 ? researchIngredientInputs : selectedCandidateLots.map((lot) => {
         if (engine !== "research") {
           return {
             ingredient_id: lot.ingredientId,
@@ -1970,7 +2062,8 @@ export default function App() {
         };
       }),
       requirements,
-      currency: selectedCurrencies[0],
+      currency: researchIngredientInputs.length > 0 ? "IRR" : selectedCurrencies[0],
+      research_omitted_requirement_ids: researchIngredientInputs.length > 0 ? researchOmittedRequirementIds : [],
       decimals: Number(draftDecimals)
     };
     setCandidateLoading(true);
@@ -2019,7 +2112,7 @@ export default function App() {
       setWorkbenchResult(null);
       setWorkbenchMessage("");
       setCandidateMessage(engine === "research"
-        ? "پیش‌نمایش پژوهشی محاسبه شد؛ داده‌های واردشده/غیرتأییدشده در آن قابل استفاده‌اند، اما خروجی به‌هیچ‌وجه مجوز تولید یا مصرف فارم نیست."
+        ? `پیش‌نمایش پژوهشی محاسبه شد؛ ${activeDecisions.length} قید تغذیه‌ای مشترک استفاده شد و ${researchOmittedRequirementIds.length} نیازمندی خارج از پوشش به‌صورت نامشخص ثبت شد. این خروجی مجوز تولید یا مصرف فارم نیست.`
         : body.persistence?.persisted
           ? (engine === "multi" ? "سناریوهای جیره محاسبه و با snapshot ورودی، خروجی و منشأ داده ثبت شدند؛ هنوز تأیید تولید نیست." : "Candidate محاسبه و با snapshot ورودی، خروجی و منشأ داده در سوابق ذخیره شد؛ هنوز تأیید تولید نیست.")
           : "محاسبه برگشت، اما ذخیره پایدار تأیید نشد؛ این خروجی را برای تولید استفاده نکنید.");
@@ -2437,7 +2530,7 @@ export default function App() {
       marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
       liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null, earlyDeveloping,
       digestibilityPreference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference as "SID" | "digestible" | "total",
-      proxyAcknowledged: arianProxyAcknowledged, compositionRows: rationCompositionRows, batchSizeKg: Number(manualBatchSizeKg)
+      proxyAcknowledged: arianProxyAcknowledged, mode: formulationMode, compositionRows: formulationMode === "build" ? candidateIngredientRows : rationCompositionRows, batchSizeKg: formulationMode === "build" ? Number(batchSizeKg) : Number(manualBatchSizeKg)
     };
     try {
       // A draft opened with «انتخاب برای تحلیل» remains the selected record.
@@ -2453,8 +2546,10 @@ export default function App() {
         ? "در صف همگام‌سازی با فضای کاری قرار گرفت."
         : "فعلاً فقط روی این دستگاه ذخیره شد؛ پس از ورود به فضای کاری و اتصال آنلاین همگام می‌شود.";
       setDraftMessage(targetDraftId
-        ? `ترکیب و مشخصات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} تحلیل مستقل از ذخیره است.`
-        : `پیش‌نویس جدید همراه با ترکیب دقیق مواد ذخیره شد؛ ${syncStatusMessage}`);
+        ? (formulationMode === "build"
+          ? `اطلاعات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} ساخت Candidate از ذخیره پیش‌نویس مستقل است.`
+          : `ترکیب و مشخصات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} تحلیل مستقل از ذخیره است.`)
+        : `پیش‌نویس جدید همراه با ${formulationMode === "build" ? "مواد انتخابی و قیمت‌ها" : "ترکیب دقیق مواد"} ذخیره شد؛ ${syncStatusMessage}`);
       setCounts(await getLocalCounts(localScopeId));
       setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
     } catch (error) {
@@ -2463,6 +2558,11 @@ export default function App() {
   }
 
   function loadDraftIntoAnalysis(draft: LocalFormulaDraft, edit: boolean) {
+    if (!edit && draft.mode === "build") {
+      setDraftMessage("این پیش‌نویس برای ساخت جیره است و هنوز درصد نهایی مواد ندارد؛ برای ادامه، آن را با گزینه ویرایش ساخت باز کنید.");
+      return;
+    }
+    const targetMode: "build" | "analyze" = edit ? (draft.mode ?? "analyze") : "analyze";
     setDraftName(draft.name); setDraftStrain(draft.strainProfileId); setDraftAge(String(draft.ageDay));
     setDraftSex(draft.sexBasis === "unknown" ? "mixed" : draft.sexBasis); setDraftPhase(draft.phaseCode);
     setDraftMarketWeight(draft.targetMarketWeightG == null ? "" : String(draft.targetMarketWeightG));
@@ -2470,12 +2570,19 @@ export default function App() {
     setDraftLiveWeight(draft.liveWeightG == null ? "" : String(draft.liveWeightG));
     setDraftDigestibilityPreference(draft.digestibilityPreference ?? "auto");
     setEarlyDeveloping(draft.earlyDeveloping); setArianProxyAcknowledged(draft.proxyAcknowledged);
-    setManualBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 1000));
-    setRationCompositionRows(draft.compositionRows ?? []); setSelectedDraftId(draft.id);
-    setEditingDraftId(edit ? draft.id : null); setFormulationMode("analyze");
+    if (targetMode === "build") {
+      setBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 5000));
+      setCandidateIngredientRows(draft.compositionRows ?? []);
+    } else {
+      setManualBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 1000));
+      setRationCompositionRows(draft.compositionRows ?? []);
+    }
+    setSelectedDraftId(draft.id);
+    setEditingDraftId(edit ? draft.id : null); setFormulationMode(targetMode);
     setManualAnalysisResult(null); setManualAnalysisMessage("");
+    setCandidateResult(null); setCandidateMessage("");
     setDraftMessage(draft.compositionRows?.length
-      ? (edit ? "پیش‌نویس برای ویرایش بارگذاری شد؛ ترکیب مواد و مقادیر قبلی حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
+      ? (targetMode === "build" ? "پیش‌نویس ساخت بارگذاری شد؛ مواد انتخابی و قیمت‌های ثبت‌شده حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
       : "این پیش‌نویس قدیمی ترکیب مواد ذخیره‌شده ندارد؛ هیچ ترکیب دیگری به آن نسبت داده نشد. مواد را وارد و سپس ذخیره کنید.");
     setPage("formulation");
   }
@@ -2563,6 +2670,16 @@ export default function App() {
                 <p>سامانه تخصصی فرمولاسیون جیره گوشتی</p>
               </div>
               <div className="dashboard-actions">
+                <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
+                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
+                  setCandidateIngredientRows([]); setBatchSizeKg("5000");
+                  setFormulationMode("build");
+                  setManualAnalysisResult(null); setManualAnalysisMessage("");
+                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
+                }}>
+                  <Wheat size={25} />
+                  <span>ساخت جیره جدید</span>
+                </button>
                 <button type="button" className="dashboard-action dashboard-action-analysis" onClick={() => {
                   setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
                   setFormulationMode("analyze");
@@ -2571,15 +2688,6 @@ export default function App() {
                 }}>
                   <Beaker size={25} />
                   <span>تحلیل جیره موجود</span>
-                </button>
-                <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
-                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
-                  setFormulationMode("build");
-                  setManualAnalysisResult(null); setManualAnalysisMessage("");
-                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
-                }}>
-                  <Wheat size={25} />
-                  <span>ساخت جیره جدید</span>
                 </button>
               </div>
             </section>
@@ -2599,32 +2707,36 @@ export default function App() {
                 <span className="panel-icon">{formulationMode === "analyze" ? <Beaker size={18} /> : <Wheat size={18} />}</span>
               </div>
               <section className="candidate-launch-panel" aria-label={formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات ساخت جیره جدید"}>
-                <div className="draft-section-heading"><strong>ورود اطلاعات جیره</strong><span>فرمول ثابت · بدون بهینه‌سازی</span></div>
+                <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات جیره"}</strong><span>{formulationMode === "analyze" ? "فرمول ثابت · بدون بهینه‌سازی" : "حل‌گر inclusion مواد را تعیین می‌کند"}</span></div>
                 <div className="form-grid">
-                  <p className="muted-note">ابتدا مشخصات گله و مواد اولیه را تکمیل کنید؛ دکمه تحلیل در انتهای بخش ترکیب جیره قرار دارد.</p>
+                  <p className="muted-note">{formulationMode === "analyze" ? "ابتدا مشخصات گله و مواد اولیه را تکمیل کنید؛ دکمه تحلیل در انتهای بخش ترکیب جیره قرار دارد." : "ابتدا سویه، جنس، سن و فاز را مشخص کنید؛ سپس مواد کاتالوگ، قیمت و پروفایل تغذیه‌ای As-fed را برای پیش‌نمایش پژوهشی انتخاب کنید. برای این مسیر lot لازم نیست."}</p>
                 </div>
                 {formulationMode === "build" && candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                 {formulationMode === "build" && candidateReadinessBlockers.length > 0 && (
-                  <p className="field-error">پیش‌نیازهای باقی‌مانده برای جیره عملیاتی: {candidateReadinessBlockers.join("؛ ")}</p>
+                  <div className="notice-banner compact"><ShieldAlert size={18} /><div><strong>مسیر Candidate عملیاتی هنوز آماده نیست</strong><p>{candidateReadinessBlockers.join("؛ ")}</p><p>این فهرست مخصوص مسیر عملیاتی است؛ پیش‌نمایش پژوهشی به lot و policy تأییدشده نیاز ندارد، اما نشست و فضای کاری معتبر، منبع نیازمندی قابل resolve و پروفایل عددی As-fed مواد را لازم دارد.</p></div></div>
                 )}
                 {selectedCandidateLots.length === 0 && formulationMode === "build" && (
+                  <>
+                  <p className="muted-note">ثبت محموله برای پیش‌نمایش پژوهشی کاتالوگ‌محور لازم نیست؛ محموله و آنالیز تأییدشده فقط برای مسیر عملیاتی لازم است.</p>
                   <div className="row-actions">
                     <button type="button" className="secondary-button" onClick={() => { setPage("ingredients"); setShowIngredientForm(true); }}>
-                      ثبت محموله و آنالیز مواد اولیه
+                      ثبت محموله و آنالیز (برای مسیر عملیاتی)
                     </button>
                     <button type="button" className="secondary-button" onClick={() => setPage("profiles")}>
                       بررسی منبع و پروفایل نیازها
                     </button>
                   </div>
+                  </>
                 )}
-                <p className="muted-note">{manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "برای تحلیل معتبر، سویه، سن، جنس، فاز، مواد و درصد ورود آن‌ها و شواهد ترکیب مغذی باید مشخص باشند. در صورت نبود داده معتبر، مورد نامشخص گزارش می‌شود و داده تخمینی جایگزین نخواهد شد."}</p>
+                <p className="muted-note">{formulationMode === "analyze" ? (manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "برای تحلیل معتبر، سویه، سن، جنس، فاز، مواد و درصد ورود آن‌ها و شواهد ترکیب مغذی باید مشخص باشند. در صورت نبود داده معتبر، مورد نامشخص گزارش می‌شود و داده تخمینی جایگزین نخواهد شد.") : "موانع نمایش‌داده‌شده فقط مربوط به Candidate عملیاتی هستند؛ مسیر پژوهشی از کاتالوگ و پروفایل‌های صریحاً واردشده استفاده می‌کند و بدون محموله اجرا می‌شود."}</p>
               </section>
-              <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند؛ تأمین مواد مغذی تحلیل می‌شود و هزینه فقط در صورت وجود قیمت معتبر گزارش خواهد شد. هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
-              {formulationMode === "build" && ["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "COBB_700", "ROSS_708", "COBB800", "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت جیره مسدود است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت جیره مسدود می‌ماند." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "ROSS_308_AP" ? "Ross 308 AP با صفحه رسمی محصول و سند تغذیه گوشتی 2022 به‌صورت پروفایل مستقل تأیید شده است؛ پوشش جزئی و وزن هدف دقیق 2,000 گرم مسدود است. ساخت جیره و تولید مجاز نیست." : draftStrain === "ARBOR_ACRES_BROILER_2022" ? "Arbor Acres Broiler عمومی با سند رسمی 2022 و سه جدول وزن مستقل تأیید شده است؛ وزن هدف دقیق 2,000 گرم و روزهای خارج از پوشش هر جدول مسدودند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB_700" ? "Cobb 700 فقط برای تحلیل دقیق محدود با جدول p.7 و منبع undated تأیید شده است؛ روز 52 و داده‌های افزوده p.8/نسبت‌های p.9 خارج از تحلیل‌اند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB800" ? "Cobb 800 فقط برای تحلیل محدود جدول p.20 منبع 2026 تأیید شده است؛ روز 50 مسدود، کلسیم و فسفر مرجع‌محور و نسبت‌های p.21 غیرقیدی هستند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB700" ? "شناسه قدیمی Cobb700 به پروفایل canonical COBB_700 نگاشت نشده است؛ آن را از انتخابگر canonical انتخاب کنید." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
+              <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند؛ تأمین مواد مغذی تحلیل می‌شود و هزینه فقط در صورت وجود قیمت معتبر گزارش خواهد شد. هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "مسیر پژوهشی از کاتالوگ، قیمت دستی و داده تغذیه‌ای صریحاً واردشده استفاده می‌کند و بدون محموله قابل اجراست؛ مسیر عملیاتی همچنان به تمام گیت‌های علمی و انبار نیاز دارد."}</p>
+              {formulationMode === "build" && ["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "COBB_700", "ROSS_708", "COBB800", "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت Candidate عملیاتی مسدود است؛ پیش‌نمایش پژوهشی فقط با نیازمندی‌های منبع‌دار resolve‌شده ممکن است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت Candidate عملیاتی مسدود می‌ماند؛ پیش‌نمایش پژوهشی فقط با نیازمندی‌های منبع‌دار resolve‌شده ممکن است." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت Candidate عملیاتی با این انتخاب مسدود می‌ماند؛ پیش‌نمایش پژوهشی فقط با نیازمندی‌های منبع‌دار resolve‌شده ممکن است." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "ROSS_308_AP" ? "Ross 308 AP با صفحه رسمی محصول و سند تغذیه گوشتی 2022 به‌صورت پروفایل مستقل تأیید شده است؛ پوشش جزئی و وزن هدف دقیق 2,000 گرم مسدود است. ساخت Candidate عملیاتی و تولید مجاز نیست؛ پیش‌نمایش پژوهشی فقط در محدوده داده‌های عددی منبع و با هشدار عدم پوشش کامل قابل بررسی است." : draftStrain === "ARBOR_ACRES_BROILER_2022" ? "Arbor Acres Broiler عمومی با سند رسمی 2022 و سه جدول وزن مستقل تأیید شده است؛ وزن هدف دقیق 2,000 گرم و روزهای خارج از پوشش هر جدول مسدودند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB_700" ? "Cobb 700 فقط برای تحلیل دقیق محدود با جدول p.7 و منبع undated تأیید شده است؛ روز 52 و داده‌های افزوده p.8/نسبت‌های p.9 خارج از تحلیل‌اند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB800" ? "Cobb 800 فقط برای تحلیل محدود جدول p.20 منبع 2026 تأیید شده است؛ روز 50 مسدود، کلسیم و فسفر مرجع‌محور و نسبت‌های p.21 غیرقیدی هستند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB700" ? "شناسه قدیمی Cobb700 به پروفایل canonical COBB_700 نگاشت نشده است؛ آن را از انتخابگر canonical انتخاب کنید." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
               <form onSubmit={handleSaveFormulaDraft}>
                 <div className="form-grid draft-name-row">
                   <label>نام جیره / نام گله<input value={draftName} onChange={(event) => setDraftName(event.target.value)} maxLength={120} placeholder="مثلاً گله سالن ۲ ـ دوره پرورش آذر" required /></label>
                 </div>
+
                 <details className="analysis-step-card analysis-step-profile">
                   <summary><span className="analysis-step-index">۰۱</span><span className="analysis-step-copy"><strong>مشخصات گله و استاندارد</strong><small>سویه، سن، جنسیت و مرحله پرورش</small></span><span className="analysis-step-state">برای باز کردن کلیک کنید</span></summary>
                   <div className="analysis-step-body">
@@ -2682,7 +2794,7 @@ export default function App() {
                   {requirementPreview.detail && <p className="muted-note">{typeof requirementPreview.detail === "string" ? requirementPreview.detail : JSON.stringify(requirementPreview.detail)}</p>}
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
                   {requirementPreview.ambiguous_nutrients?.length > 0 && <p className="muted-note">برای این مواد مغذی بیش از یک منبع هم‌اولویت منطبق وجود دارد: {requirementPreview.ambiguous_nutrients.join("، ")}. تا تعیین اولویت معتبر، موتور اجازه انتخاب خودکار نمی‌دهد.</p>}
-                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "تأیید علمی منبع و پوشش کامل نیازمندی‌ها برقرار است؛ آمادگی ساخت جیره همچنان به سایر گیت‌های عملیاتی وابسته است." : requirementPreview.analysis_source_gates_passed ? "منبع برای تحلیل دقیق همین فرمول تأیید شده است، اما پوشش کلی آن جزئی است؛ گزارش فقط مواد مغذی دارای داده را ارزیابی می‌کند و مجوز ساخت/تولید نیست." : "تحلیل نیز تا تکمیل تأیید علمی پروفایل، نسخه منبع و نسخه سویه متوقف می‌ماند."}</p>}
+                  {requirementPreview.preview_only && <p className="muted-note">این فقط پیش‌نمایش انتخاب منبع است. {requirementPreview.source_gates_passed ? "تأیید علمی منبع و پوشش کامل نیازمندی‌ها برقرار است؛ آمادگی ساخت جیره همچنان به سایر گیت‌های عملیاتی وابسته است." : requirementPreview.analysis_source_gates_passed ? "منبع برای تحلیل دقیق همین فرمول تأیید شده است، اما پوشش کلی آن جزئی است؛ پیش‌نمایش پژوهشی فقط با قیود مشترک قابل استفاده و فهرست نیازمندی‌های نامشخص ممکن است و مجوز Candidate عملیاتی/تولید نیست." : "منبع هنوز در وضعیت پیش‌نویس/نیازمند بازبینی است؛ فقط پیش‌نمایش پژوهشی با داده‌های عددی قابل resolve و هشدار صریح مجاز است، نه Candidate عملیاتی یا تولید."}</p>}
                   {!online && requirementPreview.offline_cached_at && <p className="muted-note">حالت آفلاین: snapshot منبع در {formatPersianDate(requirementPreview.offline_cached_at)} بررسی شده است؛ وضعیت نسخه و منبع از آن زمان قابل بازبینی زنده نیست.</p>}
                   {requirementPreview.source_gates_passed && !sourceSnapshotFresh && <p className="field-error">Snapshot تأیید منبع بیش از ۷ روز عمر دارد یا تاریخ آن نامعتبر است؛ پیش از اجرا دوباره آنلاین منبع را بررسی کنید.</p>}
                   {requirementPreview.server_enforced_inclusion_policy !== true && <p className="field-error">سیاست نسخه‌دار و تأییدشده محدودیت مصرف مواد اولیه هنوز در سرور پیاده‌سازی و تأیید نشده است. تا آن زمان بهینه‌سازی جیره مسدود است؛ حدهای ۰ تا ۱ صرفاً مقدار پیش‌فرض نرم‌افزاری‌اند و حد ایمن علمی محسوب نمی‌شوند.</p>}
@@ -2705,13 +2817,51 @@ export default function App() {
                 </div>}
                   </div>
                 </details>
+                {formulationMode === "build" && (
+                  <details open className="analysis-step-card analysis-step-composition">
+                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>مواد اولیه و قیمت برای ساخت جیره</strong><small>انتخاب از کاتالوگ؛ بدون نیاز به ثبت محموله در مسیر پژوهشی</small></span><span className="analysis-step-state">{candidateIngredientRows.length.toLocaleString("fa-IR")} ماده</span></summary>
+                    <div className="analysis-step-body">
+                      <p className="muted-note">در این مسیر، حل‌گر درصد ورود مواد را تعیین می‌کند؛ وزن و درصد دستی وارد نکنید. قیمت هر کیلو ماده به شکل خریداری‌شده (As-fed) را به تومان وارد کنید. برای هر ماده، پروفایل تغذیه‌ای عددی As-fed لازم است. اطلاعات دستی فقط برای پیش‌نمایش پژوهشی استفاده می‌شود و تأیید آزمایشگاهی یا مجوز تولید نیست.</p>
+                      <div className="row-actions">
+                        <button type="button" className="secondary-button" onClick={() => void handleResolveRequirements()} disabled={authWorkspaceLoading || !online || !session?.access_token || !workspace?.tenantId}>بررسی منبع نیازهای همین سویه و سن</button>
+                        <span className="muted-note">{requirementPreview ? `وضعیت منبع: ${requirementPreview.status} · ${(requirementPreview.decisions ?? []).length} قید عددی · ${profileSources.length} نسخه منبع` : "منبع نیازها هنوز در این نشست بارگذاری نشده است."}</span>
+                      </div>
+                      <RationCompositionEditor
+                        catalog={ingredientCatalog}
+                        batchSizeKg={1000}
+                        rows={candidateIngredientRows}
+                        selectionOnly
+                        onBatchSizeChange={() => undefined}
+                        onRowsChange={(rows) => {
+                          setCandidateIngredientRows(rows);
+                          setCandidateResult(null);
+                          setCandidateMessage("");
+                        }}
+                        onCustomIngredientAdd={persistCandidateCustomIngredient}
+                        disabled={candidateLoading}
+                      />
+                      <TenantIngredientManager
+                        records={tenantIngredientManagerRecords.filter((record) => candidateIngredientRows.some((row) => row.ingredientId === record.code))}
+                        canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
+                        online={online}
+                        collapsedByDefault={true}
+                        canSyncLocal={Boolean(workspace?.tenantId && online)}
+                        onSync={async (record) => { await syncLocalTenantIngredient(record); }}
+                        onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
+                        onArchive={archiveTenantIngredient}
+                        onRestore={restoreTenantIngredient}
+                        onLoadHistory={loadTenantIngredientHistory}
+                      />
+                    </div>
+                  </details>
+                )}
                 <section className="candidate-launch-panel">
                     {formulationMode === "build" && (
-                    <details className="analysis-step-card analysis-step-lots" open>
-                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>اتصال به محموله‌های مواد</strong><small>انتخاب محموله و مشاهده وضعیت تأیید آنالیز</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
+                    <details className="analysis-step-card analysis-step-lots">
+                    <summary><span className="analysis-step-index">۰۳</span><span className="analysis-step-copy"><strong>محموله‌های واقعی برای مسیر عملیاتی</strong><small>فقط برای Candidate عملیاتی؛ نیازمند آنالیز و تأیید lot</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
                     <div className="analysis-step-body">
                     <div className="draft-section-heading"><strong>انتخاب محموله‌های قابل استفاده</strong><span>{selectedCandidateLots.length.toLocaleString("fa-IR")} ماده انتخاب‌شده</span></div>
-                    <p className="muted-note">محموله، خرید/بار واقعی یک ماده با آنالیز و قیمت مستقل است. در تحلیل جیره فقط محموله‌های از قبل ثبت‌شده را انتخاب کنید؛ ثبت کد محموله از بخش انبار انجام می‌شود و برای ورود دستی ترکیب جیره لازم نیست.</p>
+                    <p className="muted-note">محموله، خرید/بار واقعی یک ماده با آنالیز و قیمت مستقل است. این بخش فقط برای Candidate عملیاتی است؛ برای پیش‌نمایش پژوهشی از کاتالوگ و قیمت دستی در بخش قبل استفاده کنید و نیازی به lot ندارید.</p>
                     {formulationMode === "build" && (
                       <>
                         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/60 p-3">
@@ -3002,16 +3152,14 @@ export default function App() {
 
 
                     <div className="panel-footer">
-                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-
-                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("v163")}>ساخت جیره با موتور v1.6.3</button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("legacy")}>Legacy (سازگاری و مقایسه)</button>
-
+                      <span className="muted-note">اجرای پیش‌نمایش پژوهشی و مسیر عملیاتی از بخش «اجرای نهایی و دریافت نتیجه» در انتهای صفحه انجام می‌شود تا دو مسیر با هم اشتباه نشوند.</span>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
                         <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
-                        {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.currency}</strong></p>}
+                        {candidateResult.preview_only && <p className="muted-note">پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · پوشش کامل همه نیازمندی‌ها: خیر</p>}
+                        {candidateResult.nutrient_coverage_status === "partial" && <div className="notice-banner compact"><ShieldAlert size={18} /><div><strong>نیازمندی‌های خارج از پوشش مواد منتخب</strong><p>{(candidateResult.omitted_requirement_ids ?? []).map((id: string) => referenceNutrientLabel(id)).join("، ") || "فهرست در دسترس نیست"}</p><p>این موارد نامشخص هستند، نه صفر؛ حل‌گر فقط قیود دارای داده مشترک را رعایت کرده است.</p></div></div>}
+                        {candidateResult.cost_per_kg_as_fed !== undefined && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.preview_only && candidateResult.currency === "IRR" ? Number(candidateResult.cost_per_kg_as_fed) / 10 : candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.preview_only && candidateResult.currency === "IRR" ? "تومان" : candidateResult.currency}</strong></p>}
                         {Array.isArray(candidateResult.alternatives) ? candidateResult.alternatives.map((option: Record<string, any>) => (
                           <div className="source-decision" key={option.label}>
                             <strong>{option.label === "ECONOMIC_LEAST_COST" ? "جیره اقتصادی" : option.label === "BALANCED_SUPPLY_DIVERSIFIED" ? "جیره متعادل با تنوع تأمین" : option.label === "BALANCED_COST_QUALITY" ? "جیره متعادل با شاخص کیفیت" : option.label === "BALANCED_HIGHER_SPEC" ? "جیره متعادل با پروفایل سطح بالاتر" : option.label === "PREMIUM_HIGHER_SPEC" ? "جیره حرفه‌ای با پروفایل سطح بالاتر" : "جیره حرفه‌ای با شاخص کیفیت"}</strong>
@@ -3025,14 +3173,14 @@ export default function App() {
                             })}
                             {Object.entries(option.inclusion_fraction ?? {}).map(([ingredientId, fraction]) => {
                               const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                              return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
+                              return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientCatalog.find((item) => item.ingredient_id === ingredientId)?.canonical_name ?? candidateIngredientRows.find((row) => row.ingredientId === ingredientId)?.ingredientNameSnapshot ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪{Number(batchSizeKg) > 0 ? " · " + (Number(fraction) * Number(batchSizeKg)).toLocaleString("fa-IR", { maximumFractionDigits: 1 }) + " کیلوگرم" : ""}</strong></div>;
                             })}
                             {(option.warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                             {lastFormulationRequest && option.inclusion_fraction && Object.keys(option.inclusion_fraction).length > 0 && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(option.inclusion_fraction, option.label)}>انتخاب این جیره برای ویرایش دستی</button>}
                           </div>
                         )) : Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                          return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
+                          return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientCatalog.find((item) => item.ingredient_id === ingredientId)?.canonical_name ?? candidateIngredientRows.find((row) => row.ingredientId === ingredientId)?.ingredientNameSnapshot ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
                         {!Array.isArray(candidateResult.alternatives) && (candidateResult.preview_only
                           ? <small>نوع خروجی: پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · وضعیت ذخیره: {candidateResult.persistence?.persisted ? "سرور" : "ثبت نشده"}</small>
@@ -3159,7 +3307,7 @@ export default function App() {
                             {(workbenchResult.workbench_audit_log ?? []).map((event: Record<string, any>, index: number) => <small key={index}>ثبت تغییر: {event.action} · {event.ingredient_id ?? ""}</small>)}
                             {(workbenchResult.workbench_warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                             {workbenchResult.infeasibility_diagnostic && <div className="source-decision">
-                              <strong>تشخیص علت عدم امکان ساخت جیره</strong>
+                              <strong>تشخیص علت عدم امکان ساخت Candidate عملیاتی</strong>
                               <small>{workbenchResult.infeasibility_diagnostic.status}</small>
                               {(workbenchResult.infeasibility_diagnostic.candidate_relaxations ?? []).map((item: Record<string, any>, index: number) => <small key={index}>{item.constraint_row}: انحراف تخمینی {Number(item.estimated_absolute_relaxation).toLocaleString("fa-IR")} · نیازمند بازبینی متخصص</small>)}
                               <small>هیچ قید تغذیه‌ای به‌صورت خودکار تغییر نکرده است.</small>
@@ -3253,11 +3401,11 @@ export default function App() {
                     </button>
                   ) : (
                     <>
-                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("multi")}>
-                        {candidateLoading ? "در حال محاسبه..." : "تولید خروجی جیره"}
+                      <button type="button" className="primary-button" disabled={candidateLoading || authWorkspaceLoading} onClick={() => void handleRunCandidate("research")}>
+                        {candidateLoading ? "در حال محاسبه..." : "ساخت جیره پیشنهادی (پیش‌نمایش پژوهشی)"}
                       </button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("research")}>
-                        پیش‌نمایش پژوهشی (غیرعملیاتی)
+                      <button type="button" className="secondary-button" disabled={candidateLoading || authWorkspaceLoading} onClick={() => void handleRunCandidate("multi")}>
+                        Candidate عملیاتی (نیازمند محموله و تأیید کامل)
                       </button>
                     </>
                   )}

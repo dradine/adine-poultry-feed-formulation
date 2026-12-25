@@ -77,7 +77,7 @@ from .engine_v163_adapter import (
 )
 from .errors import AdinehError
 from .provenance import sha256_snapshot
-from .requirements import RequirementContext, profiles_for_exact_analysis, resolve_requirements
+from .requirements import RequirementContext, profiles_for_exact_analysis, resolve_requirements, validate_research_omitted_requirement_ids
 from adineh_v163 import indian_river
 from adineh_v163.breeder_specs import BreederSpecError, BreederSpecResolver
 from .nasem2026_preview import (
@@ -2438,11 +2438,36 @@ async def formulate_ration_research_preview(
         )
         resolved_requirements = resolve_requirements(
             context=context,
-            required_nutrients=sorted({item.nutrient_id for item in payload.requirements}),
+            required_nutrients=sorted(
+                {item.nutrient_id for item in payload.requirements}
+                | set(payload.research_omitted_requirement_ids)
+            ),
             breeder_profiles=[row for row in profile_rows if row["evidence_class"] == "breeder_recommendation"],
             nasem_profiles=[] if is_arian_proxy else [row for row in profile_rows if row["evidence_class"] == "NASEM_minimum"],
         )
         resolved_by_nutrient = {item.nutrient_id: item for item in resolved_requirements.decisions}
+        try:
+            omitted_requirement_ids = validate_research_omitted_requirement_ids(
+                [item.nutrient_id for item in payload.requirements],
+                payload.research_omitted_requirement_ids,
+                set(resolved_by_nutrient),
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "RESEARCH_OMITTED_REQUIREMENT_INVALID", "message": str(exc)},
+            ) from exc
+        omitted_requirement_sources = [
+            {
+                "nutrient_id": nutrient_id,
+                "source_id": resolved_by_nutrient[nutrient_id].source_id,
+                "source_version": resolved_by_nutrient[nutrient_id].source_version,
+                "source_hash": resolved_by_nutrient[nutrient_id].source_hash,
+                "source_locator": resolved_by_nutrient[nutrient_id].source_locator,
+                "evidence_class": resolved_by_nutrient[nutrient_id].evidence_class,
+            }
+            for nutrient_id in omitted_requirement_ids
+        ]
         for item in payload.requirements:
             decision = resolved_by_nutrient.get(item.nutrient_id)
             if decision is None:
@@ -2542,13 +2567,19 @@ async def formulate_ration_research_preview(
             "currency": research_payload.currency,
             "mass_balance": float(sum(inclusions.values())) if optimal else None,
             "nutrient_totals": dict(solved.nutrient_totals or {}) if optimal else {},
+            "nutrient_coverage_status": "partial" if omitted_requirement_ids else "selected_constraints_only",
+            "full_requirement_coverage": False,
+            "omitted_requirement_ids": omitted_requirement_ids,
+            "omitted_requirement_sources": omitted_requirement_sources,
             "warnings": [
                 "این خروجی صرفاً پیش‌نمایش پژوهشی است و مجوز تولید یا مصرف فارم نیست.",
                 "ترکیب مواد و قیمت‌ها از ورودی کاربر/منابع مرجع انتخاب‌شده آمده‌اند؛ تأیید محموله و سیاست مصرف مواد در این محاسبه اعمال نشده است.",
                 "به‌دلیل نبود سیاست مصرف تأییدشده، کران‌های ۰ تا ۱ فقط کران ریاضی حل‌گر هستند و هیچ توصیه‌ای درباره حد مجاز مصرف ماده اولیه محسوب نمی‌شوند.",
                 "پروفایل‌های نژاد و نیازهای تغذیه‌ای باید پیش از استفاده عملی با منبع معتبر و دامنه سنی/جنسی فارم تطبیق داده شوند.",
                 "کنترل کارخانه خوراک، پلت، یکنواختی اختلاط و اعتبارسنجی میدانی خارج از دامنه این حل‌گر است.",
-            ],
+            ] + ([
+                "نیازمندی‌های خارج از پوشش مواد انتخابی: " + ", ".join(omitted_requirement_ids) + ". این موارد unknown هستند، نه صفر؛ حل‌گر فقط قیود ارسالی را رعایت کرده است."
+            ] if omitted_requirement_ids else []),
             "source_snapshot_hash": request_snapshot_hash(research_payload),
             "tenant_id": tenant_id,
         }
