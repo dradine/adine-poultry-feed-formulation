@@ -145,3 +145,18 @@ Workflow اجراشده روی همان HEAD:
 4. خروجی واقعی مشتری تا عبور از گیت‌های علمی و lot/assay/policy قابل انتشار نیست.
 
 **نتیجه تکمیلی:** موتور v1.6.3 و آزمون‌های مرجع آن سبز هستند؛ قابلیت محصولی «ساخت خودکار جیره از وضعیت گله» هنوز پیاده‌سازی نشده و در داده زنده نیز فعلاً امکان ساخت عملیاتی وجود ندارد.
+
+
+## ۹) توسعه انجام‌شده در ادامه ممیزی — پشتیبانی پایه solver از ساخت بدون قیمت
+
+در ادامه درخواست کاربر، یک تغییر محدود و آزمون‌پذیر در هسته LP انجام شد:
+- overlay نسخه‌دار در `backend/vendor/adineh_v163/overrides/package/core_engine/src/adineh/formulation.py` اضافه شد؛ فایل آرشیو اصلی vendor دست‌نخورده باقی مانده است.
+- فیلد صریح `price_available` به مدل داخلی Ingredient افزوده شد.
+- در حالت بدون قیمت، solver فقط با objective_coefficients صریح و نام objective غیر اقتصادی اجرا می‌شود.
+- قیمت‌های ناقص/ترکیبی در یک pool رد می‌شوند؛ cost cap بدون قیمت رد می‌شود.
+- خروجی هزینه و currency در حالت بدون قیمت `null` است؛ هیچ قیمت صفر یا فرضی گزارش نمی‌شود.
+- آزمون‌های جدید در `backend/vendor/adineh_v163/overrides/package/core_engine/tests/test_unpriced_objective.py` سه حالت را پوشش می‌دهند: جواب feasible بدون قیمت، رد نبود objective/cost cap و رد pool مختلط قیمت‌دار/بی‌قیمت.
+- این تغییر فقط قابلیت پایه solver را آماده می‌کند. API فعلی هنوز schema/route ساخت خودکار از مشخصات گله را ندارد و هنوز Ingredient schema عملیاتی به price-optional وصل نشده است. بنابراین نباید آن را ساخت خودکار end-to-end تلقی کرد.
+- objective غیر اقتصادی باید در لایه محصول به شکل علمی، شفاف و نسخه‌دار تعریف شود؛ صرفاً برابر قراردادن وزن‌ها یا استفاده از مقدار ساختگی مجاز نیست.
+
+**گام‌های باز برای تکمیل واقعی:** اتصال schema/API حداقلی، requirement resolver سمت سرور، server-side variant-bound pool، اتصال price-optional به adapter، چندگزینه‌ای کردن objectiveها، UI، customer report و E2E. در وضعیت live فعلی نیز نبود variant/assay/policy approved مانع ساخت عملیاتی است.
