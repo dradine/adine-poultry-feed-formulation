@@ -86,3 +86,30 @@ def test_starter_extension_requires_explicit_day_window():
     assert x["phase"]["phase"]=="STARTER_EXTENDED"
     y=ir.release_guard("IR_STD_LE_2KG",1.9,12,starter_extension_end_day=18)
     assert "STARTER_EXTENSION_OUT_OF_RANGE" in y["issues"]
+
+
+def test_2025_supplement_is_registered_as_guidance_not_numeric_spec():
+    import csv
+    data_dir = Path(__file__).resolve().parents[2] / "vendor/adineh_v163/package/core_engine/data/indian_river"
+    with (data_dir / "Source_Register.csv").open(encoding="utf-8-sig", newline="") as stream:
+        sources = {row["source_id"]: row for row in csv.DictReader(stream)}
+    numeric = sources["IR_NUTR_2022_STD"]
+    supplement = sources["IR_SUPP_2025"]
+    assert numeric["publication_year"] == "2022"
+    assert "Primary numeric nutrient tables" in numeric["role_in_project"]
+    assert supplement["publication_year"] == "2025"
+    assert "not the numeric specification tables" in supplement["role_in_project"]
+
+
+def test_standard_starter_extension_is_explicit_and_never_becomes_default_phase():
+    default_day_14 = ir.resolve_phase("IR_STD_2_0_TO_3_5KG", 14)
+    assert default_day_14["phase"] == "GROWER"
+    extension = ir.release_guard(
+        "IR_STD_2_0_TO_3_5KG", 2.4, 14, starter_extension_end_day=14
+    )
+    assert extension["phase"]["phase"] == "STARTER_EXTENDED"
+    day_15 = ir.release_guard(
+        "IR_STD_2_0_TO_3_5KG", 2.4, 15, starter_extension_end_day=14
+    )
+    assert day_15["phase"]["phase"] == "GROWER"
+    assert "STARTER_EXTENSION_TRANSITION_REQUIRES_REVIEW" not in day_15["issues"]
