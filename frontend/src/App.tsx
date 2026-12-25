@@ -730,7 +730,6 @@ export default function App() {
 
 
   useEffect(() => {
-    if (page !== "ingredients") return;
     let alive = true;
     let hasCached = false;
     const loadReferenceLibrary = async () => {
@@ -769,7 +768,7 @@ export default function App() {
     };
     void loadReferenceLibrary();
     return () => { alive = false; };
-  }, [page, online, session?.access_token, workspace?.tenantId]);
+  }, [online, session?.access_token, workspace?.tenantId, apiBaseUrl]);
 
   useEffect(() => {
     setSourceReviewAllowed(false);
@@ -1026,6 +1025,17 @@ export default function App() {
         .replace(/٫/g, ".").replace(/[٬,،\s]/g, "");
       return normalized.trim() ? Number(normalized) : 0;
     };
+    const referenceProfileConfig: Record<string, { ingredientId: string; profileCode: string }> = {
+      MAIZE_GRAIN: { ingredientId: "MAIZE_GRAIN", profileCode: "MAIZE_GRAIN_GLOBAL" },
+      SOYBEAN_MEAL_46: { ingredientId: "SOYBEAN_MEAL_46", profileCode: "SBM_46_GLOBAL" },
+      DICALCIUM_PHOSPHATE: { ingredientId: "DICALCIUM_PHOSPHATE", profileCode: "NASEM2026_TABLE6_1_AS_FED" },
+      SALT: { ingredientId: "SODIUM_CHLORIDE", profileCode: "NASEM2026_TABLE6_1_AS_FED" }
+    };
+    const referenceNutrientAliases: Record<string, string[]> = {
+      AMEn: ["AMEN_BROILER", "AMEn", "AMEN"],
+      AMEN: ["AMEN_BROILER", "AMEn", "AMEN"],
+      PHOSPHORUS_AVAILABLE: ["AVAILABLE_P_BROILER", "PHOSPHORUS_AVAILABLE"]
+    };
     const percentages = rationCompositionRows.map((row) => ({
       lot: {
         id: row.ingredientId,
@@ -1063,16 +1073,7 @@ export default function App() {
     if (activeLots.length !== new Set(activeLots.map((lot) => lot.ingredientId)).size) {
       blockers.push("هر ماده باید فقط یک‌بار در ترکیب جیره وجود داشته باشد.");
     }
-    for (const lot of activeLots) {
-      const record = tenantIngredientRecords.find((item) => item.code === lot.ingredientId);
-      const profile = record?.nutrient_profile ?? {};
-      const hasNumericProfile = Object.values(profile).some((entry: any) =>
-        entry && typeof entry === "object" && Number.isFinite(Number(entry.value))
-      );
-      if (!record || !hasNumericProfile) {
-        blockers.push(`${lot.ingredientName}: آنالیز تغذیه‌ای این ماده ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود.`);
-      }
-    }
+    // Missing nutrient profiles are reported by the API as an explicit partial result; they no longer prevent the exact formula from being submitted.
     if (blockers.length) {
       setManualAnalysisMessage("تحلیل هنوز قابل اجرا نیست: " + blockers.join("؛ "));
       return;
@@ -1167,6 +1168,16 @@ export default function App() {
       ingredients: activePercentages.map(({ lot }) => {
         const record = tenantIngredientRecords.find((item) => item.code === lot.ingredientId);
         const profile = record?.nutrient_profile ?? {};
+        const hasUserProfile = Object.values(profile).some((entry: any) =>
+          entry && typeof entry === "object" && Number.isFinite(Number(entry.value)) && entry.basis === "as_fed"
+        );
+        const referenceConfig = referenceProfileConfig[lot.ingredientId];
+        const referenceProfile = !hasUserProfile && referenceConfig
+          ? (referenceLibrary?.profiles ?? []).find((item: Record<string, any>) =>
+              item.ingredient_id === referenceConfig.ingredientId && item.profile_code === referenceConfig.profileCode
+              && item.basis === "as_fed" && ["partial", "approved"].includes(String(item.profile_status))
+            )
+          : null;
         const nutrientFieldById: Record<string, {
           key: string; factor?: number; byDigestibility?: Record<string, string>;
         }> = {
@@ -1207,43 +1218,83 @@ export default function App() {
           if (!mapping) continue;
           const digestibilitySystem = String(decision.digestibility_system ?? "not_applicable");
           const profileKey = mapping.byDigestibility?.[digestibilitySystem] ?? mapping.key;
-          const entry = profile[profileKey];
-          if (!entry || typeof entry !== "object") continue;
-          if (entry.digestibility_system && entry.digestibility_system !== digestibilitySystem) continue;
-          const rawValue = Number(entry.value);
-          if (!Number.isFinite(rawValue) || entry.basis !== "as_fed") continue;
-          const unit = String(entry.unit ?? "");
-          const factor = mapping.factor ?? 1;
-          const expectedUnit = decision.unit;
-          const value = factor === 10 && expectedUnit === "g/kg" ? rawValue * 10
-            : factor === 1 && expectedUnit === unit ? rawValue : Number.NaN;
-          if (!Number.isFinite(value)) continue;
+          const entry = hasUserProfile ? profile[profileKey] : null;
+          if (entry && typeof entry === "object") {
+            if (entry.digestibility_system && entry.digestibility_system !== digestibilitySystem) continue;
+            const rawValue = Number(entry.value);
+            if (!Number.isFinite(rawValue) || entry.basis !== "as_fed") continue;
+            const unit = String(entry.unit ?? "");
+            const factor = mapping.factor ?? 1;
+            const expectedUnit = decision.unit;
+            const value = factor === 10 && expectedUnit === "g/kg" ? rawValue * 10
+              : factor === 1 && expectedUnit === unit ? rawValue : Number.NaN;
+            if (!Number.isFinite(value)) continue;
+            nutrients[String(decision.nutrient_id)] = {
+              value, unit: expectedUnit, basis: "as_fed",
+              digestibility_system: decision.digestibility_system ?? "not_applicable",
+              energy_system: decision.energy_system ?? null,
+              provenance: {
+                source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
+                source_version: `user-entered-v${record?.record_version ?? 1}`,
+                source_hash: "0000000000000000000000000000000000000000000000000000000000000000",
+                locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile/${decision.nutrient_id}`,
+                evidence_class: "user_entered",
+              },
+            };
+            continue;
+          }
+          if (!referenceProfile) continue;
+          const aliases = referenceNutrientAliases[String(decision.nutrient_id)] ?? [String(decision.nutrient_id)];
+          const referenceValue = (referenceProfile.values ?? []).find((item: Record<string, any>) =>
+            aliases.includes(String(item.nutrient_id)) && item.basis === "as_fed"
+          );
+          if (!referenceValue) continue;
+          const source = referenceProfile.source_versions?.source_documents ?? {};
+          const sourceVersion = referenceProfile.source_versions ?? {};
+          const rawValue = Number(referenceValue.mean_value);
+          const sourceUnit = String(referenceValue.unit ?? "");
+          const expectedUnit = String(decision.unit);
+          const value = sourceUnit === "%" && expectedUnit === "g/kg" ? rawValue * 10
+            : sourceUnit === expectedUnit ? rawValue : Number.NaN;
+          if (!Number.isFinite(rawValue) || !Number.isFinite(value) || !source.source_id || !sourceVersion.sha256) continue;
           nutrients[String(decision.nutrient_id)] = {
             value, unit: expectedUnit, basis: "as_fed",
-            digestibility_system: decision.digestibility_system,
+            digestibility_system: decision.digestibility_system ?? "not_applicable",
             energy_system: decision.energy_system ?? null,
             provenance: {
-              source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
-              source_version: `user-entered-v${record?.record_version ?? 1}`,
-              source_hash: "0000000000000000000000000000000000000000000000000000000000000000",
-              locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile/${decision.nutrient_id}`,
-              evidence_class: "user_entered",
+              source_id: source.source_id,
+              source_version: sourceVersion.version_label,
+              source_hash: sourceVersion.sha256,
+              locator: `ingredient_reference_values/${referenceValue.reference_value_id}`,
+              evidence_class: "literature_prior",
+              license_status: source.license_status ?? "unknown",
             },
           };
         }
+        const usedReferenceProfile = Boolean(referenceProfile && Object.values(nutrients).some((item: any) => item.provenance?.evidence_class === "literature_prior"));
+        const referenceSource = referenceProfile?.source_versions?.source_documents ?? {};
+        const referenceVersion = referenceProfile?.source_versions ?? {};
+        const ingredientProvenance = usedReferenceProfile ? {
+          source_id: referenceSource.source_id,
+          source_version: referenceVersion.version_label,
+          source_hash: referenceVersion.sha256,
+          locator: `ingredient_reference_profiles/${referenceProfile.profile_id}`,
+          evidence_class: "literature_prior",
+          license_status: referenceSource.license_status ?? "unknown",
+        } : Object.keys(nutrients).length ? {
+          source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
+          source_version: `user-entered-v${record?.record_version ?? 1}`,
+          source_hash: "0000000000000000000000000000000000000000000000000000000000000000",
+          locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile`,
+          evidence_class: "user_entered",
+        } : undefined;
         return {
           ingredient_id: lot.ingredientId,
           canonical_name: lot.ingredientName,
           nutrients,
           min_inclusion: 0,
           max_inclusion: 1,
-          provenance: {
-            source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
-            source_version: `user-entered-v${record?.record_version ?? 1}`,
-            source_hash: "0000000000000000000000000000000000000000000000000000000000000000",
-            locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile`,
-            evidence_class: "user_entered",
-          },
+          provenance: ingredientProvenance,
         };
       }),
       requirements,
@@ -2879,11 +2930,14 @@ export default function App() {
                             {manualAnalysisResult.production_eligible === false && <p className="muted-note">این خروجی برای بررسی ترکیب است و تأیید تولید یا جایگزین آنالیز آزمایشگاهی معتبر نیست.</p>}
                             <p>هزینه هر کیلو خوراک: <strong>{manualAnalysisResult.cost_status === "COMPLETE" && manualAnalysisResult.cost_per_kg_as_fed !== null ? `${Number(manualAnalysisResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} ${manualAnalysisResult.currency}` : "قیمت کامل/قابل‌محاسبه نیست"}</strong></p>
                             <p>موازنه جرمی: <strong>{(Number(manualAnalysisResult.mass_balance) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</strong></p>
+                            {manualAnalysisResult.partial_data_only && <p className="muted-note">گزارش تشخیصی با داده‌های ناقص: فقط جمع مشارکت‌های دارای منبع نمایش داده می‌شود؛ سهم مواد فاقد پروفایل نامشخص است و هیچ کمبود/مازاد قطعی یا مجوز تولید صادر نمی‌شود.</p>}
                             {(manualAnalysisResult.nutrients ?? []).map((item: Record<string, any>) => (
                               <div className="source-decision" key={item.nutrient_id}>
                                 <strong>{referenceNutrientLabel(item.nutrient_id)}</strong>
                                 <span className={item.status === "WITHIN_RANGE" ? "status-tag success" : "status-tag warn"}>{item.status === "MISSING" ? "داده ناکافی" : item.status === "WITHIN_RANGE" ? "در محدوده" : item.supply !== null && item.lower !== null && Number(item.supply) < Number(item.lower) ? "کمبود" : item.supply !== null && item.upper !== null && Number(item.supply) > Number(item.upper) ? "مازاد" : "خارج از محدوده"}</span>
-                                <small>مقدار جیره: {item.supply === null ? "محاسبه‌نشده" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
+                                <small>مقدار کل جیره: {item.supply === null ? "نامشخص" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
+                                {item.status === "MISSING" && item.known_subtotal !== undefined && <small>جمع مشارکت داده‌های موجود (نه مقدار کل): {Number(item.known_subtotal).toLocaleString("fa-IR")} {item.unit}</small>}
+                                {(item.missing_ingredients ?? []).length > 0 && <small>مواد فاقد داده: {item.missing_ingredients.map((id: string) => rationCompositionRows.find((row) => row.ingredientId === id)?.ingredientNameSnapshot ?? ingredientCatalog.find((row) => row.ingredient_id === id)?.canonical_name ?? id).join("، ")}</small>}
                                 <small>محدوده مرجع: {item.lower ?? "—"} تا {item.upper ?? "—"} {item.unit}</small>
                                 {item.margin_to_lower !== null && item.margin_to_lower !== undefined && <small>فاصله از حداقل: {Number(item.margin_to_lower).toLocaleString("fa-IR")} {item.unit} · پوشش حداقل: {item.coverage_pct_of_lower === null ? "—" : `${Number(item.coverage_pct_of_lower).toLocaleString("fa-IR", { maximumFractionDigits: 2 })}٪`}</small>}
                                 {item.margin_to_upper !== null && item.margin_to_upper !== undefined && <small>فاصله تا حد بالا: {Number(item.margin_to_upper).toLocaleString("fa-IR")} {item.unit}</small>}
