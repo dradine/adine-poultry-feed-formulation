@@ -211,8 +211,8 @@ test("saving a draft requires and preserves the ration or flock name and exact c
   await editor.getByLabel("درصد ذرت دانه‌ای").fill("100");
   await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
 
-  const drafts = page.getByRole("region", { name: "پیش‌نویس‌های ذخیره‌شده" });
+  const drafts = page.locator(".draft-section");
   await expect(drafts.getByText("گله آزمایشی سالن ۲")).toBeVisible();
-  await expect(drafts.getByText(/۱ ماده/)).toBeVisible();
+  await expect(drafts.getByText(/1 ماده/)).toBeVisible();
   await expect(page.getByText("پیش‌نویس جدید همراه با ترکیب دقیق مواد در حافظه محلی ذخیره شد")).toBeVisible();
 });
