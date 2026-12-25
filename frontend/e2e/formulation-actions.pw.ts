@@ -231,7 +231,7 @@ test("selecting a legacy empty draft and saving a composition updates that same 
   await expect(drafts.locator(".draft-row")).toHaveCount(1);
   const oldDraft = drafts.locator(".draft-row").filter({ hasText: "گله قدیمی سالن ۳" });
   await expect(oldDraft.getByText(/0 ماده/)).toBeVisible();
-  await oldDraft.getByRole("button", { name: "انتخاب برای تحلیل" }).click();
+  await oldDraft.getByRole("button", { name: "بارگذاری در تحلیل" }).click();
   await expect(page.getByText(/این پیش‌نویس قدیمی ترکیب مواد ذخیره‌شده ندارد/)).toBeVisible();
 
   const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
@@ -271,4 +271,39 @@ test("starting a fresh analysis from the home screen does not overwrite the prev
   await expect(drafts.locator(".draft-row")).toHaveCount(2);
   await expect(drafts.getByText("گله قبلی سالن ۱", { exact: true })).toBeVisible();
   await expect(drafts.getByText("گله جدید سالن ۴", { exact: true })).toBeVisible();
+});
+
+
+test("build and analysis drafts stay in their own workspace and never appear in the other list", async ({ page }) => {
+  await page.goto("/");
+  const localOnlyEntry = page.getByRole("button", { name: "ادامه فقط با حافظه محلی" });
+  if (await localOnlyEntry.isVisible().catch(() => false)) await localOnlyEntry.click();
+  await expect(page.getByRole("heading", { name: "آدینه", level: 1 })).toBeVisible();
+
+  await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
+  await expect(page.getByRole("heading", { name: "ساخت جیره جدید", level: 3 })).toBeVisible();
+  await page.getByLabel("نام جیره / نام گله").fill("پیش‌نویس ساخت مستقل");
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+  const buildDrafts = page.locator(".draft-section");
+  await expect(buildDrafts.getByText("پیش‌نویس‌های ساخت جیره")).toBeVisible();
+  await expect(buildDrafts.getByText("پیش‌نویس ساخت مستقل", { exact: true })).toBeVisible();
+  await expect(buildDrafts.locator(".draft-row")).toHaveCount(1);
+
+  await page.locator(".workspace-heading").getByRole("button", { name: "بازگشت به صفحه اصلی" }).click();
+  await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
+  await expect(page.getByRole("heading", { name: "تحلیل جیره موجود", level: 3 })).toBeVisible();
+  await expect(page.locator(".draft-section")).toHaveCount(0);
+  await page.getByLabel("نام جیره / نام گله").fill("پیش‌نویس تحلیل مستقل");
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+  const analysisDrafts = page.locator(".draft-section");
+  await expect(analysisDrafts.getByText("پیش‌نویس‌های تحلیل جیره")).toBeVisible();
+  await expect(analysisDrafts.getByText("پیش‌نویس تحلیل مستقل", { exact: true })).toBeVisible();
+  await expect(analysisDrafts.locator(".draft-row")).toHaveCount(1);
+
+  await page.locator(".workspace-heading").getByRole("button", { name: "بازگشت به صفحه اصلی" }).click();
+  await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
+  const reopenedBuildDrafts = page.locator(".draft-section");
+  await expect(reopenedBuildDrafts.getByText("پیش‌نویس ساخت مستقل", { exact: true })).toBeVisible();
+  await expect(reopenedBuildDrafts.getByText("پیش‌نویس تحلیل مستقل", { exact: true })).toHaveCount(0);
+  await expect(reopenedBuildDrafts.locator(".draft-row")).toHaveCount(1);
 });
