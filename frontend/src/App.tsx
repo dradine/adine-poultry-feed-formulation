@@ -3403,7 +3403,7 @@ export default function App() {
                       <button type="button" className="primary-button" disabled={candidateLoading || authWorkspaceLoading} onClick={() => void handleRunCandidate("research")}>
                         {candidateLoading ? "در حال محاسبه..." : "ساخت جیره پیشنهادی (پیش‌نمایش پژوهشی)"}
                       </button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("multi")}>
+                      <button type="button" className="secondary-button" disabled={candidateLoading || authWorkspaceLoading} onClick={() => void handleRunCandidate("multi")}>
                         Candidate عملیاتی (نیازمند محموله و تأیید کامل)
                       </button>
                     </>
