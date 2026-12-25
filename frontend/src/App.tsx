@@ -224,6 +224,7 @@ export default function App() {
   const [manualBatchSizeKg, setManualBatchSizeKg] = useState("1000");
   const [rationCompositionRows, setRationCompositionRows] = useState<RationCompositionRow[]>([]);
   const [candidateIngredientRows, setCandidateIngredientRows] = useState<RationCompositionRow[]>([]);
+  const [candidateIngredientRowsRestoredFor, setCandidateIngredientRowsRestoredFor] = useState<string | null>(null);
   const [rationCompositionRestoredFor, setRationCompositionRestoredFor] = useState<string | null>(null);
   const [rationCompositionCloudMessage, setRationCompositionCloudMessage] = useState("");
   const [manualAnalysisLoading, setManualAnalysisLoading] = useState(false);
@@ -729,6 +730,35 @@ export default function App() {
       value: { rows: rationCompositionRows, batchSizeKg: Number(manualBatchSizeKg), savedAt: new Date().toISOString() }
     });
   }, [localScopeId, rationCompositionRestoredFor, rationCompositionRows, manualBatchSizeKg]);
+
+  useEffect(() => {
+    let alive = true;
+    setCandidateIngredientRows([]);
+    setCandidateIngredientRowsRestoredFor(null);
+    const restoreCandidateRows = async () => {
+      const key = `candidateIngredientRows:${localScopeId}`;
+      const saved = await localDb.settings.get(key);
+      let rows = (saved?.value as { rows?: RationCompositionRow[] } | undefined)?.rows;
+      if (!Array.isArray(rows) && localScopeId !== "local-only") {
+        const localOnly = await localDb.settings.get("candidateIngredientRows:local-only");
+        const localRows = (localOnly?.value as { rows?: RationCompositionRow[] } | undefined)?.rows;
+        if (Array.isArray(localRows)) rows = localRows;
+      }
+      if (!alive) return;
+      if (Array.isArray(rows)) setCandidateIngredientRows(rows);
+      setCandidateIngredientRowsRestoredFor(localScopeId);
+    };
+    void restoreCandidateRows();
+    return () => { alive = false; };
+  }, [localScopeId]);
+
+  useEffect(() => {
+    if (candidateIngredientRowsRestoredFor !== localScopeId) return;
+    void localDb.settings.put({
+      key: `candidateIngredientRows:${localScopeId}`,
+      value: { rows: candidateIngredientRows, savedAt: new Date().toISOString() }
+    });
+  }, [localScopeId, candidateIngredientRowsRestoredFor, candidateIngredientRows]);
 
 
   useEffect(() => {
@@ -2482,7 +2512,7 @@ export default function App() {
       marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
       liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null, earlyDeveloping,
       digestibilityPreference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference as "SID" | "digestible" | "total",
-      proxyAcknowledged: arianProxyAcknowledged, compositionRows: rationCompositionRows, batchSizeKg: Number(manualBatchSizeKg)
+      proxyAcknowledged: arianProxyAcknowledged, compositionRows: formulationMode === "build" ? candidateIngredientRows : rationCompositionRows, batchSizeKg: formulationMode === "build" ? Number(batchSizeKg) : Number(manualBatchSizeKg)
     };
     try {
       // A draft opened with «انتخاب برای تحلیل» remains the selected record.
@@ -2515,12 +2545,19 @@ export default function App() {
     setDraftLiveWeight(draft.liveWeightG == null ? "" : String(draft.liveWeightG));
     setDraftDigestibilityPreference(draft.digestibilityPreference ?? "auto");
     setEarlyDeveloping(draft.earlyDeveloping); setArianProxyAcknowledged(draft.proxyAcknowledged);
-    setManualBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 1000));
-    setRationCompositionRows(draft.compositionRows ?? []); setSelectedDraftId(draft.id);
-    setEditingDraftId(edit ? draft.id : null); setFormulationMode("analyze");
+    if (edit) {
+      setBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 5000));
+      setCandidateIngredientRows(draft.compositionRows ?? []);
+    } else {
+      setManualBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 1000));
+      setRationCompositionRows(draft.compositionRows ?? []);
+    }
+    setSelectedDraftId(draft.id);
+    setEditingDraftId(edit ? draft.id : null); setFormulationMode(edit ? "build" : "analyze");
     setManualAnalysisResult(null); setManualAnalysisMessage("");
+    setCandidateResult(null); setCandidateMessage("");
     setDraftMessage(draft.compositionRows?.length
-      ? (edit ? "پیش‌نویس برای ویرایش بارگذاری شد؛ ترکیب مواد و مقادیر قبلی حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
+      ? (edit ? "پیش‌نویس برای ساخت/ویرایش بارگذاری شد؛ مواد انتخابی و قیمت‌های ثبت‌شده حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
       : "این پیش‌نویس قدیمی ترکیب مواد ذخیره‌شده ندارد؛ هیچ ترکیب دیگری به آن نسبت داده نشد. مواد را وارد و سپس ذخیره کنید.");
     setPage("formulation");
   }
