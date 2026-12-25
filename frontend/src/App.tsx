@@ -366,7 +366,10 @@ export default function App() {
     return Array.from(new Set(issues));
   })();
   const manualAnalysisBlockers = [
-    ...(!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId ? ["برای اجرای تحلیل، اتصال آنلاین، ورود معتبر و انتخاب فضای کاری لازم است."] : []),
+    ...(!online ? ["اتصال اینترنت برقرار نیست؛ تحلیل آنلاین پس از برقراری اتصال در دسترس است."] : []),
+    ...(!apiBaseUrl ? ["نشانی سرویس تحلیل پیکربندی نشده است؛ سرویس API در دسترس نیست."] : []),
+    ...(!session?.access_token ? ["نشست کاربری فعال نیست؛ از دکمه «ورود به فضای کاری برای اجرای تحلیل» وارد حساب شوید. اطلاعات محلی پس از ورود به فضای کاری شما منتقل می‌شود."] : []),
+    ...(session?.access_token && !workspace?.tenantId ? ["حساب وارد شده است، اما فضای کاری انتخاب نشده؛ یک فضای کاری را انتخاب کنید."] : []),
     ...(!requirementPreview ? ["منبع نیازمندی‌های سویه، سن و جنس هنوز بارگذاری نشده است."] : []),
     ...(requirementPreview?.status === "LOADING" ? ["در حال دریافت منبع نیازمندی‌ها از سرور؛ چند لحظه صبر کنید."] : []),
     ...requirementAnalysisGateBlockers,
