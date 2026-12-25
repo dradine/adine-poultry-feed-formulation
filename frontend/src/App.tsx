@@ -647,7 +647,7 @@ export default function App() {
     };
     void loadCatalog();
     return () => { alive = false; };
-  }, [workspace?.tenantId, online]);
+  }, [workspace?.tenantId, online, workspaces.length]);
 
   useEffect(() => {
     let alive = true;
@@ -1338,8 +1338,14 @@ export default function App() {
       updatedAt: updated.updated_at ?? new Date().toISOString()
     });
     if (!updated.cloud && workspace?.tenantId && supabase && online) {
-      await syncLocalTenantIngredient(updated);
-      updated = { ...updated, cloud: true };
+      try {
+        await syncLocalTenantIngredient(updated);
+        updated = { ...updated, cloud: true };
+      } catch (error) {
+        setSyncMessage(error instanceof Error
+          ? `پروفایل محلی ذخیره شد، اما همگام‌سازی ابری انجام نشد: ${error.message}`
+          : "پروفایل محلی ذخیره شد، اما همگام‌سازی ابری انجام نشد.");
+      }
     }
     setTenantIngredientRecords((current) => [
       ...current.filter((item) => item.code !== updated.code), updated
@@ -1422,7 +1428,9 @@ export default function App() {
       scientificStatus: synced.scientific_status, serverId: synced.serverId ?? null,
       cloud: true, updatedAt: synced.updated_at ?? new Date().toISOString()
     });
-    setTenantIngredientRecords((current) => current.map((item) => item.code === synced.code ? synced : item));
+    setTenantIngredientRecords((current) => [
+      ...current.filter((item) => item.code !== synced.code), synced
+    ]);
     setIngredientCatalog((current) => [
       ...current.filter((item) => item.ingredient_id !== synced.code),
       {
