@@ -1,6 +1,6 @@
 import pytest
 
-from adineh_v163.manual_workbench import analyze_manual_formula_partial
+from adineh.partial_analysis import analyze_manual_formula_partial
 
 
 def _nutrient(value):
