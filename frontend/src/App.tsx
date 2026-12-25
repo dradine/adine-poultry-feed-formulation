@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Archive, Beaker, BookOpen, Boxes, ChevronLeft, CircleHelp, Database,
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
-  Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
+  Plus, Settings, ShieldAlert, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
 import { localDb, adoptLocalOnlyDataToWorkspace, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, updateFormulaDraftLocal, queueDeleteFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
