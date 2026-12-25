@@ -502,6 +502,43 @@ export async function getLocalFormulaDrafts(tenantId: string) {
   return rows.filter((row) => !row.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+/**
+ * Adopt unassigned local-only records into the user's sole active workspace.
+ * This changes ownership scope only; it does not approve assays, alter values,
+ * or mark any ingredient/lot as production eligible.
+ */
+export async function adoptLocalOnlyDataToWorkspace(tenantId: string) {
+  if (!tenantId.trim()) throw new Error("A valid workspace is required to adopt local-only data.");
+  return localDb.transaction(
+    "rw",
+    localDb.ingredients,
+    localDb.ingredientLots,
+    localDb.ingredientAnalyses,
+    localDb.formulaDrafts,
+    localDb.outbox,
+    async () => {
+      const tables = [
+        localDb.ingredients,
+        localDb.ingredientLots,
+        localDb.ingredientAnalyses,
+        localDb.formulaDrafts,
+        localDb.outbox
+      ];
+      let adopted = 0;
+      for (const table of tables) {
+        adopted += await table.where("tenantId").equals("local-only").modify((row: any) => {
+          row.tenantId = tenantId;
+          if (row.payload && typeof row.payload === "object") {
+            if ("tenant_id" in row.payload) row.payload.tenant_id = tenantId;
+            if ("tenantId" in row.payload) row.payload.tenantId = tenantId;
+          }
+        });
+      }
+      return { adopted };
+    }
+  );
+}
+
 export async function getLocalIngredientLots(tenantId: string) {
   const rows = await localDb.ingredientLots.where("tenantId").equals(tenantId).toArray();
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
