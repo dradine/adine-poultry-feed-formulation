@@ -1734,6 +1734,7 @@ export default function App() {
         decisions: decisions as any,
       });
       if (built.duplicateIds.length) blockers.push("هر ماده باید فقط یک‌بار در فهرست مواد انتخابی ثبت شود.");
+      if (built.unknownIngredientIds.length) blockers.push("یک یا چند ماده انتخابی در کاتالوگ/مواد اختصاصی این فضای کاری شناخته‌شده نیست؛ آن‌ها را دوباره از کاتالوگ انتخاب کنید.");
       if (built.missingPrices.length) blockers.push("برای همه مواد انتخابی قیمت مثبت به تومان وارد کنید؛ قیمت خالی یا صفر پذیرفته نیست.");
       if (!built.supportedDecisions.length) blockers.push("هیچ قید تغذیه‌ای مشترکی برای تمام مواد منتخب، با پروفایل عددی As-fed پیدا نشد. پروفایل مواد را در بخش زیر تکمیل کنید؛ داده مفقود صفر فرض نمی‌شود.");
       const supportedIds = new Set(built.supportedDecisions.map((item) => item.nutrient_id));
