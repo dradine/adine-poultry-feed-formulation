@@ -112,4 +112,4 @@ def test_standard_starter_extension_is_explicit_and_never_becomes_default_phase(
         "IR_STD_2_0_TO_3_5KG", 2.4, 15, starter_extension_end_day=14
     )
     assert day_15["phase"]["phase"] == "GROWER"
-    assert "STARTER_EXTENSION_TRANSITION_REQUIRES_REVIEW" not in day_15["issues"]
+    assert "STARTER_EXTENSION_TRANSITION_REQUIRES_REVIEW" in day_15["issues"]
