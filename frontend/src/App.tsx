@@ -4,7 +4,7 @@ import {
   Cloud, CloudOff, FileChartColumn, FlaskConical, Home, Menu,
   Plus, Settings, ShieldCheck, Sprout, Wheat, X, LogOut
 } from "lucide-react";
-import { localDb, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, updateFormulaDraftLocal, queueDeleteFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
+import { localDb, adoptLocalOnlyDataToWorkspace, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, updateFormulaDraftLocal, queueDeleteFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
 import { fetchNativeStrainCataloguePreview, fetchV11LotMatrixPreview, formulationEndpoint, tenantAuthHeaders } from "./lib/api";
 import { downloadIngredientCoa, pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
@@ -113,7 +113,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
 }
 
 export default function App() {
-  const { workspace, workspaces, session, localOnly, signOut, selectWorkspace } = useAuthWorkspace();
+  const { workspace, workspaces, session, localOnly, signOut, selectWorkspace, switchToAccountMode } = useAuthWorkspace();
   const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
@@ -551,6 +551,12 @@ export default function App() {
         if (!error && data?.length) base = data as RationCatalogIngredient[];
       }
       const tenantId = workspace?.tenantId ?? "local-only";
+      // When the user has exactly one workspace, safely adopt unassigned local
+      // drafts, formula rows, lots and analyses into that workspace. Values and
+      // scientific approval states are preserved unchanged.
+      if (workspace?.tenantId && online && workspaces.length === 1) {
+        await adoptLocalOnlyDataToWorkspace(workspace.tenantId);
+      }
       const localRows = await localDb.ingredients.where("tenantId").equals(tenantId).toArray();
       let cloudRows: Array<Record<string, any>> = [];
       if (workspace?.tenantId && supabase && online) {
@@ -597,6 +603,16 @@ export default function App() {
         for (const row of managed) byCode.set(row.code, row);
         return [...byCode.values()];
       });
+      // Local-only ingredients become workspace-scoped records after sign-in.
+      // Empty profiles remain explicitly missing; this sync never invents assays.
+      if (workspace?.tenantId && supabase && online) {
+        for (const row of localManaged.filter((item) => !item.cloud)) {
+          try { await syncLocalTenantIngredient(row); }
+          catch (error) {
+            setSyncMessage(error instanceof Error ? error.message : "همگام‌سازی ماده محلی انجام نشد.");
+          }
+        }
+      }
       const custom: RationCatalogIngredient[] = managed.map((row) => ({
         ingredient_id: row.code, canonical_name: row.name, ingredient_group: row.category,
         grade: row.grade ?? undefined, manufacturer: row.manufacturer ?? undefined, sku: row.sku ?? undefined,
@@ -624,12 +640,25 @@ export default function App() {
       const saved = await localDb.settings.get(key);
       let value = saved?.value as { rows?: RationCompositionRow[]; batchSizeKg?: number } | undefined;
       if (workspace?.tenantId && supabase && online) {
-        const { data } = await supabase.from("tenant_ration_compositions")
+        const { data, error } = await supabase.from("tenant_ration_compositions")
           .select("rows,batch_size_kg").eq("tenant_id", workspace.tenantId)
           .eq("composition_key", "working").maybeSingle();
-        if (data && Array.isArray(data.rows)) {
+        if (!error && data && Array.isArray(data.rows)) {
           value = { rows: data.rows as RationCompositionRow[], batchSizeKg: Number(data.batch_size_kg) };
           await localDb.settings.put({ key, value: { ...value, savedAt: new Date().toISOString() } });
+        } else if (!error) {
+          const localOnlySaved = await localDb.settings.get("rationComposition:local-only");
+          const localOnlyValue = localOnlySaved?.value as { rows?: RationCompositionRow[]; batchSizeKg?: number } | undefined;
+          if (Array.isArray(localOnlyValue?.rows)) {
+            value = localOnlyValue;
+            const { error: adoptError } = await supabase.from("tenant_ration_compositions").upsert({
+              tenant_id: workspace.tenantId, composition_key: "working",
+              composition_name: "ترکیب فعلی", batch_size_kg: Number(localOnlyValue.batchSizeKg ?? 1000),
+              rows: localOnlyValue.rows
+            }, { onConflict: "tenant_id,composition_key" });
+            if (adoptError) setRationCompositionCloudMessage("ترکیب محلی حفظ شد، اما انتقال ابری آن انجام نشد: " + adoptError.message);
+            else setRationCompositionCloudMessage("ترکیب ذخیره‌شده قبلی به فضای کاری منتقل شد.");
+          }
         }
       }
       if (!alive) return;
@@ -2370,6 +2399,7 @@ export default function App() {
               <span>{online ? "آنلاین" : "آفلاین"}</span>
             </div>
             <div className="workspace-label">{workspace?.name ?? (localOnly ? "حافظه محلی" : "فضای کاری")}</div>
+            {localOnly && !session && <button type="button" className="secondary-button" onClick={switchToAccountMode}>ورود به فضای کاری برای اجرای تحلیل</button>}
             {session && workspaces.length > 1 && <select className="workspace-select" value={workspace?.tenantId ?? ""} onChange={(event) => void selectWorkspace(event.target.value)} aria-label="انتخاب فضای کاری">{workspaces.map((item) => <option key={item.tenantId} value={item.tenantId}>{item.name}</option>)}</select>}
             <div className="avatar">{session?.user.email?.slice(0, 1).toLocaleUpperCase("fa-IR") ?? "آ"}</div>
             {session && <button className="icon-button signout-button" onClick={() => void signOut()} aria-label="خروج از حساب" title="خروج"><LogOut size={17} /></button>}
