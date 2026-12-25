@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getIngredientProfileFields } from "../lib/ingredientProfileFields";
 
 export type ManagedTenantIngredient = {
@@ -64,6 +64,10 @@ export function TenantIngredientManager({ records, canManage, online, collapsedB
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [expanded, setExpanded] = useState(!collapsedByDefault);
+
+  useEffect(() => {
+    if (!collapsedByDefault) setExpanded(true);
+  }, [collapsedByDefault]);
 
   function beginEdit(record: ManagedTenantIngredient) {
     const values: Record<string, string> = {};
