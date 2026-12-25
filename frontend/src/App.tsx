@@ -2529,8 +2529,8 @@ export default function App() {
         ? "در صف همگام‌سازی با فضای کاری قرار گرفت."
         : "فعلاً فقط روی این دستگاه ذخیره شد؛ پس از ورود به فضای کاری و اتصال آنلاین همگام می‌شود.";
       setDraftMessage(targetDraftId
-        ? `ترکیب و مشخصات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} تحلیل مستقل از ذخیره است.`
-        : `پیش‌نویس جدید همراه با ترکیب دقیق مواد ذخیره شد؛ ${syncStatusMessage}`);
+        ? `اطلاعات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} ${formulationMode === "build" ? "ساخت Candidate از ذخیره پیش‌نویس مستقل است." : "تحلیل مستقل از ذخیره است."}`
+        : `پیش‌نویس جدید همراه با ${formulationMode === "build" ? "مواد انتخابی و قیمت‌ها" : "ترکیب دقیق مواد"} ذخیره شد؛ ${syncStatusMessage}`);
       setCounts(await getLocalCounts(localScopeId));
       setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
     } catch (error) {
