@@ -516,6 +516,7 @@ export async function adoptLocalOnlyDataToWorkspace(tenantId: string) {
     localDb.ingredientAnalyses,
     localDb.formulaDrafts,
     localDb.outbox,
+    localDb.settings,
     async () => {
       const moveLocalRows = async (table: any) => table.where("tenantId").equals("local-only").modify((row: any) => {
         row.tenantId = tenantId;
@@ -531,7 +532,20 @@ export async function adoptLocalOnlyDataToWorkspace(tenantId: string) {
         moveLocalRows(localDb.formulaDrafts),
         moveLocalRows(localDb.outbox)
       ]);
-      return { adopted: counts.reduce((total, count) => total + count, 0) };
+      const historyRows = await localDb.settings.toArray();
+      let historiesAdopted = 0;
+      for (const row of historyRows) {
+        const prefix = "tenantIngredientHistory:local-only:";
+        if (!row.key.startsWith(prefix)) continue;
+        const newKey = `tenantIngredientHistory:${tenantId}:${row.key.slice(prefix.length)}`;
+        const existing = await localDb.settings.get(newKey);
+        if (!existing) {
+          await localDb.settings.put({ key: newKey, value: row.value });
+          historiesAdopted += 1;
+        }
+        await localDb.settings.delete(row.key);
+      }
+      return { adopted: counts.reduce((total, count) => total + count, 0) + historiesAdopted };
     }
   );
 }
