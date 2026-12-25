@@ -11,6 +11,7 @@ export type ResearchCandidateCatalogItem = {
 
 export type ResearchCandidateTenantRecord = {
   code: string;
+  name?: string;
   record_version?: number;
   nutrient_profile?: Record<string, any>;
 };
