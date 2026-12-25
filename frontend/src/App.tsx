@@ -3084,11 +3084,7 @@ export default function App() {
 
 
                     <div className="panel-footer">
-                      <span className="muted-note">{requirementPreview?.source_gates_passed ? "برای ساخت جیره جدید، حداقل دو ماده اولیه متمایز با داده تأییدشده لازم است." : "تأیید علمی منبع یا پوشش کامل نیازمندی‌ها هنوز بسته است."}</span>
-
-                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("v163")}>ساخت جیره با موتور v1.6.3</button>
-                      <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("legacy")}>Legacy (سازگاری و مقایسه)</button>
-
+                      <span className="muted-note">اجرای پیش‌نمایش پژوهشی و مسیر عملیاتی از بخش «اجرای نهایی و دریافت نتیجه» در انتهای صفحه انجام می‌شود تا دو مسیر با هم اشتباه نشوند.</span>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
@@ -3107,7 +3103,7 @@ export default function App() {
                             })}
                             {Object.entries(option.inclusion_fraction ?? {}).map(([ingredientId, fraction]) => {
                               const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
-                              return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
+                              return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientCatalog.find((item) => item.ingredient_id === ingredientId)?.canonical_name ?? candidateIngredientRows.find((row) => row.ingredientId === ingredientId)?.ingredientNameSnapshot ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                             })}
                             {(option.warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                             {lastFormulationRequest && option.inclusion_fraction && Object.keys(option.inclusion_fraction).length > 0 && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(option.inclusion_fraction, option.label)}>انتخاب این جیره برای ویرایش دستی</button>}
