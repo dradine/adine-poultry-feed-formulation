@@ -190,3 +190,27 @@
 - دامنه همچنان فقط تحلیل است. گام بعدی: جداکردن انتخاب ماده canonical از lot و استفاده امن از lot assay یا reference profile تأییدشده برای تحلیل ۱۵ تا ۲۰ ماده؛ تا تأیید کاربر هیچ توسعه‌ای روی ساخت جیره انجام نشود.
 - انتشار زنده هنوز تأیید نشده است: ابزار Railway برای پروژه خطای `You don't have the required role (viewer) on this resource` می‌دهد و URL عمومی از ابزار مرور این نشست قابل دسترسی نیست. merge به integration را نباید معادل deploy تلقی کرد. برای تأیید deployment و آزمون ظاهر زنده، دسترسی Railway با نقش Editor/Administrator لازم است.
 - چت بعدی باید پیش از هر تغییر، همین سند، `AGENTS.md`، `docs/FORMULATION_CENTER_REBUILD_PLAN_FA.md` و `docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md` را از شاخه integration بخواند؛ checkpointهای قدیمی‌تر که دو‌دکمه‌ای را الزام می‌کردند با تصمیم جدید جایگزین شده‌اند.
+
+
+## ۹. قفل دائمی محدوده پروژه — ممنوعیت ورود به پروژه‌های مستقل
+
+**این بند بر تمام یادداشت‌های قدیمی‌تر، نام‌های مشابه و حدس‌های جلسه‌ای مقدم است.**
+
+تنها محصول مجاز برای تغییر در این کار «جیره آدینه» است و فقط منابع زیر اجازه عملیات تغییردهنده دارند:
+
+- GitHub: `dradine/adine-poultry-feed-formulation`
+- شاخه انتشار: `integration/v1.6.3-engine`
+- Supabase project ref: `rizjpwmyvxvtbyzcnnvr`
+- Railway project ID: `afae9922-0f41-439d-80d8-25cc52f574c0`
+- Railway environment ID: `ac4f520f-fb45-473b-be44-5b98a471d06c`
+- Railway Frontend service ID: `3cd84d7d-208e-4e03-864a-e533e1aa37a8`
+- Railway API service ID: `32221026-d016-4f18-9e65-cd24358d6b34`
+- Frontend: `https://adineh-frontend-production.up.railway.app`
+- API: `https://adineh-api-production.up.railway.app`
+- دامنه سفارشی برنامه جیره: `app.adinepoultryhealth.ir`
+
+هیچ repository، branch، Supabase project، Railway project/service/environment، domain، DNS، secret، storage یا workflow متعلق به سایر برنامه‌های مستقل کاربر نباید برای بررسی یا تغییر انتخاب شود. شناسه مشابه یا حساب مشترک، مجوز ورود به پروژه دیگر نیست.
+
+پیش از هر write، شناسه‌های دقیق GitHub، Supabase و Railway را دوباره با جدول بالا تطبیق بده. اگر شناسه نامعلوم یا متفاوت بود، عملیات write را متوقف کن و فقط read-only بررسی انجام بده. هر تغییر اجرایی باید در همین مخزن و نهایتاً در شاخه انتشار فوق ادغام و در سرویس‌های مجاز راستی‌آزمایی شود.
+
+این سند و `AGENTS.md` در شروع تمام چت‌ها/عامل‌های بعدی باید خوانده شوند. فایل مرجع کامل و به‌روز: `docs/PROJECT_ISOLATION_GUARD_FA.md`. این پروتکل guardrail اجرایی است و نباید برای «قفل کردن» سایر پروژه‌ها، تنظیمات آن پروژه‌ها را تغییر داد.
