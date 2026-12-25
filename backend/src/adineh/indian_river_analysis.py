@@ -94,12 +94,13 @@ def analyze_indian_river_reference_formula(
     selected_profile = indian_river.resolve_profile(
         target_market_weight_kg, profile_code=profile_code, profile_kind=profile_kind
     )
-    phase = indian_river.resolve_phase(selected_profile, age_day)
-    rows = indian_river.nutrient_rows(selected_profile, phase["phase"])
     gate = indian_river.release_guard(
         selected_profile, target_market_weight_kg, age_day,
         starter_extension_end_day=starter_extension_end_day,
     )
+    phase = gate["phase"]
+    source_phase = "STARTER" if phase["phase"] == "STARTER_EXTENDED" else phase["phase"]
+    rows = indian_river.nutrient_rows(selected_profile, source_phase)
     ratio_rows = indian_river.ideal_aa_ratio_rows(selected_profile, age_day)
     nutrient_results: list[dict[str, Any]] = []
 
@@ -234,6 +235,7 @@ def analyze_indian_river_reference_formula(
         "age_day": age_day,
         "target_market_weight_kg": target_market_weight_kg,
         "phase": phase,
+        "source_phase_code": source_phase,
         "mass_balance": mass_balance,
         "inclusions": dict(fractions),
         "nutrients": nutrient_results,
