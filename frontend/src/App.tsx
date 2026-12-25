@@ -2266,11 +2266,18 @@ export default function App() {
       proxyAcknowledged: arianProxyAcknowledged, compositionRows: rationCompositionRows, batchSizeKg: Number(manualBatchSizeKg)
     };
     try {
-      if (editingDraftId) await updateFormulaDraftLocal(editingDraftId, draftInput);
-      else await saveFormulaDraftLocal(draftInput);
-      setDraftMessage(editingDraftId
-        ? "تغییرات پیش‌نویس همراه با ترکیب دقیق مواد ذخیره شد؛ برای تحلیل، دکمه تحلیل را جداگانه اجرا کنید."
-        : "پیش‌نویس همراه با ترکیب دقیق مواد و وزن بچ ذخیره شد؛ هنوز هیچ محاسبه یا توصیه تغذیه‌ای انجام نشده است.");
+      // A draft opened with «انتخاب برای تحلیل» remains the selected record.
+      // Saving from the analysis screen must update that record, not silently
+      // create a second draft while leaving the selected legacy draft empty.
+      const targetDraftId = editingDraftId ?? selectedDraftId;
+      const savedDraft = targetDraftId
+        ? await updateFormulaDraftLocal(targetDraftId, draftInput)
+        : await saveFormulaDraftLocal(draftInput);
+      setEditingDraftId(savedDraft.id);
+      setSelectedDraftId(savedDraft.id);
+      setDraftMessage(targetDraftId
+        ? "ترکیب و مشخصات همین پیش‌نویس در حافظه محلی ذخیره شد؛ همگام‌سازی ابری جداگانه انجام می‌شود و تحلیل همچنان مستقل از ذخیره است."
+        : "پیش‌نویس جدید همراه با ترکیب دقیق مواد در حافظه محلی ذخیره شد؛ همگام‌سازی ابری و اجرای تحلیل دو مرحله جداگانه‌اند.");
       setCounts(await getLocalCounts(localScopeId));
       setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
     } catch (error) {
