@@ -384,6 +384,23 @@ export default function App() {
     })
   ];
   const manualAnalysisCanRun = manualAnalysisBlockers.length === 0;
+  const tenantIngredientManagerRecords = useMemo<ManagedTenantIngredient[]>(() => {
+    const byCode = new Map(tenantIngredientRecords.map((record) => [record.code, record]));
+    for (const row of rationCompositionRows) {
+      if (byCode.has(row.ingredientId)) continue;
+      const catalogItem = ingredientCatalog.find((item) => item.ingredient_id === row.ingredientId);
+      if (!catalogItem) continue;
+      byCode.set(row.ingredientId, {
+        id: row.ingredientId, code: row.ingredientId, name: catalogItem.canonical_name,
+        category: catalogItem.ingredient_group, grade: catalogItem.grade ?? null,
+        manufacturer: catalogItem.manufacturer ?? null, sku: catalogItem.sku ?? null,
+        aliases: catalogItem.aliases ?? [], nutrient_profile: catalogItem.nutrient_profile ?? {},
+        scientific_status: "nutrient_profile_missing", archived_at: null, record_version: 1,
+        created_at: null, updated_at: null, cloud: false
+      });
+    }
+    return [...byCode.values()].sort((a, b) => a.name.localeCompare(b.name, "fa"));
+  }, [tenantIngredientRecords, rationCompositionRows, ingredientCatalog]);
   const workbenchBaseIds = Object.keys(workbenchBaseInclusions ?? {});
   const workbenchReplacementSources = Object.keys(workbenchReplaceMap).filter((id) => Boolean(workbenchReplaceMap[id]));
   const workbenchReplacementTargets = workbenchReplacementSources.map((id) => workbenchReplaceMap[id]);
@@ -1117,23 +1134,40 @@ export default function App() {
       ingredients: activePercentages.map(({ lot }) => {
         const record = tenantIngredientRecords.find((item) => item.code === lot.ingredientId);
         const profile = record?.nutrient_profile ?? {};
-        const nutrientFieldById: Record<string, { key: string; factor?: number }> = {
+        const nutrientFieldById: Record<string, {
+          key: string; factor?: number; byDigestibility?: Record<string, string>;
+        }> = {
           CP: { key: "crude_protein_pct", factor: 10 }, CRUDE_PROTEIN: { key: "crude_protein_pct", factor: 10 },
           EE: { key: "ether_extract_pct", factor: 10 }, ETHER_EXTRACT: { key: "ether_extract_pct", factor: 10 },
           CF: { key: "crude_fibre_pct", factor: 10 }, CRUDE_FIBRE: { key: "crude_fibre_pct", factor: 10 },
           ASH: { key: "ash_pct", factor: 10 }, CALCIUM_TOTAL: { key: "calcium_pct", factor: 10 },
-          PHOSPHORUS_TOTAL: { key: "phosphorus_total_pct", factor: 10 }, SODIUM: { key: "sodium_pct", factor: 10 },
+          PHOSPHORUS_TOTAL: { key: "phosphorus_total_pct", factor: 10 },
+          PHOSPHORUS_AVAILABLE: { key: "available_phosphorus_pct", factor: 10 },
+          SODIUM: { key: "sodium_pct", factor: 10 }, CHLORIDE: { key: "chloride_pct", factor: 10 },
+          POTASSIUM: { key: "potassium_pct", factor: 10 }, LINOLEIC_ACID: { key: "linoleic_acid_pct", factor: 10 },
           AME: { key: "ame_kcal_kg" }, AMEn: { key: "amen_kcal_kg" }, AMEN_BROILER: { key: "amen_kcal_kg" },
           AA_LYS_TOTAL: { key: "total_lysine_pct", factor: 10 }, AA_MET_TOTAL: { key: "total_methionine_pct", factor: 10 },
           AA_CYS_TOTAL: { key: "total_cystine_pct", factor: 10 },
+          LYSINE: { key: "total_lysine_pct", factor: 10, byDigestibility: { total: "total_lysine_pct", digestible: "digestible_lysine_pct", SID: "sid_lysine_pct" } },
+          METHIONINE: { key: "total_methionine_pct", factor: 10, byDigestibility: { total: "total_methionine_pct", digestible: "digestible_methionine_pct", SID: "sid_methionine_pct" } },
+          MET_CYS: { key: "total_met_cys_pct", factor: 10, byDigestibility: { total: "total_met_cys_pct", digestible: "digestible_met_cys_pct", SID: "sid_met_cys_pct" } },
+          THREONINE: { key: "total_threonine_pct", factor: 10, byDigestibility: { total: "total_threonine_pct", digestible: "digestible_threonine_pct", SID: "sid_threonine_pct" } },
+          VALINE: { key: "total_valine_pct", factor: 10, byDigestibility: { total: "total_valine_pct", digestible: "digestible_valine_pct", SID: "sid_valine_pct" } },
+          ISOLEUCINE: { key: "total_isoleucine_pct", factor: 10, byDigestibility: { total: "total_isoleucine_pct", digestible: "digestible_isoleucine_pct", SID: "sid_isoleucine_pct" } },
+          ARGININE: { key: "total_arginine_pct", factor: 10, byDigestibility: { total: "total_arginine_pct", digestible: "digestible_arginine_pct", SID: "sid_arginine_pct" } },
+          TRYPTOPHAN: { key: "total_tryptophan_pct", factor: 10, byDigestibility: { total: "total_tryptophan_pct", digestible: "digestible_tryptophan_pct", SID: "sid_tryptophan_pct" } },
+          LEUCINE: { key: "total_leucine_pct", factor: 10, byDigestibility: { total: "total_leucine_pct", digestible: "digestible_leucine_pct", SID: "sid_leucine_pct" } },
         };
         const nutrients: Record<string, any> = {};
         for (const decision of decisions) {
           const mapping = nutrientFieldById[String(decision.nutrient_id)];
           if (!mapping) continue;
-          if (!["not_applicable", "total"].includes(String(decision.digestibility_system))) continue;
-          const entry = profile[mapping.key];
-          const rawValue = entry && typeof entry === "object" ? Number(entry.value) : Number.NaN;
+          const digestibilitySystem = String(decision.digestibility_system ?? "not_applicable");
+          const profileKey = mapping.byDigestibility?.[digestibilitySystem] ?? mapping.key;
+          const entry = profile[profileKey];
+          if (!entry || typeof entry !== "object") continue;
+          if (entry.digestibility_system && entry.digestibility_system !== digestibilitySystem) continue;
+          const rawValue = Number(entry.value);
           if (!Number.isFinite(rawValue) || entry.basis !== "as_fed") continue;
           const unit = String(entry.unit ?? "");
           const factor = mapping.factor ?? 1;
@@ -1303,7 +1337,13 @@ export default function App() {
       scientificStatus: updated.scientific_status, serverId: updated.serverId ?? null, cloud: updated.cloud,
       updatedAt: updated.updated_at ?? new Date().toISOString()
     });
-    setTenantIngredientRecords((current) => current.map((item) => item.code === updated.code ? updated : item));
+    if (!updated.cloud && workspace?.tenantId && supabase && online) {
+      await syncLocalTenantIngredient(updated);
+      updated = { ...updated, cloud: true };
+    }
+    setTenantIngredientRecords((current) => [
+      ...current.filter((item) => item.code !== updated.code), updated
+    ]);
     setIngredientCatalog((current) => {
       const without = current.filter((item) => item.ingredient_id !== updated.code);
       return [...without, {
@@ -2754,10 +2794,13 @@ export default function App() {
                           disabled={manualAnalysisLoading}
                         />
                         <TenantIngredientManager
-                          records={tenantIngredientRecords}
+                          records={tenantIngredientManagerRecords}
                           canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
                           online={online}
-                          collapsedByDefault
+                          collapsedByDefault={manualIncludedCompositionRows.length === 0 || manualIncludedCompositionRows.every(({ row }) => {
+                            const record = tenantIngredientManagerRecords.find((item) => item.code === row.ingredientId);
+                            return Object.values(record?.nutrient_profile ?? {}).some((entry: any) => entry && typeof entry === "object" && Number.isFinite(Number(entry.value)));
+                          })}
                           canSyncLocal={Boolean(workspace?.tenantId && online)}
                           onSync={syncLocalTenantIngredient}
                           onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
