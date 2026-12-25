@@ -241,7 +241,7 @@ def test_all_registered_exact_broiler_profiles_are_connected_without_weakening_c
 
 
 def test_arian_resolver_requires_explicit_proxy_acknowledgement_before_source_resolution():
-    request = SimpleNamespace(requirement_policy="auto", strain_profile_id="ARIAN")
+    request = SimpleNamespace(requirement_policy="auto", strain_profile_id="ARIAN", proxy_declaration=None)
     with pytest.raises(HTTPException) as exc:
         asyncio.run(engine_guard.resolve_request_requirements(request, "tenant-test"))
     assert exc.value.status_code == 422
