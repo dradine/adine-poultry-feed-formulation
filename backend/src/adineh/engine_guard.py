@@ -22,6 +22,7 @@ OPERATIONAL_STRAIN_PROFILE_IDS = frozenset({
     "ARBOR_ACRES_BROILER_2022",
     "ARBOR_ACRES_PLUS",
     "ARBOR_ACRES_PLUS_S",
+    "ARIAN",  # Explicit Ross 308 proxy only; user acknowledgement remains mandatory.
     "COBB_700",
     "COBB_800",
     "COBB500",
