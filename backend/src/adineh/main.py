@@ -78,6 +78,7 @@ from .engine_v163_adapter import (
 from .errors import AdinehError
 from .provenance import sha256_snapshot
 from .requirements import RequirementContext, profiles_for_exact_analysis, resolve_requirements, validate_research_omitted_requirement_ids
+from .indian_river_analysis import analyze_indian_river_reference_formula
 from adineh_v163 import indian_river
 from adineh_v163.breeder_specs import BreederSpecError, BreederSpecResolver
 from .nasem2026_preview import (
@@ -96,6 +97,7 @@ from .schemas import (
     ManualWorkbenchRequest,
     RequirementResolutionRequest,
     NativeStrainCataloguePreviewRequest,
+    IndianRiverReferenceAnalysisRequest,
     SyncBatchRequest,
     WorkspaceCreateRequest,
     CoaMetadataRequest,
@@ -2872,3 +2874,48 @@ async def get_reports(principal: TenantPrincipal = Depends(require_tenant_contex
 async def unexpected_exception_handler(request, exc):
     logger.exception("Unhandled request exception", exc_info=exc)
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
+@app.post("/v1/rations/analyze/indian-river-reference", tags=["ration"])
+async def analyze_indian_river_reference(
+    payload: IndianRiverReferenceAnalysisRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Compare an exact entered formula to native Indian River source references only.
+
+    This route is intentionally separate from operational requirement resolution and
+    LP formulation. Submitted ingredient matrices are unverified user inputs.
+    """
+    if principal.role not in {"owner", "nutritionist"}:
+        raise HTTPException(status_code=403, detail="Only owners and nutritionists may analyze rations.")
+    try:
+        result = analyze_indian_river_reference_formula(
+            inclusions=payload.inclusions,
+            ingredients=[item.model_dump(mode="python") for item in payload.ingredients],
+            target_market_weight_kg=payload.target_market_weight_kg,
+            age_day=payload.age_day,
+            profile_code=payload.profile_code,
+            profile_kind=payload.profile_kind,
+            starter_extension_end_day=payload.starter_extension_end_day,
+        )
+    except ValueError as exc:
+        message = str(exc)
+        code = message.split(":", 1)[0] if message else "INDIAN_RIVER_REFERENCE_ANALYSIS_INVALID"
+        raise HTTPException(status_code=422, detail={"code": code, "message": message}) from exc
+
+    result.update({
+        "result_class": "analysis",
+        "engine_id": "indian_river_reference_analysis",
+        "engine_version": "1.6.3-reference.1",
+        "application_version": __version__,
+        "source_snapshot_hash": request_snapshot_hash(payload),
+        "tenant_id": principal.tenant_id,
+        "compliance_status": "REFERENCE_COMPARISON_ONLY",
+        "analysis_suggestions": [],
+        "ingredient_use_policy_assessment": [],
+        "cost_per_kg_as_fed": None,
+        "cost_currency": None,
+        "persisted": False,
+        "persistence_note": "Reference-only manual preview; not stored as an operational engine run.",
+    })
+    return result
+
