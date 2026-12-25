@@ -172,7 +172,6 @@ const fieldsByGroup: Record<string, IngredientProfileField[]> = {
     { key: "active_substance_pct", label: "ماده مؤثره", unit: "%" },
     { key: "recommended_dose_g_ton", label: "دوز پیشنهادی", unit: "g/ton" },
     { key: "stability_temperature_c", label: "حد پایداری حرارتی گزارش‌شده", unit: "°C" },
-    { key: "moisture_pct", label: "رطوبت", unit: "%" },
     { key: "active_substance", label: "ماده مؤثره / سویه میکروبی", type: "text" },
     { key: "target_or_function", label: "هدف / عملکرد ادعاشده", type: "text" },
     { key: "processing_limitations", label: "محدودیت فرآوری", type: "text" }
