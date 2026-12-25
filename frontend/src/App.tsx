@@ -1028,6 +1028,8 @@ export default function App() {
     const referenceProfileConfig: Record<string, { ingredientId: string; profileCode: string }> = {
       MAIZE_GRAIN: { ingredientId: "MAIZE_GRAIN", profileCode: "MAIZE_GRAIN_GLOBAL" },
       SOYBEAN_MEAL_46: { ingredientId: "SOYBEAN_MEAL_46", profileCode: "SBM_46_GLOBAL" },
+      SOYBEAN_OIL: { ingredientId: "SOYBEAN_OIL", profileCode: "SOYBEAN_OIL_FEEDTABLES" },
+      PALM_OIL: { ingredientId: "PALM_OIL", profileCode: "PALM_OIL_FEEDTABLES" },
       DICALCIUM_PHOSPHATE: { ingredientId: "DICALCIUM_PHOSPHATE", profileCode: "NASEM2026_TABLE6_1_AS_FED" },
       SALT: { ingredientId: "SODIUM_CHLORIDE", profileCode: "NASEM2026_TABLE6_1_AS_FED" }
     };
