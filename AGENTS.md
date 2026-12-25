@@ -1,76 +1,44 @@
-# دستورالعمل اجباری عامل‌ها و چت‌های بعدی — پروژه آدینه
+# Adineh Broiler Ration — Mandatory Project Guard
 
-پیش از هرگونه بررسی، تغییر کد، اصلاح داده یا انتشار، این اسناد را به ترتیب بخوانید:
+Before any work, read:
+1. `docs/PROJECT_ISOLATION_GUARD_FA.md`
+2. `docs/CHAT_CONTINUITY_AND_LIVE_RELEASE_RULES_FA.md`
+3. `docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md`
 
-1. `docs/CHAT_CONTINUITY_AND_LIVE_RELEASE_RULES_FA.md` — پروتکل اجرایی اجباری تداوم کار و انتشار.
-2. `docs/FORMULATION_CENTER_REBUILD_PLAN_FA.md` — معماری مصوب محصول و نقشه مراحل A تا I.
-3. قراردادهای canonical موتور در `backend/vendor/adineh_v163/package/core_engine/docs/` شامل USER_WORKFLOW، API_CONTRACT، MULTI_SCENARIO_FORMULATION_SPEC، MANUAL_WORKBENCH_AND_EXPERT_OVERRIDE و AVAILABILITY_AND_SUBSTITUTION.
-4. `docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md` — دامنه فعلی تحلیل جیره و اولویت‌های باز.
-5. `docs/IDEA_TO_EXISTING_ENGINE_REUSE_POLICY_FA.md` — الزام بررسی قابلیت‌های موجود و جلوگیری از ساخت موازی.
-6. README و آخرین handoff/audit/TASK_TRACKER و وضعیت زنده GitHub Actions و Railway.
+## Absolute project boundary
+- This repository is only `dradine/adine-poultry-feed-formulation`.
+- Active release branch: `integration/v1.6.3-engine`.
+- Only the dedicated Supabase project, Railway project/environment/services, and direct service URLs listed in `docs/PROJECT_ISOLATION_GUARD_FA.md` are authorized.
+- Never browse, edit, deploy, query, or change any other repository, Supabase project, Railway project/service, app, DNS zone, or domain.
+- `app.adinepoultryhealth.ir` is quarantined: it currently serves the separate clinic website and a different Supabase project. Do not use it, attach it, or change its DNS. Use only the verified direct ration frontend URL in the guard document.
+- If any project/service ID, repository, branch, or Supabase ref does not exactly match the guard document, stop before any write operation.
+- Read-only observation of an unrelated public page is not permission to change that project.
 
-## قواعد غیرقابل مذاکره
+## Canonical engine and architecture
+- Broilers only.
+- Use the newest verified canonical v1.6.3 engine package. Never patch or replace the vendored canonical engine with an older ZIP. Keep app-specific orchestration/adapters outside the vendor package.
+- Before adding any engine, API, schema, calculation, UI path, table, or migration, inspect the existing repository, engine contracts, data registry, adapters, tests, and source archive. Reuse or complete existing capability; do not build a parallel motor.
+- Missing data is unknown, never zero. Do not normalize the user's formula, change inclusions, optimize, or infer a production-ready result from a research preview.
+- Exact-formula analysis is not re-optimization. No-lot/no-price analysis may run only as clearly labelled research preview with explicit provenance and `production_eligible=false`.
+- Reference priors must be exact-identity, exact-profile-code, as-fed, server-verified and visibly labelled. Product-specific additives/premixes without exact specification or COA remain unknown.
 
-- محصول فعلاً فقط برای جوجه گوشتی است.
-- معماری محصول دو مسیر مستقل دارد: «تحلیل جیره موجود» و «ساخت جیره جدید»؛ اما تا تکمیل و تأیید مسیر تحلیل، UI فقط تحلیل را نمایش می‌دهد و مسیر ساخت از صفحه ورودی و صفحه تحلیل پنهان است.
-- تحلیل جیره موجود، درصدهای کاربر را دقیقاً حفظ می‌کند؛ normalization، تغییر خودکار یا بهینه‌سازی در این مسیر ممنوع است.
-- ساخت جیره جدید از حل‌گر و اعتبارسنج مستقل و داده‌های معتبر استفاده می‌کند.
-- پیچیدگی علمی و عملیاتی پشت صحنه می‌ماند؛ هیچ gate علمی/امنیتی/عملیاتی برای نمایش خروجی ظاهری دور زده نمی‌شود.
-- پیش‌نمایش پژوهشی از Candidate عملیاتی جداست؛ `production_eligible=false` تا بسته شدن gateهای مستقل حفظ شود.
-- معماری جدید یا مسیر کاربری جدید از خود اختراع نکنید. توسعه را دقیقاً مطابق نقشه راه و قراردادهای canonical ادامه دهید.
-- شاخه فعال استقرار و deploymentهای Railway را در هر جلسه از وضعیت زنده بررسی کنید؛ نام شاخه یا deployment تاریخی را بدون راستی‌آزمایی مبنا نگیرید.
-- هر اصلاح باید محدود، تست‌شده و در شاخه فعال استقرار ادغام شود. سپس deployment موفق Frontend/API و نتیجه آزمون برنامه از URL عمومی باید اثبات و در GitHub ثبت شود.
-- PR باز، commit در feature branch، CI در حال اجرا یا deployment queued به معنی تکمیل نیست.
-- هرگز ادعا نکنید تغییری در برنامه اصلی دیده می‌شود مگر آنکه commit مستقرشده و آزمون زنده تأیید شده باشد.
-- تغییر Supabase زنده، secret، پرداخت/ارتقای پلن، approval منبع/پروفایل یا production eligibility نیازمند gate و مجوز صریح مربوطه است.
-- در هر tranche، handoff فارسی با تاریخ، commit، PR، تست‌ها، CI run/job، merge، deployment، URL و نتیجه آزمون زنده را ثبت کنید.
-- از کاربر برای تصمیم‌های فنی معمول سؤال نکنید؛ فقط موانع واقعی و نیازمند مجوز/اطلاعات اختصاصی را مطرح کنید. گزارش نهایی جامع را پس از تکمیل کار ارائه دهید.
+## Current UI/product decision — authoritative 2026-12-25
+- The initial page is a minimal dashboard with exactly two primary actions: `تحلیل جیره موجود` and `ساخت جیره جدید`.
+- Keep both actions visible. The build action remains an entry option, but do not develop, redesign, or expand the build workflow until the user explicitly confirms that analysis is complete. Any older instruction to hide the dashboard or hide the build entry button is superseded.
+- The analysis page itself must not expose build tabs, candidate generation, optimization, or unrelated modules.
+- In the analysis form, `نام جیره / نام گله` is required and visible before collapsed details.
+- Selecting a saved draft for analysis and saving must update that same draft ID, including legacy drafts with no composition. Starting a fresh analysis from the home dashboard must clear the previously selected draft so a new ration cannot overwrite an old one.
+- Draft-save messaging must distinguish local-only storage from a draft queued for workspace synchronization.
+- Keep the interface Persian RTL, compact, grouped by ingredient category, and usable on mobile. Preserve weight/percentage conversion and exact inclusions.
 
-## مقصد انتشار شناخته‌شده (باید هر جلسه مجدداً راستی‌آزمایی شود)
+## Analysis execution and scientific gates
+- Do not disable scientific, source, tenant, provenance, or production gates merely to enable a button.
+- When coverage is incomplete, return a partial diagnostic report with known subtotals and explicit missing ingredients/nutrients. Unknown totals stay unknown; do not claim complete adequacy.
+- A partial/research report is not a feed-production authorization. Never set `production_eligible=true` unless every existing production gate is independently satisfied.
+- Use only exact strain/sex/age/source-version mappings. Never use another strain's requirements as a proxy without an explicit, separately labelled research scenario.
 
-- Repository: `dradine/adine-poultry-feed-formulation`
-- Deployment branch: `integration/v1.6.3-engine`
-- Frontend: https://adine-frontend-production.up.railway.app
-- API: https://adine-api-production.up.railway.app
-
-در صورت تعارض، وضعیت زنده GitHub/Railway و commitهای جدیدتر ملاک‌اند؛ اسناد تاریخی را با تاریخ مشخص نگه دارید و بی‌صدا بازنویسی نکنید.
-
-## تمرکز اجرایی فعلی — فقط تحلیل جیره موجود
-
-جزئیات الزام‌آور دامنه، ورودی‌ها، خروجی‌ها، گیت‌ها و اولویت‌های تکمیل در [سند تمرکز تحلیل جیره موجود](docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md) ثبت شده است. این سند باید در هر چت جدید خوانده شود.
-
-
-
-تا زمانی که کاربر صریحاً تکمیل مسیر تحلیل جیره موجود را تأیید نکرده است، تمام توسعه، ممیزی، اصلاح کد و آزمون‌های محصول فقط به مسیر «تحلیل جیره موجود» اختصاص یابد. مسیر «ساخت جیره جدید» در این بازه خارج از دامنه است: نباید توسعه یا بازطراحی شود و نباید در صفحه ورودی یا صفحه تحلیل به‌صورت دکمه/تب قابل انتخاب نمایش داده شود. کد backend و قابلیت‌های قبلی ساخت را بدون تغییر مخرب نگه دارید، اما UI فعلی را تحلیل‌محور کنید.
-
-- ورودی باید فرمول واقعی کاربر با حدود ۱۵ تا ۲۰ ماده را با inclusion دقیق دریافت کند؛ هیچ درصدی تغییر، نرمال یا گرد نشود.
-- زمینه تحلیل: سویه/لاین، جنس، سن، فاز، وزن فعلی و/یا هدف و نسخه استاندارد معتبرِ قابل اعمال.
-- خروجی باید ترکیب و تأمین مواد مغذی، مقایسه با نیازهای معتبر، کمبود/مازاد، margin، محدودیت مصرف مواد، عدم‌قطعیت/داده مفقود و هزینه در صورت وجود قیمت معتبر را شفاف کند.
-- هر هشدار باید شدت، مقدار مشاهده‌شده، حد/مرجع مقایسه، منبع/نسخه و علت را نشان دهد.
-- پیشنهاد اصلاحی باید جدا از نتیجه تحلیل، قابل توضیح و قابل ممیزی باشد؛ نمایش پیشنهاد به معنی تغییر فرمول نیست.
-- Analyze Exact Formula از Re-optimize جداست؛ در این فاز Re-optimize و هرگونه ساخت Candidate توسعه داده نشود.
-- کارها بر اساس قرارداد canonical مسیر POST /v1/rations/analyze/v1.6.3 و نقشه معماری موجود انجام شوند؛ endpoint یا مدل علمی موازی اختراع نشود.
-- هر جلسه بعدی باید همین دامنه محدود را از این سند و handoff تازه GitHub بازیابی کند و تا تکمیل آن به مسیر ساخت نپردازد.
-
-## پروتکل اجباری «ایده از کاربر، بررسی از مخزن و موتور» — جلوگیری از دوباره‌کاری
-
-کاربر نیاز، ایده یا نتیجه مطلوب را بیان می‌کند؛ این بیان به‌تنهایی مجوز ساخت موتور، endpoint، schema، محاسبه یا صفحه موازی نیست. پیش از هر طراحی یا کدنویسی، عامل/چت بعدی موظف است:
-
-1. صورت مسئله کاربر را به قابلیت‌ها و خروجی‌های مورد انتظار تبدیل کند؛ سپس در GitHub کل مخزن را برای پیاده‌سازی‌ها و تصمیم‌های مرتبط جست‌وجو کند (نه فقط فایل‌های UI).
-2. قراردادهای canonical موتور، APIها، schemaها، مدل‌های دامنه، validatorها، سرویس‌ها، adapterها، migrationها، تست‌ها، مستندات علمی، golden fixtures و handoffهای قبلی را بخواند.
-3. مشخص کند هر قابلیت در کدام لایه وجود دارد: موتور، backend/API، پایگاه داده، frontend یا مستندات؛ وضعیت آن را به‌صورت موجود و تست‌شده، موجود ولی ناقص، موجود ولی متصل‌نشده، یا واقعاً غایب دسته‌بندی کند.
-4. پیش از تغییر، یک ماتریس «نیاز کاربر ← قابلیت موجود ← شکاف واقعی ← اقدام حداقلی» تهیه کند. اگر قابلیت موجود است، همان را reuse/integrate کند؛ اگر ناقص است، همان را تکمیل کند؛ فقط برای شکاف اثبات‌شده قابلیت جدید بسازد.
-5. پیش از افزودن endpoint، schema، الگوریتم، مدل داده، جدول، migration، مؤلفه UI یا مسیر کاربری جدید، جست‌وجوی تکراری‌بودن و سازگاری با معماری مصوب را مستند کند.
-6. هیچ موتور علمی یا محاسبه موازی صرفاً برای راحتی UI نسازد. Frontend باید قرارداد canonical را مصرف کند و منطق علمی مرجع در موتور/backend موجود بماند.
-7. اگر سند یا کد موجود با ایده جدید ناسازگار بود، ابتدا تعارض و گزینه کم‌تغییر را تحلیل کند؛ معماری را خودسرانه عوض نکند. فقط اگر تصمیم محصولی واقعاً لازم و خارج از اختیار است، سؤال مشخص بپرسد.
-8. قبل از commit، تست regression برای قابلیت موجود و تست جدید برای شکاف واقعی اضافه کند؛ در پایان، محل قابلیت reuseشده، شکاف بسته‌شده و موارد عمداً ساخته‌نشده را در handoff ثبت کند.
-
-**اصل کار:** کاربر ایده می‌دهد؛ دستیار ابتدا موتور و کل سامانه موجود را بررسی می‌کند، بعد فقط شکاف واقعی را تکمیل می‌کند. دوباره‌سازی قابلیت موجود، ساخت موتور موازی و تغییر معماری بدون ضرورت ممنوع است.
-## الزام صفحه ورود در فاز تحلیل
-
-- مقدار اولیه page باید `formulation` و حالت اولیه `formulationMode` باید `analyze` باشد.
-- ورود مستقیم به صفحه «تحلیل جیره موجود» الزامی است؛ داشبورد، آمار، کارت‌های شروع سریع و launcher دو‌دکمه‌ای نمایش داده نشوند.
-- در صفحه تحلیل، دکمه/تب «ساخت جیره جدید»، دکمه‌های Candidate و عملیات solver نمایش داده نشوند.
-- sidebar، منوی پایین و دکمه منوی موبایل در صفحه تحلیل مخفی باشند؛ دسترسی به صفحات کمکی مواد اولیه/منابع فقط از کنترل‌های ضروری داخل مسیر تحلیل باقی بماند.
-- E2E دسکتاپ و موبایل باید ورود مستقیم به تحلیل و نبود داشبورد، navigation clutter و هرگونه دکمه ساخت را assert کند.
-- این تصمیم تا تأیید صریح کاربر مبنی بر تکمیل تحلیل معتبر است؛ پس از آن فقط با درخواست کاربر UI ساخت دوباره فعال شود.
+## Release and verification protocol
+- A change is complete only after it is on `integration/v1.6.3-engine`, CI and database/archive checks pass, the correct Railway frontend/API deployments are successful, and live service verifiers pass.
+- A side branch, report, or successful local test alone is not completion.
+- After merge, verify the direct frontend service URL, frontend Supabase project ref, API `/ready`, and the analysis UI. Authenticated end-to-end execution must be verified with a valid workspace session; never invent or request passwords in chat.
+- Update the continuity/handoff documents after each completed release so the next chat starts from the actual deployed state.

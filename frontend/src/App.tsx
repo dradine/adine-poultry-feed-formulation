@@ -202,7 +202,7 @@ export default function App() {
   const [reportMessage, setReportMessage] = useState("");
   const [syncMessage, setSyncMessage] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
-  const [draftName, setDraftName] = useState("جیره جدید");
+  const [draftName, setDraftName] = useState("");
   const [draftStrain, setDraftStrain] = useState("COBB500");
   const [draftAge, setDraftAge] = useState("21");
   const [draftSex, setDraftSex] = useState<"male" | "female" | "as_hatched" | "mixed">("mixed");
@@ -730,7 +730,6 @@ export default function App() {
 
 
   useEffect(() => {
-    if (page !== "ingredients") return;
     let alive = true;
     let hasCached = false;
     const loadReferenceLibrary = async () => {
@@ -769,7 +768,7 @@ export default function App() {
     };
     void loadReferenceLibrary();
     return () => { alive = false; };
-  }, [page, online, session?.access_token, workspace?.tenantId]);
+  }, [online, session?.access_token, workspace?.tenantId, apiBaseUrl]);
 
   useEffect(() => {
     setSourceReviewAllowed(false);
@@ -1026,6 +1025,20 @@ export default function App() {
         .replace(/٫/g, ".").replace(/[٬,،\s]/g, "");
       return normalized.trim() ? Number(normalized) : 0;
     };
+    const referenceProfileConfig: Record<string, { ingredientId: string; profileCode: string }> = {
+      MAIZE_GRAIN: { ingredientId: "MAIZE_GRAIN", profileCode: "MAIZE_GRAIN_GLOBAL" },
+      SOYBEAN_MEAL_46: { ingredientId: "SOYBEAN_MEAL_46", profileCode: "SBM_46_GLOBAL" },
+      SOYBEAN_OIL: { ingredientId: "SOYBEAN_OIL", profileCode: "SOYBEAN_OIL_FEEDTABLES" },
+      PALM_OIL: { ingredientId: "PALM_OIL", profileCode: "PALM_OIL_FEEDTABLES" },
+      DICALCIUM_PHOSPHATE: { ingredientId: "DICALCIUM_PHOSPHATE", profileCode: "NASEM2026_TABLE6_1_AS_FED" },
+      SALT: { ingredientId: "SODIUM_CHLORIDE", profileCode: "NASEM2026_TABLE6_1_AS_FED" },
+      SODIUM_CHLORIDE: { ingredientId: "SODIUM_CHLORIDE", profileCode: "NASEM2026_TABLE6_1_AS_FED" }
+    };
+    const referenceNutrientAliases: Record<string, string[]> = {
+      AMEn: ["AMEN_BROILER", "AMEn", "AMEN"],
+      AMEN: ["AMEN_BROILER", "AMEn", "AMEN"],
+      PHOSPHORUS_AVAILABLE: ["AVAILABLE_P_BROILER", "PHOSPHORUS_AVAILABLE"]
+    };
     const percentages = rationCompositionRows.map((row) => ({
       lot: {
         id: row.ingredientId,
@@ -1063,16 +1076,7 @@ export default function App() {
     if (activeLots.length !== new Set(activeLots.map((lot) => lot.ingredientId)).size) {
       blockers.push("هر ماده باید فقط یک‌بار در ترکیب جیره وجود داشته باشد.");
     }
-    for (const lot of activeLots) {
-      const record = tenantIngredientRecords.find((item) => item.code === lot.ingredientId);
-      const profile = record?.nutrient_profile ?? {};
-      const hasNumericProfile = Object.values(profile).some((entry: any) =>
-        entry && typeof entry === "object" && Number.isFinite(Number(entry.value))
-      );
-      if (!record || !hasNumericProfile) {
-        blockers.push(`${lot.ingredientName}: آنالیز تغذیه‌ای این ماده ثبت نشده است؛ داده ناموجود صفر فرض نمی‌شود.`);
-      }
-    }
+    // Missing nutrient profiles are reported by the API as an explicit partial result; they no longer prevent the exact formula from being submitted.
     if (blockers.length) {
       setManualAnalysisMessage("تحلیل هنوز قابل اجرا نیست: " + blockers.join("؛ "));
       return;
@@ -1167,6 +1171,16 @@ export default function App() {
       ingredients: activePercentages.map(({ lot }) => {
         const record = tenantIngredientRecords.find((item) => item.code === lot.ingredientId);
         const profile = record?.nutrient_profile ?? {};
+        const hasUserProfile = Object.values(profile).some((entry: any) =>
+          entry && typeof entry === "object" && Number.isFinite(Number(entry.value)) && entry.basis === "as_fed"
+        );
+        const referenceConfig = referenceProfileConfig[lot.ingredientId];
+        const referenceProfile = !hasUserProfile && referenceConfig
+          ? (referenceLibrary?.profiles ?? []).find((item: Record<string, any>) =>
+              item.ingredient_id === referenceConfig.ingredientId && item.profile_code === referenceConfig.profileCode
+              && item.basis === "as_fed" && ["partial", "approved"].includes(String(item.profile_status))
+            )
+          : null;
         const nutrientFieldById: Record<string, {
           key: string; factor?: number; byDigestibility?: Record<string, string>;
         }> = {
@@ -1207,43 +1221,83 @@ export default function App() {
           if (!mapping) continue;
           const digestibilitySystem = String(decision.digestibility_system ?? "not_applicable");
           const profileKey = mapping.byDigestibility?.[digestibilitySystem] ?? mapping.key;
-          const entry = profile[profileKey];
-          if (!entry || typeof entry !== "object") continue;
-          if (entry.digestibility_system && entry.digestibility_system !== digestibilitySystem) continue;
-          const rawValue = Number(entry.value);
-          if (!Number.isFinite(rawValue) || entry.basis !== "as_fed") continue;
-          const unit = String(entry.unit ?? "");
-          const factor = mapping.factor ?? 1;
-          const expectedUnit = decision.unit;
-          const value = factor === 10 && expectedUnit === "g/kg" ? rawValue * 10
-            : factor === 1 && expectedUnit === unit ? rawValue : Number.NaN;
-          if (!Number.isFinite(value)) continue;
+          const entry = hasUserProfile ? profile[profileKey] : null;
+          if (entry && typeof entry === "object") {
+            if (entry.digestibility_system && entry.digestibility_system !== digestibilitySystem) continue;
+            const rawValue = Number(entry.value);
+            if (!Number.isFinite(rawValue) || entry.basis !== "as_fed") continue;
+            const unit = String(entry.unit ?? "");
+            const factor = mapping.factor ?? 1;
+            const expectedUnit = decision.unit;
+            const value = factor === 10 && expectedUnit === "g/kg" ? rawValue * 10
+              : factor === 1 && expectedUnit === unit ? rawValue : Number.NaN;
+            if (!Number.isFinite(value)) continue;
+            nutrients[String(decision.nutrient_id)] = {
+              value, unit: expectedUnit, basis: "as_fed",
+              digestibility_system: decision.digestibility_system ?? "not_applicable",
+              energy_system: decision.energy_system ?? null,
+              provenance: {
+                source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
+                source_version: `user-entered-v${record?.record_version ?? 1}`,
+                source_hash: "0000000000000000000000000000000000000000000000000000000000000000",
+                locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile/${decision.nutrient_id}`,
+                evidence_class: "user_entered",
+              },
+            };
+            continue;
+          }
+          if (!referenceProfile) continue;
+          const aliases = referenceNutrientAliases[String(decision.nutrient_id)] ?? [String(decision.nutrient_id)];
+          const referenceValue = (referenceProfile.values ?? []).find((item: Record<string, any>) =>
+            aliases.includes(String(item.nutrient_id)) && item.basis === "as_fed"
+          );
+          if (!referenceValue) continue;
+          const source = referenceProfile.source_versions?.source_documents ?? {};
+          const sourceVersion = referenceProfile.source_versions ?? {};
+          const rawValue = Number(referenceValue.mean_value);
+          const sourceUnit = String(referenceValue.unit ?? "");
+          const expectedUnit = String(decision.unit);
+          const value = sourceUnit === "%" && expectedUnit === "g/kg" ? rawValue * 10
+            : sourceUnit === expectedUnit ? rawValue : Number.NaN;
+          if (!Number.isFinite(rawValue) || !Number.isFinite(value) || !source.source_id || !sourceVersion.sha256) continue;
           nutrients[String(decision.nutrient_id)] = {
             value, unit: expectedUnit, basis: "as_fed",
-            digestibility_system: decision.digestibility_system,
+            digestibility_system: decision.digestibility_system ?? "not_applicable",
             energy_system: decision.energy_system ?? null,
             provenance: {
-              source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
-              source_version: `user-entered-v${record?.record_version ?? 1}`,
-              source_hash: "0000000000000000000000000000000000000000000000000000000000000000",
-              locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile/${decision.nutrient_id}`,
-              evidence_class: "user_entered",
+              source_id: source.source_id,
+              source_version: sourceVersion.version_label,
+              source_hash: sourceVersion.sha256,
+              locator: `ingredient_reference_values/${referenceValue.reference_value_id}`,
+              evidence_class: "literature_prior",
+              license_status: source.license_status ?? "unknown",
             },
           };
         }
+        const usedReferenceProfile = Boolean(referenceProfile && Object.values(nutrients).some((item: any) => item.provenance?.evidence_class === "literature_prior"));
+        const referenceSource = referenceProfile?.source_versions?.source_documents ?? {};
+        const referenceVersion = referenceProfile?.source_versions ?? {};
+        const ingredientProvenance = usedReferenceProfile ? {
+          source_id: referenceSource.source_id,
+          source_version: referenceVersion.version_label,
+          source_hash: referenceVersion.sha256,
+          locator: `ingredient_reference_profiles/${referenceProfile.profile_id}`,
+          evidence_class: "literature_prior",
+          license_status: referenceSource.license_status ?? "unknown",
+        } : Object.keys(nutrients).length ? {
+          source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
+          source_version: `user-entered-v${record?.record_version ?? 1}`,
+          source_hash: "0000000000000000000000000000000000000000000000000000000000000000",
+          locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile`,
+          evidence_class: "user_entered",
+        } : undefined;
         return {
           ingredient_id: lot.ingredientId,
           canonical_name: lot.ingredientName,
           nutrients,
           min_inclusion: 0,
           max_inclusion: 1,
-          provenance: {
-            source_id: "USER_ENTERED_TENANT_INGREDIENT_PROFILE",
-            source_version: `user-entered-v${record?.record_version ?? 1}`,
-            source_hash: "0000000000000000000000000000000000000000000000000000000000000000",
-            locator: `tenant_ingredients/${lot.ingredientId}/nutrient_profile`,
-            evidence_class: "user_entered",
-          },
+          provenance: ingredientProvenance,
         };
       }),
       requirements,
@@ -2395,9 +2449,12 @@ export default function App() {
         : await saveFormulaDraftLocal(draftInput);
       setEditingDraftId(savedDraft.id);
       setSelectedDraftId(savedDraft.id);
+      const syncStatusMessage = session && workspace && online && !localOnly
+        ? "در صف همگام‌سازی با فضای کاری قرار گرفت."
+        : "فعلاً فقط روی این دستگاه ذخیره شد؛ پس از ورود به فضای کاری و اتصال آنلاین همگام می‌شود.";
       setDraftMessage(targetDraftId
-        ? "ترکیب و مشخصات همین پیش‌نویس در حافظه محلی ذخیره شد؛ همگام‌سازی ابری جداگانه انجام می‌شود و تحلیل همچنان مستقل از ذخیره است."
-        : "پیش‌نویس جدید همراه با ترکیب دقیق مواد در حافظه محلی ذخیره شد؛ همگام‌سازی ابری و اجرای تحلیل دو مرحله جداگانه‌اند.");
+        ? `ترکیب و مشخصات همین پیش‌نویس ذخیره شد؛ ${syncStatusMessage} تحلیل مستقل از ذخیره است.`
+        : `پیش‌نویس جدید همراه با ترکیب دقیق مواد ذخیره شد؛ ${syncStatusMessage}`);
       setCounts(await getLocalCounts(localScopeId));
       setFormulaDrafts(await getLocalFormulaDrafts(localScopeId));
     } catch (error) {
@@ -2507,6 +2564,7 @@ export default function App() {
               </div>
               <div className="dashboard-actions">
                 <button type="button" className="dashboard-action dashboard-action-analysis" onClick={() => {
+                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
                   setFormulationMode("analyze");
                   setManualAnalysisResult(null); setManualAnalysisMessage("");
                   setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
@@ -2515,6 +2573,7 @@ export default function App() {
                   <span>تحلیل جیره موجود</span>
                 </button>
                 <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
+                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
                   setFormulationMode("build");
                   setManualAnalysisResult(null); setManualAnalysisMessage("");
                   setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
@@ -2563,11 +2622,13 @@ export default function App() {
               <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند؛ تأمین مواد مغذی تحلیل می‌شود و هزینه فقط در صورت وجود قیمت معتبر گزارش خواهد شد. هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "در این مسیر، پس از انتخاب استاندارد، مواد اولیه و قیمت معتبر، موتور جیره جدید تولید می‌کند."}</p>
               {formulationMode === "build" && ["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "COBB_700", "ROSS_708", "COBB800", "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت جیره مسدود است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت جیره مسدود می‌ماند." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "ROSS_308_AP" ? "Ross 308 AP با صفحه رسمی محصول و سند تغذیه گوشتی 2022 به‌صورت پروفایل مستقل تأیید شده است؛ پوشش جزئی و وزن هدف دقیق 2,000 گرم مسدود است. ساخت جیره و تولید مجاز نیست." : draftStrain === "ARBOR_ACRES_BROILER_2022" ? "Arbor Acres Broiler عمومی با سند رسمی 2022 و سه جدول وزن مستقل تأیید شده است؛ وزن هدف دقیق 2,000 گرم و روزهای خارج از پوشش هر جدول مسدودند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB_700" ? "Cobb 700 فقط برای تحلیل دقیق محدود با جدول p.7 و منبع undated تأیید شده است؛ روز 52 و داده‌های افزوده p.8/نسبت‌های p.9 خارج از تحلیل‌اند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB800" ? "Cobb 800 فقط برای تحلیل محدود جدول p.20 منبع 2026 تأیید شده است؛ روز 50 مسدود، کلسیم و فسفر مرجع‌محور و نسبت‌های p.21 غیرقیدی هستند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB700" ? "شناسه قدیمی Cobb700 به پروفایل canonical COBB_700 نگاشت نشده است؛ آن را از انتخابگر canonical انتخاب کنید." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
               <form onSubmit={handleSaveFormulaDraft}>
+                <div className="form-grid draft-name-row">
+                  <label>نام جیره / نام گله<input value={draftName} onChange={(event) => setDraftName(event.target.value)} maxLength={120} placeholder="مثلاً گله سالن ۲ ـ دوره پرورش آذر" required /></label>
+                </div>
                 <details className="analysis-step-card analysis-step-profile">
                   <summary><span className="analysis-step-index">۰۱</span><span className="analysis-step-copy"><strong>مشخصات گله و استاندارد</strong><small>سویه، سن، جنسیت و مرحله پرورش</small></span><span className="analysis-step-state">برای باز کردن کلیک کنید</span></summary>
                   <div className="analysis-step-body">
                 <div className="form-grid">
-                  <label>نام پیش‌نویس<input value={draftName} onChange={(event) => setDraftName(event.target.value)} maxLength={120} required /></label>
                   <label>سویه / لاین<select value={draftStrain} onChange={(event) => {
                     setDraftStrain(event.target.value);
                     setRequirementPreview(null);
@@ -2879,11 +2940,14 @@ export default function App() {
                             {manualAnalysisResult.production_eligible === false && <p className="muted-note">این خروجی برای بررسی ترکیب است و تأیید تولید یا جایگزین آنالیز آزمایشگاهی معتبر نیست.</p>}
                             <p>هزینه هر کیلو خوراک: <strong>{manualAnalysisResult.cost_status === "COMPLETE" && manualAnalysisResult.cost_per_kg_as_fed !== null ? `${Number(manualAnalysisResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} ${manualAnalysisResult.currency}` : "قیمت کامل/قابل‌محاسبه نیست"}</strong></p>
                             <p>موازنه جرمی: <strong>{(Number(manualAnalysisResult.mass_balance) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪</strong></p>
+                            {manualAnalysisResult.partial_data_only && <p className="muted-note">گزارش تشخیصی با داده‌های ناقص: فقط جمع مشارکت‌های دارای منبع نمایش داده می‌شود؛ سهم مواد فاقد پروفایل نامشخص است و هیچ کمبود/مازاد قطعی یا مجوز تولید صادر نمی‌شود.</p>}
                             {(manualAnalysisResult.nutrients ?? []).map((item: Record<string, any>) => (
                               <div className="source-decision" key={item.nutrient_id}>
                                 <strong>{referenceNutrientLabel(item.nutrient_id)}</strong>
                                 <span className={item.status === "WITHIN_RANGE" ? "status-tag success" : "status-tag warn"}>{item.status === "MISSING" ? "داده ناکافی" : item.status === "WITHIN_RANGE" ? "در محدوده" : item.supply !== null && item.lower !== null && Number(item.supply) < Number(item.lower) ? "کمبود" : item.supply !== null && item.upper !== null && Number(item.supply) > Number(item.upper) ? "مازاد" : "خارج از محدوده"}</span>
-                                <small>مقدار جیره: {item.supply === null ? "محاسبه‌نشده" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
+                                <small>مقدار کل جیره: {item.supply === null ? "نامشخص" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</small>
+                                {item.status === "MISSING" && item.known_subtotal !== undefined && item.known_subtotal !== null && <small>جمع مشارکت داده‌های موجود (نه مقدار کل): {Number(item.known_subtotal).toLocaleString("fa-IR")} {item.unit}</small>}
+                                {(item.missing_ingredients ?? []).length > 0 && <small>مواد فاقد داده: {item.missing_ingredients.map((id: string) => rationCompositionRows.find((row) => row.ingredientId === id)?.ingredientNameSnapshot ?? ingredientCatalog.find((row) => row.ingredient_id === id)?.canonical_name ?? id).join("، ")}</small>}
                                 <small>محدوده مرجع: {item.lower ?? "—"} تا {item.upper ?? "—"} {item.unit}</small>
                                 {item.margin_to_lower !== null && item.margin_to_lower !== undefined && <small>فاصله از حداقل: {Number(item.margin_to_lower).toLocaleString("fa-IR")} {item.unit} · پوشش حداقل: {item.coverage_pct_of_lower === null ? "—" : `${Number(item.coverage_pct_of_lower).toLocaleString("fa-IR", { maximumFractionDigits: 2 })}٪`}</small>}
                                 {item.margin_to_upper !== null && item.margin_to_upper !== undefined && <small>فاصله تا حد بالا: {Number(item.margin_to_upper).toLocaleString("fa-IR")} {item.unit}</small>}

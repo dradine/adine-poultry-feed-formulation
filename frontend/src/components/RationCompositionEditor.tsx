@@ -294,6 +294,7 @@ export function RationCompositionEditor({
                 }}>افزودن به ترکیب</button>
             </div>
             <p className="mt-1 text-xs font-normal text-slate-500">انتخاب از کاتالوگ مستقل از ثبت محموله است.</p>
+            <p className="mt-1 text-xs font-normal text-amber-700">برای روغن، نوع دقیق را انتخاب کنید: روغن سویا یا روغن پالم؛ «روغن گیاهی» عمومی به‌دلیل نامشخص بودن منبع، پروفایل مرجع خودکار ندارد.</p>
           </div>        </div>
         <div className="mt-3 border-t border-slate-100 pt-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

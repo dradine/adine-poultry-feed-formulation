@@ -28,7 +28,13 @@ async function openExistingRationAnalysis(page: import("@playwright/test").Page)
   const profileStep = page.locator(".analysis-step-profile");
   const compositionStep = page.locator(".analysis-step-composition");
   await expect(profileStep).toBeVisible();
+  const rationName = page.getByLabel("نام جیره / نام گله");
+  await expect(rationName).toBeVisible();
+  await expect(rationName).toHaveValue("");
+  await expect(rationName).toHaveAttribute("required", "");
+  await expect(profileStep.getByLabel("نام جیره / نام گله")).toHaveCount(0);
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
+  await expect(page.getByText("برای روغن، نوع دقیق را انتخاب کنید: روغن سویا یا روغن پالم؛ «روغن گیاهی» عمومی به‌دلیل نامشخص بودن منبع، پروفایل مرجع خودکار ندارد.")).toBeVisible();
   await expect(compositionStep).toBeVisible();
   await expect(profileStep).not.toHaveAttribute("open");
   await expect(compositionStep).toHaveAttribute("open");
@@ -193,4 +199,74 @@ test("mobile starts with two actions and opens the same seven-group analysis", a
   await expect(page.locator(".sidebar")).toBeHidden();
   await expect(page.locator(".mobile-bottom-nav")).toBeHidden();
   await expect(page.locator(".stats-grid")).toHaveCount(0);
+});
+
+
+test("saving a draft requires and preserves the ration or flock name and exact composition", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  await page.getByLabel("نام جیره / نام گله").fill("گله آزمایشی سالن ۲");
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await editor.getByLabel("وزن کل بچ").fill("1000");
+  await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
+  await editor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
+  await editor.getByLabel("درصد ذرت دانه‌ای").fill("100");
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+
+  const drafts = page.locator(".draft-section");
+  await expect(drafts.getByText("گله آزمایشی سالن ۲")).toBeVisible();
+  await expect(drafts.getByText(/1 ماده/)).toBeVisible();
+  await expect(page.getByText("پیش‌نویس جدید همراه با ترکیب دقیق مواد ذخیره شد")).toBeVisible();
+  await expect(page.getByText(/فعلاً فقط روی این دستگاه ذخیره شد/)).toBeVisible();
+});
+
+
+test("selecting a legacy empty draft and saving a composition updates that same draft", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  await page.getByLabel("نام جیره / نام گله").fill("گله قدیمی سالن ۳");
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+
+  const drafts = page.locator(".draft-section");
+  await expect(drafts.locator(".draft-row")).toHaveCount(1);
+  const oldDraft = drafts.locator(".draft-row").filter({ hasText: "گله قدیمی سالن ۳" });
+  await expect(oldDraft.getByText(/0 ماده/)).toBeVisible();
+  await oldDraft.getByRole("button", { name: "انتخاب برای تحلیل" }).click();
+  await expect(page.getByText(/این پیش‌نویس قدیمی ترکیب مواد ذخیره‌شده ندارد/)).toBeVisible();
+
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await editor.getByLabel("وزن کل بچ").fill("1000");
+  await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
+  await editor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
+  await editor.getByLabel("درصد ذرت دانه‌ای").fill("100");
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+
+  await expect(drafts.locator(".draft-row")).toHaveCount(1);
+  const updatedDraft = drafts.locator(".draft-row").filter({ hasText: "گله قدیمی سالن ۳" });
+  await expect(updatedDraft.getByText(/1 ماده/)).toBeVisible();
+  await expect(page.getByText("ترکیب و مشخصات همین پیش‌نویس ذخیره شد")).toBeVisible();
+});
+
+
+test("starting a fresh analysis from the home screen does not overwrite the previously selected draft", async ({ page }) => {
+  await openExistingRationAnalysis(page);
+  await page.getByLabel("نام جیره / نام گله").fill("گله قبلی سالن ۱");
+  const editor = page.getByRole("region", { name: "ورود ترکیب جیره" });
+  await editor.getByLabel("وزن کل بچ").fill("1000");
+  await editor.getByRole("combobox", { name: "انتخاب ماده اولیه از فهرست" }).selectOption("MAIZE_GRAIN");
+  await editor.getByRole("button", { name: "افزودن به ترکیب", exact: true }).click();
+  await editor.getByLabel("درصد ذرت دانه‌ای").fill("100");
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+
+  const drafts = page.locator(".draft-section");
+  await expect(drafts.locator(".draft-row")).toHaveCount(1);
+  await page.locator(".workspace-heading").getByRole("button", { name: "بازگشت به صفحه اصلی" }).click();
+  await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
+
+  const freshName = page.getByLabel("نام جیره / نام گله");
+  await expect(freshName).toHaveValue("");
+  await freshName.fill("گله جدید سالن ۴");
+  await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+
+  await expect(drafts.locator(".draft-row")).toHaveCount(2);
+  await expect(drafts.getByText("گله قبلی سالن ۱", { exact: true })).toBeVisible();
+  await expect(drafts.getByText("گله جدید سالن ۴", { exact: true })).toBeVisible();
 });
