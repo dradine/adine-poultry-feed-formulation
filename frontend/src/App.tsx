@@ -1180,6 +1180,7 @@ export default function App() {
           if (!entry || typeof entry !== "object" || entry.basis !== "as_fed") continue;
           const value = Number(entry.value);
           if (!Number.isFinite(value) || value < 0) continue;
+          if (config.digestibility === "available_classical" && entry.digestibility_system !== "available_classical") continue;
           if (entry.digestibility_system && entry.digestibility_system !== config.digestibility) continue;
           if (config.energy && entry.energy_system && entry.energy_system !== config.energy) continue;
           nutrients[config.id] = {
