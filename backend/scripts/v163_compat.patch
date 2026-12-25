@@ -89,7 +89,7 @@
                            "denominator_minimum": rc.denominator_minimum, "rhs_sign": -1})
  
      res = linprog(
-@@ -283,7 +326,7 @@
+@@ -283,5 +326,5 @@
          numerator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.numerator_nutrient_id] for i in ingredients)
          denominator = sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[rc.denominator_nutrient_id] for i in ingredients)
          ratios[f"{rc.numerator_nutrient_id}/{rc.denominator_nutrient_id}"] = (
