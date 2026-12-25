@@ -2,7 +2,10 @@
 
 **قبل از هر کار،** ابتدا [AGENTS.md](AGENTS.md) را به‌عنوان دستورالعمل اجباری عامل‌ها بخوانید؛ سپس [پروتکل تداوم کار و انتشار در برنامه اصلی](docs/CHAT_CONTINUITY_AND_LIVE_RELEASE_RULES_FA.md) و [معماری مصوب مرکز فرمولاسیون](docs/FORMULATION_CENTER_REBUILD_PLAN_FA.md) را کامل مرور کنید. تغییر فقط وقتی کامل است که پس از CI موفق در شاخه فعال استقرار ادغام شود، Railway نسخه جدید را deploy کند و خود برنامه اصلی از URL عمومی بررسی شود. PR باز یا commit روی شاخه فرعی به معنی اعمال تغییر در برنامه نیست. معماری مصوب دو مسیر «تحلیل جیره موجود» و «ساخت جیره جدید» حفظ شود؛ کنترل‌های علمی و عملیاتی پشت صحنه باقی بمانند و هیچ gate یا تأیید منبعی دور زده نشود.
 
-\n**قفل محدوده پروژه:** فقط مخزن `dradine/adine-poultry-feed-formulation`، شاخه `integration/v1.6.3-engine`، Supabase با ref `rizjpwmyvxvtbyzcnnvr` و Railway project/environment/service IDs ثبت‌شده در [سند قفل محدوده پروژه](docs/PROJECT_ISOLATION_GUARD_FA.md) مجازند. ورود یا تغییر هر پروژه مستقل دیگر کاربر ممنوع است. این قاعده برای تمام چت‌ها و عامل‌های بعدی لازم‌الاجراست.\n\n# وضعیت جاری پروژه — ۲۰۲۶-۱۲-۱۸
+
+**قفل محدوده پروژه:** فقط مخزن `dradine/adine-poultry-feed-formulation`، شاخه `integration/v1.6.3-engine`، Supabase با ref `rizjpwmyvxvtbyzcnnvr` و Railway project/environment/service IDs ثبت‌شده در [سند قفل محدوده پروژه](docs/PROJECT_ISOLATION_GUARD_FA.md) مجازند. ورود یا تغییر هر پروژه مستقل دیگر کاربر ممنوع است. این قاعده برای تمام چت‌ها و عامل‌های بعدی لازم‌الاجراست.
+
+# وضعیت جاری پروژه — ۲۰۲۶-۱۲-۱۸
 
 **مرجع واحد اسناد سویه‌های گوشتی:** [رجیستری رسمی منابع و نسخه‌ها](docs/BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md) · [ممیزی تطبیق با Supabase زنده](docs/BREEDER_SOURCE_AUDIT_2026-12-18_FA.md). پیش از افزودن یا اصلاح هر پروفایل سویه، ابتدا این دو سند و سپس فایل PDF رسمی را بررسی کنید. منابع قبلی حذف نشوند؛ خطاها با provenance و وضعیت superseded/invalidated ثبت شوند.
 
