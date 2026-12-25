@@ -14,7 +14,7 @@
 - علت توقف تحلیل قبلی: ۲۴ ماده tenant فعال در Supabase هیچ‌کدام پروفایل عددی قابل استفاده نداشتند. برای Cobb500، منبع `COBB500_2022` نسخه `2022-01` با ۱۶ ردیف تأییدشده اما پوشش جزئی متصل است.
 - مسیر تحلیل دقیق بدون Lot در حالت `RESEARCH_PREVIEW` اجرا می‌شود؛ قیمت برای تحلیل مواد مغذی اجباری نیست. داده ناقص گزارش جزئی با known subtotal و missing items می‌دهد؛ مقدار مفقود صفر نمی‌شود، درصدهای فرمول ثابت می‌مانند، re-optimization انجام نمی‌شود و `production_eligible=false` است.
 - مرجع‌های as-fed محدود فعلی: ذرت، کنجاله سویا ۴۶٪، DCP، نمک و روغن سویا/پالمِ مشخص. روغن گیاهی عمومی، فرماسید، انزیمیت و مکمل ویتامین تا دریافت هویت دقیق و برچسب/COA unknown می‌مانند.
-- PR #70 در شاخه اصلاحی `fix/existing-ration-analysis-guardrails-2026-12-25` کد اجرایی آخرین بار روی commit `59dd5ced73247415ab08fcbd607d99b17f3b4a32` آزموده شد؛ head فعلی PR پس از commitهای مستنداتی `8d371030034737667917cde131cfd2084c3dfdfe` است تمام آزمون‌ها را گذرانده اما هنوز merge/deploy نشده است: ۱۱۲۴ تست بک‌اند، ۱۵ تست Playwright، typecheck/unit/build/PWA، archive integrity و Stage 8 database verification موفق.
+- PR #70 در شاخه اصلاحی `fix/existing-ration-analysis-guardrails-2026-12-25` کد اجرایی آخرین بار روی commit `59dd5ced73247415ab08fcbd607d99b17f3b4a32` آزموده شد؛ commitهای بعدی فقط مستندات/پروتکل را تغییر داده‌اند؛ SHA فعلی PR باید در GitHub زنده بررسی شود تمام آزمون‌ها را گذرانده اما هنوز merge/deploy نشده است: ۱۱۲۴ تست بک‌اند، ۱۵ تست Playwright، typecheck/unit/build/PWA، archive integrity و Stage 8 database verification موفق.
 - پس از merge باید vendor v1.6.3، deployment هر دو سرویس و verifierهای زنده بررسی شوند؛ تا آن زمان این تغییرات را در برنامه اصلی منتشرشده اعلام نکنید.
 
 
