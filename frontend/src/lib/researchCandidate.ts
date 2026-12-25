@@ -213,7 +213,15 @@ export function buildResearchCandidateInputs(args: {
   });
   const supportedDecisions = consideredDecisions.filter((decision) =>
     perIngredient.every((ingredient) => Boolean(ingredient.nutrients[decision.nutrient_id]))
-    && (!decision.ratio_energy_nutrient_id || (Boolean(decision.ratio_numerator_unit) && Boolean(decision.ratio_denominator_unit) && Boolean(decision.energy_system) && perIngredient.every((ingredient) => Boolean(ingredient.nutrients[decision.ratio_energy_nutrient_id!])))
+    && (
+      !decision.ratio_energy_nutrient_id
+      || (
+        Boolean(decision.ratio_numerator_unit)
+        && Boolean(decision.ratio_denominator_unit)
+        && Boolean(decision.energy_system)
+        && perIngredient.every((ingredient) => Boolean(ingredient.nutrients[decision.ratio_energy_nutrient_id!]))
+      )
+    )
     && !decision.value_redacted
     && (decision.lower_value != null || decision.target_value != null || decision.upper_value != null)
   );
