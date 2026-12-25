@@ -114,7 +114,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
 }
 
 export default function App() {
-  const { workspace, workspaces, session, localOnly, signOut, selectWorkspace, switchToAccountMode } = useAuthWorkspace();
+  const { workspace, workspaces, session, loading: authWorkspaceLoading, localOnly, signOut, selectWorkspace, switchToAccountMode } = useAuthWorkspace();
   const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
@@ -327,7 +327,7 @@ export default function App() {
   );
   const candidateCanRun = Boolean(candidateOfflineCanRun && online && apiBaseUrl && session?.access_token);
   const candidateReadinessBlockers = [
-    ...(!workspace?.tenantId || !session?.user.id ? ["نشست معتبر و فضای کاری فعال لازم است."] : []),
+    ...(authWorkspaceLoading ? ["در حال بارگذاری نشست و فضای کاری؛ چند لحظه صبر کنید."] : (!workspace?.tenantId || !session?.user.id ? ["نشست معتبر و فضای کاری فعال لازم است."] : [])),
     ...(!requirementPreview ? ["ابتدا منبع نیازمندی‌های سویه، جنس و سن را بررسی کنید."] : []),
     ...(requirementPreview && !candidateSourceGatePassed(requirementPreview) ? ["منبع نیازمندی یا پوشش کامل مواد مغذی هنوز از گیت علمی عبور نکرده است."] : []),
     ...(requirementPreview && !sourceSnapshotFresh ? ["نسخه منبع تازه نیست؛ snapshot نیازمندی‌ها را دوباره بررسی کنید."] : []),
@@ -2822,7 +2822,7 @@ export default function App() {
                     <div className="analysis-step-body">
                       <p className="muted-note">در این مسیر، حل‌گر درصد ورود مواد را تعیین می‌کند؛ وزن و درصد دستی وارد نکنید. قیمت هر کیلو ماده به شکل خریداری‌شده (As-fed) را به تومان وارد کنید. برای هر ماده، پروفایل تغذیه‌ای عددی As-fed لازم است. اطلاعات دستی فقط برای پیش‌نمایش پژوهشی استفاده می‌شود و تأیید آزمایشگاهی یا مجوز تولید نیست.</p>
                       <div className="row-actions">
-                        <button type="button" className="secondary-button" onClick={() => void handleResolveRequirements()} disabled={!online || !session?.access_token || !workspace?.tenantId}>بررسی منبع نیازهای همین سویه و سن</button>
+                        <button type="button" className="secondary-button" onClick={() => void handleResolveRequirements()} disabled={authWorkspaceLoading || !online || !session?.access_token || !workspace?.tenantId}>بررسی منبع نیازهای همین سویه و سن</button>
                         <span className="muted-note">{requirementPreview ? `وضعیت منبع: ${requirementPreview.status} · ${(requirementPreview.decisions ?? []).length} قید عددی · ${profileSources.length} نسخه منبع` : "منبع نیازها هنوز در این نشست بارگذاری نشده است."}</span>
                       </div>
                       <RationCompositionEditor
@@ -3400,7 +3400,7 @@ export default function App() {
                     </button>
                   ) : (
                     <>
-                      <button type="button" className="primary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("research")}>
+                      <button type="button" className="primary-button" disabled={candidateLoading || authWorkspaceLoading} onClick={() => void handleRunCandidate("research")}>
                         {candidateLoading ? "در حال محاسبه..." : "ساخت جیره پیشنهادی (پیش‌نمایش پژوهشی)"}
                       </button>
                       <button type="button" className="secondary-button" disabled={candidateLoading} onClick={() => void handleRunCandidate("multi")}>
