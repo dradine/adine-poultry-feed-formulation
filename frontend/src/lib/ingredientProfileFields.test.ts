@@ -71,4 +71,15 @@ describe("category-specific ingredient profile fields", () => {
       expect(keys).toContain("amen_kcal_kg");
     }
   });
+
+  it("recognizes custom enzyme, acidifier and vitamin premix names even when category is other", () => {
+    const enzyme = getIngredientProfileFields("other", "انزیمیت").map((field) => field.key);
+    const acidifier = getIngredientProfileFields("other", "فرماسید").map((field) => field.key);
+    const premix = getIngredientProfileFields("other", "مکمل ویتامین").map((field) => field.key);
+    expect(enzyme).toContain("phytase_activity_ftu_kg");
+    expect(acidifier).toContain("active_substance_pct");
+    expect(acidifier).toContain("amen_kcal_kg");
+    expect(premix).toContain("vitamin_a_iu_kg");
+    expect(premix).toContain("crude_protein_pct");
+  });
 });
