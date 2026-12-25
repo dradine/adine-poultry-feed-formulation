@@ -1376,8 +1376,7 @@ export default function App() {
     });
     if (!updated.cloud && workspace?.tenantId && supabase && online) {
       try {
-        await syncLocalTenantIngredient(updated);
-        updated = { ...updated, cloud: true };
+        updated = await syncLocalTenantIngredient(updated);
       } catch (error) {
         setSyncMessage(error instanceof Error
           ? `پروفایل محلی ذخیره شد، اما همگام‌سازی ابری انجام نشد: ${error.message}`
@@ -1480,6 +1479,7 @@ export default function App() {
         custom: true, archived: Boolean(synced.archived_at)
       }
     ]);
+    return synced;
   }
 
   function selectWorkbenchBase(inclusions: Record<string, number>, label: string) {
