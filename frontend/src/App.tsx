@@ -388,7 +388,7 @@ export default function App() {
   const manualAnalysisBlockers = [
     ...(!online ? ["اتصال اینترنت برقرار نیست؛ تحلیل آنلاین پس از برقراری اتصال در دسترس است."] : []),
     ...(!apiBaseUrl ? ["نشانی سرویس تحلیل پیکربندی نشده است؛ سرویس API در دسترس نیست."] : []),
-    ...(!session?.access_token ? ["نشست کاربری فعال نیست؛ از دکمه «ورود به فضای کاری برای اجرای تحلیل» وارد حساب شوید. اطلاعات محلی پس از ورود به فضای کاری شما منتقل می‌شود."] : []),
+    ...(!session?.access_token ? ["نشست کاربری فعال نیست؛ از دکمه «ورود به فضای کاری برای ساخت جیره» وارد حساب شوید. اطلاعات محلی پس از ورود به فضای کاری شما منتقل می‌شود."] : []),
     ...(session?.access_token && !workspace?.tenantId ? ["حساب وارد شده است، اما فضای کاری انتخاب نشده؛ یک فضای کاری را انتخاب کنید."] : []),
     ...(!requirementPreview ? ["منبع نیازمندی‌های سویه، سن و جنس هنوز بارگذاری نشده است."] : []),
     ...(requirementPreview?.status === "LOADING" ? ["در حال دریافت منبع نیازمندی‌ها از سرور؛ چند لحظه صبر کنید."] : []),
@@ -2670,6 +2670,16 @@ export default function App() {
                 <p>سامانه تخصصی فرمولاسیون جیره گوشتی</p>
               </div>
               <div className="dashboard-actions">
+                <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
+                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
+                  setCandidateIngredientRows([]); setBatchSizeKg("5000");
+                  setFormulationMode("build");
+                  setManualAnalysisResult(null); setManualAnalysisMessage("");
+                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
+                }}>
+                  <Wheat size={25} />
+                  <span>ساخت جیره جدید</span>
+                </button>
                 <button type="button" className="dashboard-action dashboard-action-analysis" onClick={() => {
                   setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
                   setFormulationMode("analyze");
@@ -2678,15 +2688,6 @@ export default function App() {
                 }}>
                   <Beaker size={25} />
                   <span>تحلیل جیره موجود</span>
-                </button>
-                <button type="button" className="dashboard-action dashboard-action-build" onClick={() => {
-                  setSelectedDraftId(null); setEditingDraftId(null); setDraftName(""); setRationCompositionRows([]); setManualBatchSizeKg("1000"); setDraftMessage("");
-                  setFormulationMode("build");
-                  setManualAnalysisResult(null); setManualAnalysisMessage("");
-                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
-                }}>
-                  <Wheat size={25} />
-                  <span>ساخت جیره جدید</span>
                 </button>
               </div>
             </section>
