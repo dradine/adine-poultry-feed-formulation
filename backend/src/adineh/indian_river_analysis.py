@@ -258,12 +258,13 @@ def analyze_indian_river_reference_formula(
         "preview_only": True,
         "formula_changed": False,
         "optimization_performed": False,
-        "partial_data_only": any(row["status"] in {"MISSING_INPUT_DATA", "SOURCE_SYSTEM_MAPPING_NOT_AVAILABLE"} for row in nutrient_results),
+        "partial_data_only": any(row["status"] in {"MISSING_INPUT_DATA", "SOURCE_SYSTEM_MAPPING_NOT_AVAILABLE", "SOURCE_CONFLICT"} for row in nutrient_results),
         "warnings": [
             "مقایسه فقط با جدول عددی Indian River نسخه ۲۰۲۲ انجام شده است؛ مکمل ۲۰۲۵ راهنمای تفسیری است، نه جدول عددی جایگزین.",
             "مقادیر مواد اولیه ورودی کاربر هستند و این مسیر آنالیز lot، COA یا تأیید آزمایشگاهی را احراز نمی‌کند.",
             "مقادیر TARGET_REFERENCE و SPECIFICATION_REFERENCE به‌صورت خودکار حداقل قطعی نیستند؛ CRUDE_PROTEIN در منبع راهنمایی است، نه الزام.",
             "ADDED_AMOUNT به معنی مقدار افزوده‌شده در هر کیلو خوراک کامل است و از غلظت کل مواد اولیه استنتاج نمی‌شود.",
             "این گزارش فرمول را تغییر نمی‌دهد، بهینه‌سازی انجام نمی‌دهد و مجوز ساخت/تولید صادر نمی‌کند.",
+            *[f"گیت بازبینی منبع: {issue}" for issue in gate.get("issues", [])],
         ],
     }
