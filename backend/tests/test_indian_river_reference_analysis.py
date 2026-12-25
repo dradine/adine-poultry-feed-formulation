@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from adine.main import app
-from adine.security import TenantPrincipal, require_tenant_context
+from adineh.main import app
+from adineh.security import TenantPrincipal, require_tenant_context
 from adine.indian_river_analysis import analyze_indian_river_reference_formula
 
 
