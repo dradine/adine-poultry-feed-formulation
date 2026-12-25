@@ -1737,7 +1737,7 @@ export default function App() {
       if (built.missingPrices.length) blockers.push("برای همه مواد انتخابی قیمت مثبت به تومان وارد کنید؛ قیمت خالی یا صفر پذیرفته نیست.");
       if (!built.supportedDecisions.length) blockers.push("هیچ قید تغذیه‌ای مشترکی برای تمام مواد منتخب، با پروفایل عددی As-fed پیدا نشد. پروفایل مواد را در بخش زیر تکمیل کنید؛ داده مفقود صفر فرض نمی‌شود.");
       const supportedIds = new Set(built.supportedDecisions.map((item) => item.nutrient_id));
-      const hasEnergy = built.supportedDecisions.some((item) => ["AMEn", "AMEN", "AMEN_BROILER"].includes(String(item.nutrient_id)));
+      const hasEnergy = built.supportedDecisions.some((item) => ["AMEn", "AMEN", "AMEN_BROILER", "ME", "AME"].includes(String(item.nutrient_id)));
       const hasProtein = built.supportedDecisions.some((item) => ["CP", "CRUDE_PROTEIN"].includes(String(item.nutrient_id)));
       if (built.supportedDecisions.length && (!hasEnergy || !hasProtein)) blockers.push("برای پیش‌نمایش حداقلی، انرژی AMEn و پروتئین خام باید برای تمام مواد منتخب با مبنای As-fed موجود باشد.");
       if (blockers.length) {
@@ -2692,14 +2692,14 @@ export default function App() {
                 {selectedCandidateLots.length === 0 && formulationMode === "build" && (
                   <div className="row-actions">
                     <button type="button" className="secondary-button" onClick={() => { setPage("ingredients"); setShowIngredientForm(true); }}>
-                      ثبت محموله و آنالیز مواد اولیه
+                      ثبت محموله و آنالیز (برای مسیر عملیاتی)
                     </button>
                     <button type="button" className="secondary-button" onClick={() => setPage("profiles")}>
                       بررسی منبع و پروفایل نیازها
                     </button>
                   </div>
                 )}
-                <p className="muted-note">{manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "برای تحلیل معتبر، سویه، سن، جنس، فاز، مواد و درصد ورود آن‌ها و شواهد ترکیب مغذی باید مشخص باشند. در صورت نبود داده معتبر، مورد نامشخص گزارش می‌شود و داده تخمینی جایگزین نخواهد شد."}</p>
+                <p className="muted-note">{formulationMode === "analyze" ? (manualAnalysisCanRun ? "ورودی‌ها آماده‌اند؛ با اجرای تحلیل، فرمول بدون تغییر ارزیابی می‌شود." : "برای تحلیل معتبر، سویه، سن، جنس، فاز، مواد و درصد ورود آن‌ها و شواهد ترکیب مغذی باید مشخص باشند. در صورت نبود داده معتبر، مورد نامشخص گزارش می‌شود و داده تخمینی جایگزین نخواهد شد.") : "موانع نمایش‌داده‌شده فقط مربوط به Candidate عملیاتی هستند؛ مسیر پژوهشی از کاتالوگ و پروفایل‌های صریحاً واردشده استفاده می‌کند و بدون محموله اجرا می‌شود."}</p>
               </section>
               <p className="muted-note">{formulationMode === "analyze" ? "در این مسیر، درصدهای واردشده ثابت می‌مانند؛ تأمین مواد مغذی تحلیل می‌شود و هزینه فقط در صورت وجود قیمت معتبر گزارش خواهد شد. هیچ بهینه‌سازی یا اصلاح خودکاری انجام نمی‌شود." : "مسیر پژوهشی از کاتالوگ، قیمت دستی و داده تغذیه‌ای صریحاً واردشده استفاده می‌کند و بدون محموله قابل اجراست؛ مسیر عملیاتی همچنان به تمام گیت‌های علمی و انبار نیاز دارد."}</p>
               {formulationMode === "build" && ["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP", "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S", "INDIAN_RIVER", "ARIAN_BROILER", "COBB700", "COBB_700", "ROSS_708", "COBB800", "COBB_MVx500", "HUBBARD_EDGE", "HUBBARD_REDBRO", "HUBBARD_MINI"].includes(draftStrain) && <div className="notice-banner compact"><ShieldCheck size={18} /><div><strong>وضعیت اتصال این لاین</strong><p>{["ROSS_BROILER_2022", "ROSS_308", "ROSS_308_AP"].includes(draftStrain) ? "راهنمای عددی Ross 2022 عمومی است و پروفایل اختصاصی Ross 308 یا 308 AP محسوب نمی‌شود. برای جلوگیری از انتساب نادرست نیازها، تا تأیید تطبیق محصول، ساخت جیره مسدود است." : ["ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS"].includes(draftStrain) ? "راهنمای عددی Arbor Acres موجود است، اما دامنه آن عمومی است و تطبیق دقیق با محصول Plus هنوز تأیید نشده است؛ ساخت جیره مسدود می‌ماند." : draftStrain === "INDIAN_RIVER" ? "کاتالوگ مستقل ۲۰۲۲، چهار کلاس وزنی و فازهای تغذیه‌ای در بسته علمی موجود است؛ اتصال کامل به resolver نیازهای تغذیه‌ای و بانک تأیید منابع هنوز انجام نشده است. تا آن زمان ساخت جیره با این انتخاب مسدود می‌ماند." : draftStrain === "ARIAN_BROILER" ? "راهنمای تغذیه‌ای مستقل آرین ۱۳۹۹ در کاتالوگ داخلی موجود است؛ این انتخاب دیگر به‌صورت خودکار به Ross 308 تبدیل نمی‌شود. اتصال منبع و تأیید آن در حال تکمیل است." : draftStrain === "ROSS_308_AP" ? "Ross 308 AP با صفحه رسمی محصول و سند تغذیه گوشتی 2022 به‌صورت پروفایل مستقل تأیید شده است؛ پوشش جزئی و وزن هدف دقیق 2,000 گرم مسدود است. ساخت جیره و تولید مجاز نیست." : draftStrain === "ARBOR_ACRES_BROILER_2022" ? "Arbor Acres Broiler عمومی با سند رسمی 2022 و سه جدول وزن مستقل تأیید شده است؛ وزن هدف دقیق 2,000 گرم و روزهای خارج از پوشش هر جدول مسدودند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB_700" ? "Cobb 700 فقط برای تحلیل دقیق محدود با جدول p.7 و منبع undated تأیید شده است؛ روز 52 و داده‌های افزوده p.8/نسبت‌های p.9 خارج از تحلیل‌اند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB800" ? "Cobb 800 فقط برای تحلیل محدود جدول p.20 منبع 2026 تأیید شده است؛ روز 50 مسدود، کلسیم و فسفر مرجع‌محور و نسبت‌های p.21 غیرقیدی هستند. ساخت جیره و تولید مجاز نیست." : draftStrain === "COBB700" ? "شناسه قدیمی Cobb700 به پروفایل canonical COBB_700 نگاشت نشده است؛ آن را از انتخابگر canonical انتخاب کنید." : "این لاین در رجیستری شناخته شده است، اما پروفایل عددی مستقل و تأییدشده برای فرمولاسیون در نسخه عملیاتی موجود نیست؛ هیچ پروکسی خودکاری اعمال نمی‌شود."}</p></div></div>}
@@ -2730,7 +2730,7 @@ export default function App() {
                         records={tenantIngredientManagerRecords.filter((record) => candidateIngredientRows.some((row) => row.ingredientId === record.code))}
                         canManage={!workspace || ["owner", "nutritionist", "farm_manager"].includes(workspace.role)}
                         online={online}
-                        collapsedByDefault={false}
+                        collapsedByDefault={true}
                         canSyncLocal={Boolean(workspace?.tenantId && online)}
                         onSync={async (record) => { await syncLocalTenantIngredient(record); }}
                         onSave={(record, changes) => updateManagedTenantIngredient(record, changes, "updated")}
