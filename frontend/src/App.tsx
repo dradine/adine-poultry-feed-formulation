@@ -1101,7 +1101,7 @@ export default function App() {
       setManualAnalysisMessage(`جمع درصدهای واردشده باید دقیقاً ۱۰۰٪ باشد؛ مجموع فعلی ${percentageTotal.toLocaleString("fa-IR", { maximumFractionDigits: 6 })}٪ است. برنامه فرمول را خودکار نرمال نمی‌کند.`);
       return;
     }
-    const firstDecision = activeDecisions[0];
+    const firstDecision = decisions[0];
     const profileVersionMatch = profileSources.map((row) => {
       const strain = Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions;
       const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
@@ -1133,7 +1133,7 @@ export default function App() {
       locator: decision.source_locator,
       evidence_class: decision.evidence_class,
     });
-    const requirements = activeDecisions.map((decision) => ({
+    const requirements = decisions.map((decision) => ({
       nutrient_id: decision.nutrient_id,
       unit: decision.unit,
       basis: decision.basis,
@@ -1743,7 +1743,7 @@ export default function App() {
       locator: decision.source_locator,
       evidence_class: decision.evidence_class,
     });
-    const firstDecision = decisions[0];
+    const firstDecision = activeDecisions[0];
     const profileVersionMatch = profileSources.map((row) => {
       const strain = Array.isArray(row.strain_profile_versions) ? row.strain_profile_versions[0] : row.strain_profile_versions;
       const version = Array.isArray(row.source_versions) ? row.source_versions[0] : row.source_versions;
@@ -1776,7 +1776,7 @@ export default function App() {
       locator: profileVersionMatch!.version.locator ?? firstDecision.source_locator,
       evidence_class: draftStrain === "ARIAN" ? "owner_proxy" : firstDecision.evidence_class,
     };
-    const requirements = decisions.map((decision) => ({
+    const requirements = activeDecisions.map((decision) => ({
       nutrient_id: decision.nutrient_id,
       unit: decision.unit,
       basis: decision.basis,
