@@ -517,24 +517,21 @@ export async function adoptLocalOnlyDataToWorkspace(tenantId: string) {
     localDb.formulaDrafts,
     localDb.outbox,
     async () => {
-      const tables = [
-        localDb.ingredients,
-        localDb.ingredientLots,
-        localDb.ingredientAnalyses,
-        localDb.formulaDrafts,
-        localDb.outbox
-      ];
-      let adopted = 0;
-      for (const table of tables) {
-        adopted += await table.where("tenantId").equals("local-only").modify((row: any) => {
-          row.tenantId = tenantId;
-          if (row.payload && typeof row.payload === "object") {
-            if ("tenant_id" in row.payload) row.payload.tenant_id = tenantId;
-            if ("tenantId" in row.payload) row.payload.tenantId = tenantId;
-          }
-        });
-      }
-      return { adopted };
+      const moveLocalRows = async (table: any) => table.where("tenantId").equals("local-only").modify((row: any) => {
+        row.tenantId = tenantId;
+        if (row.payload && typeof row.payload === "object") {
+          if ("tenant_id" in row.payload) row.payload.tenant_id = tenantId;
+          if ("tenantId" in row.payload) row.payload.tenantId = tenantId;
+        }
+      });
+      const counts = await Promise.all([
+        moveLocalRows(localDb.ingredients),
+        moveLocalRows(localDb.ingredientLots),
+        moveLocalRows(localDb.ingredientAnalyses),
+        moveLocalRows(localDb.formulaDrafts),
+        moveLocalRows(localDb.outbox)
+      ]);
+      return { adopted: counts.reduce((total, count) => total + count, 0) };
     }
   );
 }
