@@ -189,6 +189,9 @@ const fieldsByGroup: Record<string, IngredientProfileField[]> = {
 
 export function getIngredientProfileFields(group: string, ingredientName = ""): IngredientProfileField[] {
   const name = ingredientName.trim().toLowerCase();
+  if (/(فرماسید|اسیدفورمیک|formic|acidifier|formic acid)/i.test(name)) return fieldsByGroup["افزودنی‌ها و آنزیم‌ها"];
+  if (/(آنزیم|انزیم|enzyme|enzym)/i.test(name)) return fieldsByGroup["افزودنی‌ها و آنزیم‌ها"];
+  if (/(ویتامین|پرمیکس|premix|vitamin)/i.test(name)) return fieldsByGroup["مکمل‌ها و پرمیکس‌ها"];
   if (group === "مواد پایه و انرژی‌زا" && /(روغن|oil|fat|چربی)/i.test(name)) return oilFields;
   if (group === "مواد پایه و انرژی‌زا" && /(سویا|soybean|soya|کنجاله|meal)/i.test(name)) return soybeanMealFields;
   return fieldsByGroup[group] ?? fieldsByGroup["سایر مواد اولیه"];
