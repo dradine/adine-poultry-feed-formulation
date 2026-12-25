@@ -2530,7 +2530,7 @@ export default function App() {
       marketClass: draftStrain === "COBB500" ? draftMarketClass : null,
       liveWeightG: draftLiveWeight.trim() ? Number(draftLiveWeight) : null, earlyDeveloping,
       digestibilityPreference: draftDigestibilityPreference === "auto" ? null : draftDigestibilityPreference as "SID" | "digestible" | "total",
-      proxyAcknowledged: arianProxyAcknowledged, compositionRows: formulationMode === "build" ? candidateIngredientRows : rationCompositionRows, batchSizeKg: formulationMode === "build" ? Number(batchSizeKg) : Number(manualBatchSizeKg)
+      proxyAcknowledged: arianProxyAcknowledged, mode: formulationMode, compositionRows: formulationMode === "build" ? candidateIngredientRows : rationCompositionRows, batchSizeKg: formulationMode === "build" ? Number(batchSizeKg) : Number(manualBatchSizeKg)
     };
     try {
       // A draft opened with «انتخاب برای تحلیل» remains the selected record.
@@ -2556,6 +2556,11 @@ export default function App() {
   }
 
   function loadDraftIntoAnalysis(draft: LocalFormulaDraft, edit: boolean) {
+    if (!edit && draft.mode === "build") {
+      setDraftMessage("این پیش‌نویس برای ساخت جیره است و هنوز درصد نهایی مواد ندارد؛ برای ادامه، آن را با گزینه ویرایش ساخت باز کنید.");
+      return;
+    }
+    const targetMode: "build" | "analyze" = edit ? (draft.mode ?? "analyze") : "analyze";
     setDraftName(draft.name); setDraftStrain(draft.strainProfileId); setDraftAge(String(draft.ageDay));
     setDraftSex(draft.sexBasis === "unknown" ? "mixed" : draft.sexBasis); setDraftPhase(draft.phaseCode);
     setDraftMarketWeight(draft.targetMarketWeightG == null ? "" : String(draft.targetMarketWeightG));
@@ -2563,7 +2568,7 @@ export default function App() {
     setDraftLiveWeight(draft.liveWeightG == null ? "" : String(draft.liveWeightG));
     setDraftDigestibilityPreference(draft.digestibilityPreference ?? "auto");
     setEarlyDeveloping(draft.earlyDeveloping); setArianProxyAcknowledged(draft.proxyAcknowledged);
-    if (edit) {
+    if (targetMode === "build") {
       setBatchSizeKg(String(draft.batchSizeKg && draft.batchSizeKg > 0 ? draft.batchSizeKg : 5000));
       setCandidateIngredientRows(draft.compositionRows ?? []);
     } else {
@@ -2571,11 +2576,11 @@ export default function App() {
       setRationCompositionRows(draft.compositionRows ?? []);
     }
     setSelectedDraftId(draft.id);
-    setEditingDraftId(edit ? draft.id : null); setFormulationMode(edit ? "build" : "analyze");
+    setEditingDraftId(edit ? draft.id : null); setFormulationMode(targetMode);
     setManualAnalysisResult(null); setManualAnalysisMessage("");
     setCandidateResult(null); setCandidateMessage("");
     setDraftMessage(draft.compositionRows?.length
-      ? (edit ? "پیش‌نویس برای ساخت/ویرایش بارگذاری شد؛ مواد انتخابی و قیمت‌های ثبت‌شده حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
+      ? (targetMode === "build" ? "پیش‌نویس ساخت بارگذاری شد؛ مواد انتخابی و قیمت‌های ثبت‌شده حفظ شده‌اند." : "پیش‌نویس برای تحلیل بارگذاری شد؛ درصدهای ذخیره‌شده بدون تغییر باقی مانده‌اند.")
       : "این پیش‌نویس قدیمی ترکیب مواد ذخیره‌شده ندارد؛ هیچ ترکیب دیگری به آن نسبت داده نشد. مواد را وارد و سپس ذخیره کنید.");
     setPage("formulation");
   }
