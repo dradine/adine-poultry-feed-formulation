@@ -141,6 +141,7 @@ const fieldsByGroup: Record<string, IngredientProfileField[]> = {
     { key: "trade_name", label: "نام تجاری / SKU", type: "text" }
   ],
   "مکمل‌ها و پرمیکس‌ها": [
+    ...commonFeedFields,
     { key: "vitamin_a_iu_kg", label: "ویتامین A", unit: "IU/kg" },
     { key: "vitamin_d3_iu_kg", label: "ویتامین D3", unit: "IU/kg" },
     { key: "vitamin_e_mg_kg", label: "ویتامین E", unit: "mg/kg" },
@@ -161,6 +162,7 @@ const fieldsByGroup: Record<string, IngredientProfileField[]> = {
     { key: "inclusion_basis", label: "مبنای میزان مصرف", type: "text", placeholder: "در هر کیلو محصول یا هر تن دان" }
   ],
   "افزودنی‌ها و آنزیم‌ها": [
+    ...commonFeedFields,
     { key: "phytase_activity_ftu_kg", label: "فعالیت فیتاز", unit: "FTU/kg" },
     { key: "xylanase_activity_xu_kg", label: "فعالیت زایلاناز", unit: "XU/kg" },
     { key: "glucanase_activity_bgu_kg", label: "فعالیت بتاگلوکاناز", unit: "BGU/kg" },
