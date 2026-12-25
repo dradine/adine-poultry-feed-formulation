@@ -100,7 +100,7 @@ HEAD بررسی‌شده: `4ce3e2d341f6946403222294a555dc73876cc0cd`
 
 ### نتیجه آزمون workflow ساخت خودکار
 - HEAD بررسی‌شده: `dcf3290831c3e6185c622eb7d3209b3cdb0e90a5`؛ PR #4 همچنان Open/Draft و unmerged.
-- در کد فعلی هیچ `AutoFormulationRequest` و هیچ routeای که فقط مشخصات گله را دریافت کند و مواد را سمت سرور انتخاب کند وجود ندارد.
+- schema نسخه‌دار `AutoFormulationRequest` در `backend/src/adineh/schemas.py` وجود دارد و تست‌های آن در `backend/tests/test_auto_formulation_request.py` هستند؛ اما route اجرایی که این schema را بپذیرد، نیازمندی‌ها را server-side resolve کند و مواد را خودکار انتخاب کند هنوز وجود ندارد.
 - تنها endpoint چندگزینه‌ای فعال `POST /v1/rations/formulate/multi-scenario` است؛ ورودی آن `MultiScenarioFormulationRequest` بوده و این schema از `FormulationRequest` ارث می‌برد.
 - `FormulationRequest` الزاماً `ingredients`، `requirements`، `profile_version`، `profile_provenance`، `phase_code`، `sex_basis`، `requirement_policy` و `currency` را از درخواست می‌خواهد. بنابراین قرارداد «فقط سویه/سن/وزن و قیمت اختیاری» هنوز پیاده نشده است.
 - handler چندسناریو همان مواد ارسالی را به `_v163_build_ingredients` می‌دهد؛ انتخاب خودکار مواد از بانک/lotهای سمت سرور در این route وجود ندارد.
@@ -139,7 +139,7 @@ Workflow اجراشده روی همان HEAD:
 - این اعداد فقط ردیف‌های نیاز مرجع کاتالوگ هستند، نه آنالیز یا خروجی جیره ساخته‌شده. Available P نباید به classical یا digestible P تبدیل/تعبیر شود.
 
 ### تصمیم اجرایی
-1. تا زمان تکمیل AutoFormulationRequest، server-side pool و اتصال variant/lot/policy، ادعای ساخت خودکار ممنوع است.
+1. تا زمان تکمیل route خودکار، server-side pool و اتصال variant/lot/policy، ادعای ساخت خودکار ممنوع است.
 2. پس از پیاده‌سازی، آزمون end-to-end باید با ورودی فقط سویه/سن/وزن و بدون ingredients/requirements/price اجرا شود؛ سپس همه nutrientهای پوشش‌داده‌شده با همان strain/sex/age/weight band و همان سیستم انرژی و digestibility کاتالوگ مقایسه شوند.
 3. برای هر گزینه باید مجموع جرمی 1000 kg، قیود مواد، نیازهای کامل، مستقل بودن validator و provenance کنترل شود.
 4. خروجی واقعی مشتری تا عبور از گیت‌های علمی و lot/assay/policy قابل انتشار نیست.
@@ -156,7 +156,7 @@ Workflow اجراشده روی همان HEAD:
 - قیمت‌های ناقص/ترکیبی در یک pool رد می‌شوند؛ cost cap بدون قیمت رد می‌شود.
 - خروجی هزینه و currency در حالت بدون قیمت `null` است؛ هیچ قیمت صفر یا فرضی گزارش نمی‌شود.
 - آزمون‌های جدید در `backend/vendor/adineh_v163/overrides/package/core_engine/tests/test_unpriced_objective.py` سه حالت را پوشش می‌دهند: جواب feasible بدون قیمت، رد نبود objective/cost cap و رد pool مختلط قیمت‌دار/بی‌قیمت.
-- این تغییر فقط قابلیت پایه solver را آماده می‌کند. API فعلی هنوز schema/route ساخت خودکار از مشخصات گله را ندارد و هنوز Ingredient schema عملیاتی به price-optional وصل نشده است. بنابراین نباید آن را ساخت خودکار end-to-end تلقی کرد.
+- این تغییر فقط قابلیت پایه solver را آماده می‌کند. schema ورودی خودکار وجود دارد، اما route ساخت خودکار از مشخصات گله هنوز وجود ندارد. adapter اکنون `price_available` را از وجود قیمت به solver منتقل می‌کند؛ بااین‌حال اتصال این حالت به endpoint ساخت خودکار و pool سمت سرور هنوز انجام نشده است. بنابراین نباید آن را ساخت خودکار end-to-end تلقی کرد.
 - objective غیر اقتصادی باید در لایه محصول به شکل علمی، شفاف و نسخه‌دار تعریف شود؛ صرفاً برابر قراردادن وزن‌ها یا استفاده از مقدار ساختگی مجاز نیست.
 
 **گام‌های باز برای تکمیل واقعی:** اتصال schema/API حداقلی، requirement resolver سمت سرور، server-side variant-bound pool، اتصال price-optional به adapter، چندگزینه‌ای کردن objectiveها، UI، customer report و E2E. در وضعیت live فعلی نیز نبود variant/assay/policy approved مانع ساخت عملیاتی است.
@@ -173,4 +173,11 @@ Vendor workflow `51862886210` موفق شد:
 - commit تولیدشده توسط Vendor workflow: `fb0a7143a46b990e0c0d73be7b25ceed95978559`.
 - Root CI پیش از ثبت مستندات نهایی روی commit قبلی: Backend tests/OpenAPI موفق و Frontend/PWA/offline browser موفق؛ root run کامل روی HEAD جدید باید جداگانه تأیید شود.
 
-**حدود نتیجه:** این CI، رفتار solver در fixtureهای کنترل‌شده را ثابت می‌کند، نه ساخت جیره واقعی با داده زنده. API ساخت خودکار از ورودی حداقلی گله هنوز وجود ندارد. پایگاه داده زنده همچنان صفر approved assay/variant/use-policy دارد؛ بنابراین production auto-build باید fail-closed بماند.
+**حدود نتیجه:** این CI، رفتار solver در fixtureهای کنترل‌شده را ثابت می‌کند، نه ساخت جیره واقعی با داده زنده. route ساخت خودکار از ورودی حداقلی گله هنوز وجود ندارد. پایگاه داده زنده همچنان صفر approved assay/variant/use-policy دارد؛ بنابراین production auto-build باید fail-closed بماند.
+
+
+## ۱۱) اصلاح ممیزی و اتصال adapter به حالت بدون قیمت — ۲۰۲۶-۱۲-۲۶
+
+بازبینی مجدد فایل‌های جاری نشان داد schema `AutoFormulationRequest` از قبل در `backend/src/adineh/schemas.py` وجود دارد و تست‌های قرارداد آن در `backend/tests/test_auto_formulation_request.py` ثبت شده‌اند. شکاف واقعی، نبود route اجرایی و pool انتخاب server-side است، نه نبود schema. متن بخش‌های قبلی این سند بر همین اساس اصلاح شد.
+
+همچنین در `backend/src/adineh/engine_v163_adapter.py` مقدار `price_available=has_price` به Ingredient داخلی موتور منتقل شد؛ بنابراین وضعیت «بدون قیمت» دیگر به‌اشتباه به‌عنوان قیمت صفر/دارای قیمت تفسیر نمی‌شود. تست API-adapter جدید در `backend/tests/test_engine_v163_adapter.py` این رفتار را برای یک lot دارای assay تأییدشده و بدون price بررسی می‌کند. این حالت فقط تحلیل/ساخت غیر اقتصادی را آماده می‌کند و هنوز endpoint auto-build یا pool عملیاتی را ایجاد نمی‌کند.
