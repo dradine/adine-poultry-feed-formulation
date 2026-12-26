@@ -15,7 +15,7 @@ import httpx
 from fastapi import HTTPException
 
 from .provenance import sha256_snapshot
-from .schemas import Ingredient, NutrientValue, SourceProvenance
+from .schemas import Ingredient, NutrientValue, SourceProvenance, RationAnalysisIngredient
 from .engine_v1_1_adapter import V11AdapterError, validate_approved_lot_assay_cohort
 
 logger = logging.getLogger("adineh.database")
@@ -1615,3 +1615,252 @@ async def assign_ingredient_variant_reviewer(
     if not isinstance(result, dict) or not isinstance(result.get("variant"), dict):
         raise HTTPException(status_code=503, detail="Ingredient variant reviewer assignment returned an invalid response.")
     return result
+
+
+async def fetch_auto_ingredient_pool(*, tenant_id: str) -> dict[str, Any]:
+    """Resolve the server-owned auto-formulation pool from verified lots and exact approved variants.
+
+    Active prices are optional. If the complete selected pool does not have one
+    unambiguous active price in a single currency, all price metadata is omitted
+    and the caller must use an explicit non-economic objective.
+    """
+    tenant = str(UUID(tenant_id))
+    url, key = _admin_config()
+    headers = _admin_headers(key)
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        lot_response = await client.get(
+            f"{url}/rest/v1/ingredient_lots",
+            headers=headers,
+            params={
+                "select": "lot_id,tenant_id,ingredient_id,status,deleted_at,coa_document_ref,coa_review_status,variant_id,variant_binding_provenance",
+                "tenant_id": f"eq.{tenant}",
+                "status": "eq.verified",
+                "deleted_at": "is.null",
+                "variant_id": "not.is.null",
+                "order": "ingredient_id.asc,lot_id.asc",
+                "limit": "2000",
+            },
+        )
+        lot_response.raise_for_status()
+        lots = lot_response.json()
+        variant_response = await client.get(
+            f"{url}/rest/v1/ingredient_variants",
+            headers=headers,
+            params={
+                "select": "variant_id,tenant_id,ingredient_id,variant_code,variant_name,specification,source_provenance,approval_status,is_active",
+                "tenant_id": f"eq.{tenant}",
+                "approval_status": "eq.approved",
+                "is_active": "eq.true",
+                "order": "ingredient_id.asc,variant_id.asc",
+                "limit": "2000",
+            },
+        )
+        variant_response.raise_for_status()
+        variants = variant_response.json()
+        lot_ids = [str(row["lot_id"]) for row in lots]
+        analyses: list[dict[str, Any]] = []
+        prices: list[dict[str, Any]] = []
+        if lot_ids:
+            in_filter = "in.(" + ",".join(lot_ids) + ")"
+            analysis_response = await client.get(
+                f"{url}/rest/v1/ingredient_analyses",
+                headers=headers,
+                params={
+                    "select": (
+                        "analysis_id,tenant_id,lot_id,nutrient_id,value,unit,basis,digestibility_system,"
+                        "energy_system,method,lab_name,uncertainty,sample_date,source_version_id,"
+                        "review_status,reviewed_by,reviewed_at,superseded_at,created_at,"
+                        "source_versions!inner(version_label,sha256,approval_status,source_documents!inner(source_id,license_status))"
+                    ),
+                    "tenant_id": f"eq.{tenant}",
+                    "lot_id": in_filter,
+                    "review_status": "eq.approved",
+                    "superseded_at": "is.null",
+                    "source_versions.approval_status": "eq.approved",
+                    "order": "lot_id.asc,sample_date.desc,created_at.desc",
+                    "limit": "10000",
+                },
+            )
+            analysis_response.raise_for_status()
+            analyses = analysis_response.json()
+            price_response = await client.get(
+                f"{url}/rest/v1/ingredient_lot_prices",
+                headers=headers,
+                params={
+                    "select": "price_id,tenant_id,lot_id,price_per_kg_as_fed,currency,valid_from,valid_until,price_source,created_at",
+                    "tenant_id": f"eq.{tenant}",
+                    "lot_id": in_filter,
+                    "order": "lot_id.asc,valid_from.desc",
+                    "limit": "5000",
+                },
+            )
+            price_response.raise_for_status()
+            prices = price_response.json()
+        ingredient_ids = sorted({str(row["ingredient_id"]) for row in lots})
+        catalog: dict[str, str] = {}
+        if ingredient_ids:
+            catalog_response = await client.get(
+                f"{url}/rest/v1/ingredient_catalog",
+                headers=headers,
+                params={
+                    "select": "ingredient_id,canonical_name,is_active",
+                    "ingredient_id": "in.(" + ",".join(ingredient_ids) + ")",
+                    "is_active": "eq.true",
+                },
+            )
+            catalog_response.raise_for_status()
+            catalog = {str(row["ingredient_id"]): str(row["canonical_name"]) for row in catalog_response.json()}
+
+    variant_by_id = {str(row["variant_id"]): row for row in variants}
+    analyses_by_lot: dict[str, list[dict[str, Any]]] = {}
+    for row in analyses:
+        analyses_by_lot.setdefault(str(row["lot_id"]), []).append(row)
+    prices_by_lot: dict[str, list[dict[str, Any]]] = {}
+    for row in prices:
+        prices_by_lot.setdefault(str(row["lot_id"]), []).append(row)
+
+    now = datetime.now(timezone.utc)
+    candidates: list[tuple[int, str, RationAnalysisIngredient, dict[str, Any]]] = []
+    excluded: list[dict[str, str]] = []
+    for lot in lots:
+        lot_id = str(lot["lot_id"])
+        ingredient_id = str(lot["ingredient_id"])
+        variant_id = str(lot.get("variant_id") or "")
+        variant = variant_by_id.get(variant_id)
+        if not variant or str(variant.get("ingredient_id")) != ingredient_id or str(variant.get("tenant_id")) != tenant:
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "EXACT_APPROVED_VARIANT_NOT_FOUND"})
+            continue
+        variant_source = variant.get("source_provenance") or {}
+        if not all(isinstance(variant_source.get(field), str) and variant_source[field].strip() for field in ("source_id", "source_version", "source_hash", "locator")):
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "VARIANT_SOURCE_PROVENANCE_INCOMPLETE"})
+            continue
+        binding = lot.get("variant_binding_provenance")
+        if not isinstance(binding, dict) or not binding:
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "LOT_VARIANT_BINDING_PROVENANCE_MISSING"})
+            continue
+        if lot.get("coa_document_ref") and lot.get("coa_review_status") not in {"approved", "accepted"}:
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "COA_NOT_APPROVED"})
+            continue
+        rows = analyses_by_lot.get(lot_id, [])
+        if not rows:
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "NO_APPROVED_SOURCE_VERSIONED_ASSAYS"})
+            continue
+        try:
+            validate_approved_lot_assay_cohort(lot, rows, tenant_id=tenant)
+        except V11AdapterError as exc:
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": exc.code})
+            continue
+        if len({str(row["nutrient_id"]) for row in rows}) != len(rows):
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "DUPLICATE_ACTIVE_ANALYSIS"})
+            continue
+        nutrient_values: dict[str, NutrientValue] = {}
+        for row in rows:
+            version = row.get("source_versions") or {}
+            source = version.get("source_documents") or {}
+            if not all((version.get("version_label"), version.get("sha256"), source.get("source_id"))):
+                continue
+            if row.get("value") is None:
+                continue
+            row_hash = sha256_snapshot(_immutable_assay_snapshot(row))
+            provenance = SourceProvenance(
+                source_id=str(source["source_id"]),
+                source_version=str(version["version_label"]),
+                source_hash=row_hash,
+                locator=f"ingredient_analyses/{row['analysis_id']}",
+                evidence_class="laboratory",
+                license_status=str(source.get("license_status") or "unknown"),
+            )
+            nutrient_values[str(row["nutrient_id"])] = NutrientValue(
+                value=float(row["value"]),
+                unit=str(row["unit"]),
+                basis=str(row["basis"]),
+                digestibility_system=str(row.get("digestibility_system") or "not_applicable"),
+                energy_system=row.get("energy_system"),
+                provenance=provenance,
+            )
+        if not nutrient_values:
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "NO_VALID_ASSAY_VALUES"})
+            continue
+        matrix_hash = sha256_snapshot(sorted(
+            (_immutable_assay_snapshot(row) for row in rows),
+            key=lambda item: (str(item.get("nutrient_id")), str(item.get("analysis_id"))),
+        ))
+        lot_provenance = SourceProvenance(
+            source_id="APPROVED_LOT_ANALYSIS_SET",
+            source_version=max(str((row.get("source_versions") or {}).get("version_label") or row.get("sample_date") or row.get("created_at")) for row in rows),
+            source_hash=matrix_hash,
+            locator=f"ingredient_lots/{lot_id}/approved-analyses",
+            evidence_class="laboratory",
+            license_status="unknown",
+        )
+        sample_date = max(str(row.get("sample_date") or "") for row in rows)
+        item = RationAnalysisIngredient(
+            ingredient_id=ingredient_id,
+            lot_id=lot_id,
+            variant_id=variant_id,
+            canonical_name=catalog.get(ingredient_id, ingredient_id),
+            nutrients=nutrient_values,
+            provenance=lot_provenance,
+        )
+        candidates.append((len(nutrient_values), sample_date, item, lot))
+
+    # One deterministic, best-covered recent lot per canonical ingredient. The
+    # exact variant and lot remain attached to the solver variable.
+    selected_by_ingredient: dict[str, tuple[int, str, RationAnalysisIngredient, dict[str, Any]]] = {}
+    for candidate in sorted(candidates, key=lambda value: (-value[0], value[1], str(value[2].lot_id)), reverse=False):
+        ingredient_id = candidate[2].ingredient_id
+        if ingredient_id not in selected_by_ingredient:
+            selected_by_ingredient[ingredient_id] = candidate
+    selected = [value[2] for _, value in sorted(selected_by_ingredient.items())]
+
+    active_prices: dict[str, list[dict[str, Any]]] = {}
+    for item in selected:
+        for price in prices_by_lot.get(str(item.lot_id), []):
+            try:
+                valid_from = datetime.fromisoformat(str(price["valid_from"]).replace("Z", "+00:00"))
+                valid_until = datetime.fromisoformat(str(price["valid_until"]).replace("Z", "+00:00")) if price.get("valid_until") else None
+                if valid_from.tzinfo is None:
+                    valid_from = valid_from.replace(tzinfo=timezone.utc)
+                if valid_until is not None and valid_until.tzinfo is None:
+                    valid_until = valid_until.replace(tzinfo=timezone.utc)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if valid_from <= now and (valid_until is None or valid_until > now):
+                active_prices.setdefault(str(item.lot_id), []).append(price)
+
+    price_rows = [active_prices.get(str(item.lot_id), []) for item in selected]
+    complete_price_pool = bool(selected) and all(len(rows) == 1 for rows in price_rows)
+    currencies = {str(rows[0].get("currency")) for rows in price_rows if len(rows) == 1} if complete_price_pool else set()
+    complete_price_pool = complete_price_pool and len(currencies) == 1 and all(next(iter(currencies), "") in {"IRR", "USD", "EUR"} for _ in [0])
+    if complete_price_pool:
+        for item, rows in zip(selected, price_rows):
+            price = rows[0]
+            lot_id = str(item.lot_id)
+            value = _validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)
+            price_snapshot = {key: price.get(key) for key in ("price_id", "tenant_id", "lot_id", "price_per_kg_as_fed", "currency", "valid_from", "price_source", "created_at")}
+            item.cost_per_kg = value
+            item.cost_currency = str(price["currency"])
+            item.cost_basis = "per_kg_as_fed"
+            item.cost_provenance = SourceProvenance(
+                source_id="ACTIVE_INGREDIENT_LOT_PRICE",
+                source_version=str(price.get("valid_from") or price.get("created_at")),
+                source_hash=sha256_snapshot(price_snapshot),
+                locator=f"ingredient_lot_prices/{price['price_id']}",
+                evidence_class="price_quote",
+                license_status="unknown",
+            )
+    else:
+        for item in selected:
+            item.cost_per_kg = None
+            item.cost_currency = None
+            item.cost_basis = None
+            item.cost_provenance = None
+
+    return {
+        "ingredients": selected,
+        "excluded_lots": excluded,
+        "price_pool_complete": complete_price_pool,
+        "price_currency": next(iter(currencies)) if complete_price_pool else None,
+        "candidate_lot_count": len(lots),
+        "eligible_ingredient_count": len(selected),
+    }
