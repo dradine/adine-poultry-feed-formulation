@@ -19,7 +19,6 @@ import { InventoryWorkspace } from "./components/InventoryWorkspace";
 import { ResearchIngredientBank } from "./components/ResearchIngredientBank";
 import { RationCompositionEditor, type RationCompositionRow, type RationCatalogIngredient } from "./components/RationCompositionEditor";
 import { TenantIngredientManager, type ManagedTenantIngredient, type TenantIngredientRevision } from "./components/TenantIngredientManager";
-import { buildResearchCandidateInputs } from "./lib/researchCandidate";
 import { filterFormulaDraftsByMode, getFormulaDraftMode } from "./lib/formulaDraftModes";
 
 type Page = "dashboard" | "formulation" | "ingredients" | "profiles" | "reports" | "inventory" | "settings";
