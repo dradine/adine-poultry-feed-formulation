@@ -135,3 +135,37 @@ SHA-256 محتوای فایل CSV که در `source_provenance.source_hash` ثب
 | ingredient-use policy approved | ۰ | ۰ |
 
 این تغییر یک نقص واقعی در رجیستری را برطرف کرد، اما وضعیت `production_eligible=false` را تغییر نمی‌دهد.
+
+
+## تکمیل گردش منبع و رابط رجیستری — ۲۰۲۶-۱۲-۲۶
+
+### ثبت منبع نسخه‌دار برای واریانت‌ها
+
+برای اینکه provenance واریانت‌ها به یک رکورد منبع قابل ردیابی متصل باشد، منبع زیر به‌صورت draft در Supabase ثبت شد:
+
+- `source_id=ADINEH_IRAN_INGREDIENT_BANK`
+- نسخه: `v1.1 · 2026-12-26`
+- مجوز: `unknown`
+- وضعیت نسخه: `draft`
+- `hash_scope=normalized_extract`
+- SHA-256: `f22ac24120bff6569a060957c9117646d3fa7583adcfe389b82b98e299b77a27`
+- هر ۴۱ واریانت به همین source_version_id متصل شد.
+- هر ۴۱ ردیف در `ingredient_variant_events` رویداد ایجاد دارند.
+
+هیچ منبع یا واریانتی به‌دلیل ثبت metadata به وضعیت approved ارتقا نیافت.
+
+### رابط نرم‌افزار
+
+- پنل خواندنی «رجیستری واریانت مواد اولیه» به صفحه بانک مواد اولیه اضافه شد.
+- پنل از مسیر موجود `GET /v1/inventory/variants` استفاده می‌کند و کد، ماده، تعریف فرآوری، وضعیت بازبینی و تخصیص بازبین را نشان می‌دهد.
+- این تغییر روی SHA `f7371669e6f9325af70926f0f654e30fcc429bce` در Frontend Railway مستقر شد (deployment `75804489-eba0-4565-b23b-1db44ce81877`, SUCCESS).
+- منبع Frontend مجدداً به شاخه `integration/v1.6.3-engine` متصل شد؛ چون همان SHA قبلاً deploy شده بود، deploy دوم شاخه به‌صورت SKIPPED ثبت شد.
+- API readiness: HTTP 200؛ Supabase dependency=ok (verifier `8aca0ae8-807a-4d73-aa70-2a1ebf957cad`).
+- OpenAPI route `/v1/inventory/variants`: HTTP 200 و verifier موفق `e96a64b6-de5b-4c56-894d-64af808ddf34`.
+- Browser regression برای دو مسیر صفحه اصلی و فرم ساخت جیره: VERIFIED (verifier `01f19750-26e5-41a3-9e16-d4723a84f999`).
+- CI روی SHA `f7371669e6f9325af70926f0f654e30fcc429bce`: vendor، backend/API، frontend/PWA و local Supabase/pgTAP/race/backup-restore همگی SUCCESS.
+- خود پنل بانک مواد اولیه در مرورگر با نشست authenticated tenant بررسی نشد؛ verifier در حالت local-only به نمای دو دکمه صفحه اصلی محدود بود و navigation workspace در آن حالت وجود ندارد. build و آزمون CI موفق است، اما تأیید UI پنل در نشست authenticated هنوز باز است.
+
+### مانع مستقل باقی‌مانده
+
+تنها یک عضو فعال tenant وجود دارد و او نویسنده هر ۴۱ واریانت است. گردش دیتابیس به‌درستی self-approval را رد می‌کند؛ بنابراین برای بازبینی و تأیید این واریانت‌ها یک عضو دوم مستقل با نقش مناسب باید به tenant افزوده و به‌عنوان reviewer تخصیص داده شود. این کار با ساخت reviewer صوری یا تضعیف قاعده استقلال انجام نشده است.
