@@ -1731,7 +1731,7 @@ async def fetch_auto_ingredient_pool(*, tenant_id: str) -> dict[str, Any]:
             excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "EXACT_APPROVED_VARIANT_NOT_FOUND"})
             continue
         variant_source = variant.get("source_provenance") or {}
-        if not all(isinstance(variant_source.get(field), str) and variant_source[field].strip() for field in ("source_id", "source_version", "source_hash", "locator")):
+        if not all(isinstance(variant_source.get(field), str) and variant_source[field].strip() for field in ("source_id", "source_version", "source_hash", "locator")) or len(str(variant_source.get("source_hash", ""))) != 64:
             excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "VARIANT_SOURCE_PROVENANCE_INCOMPLETE"})
             continue
         binding = lot.get("variant_binding_provenance")
@@ -1807,7 +1807,7 @@ async def fetch_auto_ingredient_pool(*, tenant_id: str) -> dict[str, Any]:
     # One deterministic, best-covered recent lot per canonical ingredient. The
     # exact variant and lot remain attached to the solver variable.
     selected_by_ingredient: dict[str, tuple[int, str, RationAnalysisIngredient, dict[str, Any]]] = {}
-    for candidate in sorted(candidates, key=lambda value: (-value[0], value[1], str(value[2].lot_id)), reverse=False):
+    for candidate in sorted(candidates, key=lambda value: (value[0], value[1], str(value[2].lot_id)), reverse=True):
         ingredient_id = candidate[2].ingredient_id
         if ingredient_id not in selected_by_ingredient:
             selected_by_ingredient[ingredient_id] = candidate
@@ -1833,23 +1833,29 @@ async def fetch_auto_ingredient_pool(*, tenant_id: str) -> dict[str, Any]:
     currencies = {str(rows[0].get("currency")) for rows in price_rows if len(rows) == 1} if complete_price_pool else set()
     complete_price_pool = complete_price_pool and len(currencies) == 1 and all(next(iter(currencies), "") in {"IRR", "USD", "EUR"} for _ in [0])
     if complete_price_pool:
-        for item, rows in zip(selected, price_rows):
-            price = rows[0]
-            lot_id = str(item.lot_id)
-            value = _validated_price_per_kg(price.get("price_per_kg_as_fed"), lot_id)
-            price_snapshot = {key: price.get(key) for key in ("price_id", "tenant_id", "lot_id", "price_per_kg_as_fed", "currency", "valid_from", "price_source", "created_at")}
-            item.cost_per_kg = value
-            item.cost_currency = str(price["currency"])
-            item.cost_basis = "per_kg_as_fed"
-            item.cost_provenance = SourceProvenance(
-                source_id="ACTIVE_INGREDIENT_LOT_PRICE",
-                source_version=str(price.get("valid_from") or price.get("created_at")),
-                source_hash=sha256_snapshot(price_snapshot),
-                locator=f"ingredient_lot_prices/{price['price_id']}",
-                evidence_class="price_quote",
-                license_status="unknown",
-            )
-    else:
+        try:
+            validated_prices = [
+                _validated_price_per_kg(rows[0].get("price_per_kg_as_fed"), str(item.lot_id))
+                for item, rows in zip(selected, price_rows)
+            ]
+        except HTTPException:
+            complete_price_pool = False
+        else:
+            for item, rows, value in zip(selected, price_rows, validated_prices):
+                price = rows[0]
+                price_snapshot = {key: price.get(key) for key in ("price_id", "tenant_id", "lot_id", "price_per_kg_as_fed", "currency", "valid_from", "price_source", "created_at")}
+                item.cost_per_kg = value
+                item.cost_currency = str(price["currency"])
+                item.cost_basis = "per_kg_as_fed"
+                item.cost_provenance = SourceProvenance(
+                    source_id="ACTIVE_INGREDIENT_LOT_PRICE",
+                    source_version=str(price.get("valid_from") or price.get("created_at")),
+                    source_hash=sha256_snapshot(price_snapshot),
+                    locator=f"ingredient_lot_prices/{price['price_id']}",
+                    evidence_class="price_quote",
+                    license_status="unknown",
+                )
+    if not complete_price_pool:
         for item in selected:
             item.cost_per_kg = None
             item.cost_currency = None
