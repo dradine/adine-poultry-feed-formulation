@@ -231,6 +231,11 @@ def test_auto_formulation_persists_candidate_only_after_all_gates(monkeypatch):
         assert kwargs["semantic_version"] == "1.6.3+auto.1"
         assert kwargs["result_class"] == "candidate_only"
         assert len(kwargs["source_manifest"]) >= 5
+        candidate = kwargs["candidate"]
+        assert candidate["validation_status"] == "valid"
+        assert len(candidate["candidate_hash"]) == 64
+        assert len(candidate["lines"]) == 2
+        assert all(line["lot_id"] and line["inclusion_fraction"] > 0 for line in candidate["lines"])
         return {"engine_run_id": "00000000-0000-0000-0000-000000000099"}
 
     monkeypatch.setattr(main_module, "fetch_requirement_profiles", fake_profiles)
