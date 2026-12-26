@@ -3253,24 +3253,98 @@ async def formulate_ration_auto(
                 "warnings": warnings,
             }
         fractions = {str(key): float(value) for key, value in result.inclusion_fraction.items()}
-        independent = _v163_validate(fractions, v163_ingredients, constraints, ratios, validate_formula)
-        if not independent.passed:
+        raw_cost = (
+            sum(fractions[item.ingredient_id] * float(item.cost_per_kg) for item in ingredients)
+            if price_complete else None
+        )
+        raw_active = independently_validate(
+            {
+                "currency": currency if price_complete else None,
+                "inclusions": fractions,
+                "cost_per_kg_as_fed": raw_cost,
+            },
+            ingredients,
+            requirements,
+            currency=currency if price_complete else None,
+            tolerance=1e-8,
+        )
+        raw_v163 = _v163_validate(fractions, v163_ingredients, constraints, ratios, validate_formula)
+        independent_validation = {
+            "valid": bool(raw_active["valid"]) and bool(raw_v163.passed),
+            "active_engine": raw_active,
+            "v1_6_3_independent": {
+                "passed": bool(raw_v163.passed),
+                "errors": list(raw_v163.errors),
+                "mass_fraction": float(raw_v163.mass_fraction),
+            },
+        }
+        if not independent_validation["valid"]:
             return {
                 "status": "CANDIDATE_REJECTED_BY_INDEPENDENT_VALIDATOR",
                 "solver_status": result.status,
-                "independent_validation": {
-                    "passed": bool(independent.passed),
-                    "valid": bool(independent.passed),
-                    "errors": list(independent.errors),
-                    "mass_fraction": float(independent.mass_fraction),
-                },
+                "independent_validation": independent_validation,
                 "production_eligible": False,
                 "approval_required": True,
                 "warnings": warnings,
             }
+
+        rounded: dict[str, float] | None = None
+        rounded_cost: float | None = None
+        rounded_validation: dict[str, Any] | None = None
+        rounding_decimals_used: int | None = None
+        for precision in range(5, 9):
+            trial = round_inclusions_with_mass_balance(
+                fractions, ingredients, precision, prefer_low_cost=price_complete
+            )
+            trial_cost = (
+                sum(trial[item.ingredient_id] * float(item.cost_per_kg) for item in ingredients)
+                if price_complete else None
+            )
+            trial_active = independently_validate(
+                {
+                    "currency": currency if price_complete else None,
+                    "inclusions": trial,
+                    "cost_per_kg_as_fed": trial_cost,
+                },
+                ingredients,
+                requirements,
+                currency=currency if price_complete else None,
+                tolerance=1e-8,
+            )
+            trial_v163 = _v163_validate(trial, v163_ingredients, constraints, ratios, validate_formula)
+            trial_valid = bool(trial_active["valid"]) and bool(trial_v163.passed)
+            rounded = trial
+            rounded_cost = trial_cost
+            rounded_validation = {
+                "valid": trial_valid,
+                "active_engine": trial_active,
+                "v1_6_3_independent": {
+                    "passed": bool(trial_v163.passed),
+                    "errors": list(trial_v163.errors),
+                    "mass_fraction": float(trial_v163.mass_fraction),
+                },
+            }
+            rounding_decimals_used = precision
+            if trial_valid:
+                break
+
+        if rounded is None or rounded_validation is None or not rounded_validation["valid"]:
+            return {
+                "status": "CANDIDATE_REQUIRES_PRECISION_OR_REFORMULATION",
+                "solver_status": result.status,
+                "inclusions": fractions,
+                "rounded_inclusions": rounded,
+                "independent_validation": independent_validation,
+                "rounded_validation": rounded_validation,
+                "rounding_decimals_used": rounding_decimals_used,
+                "production_eligible": False,
+                "approval_required": True,
+                "warnings": warnings + ["No rounded formula passed both independent validators at precision 5–8; no candidate was persisted."],
+            }
+
         candidate_rows = []
         by_id = {item.ingredient_id: item for item in ingredients}
-        for ingredient_id, fraction in sorted(fractions.items(), key=lambda pair: pair[1], reverse=True):
+        for ingredient_id, fraction in sorted(rounded.items(), key=lambda pair: pair[1], reverse=True):
             if fraction <= 1e-10:
                 continue
             item = by_id[ingredient_id]
@@ -3292,11 +3366,30 @@ async def formulate_ration_auto(
                 },
                 "ingredient_use_policy": policy_map[ingredient_id],
             })
+        totals = {
+            constraint.nutrient_id: sum(
+                rounded[item.ingredient_id] * item.nutrients_per_kg[constraint.nutrient_id]
+                for item in v163_ingredients
+            )
+            for constraint in constraints
+        }
+        rounded_ratio_values = {}
+        for ratio in ratios:
+            numerator = sum(
+                rounded[item.ingredient_id] * item.nutrients_per_kg[ratio.numerator_nutrient_id]
+                for item in v163_ingredients
+            )
+            denominator = sum(
+                rounded[item.ingredient_id] * item.nutrients_per_kg[ratio.denominator_nutrient_id]
+                for item in v163_ingredients
+            )
+            rounded_ratio_values[f"{ratio.numerator_nutrient_id}/{ratio.denominator_nutrient_id}"] = (
+                numerator / denominator * ratio.ratio_scale if denominator > 0 else None
+            )
         analysis = []
-        totals = dict(result.nutrient_totals or {})
         for requirement, decision in zip(requirements, decisions):
             supply = (
-                result.ratio_values.get(f"{requirement.nutrient_id}/{requirement.ratio_energy_nutrient_id}")
+                rounded_ratio_values.get(f"{requirement.nutrient_id}/{requirement.ratio_energy_nutrient_id}")
                 if requirement.ratio_energy_nutrient_id else totals.get(requirement.nutrient_id)
             )
             lower_ok = requirement.lower is None or (supply is not None and supply >= requirement.lower - 1e-8)
@@ -3316,7 +3409,7 @@ async def formulate_ration_auto(
                 "source_hash": decision.source_hash,
                 "source_locator": decision.source_locator,
             })
-        cost_per_kg = result.objective_cost_per_kg if price_complete else None
+        cost_per_kg = rounded_cost if price_complete else None
         target_gap = (
             float(cost_per_kg) - float(payload.target_price_per_kg)
             if cost_per_kg is not None and payload.target_price_per_kg is not None else None
