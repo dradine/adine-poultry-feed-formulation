@@ -3252,6 +3252,7 @@ async def formulate_ration_auto(
                 "solver_status": result.status,
                 "independent_validation": {
                     "passed": bool(independent.passed),
+                    "valid": bool(independent.passed),
                     "errors": list(independent.errors),
                     "mass_fraction": float(independent.mass_fraction),
                 },
@@ -3458,6 +3459,8 @@ async def formulate_ration_auto(
                 persistence = {
                     "persisted": True,
                     "engine_run_id": persisted["engine_run_id"],
+                    "formula_candidate_id": persisted.get("formula_candidate_id"),
+                    "output_snapshot_hash": persisted.get("output_snapshot_hash"),
                     "source_snapshot_hash": source_snapshot_hash,
                 }
             except HTTPException as exc:
