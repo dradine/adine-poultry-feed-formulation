@@ -253,3 +253,112 @@ def test_adapter_marks_verified_unpriced_lot_matrix_without_inventing_currency()
     assert built[0].price_available is False
     assert built[0].cost_per_kg == 0.0
     assert built[0].cost_currency is None
+
+def test_adapter_builds_variant_bound_unpriced_operational_ingredient():
+    from types import SimpleNamespace
+    from adineh.engine_v163_adapter import _build_ingredients, _runtime
+    from adineh.schemas import RationAnalysisIngredient
+
+    matrix = provenance(
+        "laboratory", "APPROVED_LOT_ANALYSIS_SET",
+        "ingredient_lots/lot-A/approved-analyses",
+    )
+    item = RationAnalysisIngredient(
+        ingredient_id="A",
+        lot_id="lot-A",
+        variant_id="variant-A",
+        canonical_name="Ingredient A",
+        nutrients={
+            "CP": NutrientValue(
+                value=200, unit="g/kg", basis="as_fed",
+                digestibility_system="total", provenance=matrix,
+            ),
+            "ME": NutrientValue(
+                value=3000, unit="kcal/kg", basis="as_fed",
+                energy_system="ME", provenance=matrix,
+            ),
+        },
+        provenance=matrix,
+    )
+    request_payload = SimpleNamespace(ingredients=[item], currency="IRR")
+    _, V163Ingredient, _, NutrientMeta, _, _, _ = _runtime()
+    built = _build_ingredients(
+        request_payload, "OPERATIONAL_UNPRICED", V163Ingredient, NutrientMeta
+    )
+    assert len(built) == 1
+    assert built[0].variant_id == "variant-A"
+    assert built[0].lot_id == "lot-A"
+    assert built[0].matrix_status == "APPROVED_LOT_ASSAY"
+    assert built[0].price_available is False
+    assert built[0].cost_per_kg == 0.0
+    assert built[0].cost_currency is None
+
+
+def test_adapter_rejects_unpriced_auto_formulation_without_exact_variant():
+    from types import SimpleNamespace
+    from adineh.engine_v163_adapter import _build_ingredients, _runtime
+    from adineh.schemas import RationAnalysisIngredient
+
+    matrix = provenance(
+        "laboratory", "APPROVED_LOT_ANALYSIS_SET",
+        "ingredient_lots/lot-A/approved-analyses",
+    )
+    item = RationAnalysisIngredient(
+        ingredient_id="A",
+        lot_id="lot-A",
+        canonical_name="Ingredient A",
+        nutrients={
+            "CP": NutrientValue(
+                value=200, unit="g/kg", basis="as_fed",
+                digestibility_system="total", provenance=matrix,
+            ),
+        },
+        provenance=matrix,
+    )
+    request_payload = SimpleNamespace(ingredients=[item], currency="IRR")
+    _, V163Ingredient, _, NutrientMeta, _, _, _ = _runtime()
+    with pytest.raises(V163AdapterError) as error:
+        _build_ingredients(
+            request_payload, "OPERATIONAL_UNPRICED", V163Ingredient, NutrientMeta
+        )
+    assert error.value.code == "V163_UNVERIFIED_VARIANT_BOUND_LOT_ASSAY"
+
+
+def test_existing_lp_solver_accepts_explicit_non_economic_objective_without_dummy_prices():
+    from adineh_v163.formulation import Ingredient as EngineIngredient
+    from adineh_v163.formulation import NutrientConstraint, NutrientMeta, solve_least_cost
+
+    matrix = {
+        "matrix_status": "APPROVED_LOT_ASSAY",
+        "evidence_class": "APPROVED_SAME_LOT_ASSAY",
+        "source_id": "APPROVED_LOT_ANALYSIS_SET",
+        "source_version": "lab-v1",
+        "source_locator": "ingredient_lots/lot/approved-analyses",
+        "cost_per_kg": 0.0,
+        "cost_currency": None,
+        "price_available": False,
+    }
+    ingredients = [
+        EngineIngredient(
+            ingredient_id="A", nutrients_per_kg={"CP": 200},
+            nutrient_metadata={"CP": NutrientMeta("g/kg", "as-fed", "total")},
+            variant_id="variant-A", lot_id="lot-A", **matrix,
+        ),
+        EngineIngredient(
+            ingredient_id="B", nutrients_per_kg={"CP": 400},
+            nutrient_metadata={"CP": NutrientMeta("g/kg", "as-fed", "total")},
+            variant_id="variant-B", lot_id="lot-B", **matrix,
+        ),
+    ]
+    result = solve_least_cost(
+        ingredients,
+        [NutrientConstraint("CP", minimum_per_kg=150, unit="g/kg", basis="as-fed", system_id="total")],
+        run_mode="OPERATIONAL",
+        objective_coefficients={"A": 1.0, "B": 2.0},
+        objective_name="MIN_NORMALIZED_NUTRIENT_SUPPLY",
+    )
+    assert result.status == "OPTIMAL"
+    assert result.objective_cost_per_kg is None
+    assert result.production_eligible is False
+    assert result.objective_name == "MIN_NORMALIZED_NUTRIENT_SUPPLY"
+
