@@ -128,6 +128,9 @@ export default function App() {
   const [quickLotMessage, setQuickLotMessage] = useState("");
   const [quickLotSaving, setQuickLotSaving] = useState(false);
   const [ingredients, setIngredients] = useState<LocalIngredientLot[]>([]);
+  const [ingredientVariants, setIngredientVariants] = useState<Array<Record<string, any>>>([]);
+  const [variantLoading, setVariantLoading] = useState(false);
+  const [variantLoadMessage, setVariantLoadMessage] = useState("");
   const [ingredientCategoryById, setIngredientCategoryById] = useState<Record<string, string>>({});
   const [analysisRecords, setAnalysisRecords] = useState<LocalIngredientAnalysis[]>([]);
   const [conflictOperations, setConflictOperations] = useState<OutboxOperation[]>([]);
@@ -885,6 +888,35 @@ export default function App() {
     if (counts.pendingSync > 0) return { label: "در انتظار همگام‌سازی", detail: "اطلاعات محلی هنوز به سرور ارسال نشده است.", icon: Cloud };
     return { label: "اتصال برقرار", detail: syncMessage || (apiBaseUrl ? "درگاه همگام‌سازی آماده است." : "نشانی API امن هنوز پیکربندی نشده است."), icon: Cloud };
   }, [online, counts.pendingSync]);
+
+  async function handleLoadIngredientVariants() {
+    if (!apiBaseUrl || !session?.access_token || !workspace?.tenantId || !online) {
+      setVariantLoadMessage("برای دریافت رجیستری واریانت‌ها، ورود معتبر و اتصال آنلاین لازم است.");
+      return;
+    }
+    setVariantLoading(true);
+    setVariantLoadMessage("");
+    try {
+      const response = await fetch(apiBaseUrl + "/v1/inventory/variants", {
+        method: "GET",
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId)
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = typeof body.detail === "string" ? body.detail : body.detail?.message ?? body.detail?.code ?? "دریافت رجیستری واریانت‌ها ناموفق بود.";
+        throw new Error(String(detail));
+      }
+      const rows = Array.isArray(body.variants) ? body.variants : [];
+      setIngredientVariants(rows);
+      const approved = rows.filter((item: Record<string, any>) => item.approval_status === "approved" && item.is_active).length;
+      const drafts = rows.filter((item: Record<string, any>) => item.approval_status === "draft").length;
+      setVariantLoadMessage(`${rows.length.toLocaleString("fa-IR")} واریانت دریافت شد؛ ${drafts.toLocaleString("fa-IR")} پیش‌نویس و ${approved.toLocaleString("fa-IR")} تأییدشده.`);
+    } catch (error) {
+      setVariantLoadMessage(error instanceof Error ? error.message : "دریافت رجیستری واریانت‌ها ناموفق بود.");
+    } finally {
+      setVariantLoading(false);
+    }
+  }
 
   async function handleAddLotFromAnalysis() {
     const selected = lotCreationCatalog.find((item) => item.ingredient_id === quickLotIngredientId);
@@ -3131,6 +3163,31 @@ export default function App() {
           {page === "ingredients" && (
             <section className="panel workspace-panel">
               <div className="panel-heading"><div><h3>بانک مواد اولیه</h3><p>هر ماده اولیه می‌تواند چند محموله و چند آنالیز مستقل داشته باشد.</p></div><div className="panel-actions"><button className="secondary-button" disabled={ingredients.length === 0} onClick={() => setShowAnalysisForm((value) => !value)}><Beaker size={16} /> ثبت آنالیز</button><button className="primary-button" onClick={() => setShowIngredientForm((value) => !value)}><Plus size={17} /> افزودن محموله</button></div></div>
+              <section className="draft-section">
+                <div className="draft-section-heading">
+                  <strong>رجیستری واریانت مواد اولیه</strong>
+                  <span>هویت دقیق ماده، گرید و فرآوری</span>
+                </div>
+                <p className="muted-note">واریانت با ماده عمومی یکی نیست؛ برای نمونه، کنجاله سویا ۴۶٪، نوع استخراج و شرایط فرآوری باید هویت مستقل داشته باشند. ردیف‌های پیش‌نویس تا بازبینی مستقل و تأیید، وارد موتور ساخت نمی‌شوند.</p>
+                <div className="panel-footer">
+                  <button type="button" className="secondary-button" disabled={variantLoading || !online} onClick={() => void handleLoadIngredientVariants()}>
+                    {variantLoading ? "در حال دریافت..." : "بارگذاری رجیستری واریانت‌ها"}
+                  </button>
+                  {variantLoadMessage && <span className="muted-note" role="status">{variantLoadMessage}</span>}
+                </div>
+                {ingredientVariants.length > 0 && <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>ماده</th><th>کد واریانت</th><th>تعریف</th><th>وضعیت</th><th>بازبین مستقل</th></tr></thead>
+                    <tbody>{ingredientVariants.map((item) => <tr key={String(item.variant_id)}>
+                      <td>{String(item.ingredient_id)}</td>
+                      <td><strong>{String(item.variant_code)}</strong></td>
+                      <td>{String(item.variant_name)}<small>{String(item.specification?.variant_definition ?? item.specification?.processing_class ?? "")}</small></td>
+                      <td>{item.approval_status === "approved" && item.is_active ? "تأییدشده" : item.approval_status === "blocked" ? "مسدود" : item.approval_status === "superseded" ? "منسوخ" : "پیش‌نویس / بازبینی‌نشده"}</td>
+                      <td>{item.reviewer_assigned_to ? "تخصیص‌یافته" : "تخصیص‌نیافته"}</td>
+                    </tr>)}</tbody>
+                  </table>
+                </div>}
+              </section>
               {workspace && ["owner", "nutritionist"].includes(workspace.role) && (
                 <section className="draft-section">
                   <div className="draft-section-heading"><strong><FlaskConical size={16} /> پیش‌نمایش ماتریس آزمایشگاهی موتور v1.1</strong><span>فقط خواندنی</span></div>
