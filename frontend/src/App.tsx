@@ -234,6 +234,7 @@ export default function App() {
   const [manualAnalysisMessage, setManualAnalysisMessage] = useState("");
   const [manualAnalysisResult, setManualAnalysisResult] = useState<Record<string, any> | null>(null);
   const [targetPricePerKg, setTargetPricePerKg] = useState("");
+  const [targetPricePerTon, setTargetPricePerTon] = useState("");
   const [totalBudget, setTotalBudget] = useState("");
   const [batchSizeKg, setBatchSizeKg] = useState("5000");
   const [balancedMaxPricePremiumPct, setBalancedMaxPricePremiumPct] = useState("5");
@@ -1842,9 +1843,9 @@ export default function App() {
       setCandidateMessage("برای ساخت خودکار، سن و وزن زنده فعلی را معتبر وارد کنید؛ وزن هدف بازار اختیاری است و فقط در صورت نیاز منبع پرسیده می‌شود.");
       return;
     }
-    const targetPrice = targetPricePerKg.trim() ? Number(targetPricePerKg) : null;
+    const targetPrice = targetPricePerTon.trim() ? Number(targetPricePerTon) : null;
     if (targetPrice !== null && (!Number.isFinite(targetPrice) || targetPrice <= 0)) {
-      setCandidateMessage("قیمت هدف باید خالی یا عددی مثبت به ریال برای هر کیلوگرم باشد.");
+      setCandidateMessage("قیمت هدف باید خالی یا عددی مثبت به ریال برای هر تن باشد.");
       return;
     }
     const requestBody = {
@@ -1855,7 +1856,7 @@ export default function App() {
       target_market_weight_g: targetWeight,
       market_class: draftStrain === "COBB500" ? draftMarketClass : null,
       early_developing: Boolean(earlyDeveloping),
-      target_price_per_kg: targetPrice,
+      target_price_per_kg: targetPrice === null ? null : targetPrice / 1000,
       currency: "IRR"
     };
     setCandidateLoading(true);
@@ -2858,7 +2859,7 @@ export default function App() {
                   setCandidateIngredientRows([]); setBatchSizeKg("5000"); setRequirementPreview(null); setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchResult(null); setWorkbenchMessage("");
                   setFormulationMode("build");
                   setManualAnalysisResult(null); setManualAnalysisMessage("");
-                  setCandidateMessage(""); setCandidateResult(null); setPage("formulation");
+                  setCandidateMessage(""); setCandidateResult(null); setDraftMarketWeight(""); setTargetPricePerTon(""); setPage("formulation");
                 }}>
                   <Wheat size={25} />
                   <span>ساخت جیره جدید</span>
@@ -2893,7 +2894,7 @@ export default function App() {
               <section className="candidate-launch-panel" aria-label={formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات ساخت جیره جدید"}>
                 <div className="draft-section-heading"><strong>{formulationMode === "analyze" ? "ورود اطلاعات جیره موجود" : "ورود اطلاعات جیره"}</strong><span>{formulationMode === "analyze" ? "فرمول ثابت · بدون بهینه‌سازی" : "حل‌گر inclusion مواد را تعیین می‌کند"}</span></div>
                 <div className="form-grid">
-                  <p className="muted-note">{formulationMode === "analyze" ? "ابتدا مشخصات گله و مواد اولیه را تکمیل کنید؛ دکمه تحلیل در انتهای بخش ترکیب جیره قرار دارد." : "ابتدا سویه، جنس، سن و فاز را مشخص کنید؛ سپس مواد کاتالوگ، قیمت و پروفایل تغذیه‌ای As-fed را برای پیش‌نمایش پژوهشی انتخاب کنید. برای این مسیر lot لازم نیست."}</p>
+                  <p className="muted-note">{formulationMode === "analyze" ? "ابتدا مشخصات گله و مواد اولیه را تکمیل کنید؛ دکمه تحلیل در انتهای بخش ترکیب جیره قرار دارد." : "فقط مشخصات گله را وارد کنید؛ موتور نیازمندی‌ها و مواد اولیه واجد شرایط را از داده‌های تأییدشده سمت سرور resolve می‌کند. قیمت هدف هر تن اختیاری است."}</p>
                 </div>
                 {formulationMode === "build" && candidateMessage && <div className="inline-message"><Beaker size={17} />{candidateMessage}</div>}
                 {formulationMode === "build" && candidateReadinessBlockers.length > 0 && (
@@ -2921,7 +2922,7 @@ export default function App() {
                   <label>نام جیره / نام گله<input value={draftName} onChange={(event) => setDraftName(event.target.value)} maxLength={120} placeholder="مثلاً گله سالن ۲ ـ دوره پرورش آذر" required /></label>
                 </div>
 
-                <details className="analysis-step-card analysis-step-profile">
+                <details className="analysis-step-card analysis-step-profile" open={formulationMode === "build"}>
                   <summary><span className="analysis-step-index">۰۱</span><span className="analysis-step-copy"><strong>مشخصات گله و استاندارد</strong><small>سویه، سن، جنسیت و مرحله پرورش</small></span><span className="analysis-step-state">برای باز کردن کلیک کنید</span></summary>
                   <div className="analysis-step-body">
                 <div className="form-grid">
@@ -2959,13 +2960,13 @@ export default function App() {
                   </select></label>
                   <label>سن گله (روز)<input type="number" min="1" max="70" value={draftAge} onChange={(event) => setDraftAge(event.target.value)} required /></label>
                   <label>جنسیت<select value={draftSex} onChange={(event) => setDraftSex(event.target.value as typeof draftSex)}><option value="mixed">مخلوط</option><option value="male">نر</option><option value="female">ماده</option><option value="as_hatched">As-hatched</option></select></label>
-                  <label>مرحله پرورش<select value={draftPhase} onChange={(event) => setDraftPhase(event.target.value)}><option value="pre_starter">پری‌استارتر (نیازمند پروفایل اختصاصی)</option><option value="starter">آغازین / Starter</option><option value="grower">رشد / Grower</option><option value="grower_1">رشد ۱ / Grower 1</option><option value="grower_2">رشد ۲ / Grower 2</option><option value="finisher">پایانی / Finisher</option><option value="finisher_1">پایانی ۱ / Finisher 1</option><option value="finisher_2">پایانی ۲ / Finisher 2</option><option value="finisher_3">پایانی ۳ / Finisher 3</option></select></label>
-                  <label>دقت گرد کردن درصد ورود<select value={draftDecimals} onChange={(event) => setDraftDecimals(event.target.value)}><option value="5">۵ رقم اعشار</option><option value="6">۶ رقم اعشار</option><option value="7">۷ رقم اعشار</option><option value="8">۸ رقم اعشار</option></select></label>
+                  {formulationMode === "analyze" && <label>مرحله پرورش<select value={draftPhase} onChange={(event) => setDraftPhase(event.target.value)}><option value="pre_starter">پری‌استارتر (نیازمند پروفایل اختصاصی)</option><option value="starter">آغازین / Starter</option><option value="grower">رشد / Grower</option><option value="grower_1">رشد ۱ / Grower 1</option><option value="grower_2">رشد ۲ / Grower 2</option><option value="finisher">پایانی / Finisher</option><option value="finisher_1">پایانی ۱ / Finisher 1</option><option value="finisher_2">پایانی ۲ / Finisher 2</option><option value="finisher_3">پایانی ۳ / Finisher 3</option></select></label>}
+                  {formulationMode === "analyze" && <label>دقت گرد کردن درصد ورود<select value={draftDecimals} onChange={(event) => setDraftDecimals(event.target.value)}><option value="5">۵ رقم اعشار</option><option value="6">۶ رقم اعشار</option><option value="7">۷ رقم اعشار</option><option value="8">۸ رقم اعشار</option></select></label>}
                 </div>
-                <p className="muted-note">فازهای چندمرحله‌ای مانند Grower 1/2 و Finisher 1/2/3 فقط زمانی قابل اجرا هستند که پروفایل همان سویه، جنس، سن و وزن بازار آن‌ها را پوشش دهد؛ نام فاز به‌تنهایی نیاز تغذیه‌ای را تعیین نمی‌کند.</p>
+                {formulationMode === "analyze" && <p className="muted-note">فازهای چندمرحله‌ای مانند Grower 1/2 و Finisher 1/2/3 فقط زمانی قابل اجرا هستند که پروفایل همان سویه، جنس، سن و وزن بازار آن‌ها را پوشش دهد؛ نام فاز به‌تنهایی نیاز تغذیه‌ای را تعیین نمی‌کند.</p>
                 {draftPhase === "pre_starter" && <p className="muted-note">پری‌استارتر فقط با پروفایل تغذیه‌ای تأییدشده برای همین سویه، جنس و سن فعال می‌شود؛ استاندارد Starter به‌صورت خودکار جایگزین آن نخواهد شد.</p>}
                 <div className="form-grid source-context-grid">
-                  <label>وزن هدف کشتار (گرم)<input type="number" min="500" max="8000" value={draftMarketWeight} onChange={(event) => setDraftMarketWeight(event.target.value)} /></label>
+                  <label>{formulationMode === "build" ? "وزن هدف بازار (گرم، اختیاری)" : "وزن هدف کشتار (گرم)"}<input type="number" min="500" max="8000" value={draftMarketWeight} onChange={(event) => setDraftMarketWeight(event.target.value)} /></label>
                   {formulationMode === "analyze" && draftStrain === "INDIAN_RIVER" && <>
                     <label>نوع پروفایل تغذیه‌ای Indian River<select value={indianRiverProfileKind} onChange={(event) => {
                       setIndianRiverProfileKind(event.target.value as typeof indianRiverProfileKind);
@@ -2982,13 +2983,13 @@ export default function App() {
                     <p className="muted-note">جداول تغذیه‌ای Indian River بر مبنای As-hatched و اسیدهای آمینه SID هستند؛ فاز از سن گله و جدول مرجع تعیین می‌شود. انتخاب جنسیت یا فاز دستی، اعداد منبع را تغییر نمی‌دهد.</p>
                   </>}
                   {draftStrain === "COBB500" && <label>طبقه بازار Cobb<select value={draftMarketClass} onChange={(event) => setDraftMarketClass(event.target.value)}><option value="medium_large">متوسط / درشت</option><option value="small">کوچک</option></select></label>}
-                  <label>وزن زنده فعلی (گرم)<input type="number" min="50" max="8000" value={draftLiveWeight} onChange={(event) => setDraftLiveWeight(event.target.value)} placeholder="برای NASEM 14-3 لازم است" /></label>
+                  <label>{formulationMode === "build" ? "میانگین وزن زنده فعلی (گرم)" : "وزن زنده فعلی (گرم)"}<input type="number" min="50" max="8000" value={draftLiveWeight} required={formulationMode === "build"} onChange={(event) => setDraftLiveWeight(event.target.value)} placeholder="برای NASEM 14-3 لازم است" /></label>
                   {draftStrain !== "INDIAN_RIVER" && <label>مبنای اسیدهای آمینه<select value={draftDigestibilityPreference} onChange={(event) => setDraftDigestibilityPreference(event.target.value)}><option value="auto">پیش‌فرض منبع سویه</option><option value="SID">SID</option><option value="digestible">قابل‌هضم (Digestible)</option><option value="total">کل (Total)</option></select></label>}
                   <label className="checkbox-field"><input type="checkbox" checked={earlyDeveloping} onChange={(event) => setEarlyDeveloping(event.target.checked)} />گله با دامنه رشد Early-developing</label>
                   {draftStrain === "ARIAN" && <label className="checkbox-field"><input type="checkbox" checked={arianProxyAcknowledged} onChange={(event) => setArianProxyAcknowledged(event.target.checked)} />تأیید می‌کنم که Ross 308 فقط Proxy است، نه استاندارد رسمی آرین</label>}
                 </div>
-                <div className="panel-footer source-actions"><span className="muted-note">ابتدا منبع و دامنه سویه بررسی می‌شود؛ ذخیره پیش‌نویس به‌تنهایی محاسبه نیست.</span><button type="button" className="secondary-button" onClick={handleResolveRequirements}>بررسی منبع نیازمندی‌ها</button></div>
-                {requirementPreview && <div className="source-preview">
+                {formulationMode === "analyze" && <div className="panel-footer source-actions"><span className="muted-note">ابتدا منبع و دامنه سویه بررسی می‌شود؛ ذخیره پیش‌نویس به‌تنهایی محاسبه نیست.</span><button type="button" className="secondary-button" onClick={handleResolveRequirements}>بررسی منبع نیازمندی‌ها</button></div>}
+                {formulationMode === "analyze" && requirementPreview && <div className="source-preview">
                   <div className="draft-section-heading"><strong>نتیجه انتخاب منبع</strong><span>{requirementPreview.status}</span></div>
                   {requirementPreview.detail && <p className="muted-note">{typeof requirementPreview.detail === "string" ? requirementPreview.detail : JSON.stringify(requirementPreview.detail)}</p>}
                   {requirementPreview.missing_nutrients?.length > 0 && <p className="muted-note">نیازمندی‌های فاقد منبع واجد شرایط: {requirementPreview.missing_nutrients.join("، ")}</p>}
@@ -3016,7 +3017,7 @@ export default function App() {
                 </div>}
                   </div>
                 </details>
-                {formulationMode === "build" && (
+                {false && formulationMode === "build" && (
                   <details className="analysis-step-card analysis-step-composition">
                     <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>ورودی‌های دستی اختیاری</strong><small>برای سناریوی پژوهشی یا محدودکردن مواد؛ برای ساخت خودکار لازم نیست</small></span><span className="analysis-step-state">{candidateIngredientRows.length.toLocaleString("fa-IR")} ماده</span></summary>
                     <div className="analysis-step-body">
@@ -3059,14 +3060,14 @@ export default function App() {
                     <div className="candidate-launch-card">
                       <div className="draft-section-heading"><strong>ساخت خودکار جیره</strong><span>انتخاب مواد و محموله‌ها با موتور</span></div>
                       <p className="muted-note">سویه، سن و وزن زنده را مشخص کنید. وزن هدف و قیمت هدف اختیاری‌اند. موتور مواد اولیه و واریانت‌های واجد شرایط را از داده‌های تأییدشده انتخاب می‌کند؛ نیازی به انتخاب دستی مواد نیست.</p>
-                      <label>قیمت هدف هر کیلوگرم (ریال، اختیاری)<input type="number" min="0.001" step="any" value={targetPricePerKg} onChange={(event) => { setTargetPricePerKg(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="بدون هدف قیمت" /></label>
+                      <label>قیمت هدف هر تن (ریال، اختیاری)<input aria-label="قیمت هدف هر تن" type="number" min="1" step="any" value={targetPricePerTon} onChange={(event) => { setTargetPricePerTon(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="بدون هدف قیمت" /></label>
                       <button type="button" className="primary-button" disabled={candidateLoading || !online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId} onClick={() => void handleRunAutoCandidate()}>
                         {candidateLoading ? "در حال بررسی داده‌ها و ساخت جیره..." : "ساخت جیره خودکار"}
                       </button>
                       {candidateMessage && <p className="inline-message" role="status">{candidateMessage}</p>}
                     </div>
                   )}
-                    {formulationMode === "build" && (
+                    {false && formulationMode === "build" && (
                     <details className="analysis-step-card analysis-step-lots">
                     <summary><span className="analysis-step-index">۰۳</span><span className="analysis-step-copy"><strong>محموله‌های واقعی برای مسیر عملیاتی</strong><small>فقط برای Candidate عملیاتی؛ نیازمند آنالیز و تأیید lot</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
                     <div className="analysis-step-body">
@@ -3141,8 +3142,8 @@ export default function App() {
                     </div>
                     </details>
                     )}
-                    {formulationMode === "build" && selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
-                    {formulationMode === "build" && selectedCandidateLots.length > 0 && (
+                    {false && formulationMode === "build" && selectedCurrencies.length > 1 && <p className="field-error">واحد پول قیمت تمام محموله‌های انتخاب‌شده باید یکسان باشد.</p>}
+                    {false && formulationMode === "build" && selectedCandidateLots.length > 0 && (
                       <div className="draft-section">
                         <div className="draft-section-heading"><strong>هدف اقتصادی و دسترسی مواد</strong><span>اختیاری</span></div>
                         <div className="form-grid">
