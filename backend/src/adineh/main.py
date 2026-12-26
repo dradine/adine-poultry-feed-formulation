@@ -3412,6 +3412,7 @@ async def formulate_ration_auto(
                     validation_snapshot={
                         "independent_validation": {
                             "passed": bool(independent.passed),
+                            "valid": bool(independent.passed),
                             "errors": list(independent.errors),
                             "mass_fraction": float(independent.mass_fraction),
                         },
@@ -3436,6 +3437,7 @@ async def formulate_ration_auto(
                         "cost_per_kg_as_fed": cost_per_kg,
                         "validation_report": {
                             "passed": bool(independent.passed),
+                            "valid": bool(independent.passed),
                             "errors": list(independent.errors),
                             "mass_fraction": float(independent.mass_fraction),
                             "objective_name": objective_name,
