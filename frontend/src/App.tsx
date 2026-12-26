@@ -1843,7 +1843,7 @@ export default function App() {
       return;
     }
     const requestBody = {
-      strain_profile_id: draftStrain,
+      strain_profile_id: draftStrain === "COBB800" ? "COBB_800" : draftStrain,
       age_day: ageDay,
       live_weight_g: liveWeight,
       sex_basis: draftSex,
