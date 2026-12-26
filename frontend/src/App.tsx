@@ -235,6 +235,7 @@ export default function App() {
   const [manualAnalysisResult, setManualAnalysisResult] = useState<Record<string, any> | null>(null);
   const [targetPricePerKg, setTargetPricePerKg] = useState("");
   const [targetPricePerTon, setTargetPricePerTon] = useState("");
+  const [autoBirdCount, setAutoBirdCount] = useState("");
   const [totalBudget, setTotalBudget] = useState("");
   const [batchSizeKg, setBatchSizeKg] = useState("5000");
   const [balancedMaxPricePremiumPct, setBalancedMaxPricePremiumPct] = useState("5");
@@ -1844,6 +1845,11 @@ export default function App() {
       return;
     }
     const targetPrice = targetPricePerTon.trim() ? Number(targetPricePerTon) : null;
+    const birdCount = autoBirdCount.trim() ? Number(autoBirdCount) : null;
+    if (birdCount !== null && (!Number.isInteger(birdCount) || birdCount <= 0)) {
+      setCandidateMessage("تعداد قطعه باید خالی یا عدد صحیح مثبت باشد.");
+      return;
+    }
     if (targetPrice !== null && (!Number.isFinite(targetPrice) || targetPrice <= 0)) {
       setCandidateMessage("قیمت هدف باید خالی یا عددی مثبت به ریال برای هر تن باشد.");
       return;
@@ -1857,6 +1863,7 @@ export default function App() {
       market_class: draftStrain === "COBB500" ? draftMarketClass : null,
       early_developing: Boolean(earlyDeveloping),
       target_price_per_kg: targetPrice === null ? null : targetPrice / 1000,
+      bird_count: birdCount,
       currency: "IRR"
     };
     setCandidateLoading(true);
@@ -2859,7 +2866,7 @@ export default function App() {
                   setCandidateIngredientRows([]); setBatchSizeKg("5000"); setRequirementPreview(null); setLastFormulationRequest(null); setWorkbenchBaseInclusions(null); setWorkbenchResult(null); setWorkbenchMessage("");
                   setFormulationMode("build");
                   setManualAnalysisResult(null); setManualAnalysisMessage("");
-                  setCandidateMessage(""); setCandidateResult(null); setDraftMarketWeight(""); setTargetPricePerTon(""); setPage("formulation");
+                  setCandidateMessage(""); setCandidateResult(null); setDraftMarketWeight(""); setTargetPricePerTon(""); setAutoBirdCount(""); setPage("formulation");
                 }}>
                   <Wheat size={25} />
                   <span>ساخت جیره جدید</span>
@@ -3060,6 +3067,7 @@ export default function App() {
                     <div className="candidate-launch-card">
                       <div className="draft-section-heading"><strong>ساخت خودکار جیره</strong><span>انتخاب مواد و محموله‌ها با موتور</span></div>
                       <p className="muted-note">سویه، سن و وزن زنده را مشخص کنید. وزن هدف و قیمت هدف اختیاری‌اند. موتور مواد اولیه و واریانت‌های واجد شرایط را از داده‌های تأییدشده انتخاب می‌کند؛ نیازی به انتخاب دستی مواد نیست.</p>
+                      <label>تعداد قطعه (اختیاری)<input aria-label="تعداد قطعه" type="number" min="1" step="1" value={autoBirdCount} onChange={(event) => { setAutoBirdCount(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="برای برآورد مقدار خوراک" /></label>
                       <label>قیمت هدف هر تن (ریال، اختیاری)<input aria-label="قیمت هدف هر تن" type="number" min="1" step="any" value={targetPricePerTon} onChange={(event) => { setTargetPricePerTon(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="بدون هدف قیمت" /></label>
                       <button type="button" className="primary-button" disabled={candidateLoading || !online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId} onClick={() => void handleRunAutoCandidate()}>
                         {candidateLoading ? "در حال بررسی داده‌ها و ساخت جیره..." : "ساخت جیره خودکار"}
@@ -3376,8 +3384,8 @@ export default function App() {
                         {candidateResult.target_price_per_kg !== null && candidateResult.target_price_per_kg !== undefined && <p className="muted-note">هدف قیمت: {(Number(candidateResult.target_price_per_kg) * 1000).toLocaleString("fa-IR")} ریال/تن · فاصله: {candidateResult.target_price_gap_per_kg === null || candidateResult.target_price_gap_per_kg === undefined ? "قابل ارزیابی نیست" : (Number(candidateResult.target_price_gap_per_kg) * 1000).toLocaleString("fa-IR") + " ریال/تن"}</p>}
                         {candidateResult.preview_only && <p className="muted-note">پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · پوشش کامل همه نیازمندی‌ها: خیر</p>}
                         {candidateResult.engine === "Adineh v1.6.3 auto formulation" && Array.isArray(candidateResult.ingredients) && <div className="table-wrap"><table className="report-table"><thead><tr><th>ماده اولیه</th><th>درصد</th><th>کیلوگرم در تن</th><th>واریانت / محموله</th><th>قیمت هر کیلو</th></tr></thead><tbody>{candidateResult.ingredients.map((item: Record<string, any>) => <tr key={item.ingredient_id}><td>{item.canonical_name ?? item.ingredient_id}</td><td>{Number(item.percentage).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</td><td>{Number(item.kg_per_ton).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}</td><td><small>{item.variant_id ?? "—"}<br />{item.lot_id ?? "—"}</small></td><td>{item.price_per_kg == null ? "—" : Number(item.price_per_kg).toLocaleString("fa-IR") + " " + (item.price_currency ?? "")}</td></tr>)}</tbody><tfoot><tr><th>جمع</th><th>{candidateResult.ingredients.reduce((sum: number, item: Record<string, any>) => sum + Number(item.percentage ?? 0), 0).toLocaleString("fa-IR", { maximumFractionDigits: 4 })}٪</th><th>{candidateResult.ingredients.reduce((sum: number, item: Record<string, any>) => sum + Number(item.kg_per_ton ?? 0), 0).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}</th><th colSpan={2}>کنترل جرم توسط اعتبارسنج مستقل</th></tr></tfoot></table></div>}
-                        {candidateResult.engine === "Adineh v1.6.3 auto formulation" && Array.isArray(candidateResult.analysis) && <div className="table-wrap"><table className="report-table"><thead><tr><th>شاخص</th><th>نیاز / دامنه</th><th>تأمین جیره</th><th>اختلاف با حد پایین</th><th>وضعیت</th><th>منبع</th></tr></thead><tbody>{candidateResult.analysis.map((item: Record<string, any>) => <tr key={item.nutrient_id}><td>{referenceNutrientLabel(item.nutrient_id)}</td><td>{item.lower == null ? "—" : Number(item.lower).toLocaleString("fa-IR")} تا {item.upper == null ? "—" : Number(item.upper).toLocaleString("fa-IR")} {item.unit}</td><td>{item.supply == null ? "—" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</td><td>{item.supply == null || item.lower == null ? "—" : (Number(item.supply) - Number(item.lower)).toLocaleString("fa-IR")}</td><td>{item.status === "WITHIN_RANGE" ? "در محدوده" : "خارج از محدوده"}</td><td><small>{item.source_id} · {item.source_version}<br />{item.source_locator}</small></td></tr>)}</tbody></table></div>}
-                        {candidateResult.engine === "Adineh v1.6.3 auto formulation" && <div className="muted-note"><strong>اعتبارسنجی:</strong> {candidateResult.independent_validation?.passed ? "موفق" : "ناموفق"} · مجموع جرم: {Number(candidateResult.independent_validation?.mass_fraction ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 8 })} · وضعیت ثبت: {candidateResult.persistence?.persisted ? "ثبت پایدار در سرور" : "ثبت پایدار ناموفق"} · شناسه اجرا: {candidateResult.persistence?.engine_run_id ?? "—"} · شناسه Candidate: {candidateResult.persistence?.formula_candidate_id ?? "—"}</div>}
+                        {candidateResult.engine === "Adineh v1.6.3 auto formulation" && Array.isArray(candidateResult.analysis) && <div className="table-wrap"><table className="report-table"><thead><tr><th>شاخص</th><th>نیاز / دامنه</th><th>تأمین جیره</th><th>اختلاف با حد پایین</th><th>وضعیت</th><th>منبع</th></tr></thead><tbody>{candidateResult.analysis.map((item: Record<string, any>) => <tr key={item.nutrient_id}><td>{referenceNutrientLabel(item.nutrient_id)}</td><td>{item.lower == null ? "—" : Number(item.lower).toLocaleString("fa-IR")} تا {item.upper == null ? "—" : Number(item.upper).toLocaleString("fa-IR")} {item.unit}</td><td>{item.supply == null ? "—" : Number(item.supply).toLocaleString("fa-IR")} {item.unit}</td><td>{item.supply == null || item.lower == null ? "—" : (Number(item.supply) - Number(item.lower)).toLocaleString("fa-IR")}</td><td>{item.status === "WITHIN_RANGE" ? "در محدوده" : "خارج از محدوده"}</td><td><small>{item.source_id} · {item.source_version}<br />{item.basis} · {item.digestibility_system} · {item.energy_system ?? "—"}<br />{item.source_locator}</small></td></tr>)}</tbody></table></div>}
+                        {candidateResult.engine === "Adineh v1.6.3 auto formulation" && <div className="muted-note"><strong>اعتبارسنجی خام:</strong> {candidateResult.independent_validation?.passed ? "موفق" : "ناموفق"} · اعتبارسنجی پس از گردکردن: {candidateResult.rounded_validation?.valid ? "موفق" : "ناموفق"} · دقت: {candidateResult.rounding_decimals_used ?? "—"} رقم · مجموع جرم: {Number(candidateResult.independent_validation?.mass_fraction ?? 0).toLocaleString("fa-IR", { maximumFractionDigits: 8 })} · وضعیت ثبت: {candidateResult.persistence?.persisted ? "ثبت پایدار در سرور" : "ثبت پایدار ناموفق"} · شناسه اجرا: {candidateResult.persistence?.engine_run_id ?? "—"} · شناسه Candidate: {candidateResult.persistence?.formula_candidate_id ?? "—"}</div>}
                         {candidateResult.engine === "Adineh v1.6.3 auto formulation" && <p className="muted-note">هدف حل‌گر: {candidateResult.objective_name} · وضعیت حل‌گر: {candidateResult.solver_status} · نسخه موتور: {candidateResult.engine_version} · واجد شرایط تولید: خیر</p>}
                         {candidateResult.nutrient_coverage_status === "partial" && <div className="notice-banner compact"><ShieldAlert size={18} /><div><strong>نیازمندی‌های خارج از پوشش مواد منتخب</strong><p>{(candidateResult.omitted_requirement_ids ?? []).map((id: string) => referenceNutrientLabel(id)).join("، ") || "فهرست در دسترس نیست"}</p><p>این موارد نامشخص هستند، نه صفر؛ حل‌گر فقط قیود دارای داده مشترک را رعایت کرده است.</p></div></div>}
                         {candidateResult.cost_per_kg_as_fed !== undefined && candidateResult.cost_per_kg_as_fed !== null && <p>هزینه هر کیلو خوراک: <strong>{Number(candidateResult.preview_only && candidateResult.currency === "IRR" ? Number(candidateResult.cost_per_kg_as_fed) / 10 : candidateResult.cost_per_kg_as_fed).toLocaleString("fa-IR")} {candidateResult.preview_only && candidateResult.currency === "IRR" ? "تومان" : candidateResult.currency}</strong></p>}
