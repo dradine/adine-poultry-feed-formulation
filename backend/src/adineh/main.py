@@ -11,6 +11,7 @@ from dataclasses import asdict, replace
 from typing import Any
 from pathlib import Path, PurePosixPath
 from uuid import UUID
+from types import SimpleNamespace
 
 import scipy
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -34,6 +35,8 @@ from .database import (
     create_tenant_for_user,
     fetch_requirement_profiles,
     fetch_ingredient_reference_library,
+    fetch_ingredient_use_policies,
+    fetch_auto_ingredient_pool,
     list_engine_runs,
     persist_engine_run,
     fetch_v1_1_lot_matrix_snapshot,
@@ -65,7 +68,13 @@ from .research_bank import (
     get_iran_bank_records,
 )
 from .engine import analyze, formulate, request_snapshot_hash
-from .engine_guard import preview_ingredient_use_policies, resolve_request_requirements
+from .engine_guard import (
+    OPERATIONAL_STRAIN_PROFILE_IDS,
+    preview_ingredient_use_policies,
+    resolve_request_requirements,
+    resolve_ingredient_use_policy_map,
+    validate_formulation_coverage,
+)
 from .engine_v1_1_adapter import V11AdapterError, build_v1_1_lot_matrix_preview, validate_approved_lot_assay_cohort
 from .engine_v163_adapter import (
     V163AdapterError,
@@ -74,10 +83,17 @@ from .engine_v163_adapter import (
     _build_ingredients as _v163_build_ingredients,
     _build_constraints as _v163_build_constraints,
     _validate_active_metadata,
+    _v163_validate,
 )
 from .errors import AdinehError
 from .provenance import sha256_snapshot
-from .requirements import RequirementContext, profiles_for_exact_analysis, resolve_requirements, validate_research_omitted_requirement_ids
+from .requirements import (
+    RequirementContext,
+    profiles_for_exact_analysis,
+    resolve_requirements,
+    eligible_requirement_ids,
+    validate_research_omitted_requirement_ids,
+)
 from .indian_river_analysis import analyze_indian_river_reference_formula
 from adineh_v163 import indian_river
 from adineh_v163.breeder_specs import BreederSpecError, BreederSpecResolver
@@ -89,6 +105,7 @@ from .nasem2026_preview import (
 )
 from .schemas import (
     FormulationRequest,
+    AutoFormulationRequest,
     RationAnalysisRequest,
     RationAnalysisIngredient,
     NutrientValue,
