@@ -78,6 +78,7 @@ class RationAnalysisIngredient(StrictModel):
     """Client identifies the lot only; the API resolves assay and price evidence server-side."""
     ingredient_id: str = Field(min_length=1, max_length=100)
     lot_id: str | None = Field(default=None, max_length=80)
+    variant_id: str | None = Field(default=None, max_length=80)
     canonical_name: str = Field(min_length=1, max_length=160)
     nutrients: dict[str, NutrientValue] = Field(default_factory=dict)
     cost_per_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
@@ -830,6 +831,10 @@ class AutoFormulationRequest(StrictModel):
     age_day: int = Field(ge=0, le=365)
     live_weight_g: float = Field(gt=0, allow_inf_nan=False)
     sex_basis: Literal["male", "female", "as_hatched", "mixed"] = "as_hatched"
+    target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    market_class: str | None = Field(default=None, max_length=80)
+    early_developing: bool = False
+    digestibility_preference: Literal["SID", "digestible", "total"] | None = None
     bird_count: int | None = Field(default=None, gt=0)
     target_price_per_kg: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     currency: str = Field(default="IRR", min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
