@@ -181,3 +181,17 @@ Vendor workflow `51862886210` موفق شد:
 بازبینی مجدد فایل‌های جاری نشان داد schema `AutoFormulationRequest` از قبل در `backend/src/adineh/schemas.py` وجود دارد و تست‌های قرارداد آن در `backend/tests/test_auto_formulation_request.py` ثبت شده‌اند. شکاف واقعی، نبود route اجرایی و pool انتخاب server-side است، نه نبود schema. متن بخش‌های قبلی این سند بر همین اساس اصلاح شد.
 
 همچنین در `backend/src/adineh/engine_v163_adapter.py` مقدار `price_available=has_price` به Ingredient داخلی موتور منتقل شد؛ بنابراین وضعیت «بدون قیمت» دیگر به‌اشتباه به‌عنوان قیمت صفر/دارای قیمت تفسیر نمی‌شود. تست API-adapter جدید در `backend/tests/test_engine_v163_adapter.py` این رفتار را برای یک lot دارای assay تأییدشده و بدون price بررسی می‌کند. این حالت فقط تحلیل/ساخت غیر اقتصادی را آماده می‌کند و هنوز endpoint auto-build یا pool عملیاتی را ایجاد نمی‌کند.
+
+---
+
+## الحاقیه 2026-12-26 — مسیر Auto Build
+
+- endpoint سروری `/v1/rations/formulate/auto` و دکمه رابط «ساخت جیره خودکار» به شاخه متصل به Railway افزوده شد.
+- موتور موجود v1.6.3 و LP موجود استفاده می‌شوند؛ solver موازی ایجاد نشده است.
+- lot pool به‌صورت server-side و tenant-scoped از lotهای verified با variant دقیق approved، assay هم‌محموله approved، source-version approved و policy مصرف approved تشکیل می‌شود.
+- قیمت اجباری نیست: در pool بدون قیمت، LP با objective نام‌دار `MIN_NORMALIZED_NUTRIENT_SUPPLY` اجرا می‌شود؛ قیمت ساختگی یا صفر به‌عنوان داده اقتصادی استفاده نمی‌شود. اگر قیمت کامل موجود باشد، هدف قیمت با کمینه‌سازی فاصله مطلق از target اجرا می‌شود و سقف سخت نیست.
+- گیت پوشش کامل نیازمندی‌ها و ماتریس مواد مغذی بدون تغییر باقی مانده است. داده ناقص صفر فرض نمی‌شود.
+- وضعیت زنده فعلی اجازه ساخت جیره نمی‌دهد: 27 پروفایل approved نیازمندی همگی partial؛ 2 lot غیر verified؛ 0 assay؛ 0 variant؛ 0 policy تأییدشده؛ 24 tenant ingredient بدون nutrient profile. قیمت‌های ثبت‌شده به‌تنهایی کافی نیستند.
+- در نتیجه، endpoint باید با فهرست blockers پاسخ دهد؛ هرگونه پرکردن داده‌های آزمایشگاهی یا تأیید علمی ساختگی ممنوع است. Candidate خروجی نیز تا زمان تکمیل همه گیت‌ها و تأیید نهایی، production-eligible نیست.
+- آزمون نهایی و deploy فقط پس از مشاهده CI موفق آخرین SHA انجام شود.
+
