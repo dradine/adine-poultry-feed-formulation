@@ -236,6 +236,10 @@ def test_auto_formulation_persists_candidate_only_after_all_gates(monkeypatch):
         assert len(candidate["candidate_hash"]) == 64
         assert len(candidate["lines"]) == 2
         assert all(line["lot_id"] and line["inclusion_fraction"] > 0 for line in candidate["lines"])
+        assert candidate["cost_per_kg_as_fed"] is None
+        assert kwargs["validation_snapshot"]["rounded_validation"]["valid"] is True
+        assert kwargs["output_snapshot"]["rounding_decimals_used"] == 5
+        assert sum(kwargs["output_snapshot"]["inclusions"].values()) == pytest.approx(1.0)
         return {"engine_run_id": "00000000-0000-0000-0000-000000000099"}
 
     monkeypatch.setattr(main_module, "fetch_requirement_profiles", fake_profiles)
