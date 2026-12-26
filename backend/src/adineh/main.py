@@ -3297,6 +3297,127 @@ async def formulate_ration_auto(
         )
         if payload.target_price_per_kg is not None and not price_complete:
             warnings.append("Target price cannot be evaluated because a complete, current, single-currency price set is unavailable.")
+
+        flock_snapshot = {
+            "strain_profile_id": payload.strain_profile_id,
+            "age_day": payload.age_day,
+            "live_weight_g": payload.live_weight_g,
+            "sex_basis": payload.sex_basis,
+            "target_market_weight_g": payload.target_market_weight_g,
+            "market_class": market_class,
+            "early_developing": payload.early_developing,
+            "bird_count": payload.bird_count,
+        }
+        requirement_snapshot = [asdict(item) for item in decisions]
+        ingredient_snapshot = [
+            {
+                "ingredient_id": item.ingredient_id,
+                "variant_id": item.variant_id,
+                "lot_id": item.lot_id,
+                "canonical_name": item.canonical_name,
+                "min_inclusion": item.min_inclusion,
+                "max_inclusion": item.max_inclusion,
+                "provenance": item.provenance.model_dump(mode="json"),
+                "nutrients": {
+                    nutrient_id: record.model_dump(mode="json")
+                    for nutrient_id, record in item.nutrients.items()
+                },
+                "cost_per_kg": item.cost_per_kg if price_complete else None,
+                "cost_currency": item.cost_currency if price_complete else None,
+                "cost_provenance": item.cost_provenance.model_dump(mode="json") if price_complete and item.cost_provenance else None,
+            }
+            for item in ingredients
+        ]
+        input_snapshot = {
+            "flock": flock_snapshot,
+            "requirements": requirement_snapshot,
+            "ingredients": ingredient_snapshot,
+            "ingredient_use_policy_manifest": policy_map,
+            "price_pool_complete": price_complete,
+            "target_price_per_kg": payload.target_price_per_kg,
+            "objective_name": objective_name,
+        }
+        output_snapshot = {
+            "inclusions": fractions,
+            "ingredients": candidate_rows,
+            "nutrient_totals": totals,
+            "analysis": analysis,
+            "cost_per_kg_as_fed": cost_per_kg,
+            "currency": currency if price_complete else None,
+            "objective_name": objective_name,
+            "objective_value": result.objective_value,
+            "target_price_gap_per_kg": target_gap,
+        }
+        source_manifest: list[dict[str, Any]] = []
+        for decision in decisions:
+            source_manifest.append({
+                "record_type": "requirement",
+                "nutrient_id": decision.nutrient_id,
+                "source_id": decision.source_id,
+                "source_version": decision.source_version,
+                "source_hash": decision.source_hash,
+                "source_locator": decision.source_locator,
+                "evidence_class": decision.evidence_class,
+            })
+        for item in ingredients:
+            source_manifest.append({
+                "record_type": "ingredient_assay",
+                "ingredient_id": item.ingredient_id,
+                "variant_id": item.variant_id,
+                "lot_id": item.lot_id,
+                "source_id": item.provenance.source_id,
+                "source_version": item.provenance.source_version,
+                "source_hash": item.provenance.source_hash,
+                "source_locator": item.provenance.locator,
+                "evidence_class": item.provenance.evidence_class,
+            })
+        for ingredient_id, policy in policy_map.items():
+            source_manifest.append({
+                "record_type": "ingredient_use_policy",
+                "ingredient_id": ingredient_id,
+                **policy,
+            })
+        source_snapshot_hash = sha256_snapshot(input_snapshot)
+        persistence: dict[str, Any] = {"persisted": False, "reason": "AUTHENTICATED_ACTOR_REQUIRED"}
+        if principal.user_id:
+            try:
+                persisted = await persist_engine_run(
+                    tenant_id=tenant_id,
+                    actor_user_id=principal.user_id,
+                    engine_id="ration_auto_v163",
+                    semantic_version="1.6.3+auto.1",
+                    source_snapshot_hash=source_snapshot_hash,
+                    input_snapshot=input_snapshot,
+                    output_snapshot=output_snapshot,
+                    result_class="candidate_only",
+                    source_manifest=source_manifest,
+                    validation_snapshot={
+                        "independent_validation": {
+                            "passed": bool(independent.passed),
+                            "errors": list(independent.errors),
+                            "mass_fraction": float(independent.mass_fraction),
+                        },
+                        "requirement_coverage_complete": True,
+                        "ingredient_matrix_complete": True,
+                        "production_eligible": False,
+                    },
+                    solver_name="scipy.optimize.linprog",
+                    solver_version=getattr(scipy, "__version__", None),
+                    candidate={
+                        "status": "CANDIDATE_NOT_APPROVED",
+                        "production_eligible": False,
+                        "approval_required": True,
+                        "objective_name": objective_name,
+                    },
+                )
+                persistence = {
+                    "persisted": True,
+                    "engine_run_id": persisted["engine_run_id"],
+                    "source_snapshot_hash": source_snapshot_hash,
+                }
+            except HTTPException as exc:
+                warnings.append(f"Candidate computed but durable draft persistence failed: {exc.detail}")
+                persistence = {"persisted": False, "reason": "PERSISTENCE_FAILED", "detail": exc.detail}
         return {
             "status": "CANDIDATE_NOT_APPROVED",
             "result_class": "candidate_only",
@@ -3340,7 +3461,7 @@ async def formulate_ration_auto(
             },
             "approval_required": True,
             "production_eligible": False,
-            "persistence": {"persisted": False, "reason": "AUTO_DRAFT_PERSISTENCE_NOT_YET_CONNECTED"},
+            "persistence": persistence,
             "warnings": warnings + [
                 "This is an automatically generated candidate, not an approved production formula.",
                 "Feed-mill feasibility, premix compatibility, pellet quality, mixing uniformity and on-farm validation still require review.",
