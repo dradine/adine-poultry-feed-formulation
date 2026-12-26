@@ -605,3 +605,37 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - شناسه موتور مورد استفاده: `ration_auto_v163`، نسخه معنایی `1.6.3+auto.1`؛ پیش از فعال شدن persistence باید همین هویت نرم‌افزاری پس از CI در `engine_versions` با وضعیت `test_passed` ثبت شود.
 - ثبت engine version صرفاً تأیید تست نرم‌افزار است و تأیید منبع علمی، مواد اولیه یا مجوز تولید نیست.
 
+---
+
+## 2026-12-26 — ثبت engine version و انتشار رابط ساخت خودکار
+
+### CI نهایی
+- Code commit آزمون‌شده: `bb00b46fd738ad7afdfe4b581d06b3a7a8ae0af2`
+- Vendor and validate: run `51870981718` — SUCCESS؛ موتور v1.6.3: 1149 passed، بانک مواد ایران: 489 passed، یکپارچگی مستقل: 5 passed.
+- Adineh CI PR: run `51870985794` — SUCCESS؛ backend، API image/smoke، frontend/PWA/browser.
+- Stage 8 local database: run `51870985820` — SUCCESS؛ migration/seed، pgTAP، race و backup/restore.
+- گزارش قابل ممیزی: `backend/docs/CI_TEST_REPORT_AUTO_FORMULATION_2026-12-26_FA.md`.
+- migration `20261226020000_register_ration_auto_v163_after_ci.sql` با موفقیت روی Supabase زنده اعمال شد. رجیستری `engine_versions` اکنون `ration_auto_v163 / 1.6.3+auto.1` را با `approval_status=test_passed`، code commit بالا و test report hash ثبت می‌کند. این فقط تأیید نرم‌افزار است، نه تأیید علمی یا مجوز تولید.
+
+### انتشار Railway
+- سرویس جدید `Adineh Ration Frontend` با شناسه `2cc63af0-b3c9-4a4c-9897-61aeac331e84` ساخته شد؛ source روی commit `b753ca19d2106b6f6d2dab49c88931ca91c36ed4` pin شده است.
+- URL: `https://adineh-ration-frontend-production.up.railway.app`
+- Deployment: `541cd05d-d52c-4c91-9bbf-41bdb26e782f` — SUCCESS؛ Caddy log: server running.
+- API موجود `Adineh API` با deployment `a6b9aa2b-44cb-48ae-ad9c-89d7c8dd8f33` روی همان commit — SUCCESS؛ لاگ‌های API درخواست‌های Supabase را با HTTP 200 نشان دادند.
+- CORS برای domain جدید تنظیم شد. Frontend جدید از Supabase project `rizjpwmyvxvtbyzcnnvr` استفاده می‌کند.
+- سرویس قبلی `Adineh Frontend` و custom domain `app.adinepoultryhealth.ir` دست‌نخورده باقی ماندند؛ هیچ DNS یا custom-domain تغییری انجام نشد.
+- Railway روی trial/free allowance است؛ currentBill و projectedBill هر دو صفر، balance credit برابر 5 USD. سرویس جدید sleep-enabled است؛ هیچ plan upgrade انجام نشد.
+
+### مانع داده زنده — پس از انتشار دوباره راستی‌آزمایی شد
+- tenant ingredients: 24، همگی `nutrient_profile_missing`.
+- lots: 2، verified: 0.
+- ingredient analyses: 0؛ variants: 0؛ approved use policies: 0.
+- approved ingredient reference profiles: 0.
+- requirement profiles approved: 27؛ complete approved: 0؛ همگی coverage partial.
+- بنابراین دکمه ساخت خودکار در API زنده باید BLOCKED برگرداند و هیچ فرمولی تولید یا ذخیره نکند. Candidate موفق فقط پس از تکمیل requirement coverage، reference/lot matrix، variant و policy gates ساخته و immutable ذخیره می‌شود.
+- در source scope بعضی breeder profiles صریحاً AA digestible (نه SID) و phosphorus source-specific (نه classical availability) دارند؛ این‌ها نباید با تبدیل یا alias به سیستم دیگری تبدیل شوند.
+- NASEM Table 14-1/14-3 هنوز draft/blocked هستند؛ Table 14-3 نیز research diet ME و BW lookup محدود دارد. منبع ناقص یا حل‌نشده نباید برای دور زدن coverage استفاده شود.
+
+### وضعیت PR
+- PR #4 همچنان Draft و unmerged؛ حفظ شود.
+
