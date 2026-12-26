@@ -144,7 +144,13 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
     result = []
     for item in request.ingredients:
         has_price = item.cost_per_kg is not None
-        if run_mode in {"OPERATIONAL_ANALYSIS", "RESEARCH_PREVIEW"}:
+        if run_mode == "OPERATIONAL_UNPRICED":
+            if has_price or any(value is not None for value in (item.cost_currency, item.cost_basis, item.cost_provenance)):
+                raise V163AdapterError(
+                    "V163_UNPRICED_MODE_HAS_PRICE",
+                    f"{item.ingredient_id}: unpriced formulation must omit all price fields; no dummy price is accepted.",
+                )
+        elif run_mode in {"OPERATIONAL_ANALYSIS", "RESEARCH_PREVIEW"}:
             allowed_price_evidence = {"price_quote"} if run_mode == "OPERATIONAL_ANALYSIS" else {"user_entered", "price_quote"}
             if has_price:
                 if item.cost_currency != request.currency or item.cost_basis != "per_kg_as_fed":
@@ -230,6 +236,23 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
                 )
             matrix_status = "APPROVED_LOT_ASSAY"
             evidence_class = "APPROVED_SAME_LOT_ASSAY"
+        elif run_mode == "OPERATIONAL_UNPRICED":
+            if (
+                not item.lot_id
+                or not item.variant_id
+                or item.provenance is None
+                or item.provenance.evidence_class != "laboratory"
+                or item.provenance.source_id != "APPROVED_LOT_ANALYSIS_SET"
+                or len(item.provenance.source_hash) != 64
+                or not item.provenance.source_version
+                or not item.provenance.locator
+            ):
+                raise V163AdapterError(
+                    "V163_UNVERIFIED_VARIANT_BOUND_LOT_ASSAY",
+                    f"{item.ingredient_id}: unpriced automatic formulation requires an approved same-tenant assay bound to an exact approved ingredient variant.",
+                )
+            matrix_status = "APPROVED_LOT_ASSAY"
+            evidence_class = "APPROVED_SAME_LOT_ASSAY"
         elif run_mode == "RESEARCH_PREVIEW":
             if item.provenance is None or item.provenance.evidence_class not in {"user_entered", "literature_prior", "laboratory"}:
                 raise V163AdapterError(
@@ -281,7 +304,7 @@ def _build_ingredients(request: Any, run_mode: str, V163Ingredient: Any, Nutrien
             source_id=item.provenance.source_id,
             source_version=item.provenance.source_version,
             source_locator=item.provenance.locator,
-            variant_id=None,
+            variant_id=str(item.variant_id) if getattr(item, "variant_id", None) else None,
             lot_id=str(item.lot_id) if item.lot_id else None,
             price_available=has_price,
         ))
