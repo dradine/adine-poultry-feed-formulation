@@ -102,7 +102,8 @@
 برای رفع شکاف «رجیستری واریانت خالی» بدون ایجاد مجوز تولید، ۴۱ تعریف واریانت از فایل نسخه‌دار بانک مواد اولیه به tenant فعال وارد شد:
 
 - فایل مرجع: `backend/vendor/adineh_v163/package/iran_ingredient_bank/data/catalogs/ingredient_variants.csv`
-- Blob SHA-1 در GitHub: `265c5f0dc4105f32bac3d94a4b812a35a28c5e66`
+- Blob SHA-1 در GitHub: `265c5f0dc4105f32bac3d94a4b812a35a28c5e66`  
+SHA-256 محتوای فایل CSV که در `source_provenance.source_hash` ثبت شد: `f22ac24120bff6569a060957c9117646d3fa7583adcfe389b82b98e299b77a27`
 - تعداد واریانت‌ها: ۴۱
 - تعداد شناسه ماده پوشش‌داده‌شده: ۲۲
 - وضعیت: هر ۴۱ ردیف `approval_status=draft` و `is_active=true` برای ورود به گردش بازبینی؛ هیچ‌کدام approved نیستند.
