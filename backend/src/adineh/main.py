@@ -68,6 +68,8 @@ from .research_bank import (
     get_iran_bank_records,
 )
 from .engine import analyze, formulate, request_snapshot_hash
+from .rounding import round_inclusions_with_mass_balance
+from .validation import independently_validate
 from .engine_guard import (
     OPERATIONAL_STRAIN_PROFILE_IDS,
     preview_ingredient_use_policies,
@@ -3152,6 +3154,12 @@ async def formulate_ration_auto(
             ratio_energy_nutrient_id=item.ratio_energy_nutrient_id,
             ratio_numerator_unit=item.ratio_numerator_unit,
             ratio_denominator_unit=item.ratio_denominator_unit,
+            provenance=SimpleNamespace(
+                source_id=item.source_id,
+                source_version=item.source_version,
+                source_hash=item.source_hash,
+                locator=item.source_locator,
+            ),
         )
         for item in decisions
     ]
