@@ -3189,20 +3189,35 @@ async def formulate_ration_auto(
         warnings: list[str] = []
         if not price_complete:
             objective_name = "MIN_NORMALIZED_NUTRIENT_SUPPLY"
+            objective_constraints = [
+                item for item in constraints
+                if max(
+                    float(item.minimum_per_kg or 0.0),
+                    float(item.maximum_per_kg or 0.0),
+                ) > 0
+            ]
+            if not objective_constraints:
+                return {
+                    "status": "BLOCKED",
+                    "code": "NO_NON_ECONOMIC_OBJECTIVE_BASIS",
+                    "message": "بدون قیمت معتبر، برای هدف غیر‌اقتصادی باید حداقل یک قید مطلق مثبت و نسخه‌دار وجود داشته باشد.",
+                    "production_eligible": False,
+                    "approval_required": True,
+                }
             nutrient_scales = {
                 item.nutrient_id: max(
-                    float(item.minimum_per_kg if item.minimum_per_kg is not None else item.maximum_per_kg or 1.0),
-                    1e-9,
+                    float(item.minimum_per_kg or 0.0),
+                    float(item.maximum_per_kg or 0.0),
                 )
-                for item in constraints
+                for item in objective_constraints
             }
             objective_coefficients = {
                 ingredient.ingredient_id: (
                     sum(
                         float(ingredient.nutrients_per_kg[constraint.nutrient_id])
                         / nutrient_scales[constraint.nutrient_id]
-                        for constraint in constraints
-                    ) / max(len(constraints), 1)
+                        for constraint in objective_constraints
+                    ) / len(objective_constraints)
                 )
                 for ingredient in v163_ingredients
             }
