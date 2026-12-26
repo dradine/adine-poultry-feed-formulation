@@ -134,6 +134,7 @@ def test_auto_formulation_persists_candidate_only_after_all_gates(monkeypatch):
     import adineh.main as main_module
     from adineh.main import app
     from adineh.schemas import RationAnalysisIngredient, NutrientValue, SourceProvenance
+    from adineh.requirements import RequirementDecision
     from adineh.security import TenantPrincipal, require_tenant_context
 
     matrix = SourceProvenance(
@@ -143,7 +144,7 @@ def test_auto_formulation_persists_candidate_only_after_all_gates(monkeypatch):
         locator="ingredient_lots/lot/approved-analyses",
         evidence_class="laboratory",
     )
-    decision = SimpleNamespace(
+    decision = RequirementDecision(
         nutrient_id="CP", value=200.0, unit="g/kg", basis="as_fed",
         digestibility_system="total", energy_system=None,
         evidence_class="breeder_recommendation", source_id="BREEDER_SPEC",
