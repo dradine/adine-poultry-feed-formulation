@@ -130,25 +130,35 @@ def independently_validate(candidate, ingredients, requirements, *, currency, to
             "source_locator": req.provenance.locator,
         })
 
-    recomputed_cost = 0.0
-    for iid, fraction in checked_fractions.items():
-        ing = by_id[iid]
-        if ing.cost_currency != currency or ing.cost_basis != "per_kg_as_fed":
-            raise InputValidationError("Independent validator cost metadata mismatch")
-        ingredient_cost = _finite(ing.cost_per_kg, f"independent cost {iid}")
-        if ingredient_cost < 0:
-            raise InputValidationError("Independent validator found negative ingredient cost")
-        recomputed_cost += fraction * ingredient_cost
-    supplied_cost = _finite(candidate.get("cost_per_kg_as_fed"), "candidate cost")
-    if supplied_cost < 0:
-        raise InputValidationError("Independent validator found negative candidate cost")
-    if abs(recomputed_cost - supplied_cost) > tolerance_value * max(1.0, abs(recomputed_cost)):
-        raise InputValidationError("Independent cost recomputation mismatch")
+    recomputed_cost: float | None = None
+    if currency is None:
+        if candidate.get("cost_per_kg_as_fed") is not None:
+            raise InputValidationError("Unpriced candidate must not claim a cost.")
+        for iid, ing in by_id.items():
+            if any(getattr(ing, field, None) is not None for field in (
+                "cost_per_kg", "cost_currency", "cost_basis", "cost_provenance"
+            )):
+                raise InputValidationError(f"Unpriced ingredient {iid} contains price metadata.")
+    else:
+        recomputed_cost = 0.0
+        for iid, fraction in checked_fractions.items():
+            ing = by_id[iid]
+            if ing.cost_currency != currency or ing.cost_basis != "per_kg_as_fed":
+                raise InputValidationError("Independent validator cost metadata mismatch")
+            ingredient_cost = _finite(ing.cost_per_kg, f"independent cost {iid}")
+            if ingredient_cost <= 0:
+                raise InputValidationError("Independent validator requires positive verified ingredient prices")
+            recomputed_cost += fraction * ingredient_cost
+        supplied_cost = _finite(candidate.get("cost_per_kg_as_fed"), "candidate cost")
+        if supplied_cost < 0:
+            raise InputValidationError("Independent validator found negative candidate cost")
+        if abs(recomputed_cost - supplied_cost) > tolerance_value * max(1.0, abs(recomputed_cost)):
+            raise InputValidationError("Independent cost recomputation mismatch")
 
     return {
         "valid": all(x["valid"] for x in nutrient_checks),
         "mass_balance": float(total),
-        "recomputed_cost": float(recomputed_cost),
+        "recomputed_cost": float(recomputed_cost) if recomputed_cost is not None else None,
         "nutrients": nutrient_checks,
     }
 
