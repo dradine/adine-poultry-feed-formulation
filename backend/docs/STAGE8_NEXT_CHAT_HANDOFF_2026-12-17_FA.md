@@ -620,8 +620,8 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 ### انتشار Railway
 - سرویس جدید `Adineh Ration Frontend` با شناسه `2cc63af0-b3c9-4a4c-9897-61aeac331e84` ساخته شد؛ source روی commit `b753ca19d2106b6f6d2dab49c88931ca91c36ed4` pin شده است.
 - URL: `https://adineh-ration-frontend-production.up.railway.app`
-- Deployment: `541cd05d-d52c-4c91-9bbf-41bdb26e782f` — SUCCESS؛ Caddy log: server running.
-- API موجود `Adineh API` با deployment `a6b9aa2b-44cb-48ae-ad9c-89d7c8dd8f33` روی همان commit — SUCCESS؛ لاگ‌های API درخواست‌های Supabase را با HTTP 200 نشان دادند.
+- Deployment: `541cd05d-d52c-4c91-9bbf-41bdb26e782f` — SLEEPING (successful deployment; sleep enabled)؛ Caddy log: server running.
+- API موجود `Adineh API` با deployment `a6b9aa2b-44cb-48ae-ad9c-89d7c8dd8f33` روی همان commit — SLEEPING (successful deployment; sleep enabled)؛ لاگ‌های API درخواست‌های Supabase را با HTTP 200 نشان دادند.
 - CORS برای domain جدید تنظیم شد. Frontend جدید از Supabase project `rizjpwmyvxvtbyzcnnvr` استفاده می‌کند.
 - سرویس قبلی `Adineh Frontend` و custom domain `app.adinepoultryhealth.ir` دست‌نخورده باقی ماندند؛ هیچ DNS یا custom-domain تغییری انجام نشد.
 - Railway روی trial/free allowance است؛ currentBill و projectedBill هر دو صفر، balance credit برابر 5 USD. سرویس جدید sleep-enabled است؛ هیچ plan upgrade انجام نشد.
