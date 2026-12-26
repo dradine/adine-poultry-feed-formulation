@@ -6,9 +6,9 @@ import {
 } from "lucide-react";
 import { localDb, adoptLocalOnlyDataToWorkspace, getLocalCounts, getLocalFormulaDrafts, getLocalIngredientLots, getLocalIngredientAnalyses, getConflictOutbox, resolveConflictUseServer, resolveConflictKeepLocal, saveFormulaDraftLocal, updateFormulaDraftLocal, queueDeleteFormulaDraftLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, saveIngredientAnalysisLocal, markAnalysisReviewed, markLotCoaReviewed, markLotReviewed, type LocalFormulaDraft, type LocalIngredientLot, type LocalIngredientAnalysis, type OutboxOperation } from "./lib/db";
 import { apiBaseUrl, supabase } from "./lib/supabase";
-import { fetchNativeStrainCataloguePreview, fetchV11LotMatrixPreview, formulationEndpoint, tenantAuthHeaders } from "./lib/api";
+import { fetchNativeStrainCataloguePreview, fetchV11LotMatrixPreview, tenantAuthHeaders } from "./lib/api";
 import { downloadIngredientCoa, pullWorkspaceSnapshot, syncPendingOperations } from "./lib/sync";
-import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies, type OfflineLpRequest, type NutrientObservation } from "./lib/solver";
+import { getApprovedIngredientUsePolicy, hasApprovedIngredientUsePolicies } from "./lib/solver";
 import { useAuthWorkspace } from "./lib/auth";
 import { PersianDateInput } from "./components/PersianDateInput";
 import { INGREDIENT_ANALYSIS_NUTRIENTS, defaultAssayUnit, defaultDigestibilitySystem, defaultEnergySystem } from "./lib/nutrients";
@@ -114,7 +114,7 @@ function lotReadinessReason(lot: LocalIngredientLot, analyses: LocalIngredientAn
 }
 
 export default function App() {
-  const { workspace, workspaces, session, loading: authWorkspaceLoading, localOnly, signOut, selectWorkspace, switchToAccountMode } = useAuthWorkspace();
+  const { workspace, workspaces, session, localOnly, signOut, selectWorkspace, switchToAccountMode } = useAuthWorkspace();
   const [page, setPage] = useState<Page>("dashboard");
   const [online, setOnline] = useState(navigator.onLine);
   const [counts, setCounts] = useState({ ingredients: 0, drafts: 0, pendingSync: 0 });
@@ -1508,38 +1508,6 @@ export default function App() {
     setRationCompositionCloudMessage(error
       ? "ذخیره ابری انجام نشد: " + error.message
       : "ترکیب جیره در فضای کاری ذخیره شد و پس از ورود به همین فضا در دستگاه‌های دیگر قابل بازیابی است.");
-  }
-
-  async function persistCandidateCustomIngredient(item: RationCatalogIngredient) {
-    const existing = tenantIngredientRecords.find((record) => record.code === item.ingredient_id);
-    const record: ManagedTenantIngredient = existing ?? {
-      id: item.ingredient_id,
-      code: item.ingredient_id,
-      name: item.canonical_name,
-      category: item.ingredient_group,
-      grade: item.grade ?? null,
-      manufacturer: item.manufacturer ?? null,
-      sku: item.sku ?? null,
-      aliases: item.aliases ?? [],
-      nutrient_profile: {},
-      scientific_status: "nutrient_profile_missing",
-      archived_at: null,
-      record_version: 0,
-      cloud: false,
-    };
-    const nutrientProfile = { ...(record.nutrient_profile ?? {}), ...(item.nutrient_profile ?? {}) };
-    const hasNumericProfile = Object.values(nutrientProfile).some((entry: any) =>
-      entry && typeof entry === "object" && entry.value !== null && entry.value !== undefined && entry.value !== "" && Number.isFinite(Number(entry.value))
-    );
-    await updateManagedTenantIngredient(record, {
-      canonical_name: item.canonical_name,
-      grade: item.grade ?? record.grade ?? null,
-      manufacturer: item.manufacturer ?? record.manufacturer ?? null,
-      sku: item.sku ?? record.sku ?? null,
-      aliases: [...new Set([...(record.aliases ?? []), ...(item.aliases ?? [])])],
-      nutrient_profile: nutrientProfile,
-      scientific_status: hasNumericProfile ? "awaiting_review" : "nutrient_profile_missing",
-    }, "updated");
   }
 
   async function updateManagedTenantIngredient(
