@@ -85,5 +85,5 @@ def test_cost_aware_rounding_rejects_missing_or_zero_price():
     ingredients = [ingredient("a", 0), ingredient("b", 100)]
     with pytest.raises(InputValidationError, match="Positive verified price"):
         round_inclusions_with_mass_balance(
-            {"a": 0.5, "b": 0.5}, ingredients, 2, prefer_low_cost=True
+            {"a": 0.335, "b": 0.665}, ingredients, 2, prefer_low_cost=True
         )
