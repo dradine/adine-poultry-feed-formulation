@@ -56,11 +56,14 @@ def round_inclusions_with_mass_balance(
         iid = item.ingredient_id
         minimum = float(item.min_inclusion)
         maximum = float(item.max_inclusion)
-        cost = float(item.cost_per_kg) if prefer_low_cost else None
+        try:
+            cost = float(item.cost_per_kg) if prefer_low_cost else None
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise InputValidationError(f"Cost-aware rounding requires a numeric price for {iid}") from exc
         if not all(math.isfinite(value) for value in (minimum, maximum)):
             raise InputValidationError(f"Non-finite rounding metadata for {iid}")
-        if prefer_low_cost and (cost is None or not math.isfinite(cost) or cost <= 0):
-            raise InputValidationError(f"Positive verified price is required for cost-aware rounding of {iid}")
+        if prefer_low_cost and (cost is None or not math.isfinite(cost) or cost < 0):
+            raise InputValidationError(f"Invalid price metadata for cost-aware rounding of {iid}")
         if minimum < 0 or maximum > 1 or minimum > maximum:
             raise InputValidationError(f"Invalid rounding metadata for {iid}")
 
