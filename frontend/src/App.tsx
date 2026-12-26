@@ -3399,10 +3399,12 @@ export default function App() {
                         })}
                         {!Array.isArray(candidateResult.alternatives) && (candidateResult.preview_only
                           ? <small>نوع خروجی: پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · وضعیت ذخیره: {candidateResult.persistence?.persisted ? "سرور" : "ثبت نشده"}</small>
-                          : <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>)}
+                          : candidateResult.status === "BLOCKED"
+                            ? <small>حل‌گر اجرا نشد؛ به علت ناقص بودن گیت‌های علمی/مواد اولیه هیچ فرمولی تولید نشده است.</small>
+                            : <small>اعتبارسنجی مستقل: {candidateResult.independent_validation?.valid ? "موفق" : "ناموفق"} · پس از گرد کردن: {candidateResult.rounded_validation?.valid ? "موفق" : candidateResult.rounded_validation ? "ناموفق" : "نامشخص"} · ذخیره: {candidateResult.persistence?.persisted ? "سرور" : candidateResult.offline ? "محلی" : "ثبت نشد"}</small>)}
                         {lastFormulationRequest && !Array.isArray(candidateResult.alternatives) && (candidateResult.rounded_inclusions || candidateResult.inclusions) && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(candidateResult.rounded_inclusions ?? candidateResult.inclusions, "Candidate فعلی")}>انتخاب این جیره برای ویرایش دستی</button>}
                         {candidateResult.warnings?.map((warning: string, index: number) => <small key={index}>{warning}</small>)}
-                        <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>
+                        {candidateResult.status === "BLOCKED" ? <p className="muted-note">هیچ جیره‌ای ساخته یا ذخیره نشده است. پس از تکمیل داده‌های تأییدشده می‌توان دوباره ساخت خودکار را اجرا کرد.</p> : <p className="muted-note">این خروجی فقط Candidate است و برای تولید یا تغذیه تأیید نشده است.</p>}
                       </div>
                     )}
                     {workbenchBaseInclusions && (
