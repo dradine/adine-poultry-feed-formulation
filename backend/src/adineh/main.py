@@ -3184,7 +3184,8 @@ async def formulate_ration_auto(
             engine_request, NutrientConstraint, RatioConstraint
         )
         objective_coefficients = None
-        objective_name = "MIN_COST"
+        target_price_objective = bool(price_complete and payload.target_price_per_kg is not None)
+        objective_name = "MIN_TARGET_PRICE_GAP" if target_price_objective else "MIN_COST"
         warnings: list[str] = []
         if not price_complete:
             objective_name = "MIN_NORMALIZED_NUTRIENT_SUPPLY"
@@ -3215,6 +3216,7 @@ async def formulate_ration_auto(
             run_mode="OPERATIONAL",
             objective_coefficients=objective_coefficients,
             objective_name=objective_name,
+            target_cost_per_kg=float(payload.target_price_per_kg) if target_price_objective else None,
         )
         if result.status != "OPTIMAL":
             return {
@@ -3309,7 +3311,7 @@ async def formulate_ration_auto(
             "currency": currency if price_complete else None,
             "target_price_per_kg": payload.target_price_per_kg,
             "target_price_gap_per_kg": target_gap,
-            "target_price_objective_applied": False,
+            "target_price_objective_applied": target_price_objective,
             "inclusions": fractions,
             "ingredients": candidate_rows,
             "nutrient_totals": totals,
