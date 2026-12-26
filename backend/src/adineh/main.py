@@ -3352,7 +3352,7 @@ async def formulate_ration_auto(
             "production_eligible": False,
             "approval_required": True,
         }
-    except FormulationError as exc:
+    except ValueError as exc:
         return {
             "status": "NO_FEASIBLE_CANDIDATE",
             "code": "AUTO_FORMULATION_INPUT_REJECTED",
