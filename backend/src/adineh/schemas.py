@@ -828,7 +828,7 @@ class AutoFormulationRequest(StrictModel):
     optional and must never replace verified lot pricing or scientific gates.
     """
     strain_profile_id: str = Field(min_length=1, max_length=100)
-    age_day: int = Field(ge=0, le=365)
+    age_day: int = Field(ge=0, le=70)
     live_weight_g: float = Field(gt=0, allow_inf_nan=False)
     sex_basis: Literal["male", "female", "as_hatched", "mixed"] = "as_hatched"
     target_market_weight_g: float | None = Field(default=None, gt=0, allow_inf_nan=False)
