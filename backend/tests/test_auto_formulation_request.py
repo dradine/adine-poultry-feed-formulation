@@ -228,7 +228,7 @@ def test_auto_formulation_persists_candidate_only_after_all_gates(monkeypatch):
 
     async def fake_persist(**kwargs):
         assert kwargs["engine_id"] == "ration_auto_v163"
-        assert kwargs["semantic_version"] == "1.6.3+auto.1"
+        assert kwargs["semantic_version"] == "1.6.3+auto.2"
         assert kwargs["result_class"] == "candidate_only"
         assert len(kwargs["source_manifest"]) >= 5
         candidate = kwargs["candidate"]
