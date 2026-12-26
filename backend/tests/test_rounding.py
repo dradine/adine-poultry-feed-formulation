@@ -67,3 +67,25 @@ def test_rounding_clamps_tiny_negative_solver_noise():
     )
     assert rounded == {"a": 0.0, "b": 0.5, "c": 0.5}
     assert sum(rounded.values()) == pytest.approx(1.0, abs=1e-10)
+
+
+def test_unpriced_rounding_uses_capacity_and_stable_id_without_dummy_cost():
+    ingredients = [
+        SimpleNamespace(ingredient_id="b", cost_per_kg=None, min_inclusion=0.0, max_inclusion=1.0),
+        SimpleNamespace(ingredient_id="a", cost_per_kg=None, min_inclusion=0.0, max_inclusion=1.0),
+    ]
+    rounded = round_inclusions_with_mass_balance(
+        {"a": 0.333333, "b": 0.666667}, ingredients, 5, prefer_low_cost=False
+    )
+    assert rounded == {"b": 0.66667, "a": 0.33333}
+    assert sum(rounded.values()) == pytest.approx(1.0, abs=1e-10)
+
+
+def test_cost_aware_rounding_rejects_missing_price():
+    ingredients = [ingredient("a", 100), SimpleNamespace(
+        ingredient_id="b", cost_per_kg=None, min_inclusion=0.0, max_inclusion=1.0
+    )]
+    with pytest.raises(InputValidationError, match="numeric price"):
+        round_inclusions_with_mass_balance(
+            {"a": 0.335, "b": 0.665}, ingredients, 2, prefer_low_cost=True
+        )

@@ -1,0 +1,6 @@
+﻿source_sheet,source_row,cell_1,cell_2,cell_3,cell_4,cell_5,cell_6,cell_7,cell_8
+NASEM_Table14-6_Anomalies,1,NASEM Table 14-6 — source anomaly review,,,,,,,
+NASEM_Table14-6_Anomalies,2,"The 53.8 g/day value is preserved as printed. The row is for Feed conversion, not the BWG response row; therefore it is a review item, not a confirmed error.",,,,,,,
+NASEM_Table14-6_Anomalies,3,,,,,,,,
+NASEM_Table14-6_Anomalies,4,Reference,Age period,Gender,Strain,Printed BW gain,PDF locator,Reason for review,Use status
+NASEM_Table14-6_Anomalies,5,"Cemin et al., 2017",1–12 d,Male,Cobb 500,53.8 g/day,PDF p.418; Table 14-6,"The table places 53.8 in the BW-gain column for a row whose response criterion is Feed conversion; adjacent row for BWG has 29.4 g/day. This is not proven to be an error because response criteria differ, but primary-study and unit confirmation are required before using the record for model calibration.",REVIEW_PRIMARY_STUDY_BEFORE_PERFORMANCE_USE

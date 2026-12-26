@@ -202,3 +202,61 @@ All 52 source versions and all 13 requirement profiles remain `draft`. There are
 No schema or migration changes were made. The active optimizer now shares the v1.1 assay-cohort validator: only verified lots with approved/accepted COA and active approved analyses with reviewer/time, method, sample date and lab can be used. All analyses for a lot must belong to one sample date and one lab; superseded_at is explicitly selected and checked. This prevents cross-date/cross-lab nutrient mixing before solver input construction.
 
 Source registry remains: 47 source_documents (1 non_commercial NANP metadata record), 52 source_versions (all draft, 0 approved), 13 requirement_profiles (all draft). No operational lots, prices or laboratory analyses exist. Migration set remains unchanged at 75/75 and RLS remains 36/36.
+
+
+## Live reconciliation after free-tier hardening — 2026-12-10
+
+- Supabase project 'rizjpwmyvxvtbyzcnnvr': ACTIVE_HEALTHY, organization Free; no paid branch/project was created.
+- Applied migration history: 79. The four v1.6.3 hardening migrations are applied and their version/name records are reconciled to the canonical migration filenames in Git:
+  - 20261206110000_atomic_lot_price_recording
+  - 20261206120000_assay_cohort_supersession
+  - 20261206130000_serialize_assay_cohort_review
+  - 20261206140000_reject_nonfinite_numeric_inputs
+- Four database numeric constraints are present and validated: finite assay value, finite assay uncertainty, energy/digestibility consistency, and finite lot price.
+- RPC functions adineh_record_lot_price and adineh_review_ingredient_analysis exist. Client roles anon and authenticated do not have EXECUTE; service_role has EXECUTE. Price RPC smoke test rejects zero and Infinity without writing data.
+- Public tables: 36; RLS enabled: 36/36; RLS disabled: 0.
+- Security Advisor: 0 findings. Health Advisor: 0 findings. Performance Advisor: 50 unused_index INFO notices; no indexes were removed because the database has no representative operational workload.
+- Live operational counts: tenant_memberships 0, ingredient_lots 0, ingredient_analyses 0, ingredient_lot_prices 0, ingredient_use_policies 0. Approved requirement_profiles 0; approved source_versions 0.
+- Therefore schema hardening is live, but there is no real tenant/lot/COA/assay/price/policy dataset to execute an end-to-end operational ration. Keep all formulation results candidate-only and production NO-GO.
+- GitHub verification on integration commit a280f7e38759205228369132a96fb850e6daba71: Root CI run 48179421258 SUCCESS; v1.6.3 vendor/validation run 48179421125 SUCCESS.
+- Frontend/API parity is not complete: frontend has not yet been connected to /v1/rations/formulate/v1.6.3-preview.
+
+
+## Security follow-up — backend-only lot price writes (2026-12-10)
+
+A live privilege audit found that `authenticated` still had direct INSERT privilege on `ingredient_lot_prices` despite the new atomic price RPC. This could bypass idempotency and serialized validity-window updates. Migration `20261210005728_backend_only_lot_price_writes` has now revoked INSERT from `anon` and `authenticated` and dropped the direct INSERT RLS policy. Live verification: authenticated SELECT=true, INSERT=false, UPDATE=false; anon INSERT=false; direct INSERT policy count=0. The backend route `/v1/ingredients/lots/{lot_id}/price` calls `record_ingredient_lot_price`, which calls the service-role-only `adineh_record_lot_price` RPC. A backend contract test now asserts this route/RPC invariant.
+
+## UI preview integration — 2026-12-10
+
+The frontend now exposes an explicit v1.6.3 Preview action routed to `/v1/rations/formulate/v1.6.3-preview`. The legacy formulation route remains the default and is not removed. Unit tests cover endpoint selection. The new head CI is pending; do not mark this UI change validated until that run completes successfully.
+
+Live migration history: 80 records. Public RLS: 36/36. Security/Health Advisors: no findings. Performance Advisor: 50 unused-index INFO notices; retain indexes. Operational data and approval blockers remain unchanged: zero tenant memberships/lots/assays/prices/policies and zero approved requirement profiles/source versions.
+
+
+---
+
+## Latest live database verification — 2026-12-17 13:09 UTC
+
+This section supersedes earlier live counts/statuses in this file.
+
+- Supabase project `rizjpwmyvxvtbyzcnnvr`, PostgreSQL 17.12, ACTIVE_HEALTHY.
+- Live migrations: 95; latest `20261217114708_stage8_atomic_stock_snapshot_record_hash`.
+- Public tables: 43; RLS enabled 43/43; RLS-disabled public tables: 0.
+- Stage 8 live tables: `ingredient_variants`, `inventory_reservation_batches`, `inventory_reservation_batch_events` are present.
+- Stage 8 live RPCs: atomic stock snapshot, FEFO reservation batch, and reservation-batch transition are present.
+- Security Advisor: no findings. Health Advisor: no findings.
+- Performance Advisor: four unindexed-FK INFO findings (ingredient_lots→ingredient_variants, ingredient_variants→ingredient_catalog, inventory_reservation_batches→inventory_sites, inventory_reservation_batches→ingredient_variants) and 42 unused-index INFO notices.
+- Branch migration `20261217131000_stage8_fk_covering_indexes.sql` covers the four FK findings and passes clean local migration replay/pgTAP, but is not yet applied to live.
+- Ingredient catalogue: 65 entries; ingredient profiles: 91 partial, 40 missing, 2 ambiguous_variant, 0 complete.
+- Source versions: 55, all Draft; requirement profiles: 14, all Draft; approved source/requirement profiles: 0.
+- Operational records: tenants=0, memberships=0, variants=0, lots=0, inventory sites=0, movements=0, reservations=0, reservation batches=0, ingredient-use policies=0, approved lot analyses=0, lot prices=0.
+- No live data was written during this read-only verification.
+
+## Stage 8 CI verification — 2026-12-17
+
+On code HEAD `3aa6454831e77b3857db17e94f469bb0ca925c31`:
+- Root CI push `50064137803` and PR `50064149787`: SUCCESS; backend 946, frontend 64, Playwright 2.
+- Vendor push `50064137797`: SUCCESS; 946 runtime tests + 5 isolated vendor tests; manifest 275 root / 199 core.
+- Stage 8 DB push `50064137823` and PR `50064149814`: SUCCESS; pgTAP 122/122, independent-session reservation/consumption race, and local application-schema backup/restore round-trip all passed.
+
+The local restore drill is not a live Supabase backup/restore. Do not treat it as permission to apply the remaining live migration. Keep `production_eligible=false` until real source/requirement approvals, tenant/lot/COA/assay/price data, two-tenant acceptance, device tests, deployment and human scientific sign-off are complete.

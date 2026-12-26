@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any, Iterable
 
 
@@ -45,6 +46,7 @@ class RequirementDecision:
     source_version_approval_status: str
     strain_profile_approval_status: str
     license_status: str
+    source_version_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,28 @@ class RequirementResolution:
     warnings: tuple[str, ...]
     profile_id: str | None
     ambiguous_nutrients: tuple[str, ...] = ()
+
+
+
+def profiles_for_exact_analysis(strain_profile_id: str, profiles: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Prefer approved exact-strain profiles over draft research fallbacks.
+
+    If the selected strain has at least one fully approved profile, only its
+    approved profiles may participate in exact-formula analysis. Draft/NASEM
+    rows must not silently fill missing nutrients in an otherwise approved
+    partial profile. If no approved profile exists for the selected strain,
+    retain the supplied profiles so the API can expose a clearly blocked
+    research preview without opening the operational analysis gate.
+    """
+    supplied = list(profiles)
+    exact = [profile for profile in supplied if profile.get("strain_profile_id") == strain_profile_id]
+    approved_exact = [
+        profile for profile in exact
+        if profile.get("approval_status") == "approved"
+        and profile.get("source_version_approval_status") == "approved"
+        and profile.get("strain_profile_approval_status") == "approved"
+    ]
+    return approved_exact if approved_exact else supplied
 
 
 def _in_range(value: float | None, low: float | None, high: float | None) -> bool:
@@ -89,6 +113,16 @@ def _scope_matches(profile: dict[str, Any], ctx: RequirementContext) -> bool:
         scope.get("market_weight_max_g"),
     ):
         return False
+    # Some breeder tables overlap at an exact printed weight boundary. A
+    # normalized numeric band must not silently resolve that source ambiguity.
+    blocked_weights = scope.get("blocked_market_weight_g_values") or []
+    if ctx.target_market_weight_g is not None and any(
+        float(ctx.target_market_weight_g) == float(value) for value in blocked_weights
+    ):
+        return False
+    blocked_days = scope.get("blocked_age_day_values") or []
+    if ctx.age_day is not None and any(int(ctx.age_day) == int(value) for value in blocked_days):
+        return False
     return True
 
 
@@ -114,6 +148,38 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         value = row.get("upper_value")
     if value is None:
         raise ValueError("A requirement row needs at least one lower, target, or upper value")
+    for field in ("lower_value", "target_value", "upper_value"):
+        raw = row.get(field)
+        if raw is not None and (not isfinite(float(raw)) or float(raw) < 0):
+            raise ValueError(f"Requirement {field} must be finite and non-negative")
+    if row.get("lower_value") is not None and row.get("upper_value") is not None:
+        if float(row["lower_value"]) > float(row["upper_value"]):
+            raise ValueError("Requirement lower bound exceeds upper bound")
+    target = row.get("target_value")
+    if target is not None:
+        if row.get("lower_value") is not None and float(target) < float(row["lower_value"]):
+            raise ValueError("Requirement target is below lower bound")
+        if row.get("upper_value") is not None and float(target) > float(row["upper_value"]):
+            raise ValueError("Requirement target exceeds upper bound")
+    # A row-specific version takes precedence over the profile version.
+    # Never silently substitute the profile source for an unresolved explicit FK.
+    row_version_id = row.get("source_version_id")
+    row_version = row.get("source_versions") or {}
+    if row_version_id is not None:
+        row_source = row_version.get("source_documents") or {}
+        if not all((row_version.get("version_label"), row_version.get("sha256"), row_source.get("source_id"))):
+            raise ValueError("Explicit requirement source version metadata is incomplete")
+        source_id = row_source["source_id"]
+        source_version = row_version["version_label"]
+        source_hash = row_version["sha256"]
+        source_approval = row_version.get("approval_status", "unknown")
+        license_status = row_source.get("license_status", "unknown")
+    else:
+        source_id = profile["source_id"]
+        source_version = profile["source_version"]
+        source_hash = profile["source_hash"]
+        source_approval = profile.get("source_version_approval_status", "draft")
+        license_status = profile.get("license_status", "unknown")
     return RequirementDecision(
         nutrient_id=str(row["nutrient_id"]),
         value=float(value),
@@ -122,9 +188,9 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         digestibility_system=str(row.get("digestibility_system") or "not_applicable"),
         energy_system=row.get("energy_system"),
         evidence_class=str(profile["evidence_class"]),
-        source_id=str(profile["source_id"]),
-        source_version=str(profile["source_version"]),
-        source_hash=str(profile["source_hash"]),
+        source_id=str(source_id),
+        source_version=str(source_version),
+        source_hash=str(source_hash),
         source_locator=str(row["source_locator"]),
         profile_id=str(profile["requirement_profile_id"]),
         explanation=str(profile.get("policy_label") or profile["evidence_class"]),
@@ -137,9 +203,10 @@ def _decision(profile: dict[str, Any], row: dict[str, Any]) -> RequirementDecisi
         ratio_denominator_unit=row.get("ratio_denominator_unit"),
         coverage_status=str((profile.get("scope") or {}).get("coverage_status", "partial")),
         approval_status=str(profile.get("approval_status", "draft")),
-        source_version_approval_status=str(profile.get("source_version_approval_status", "draft")),
+        source_version_approval_status=str(source_approval),
         strain_profile_approval_status=str(profile.get("strain_profile_approval_status", "draft")),
-        license_status=str(profile.get("license_status", "unknown")),
+        license_status=str(license_status),
+        source_version_id=str(row_version_id) if row_version_id is not None else None,
     )
 
 
@@ -162,6 +229,39 @@ def _nasem_eligible(profile: dict[str, Any], ctx: RequirementContext) -> bool:
     if scope.get("proxy_allowed") is False and ctx.strain_profile_id == "ARIAN":
         return False
     return True
+
+
+
+def eligible_requirement_ids(
+    *,
+    context: RequirementContext,
+    breeder_profiles: Iterable[dict[str, Any]],
+    nasem_profiles: Iterable[dict[str, Any]] = (),
+) -> tuple[str, ...]:
+    """Return the server-source nutrient contract for this exact context.
+
+    The contract is derived only from in-scope source rows that the resolver itself
+    treats as constraints. Reference-only rows are excluded. This does not invent
+    nutrient values and does not claim that a profile marked partial is complete;
+    callers must still enforce the profile coverage gate.
+    """
+    eligible_profiles = [
+        profile for profile in breeder_profiles
+        if _scope_matches(profile, context)
+    ]
+    eligible_profiles.extend(
+        profile for profile in nasem_profiles
+        if _nasem_eligible(profile, context)
+    )
+    nutrient_ids: set[str] = set()
+    for profile in eligible_profiles:
+        for row in profile.get("values", []):
+            if (
+                row.get("constraint_role", "constraint") != "reference_only"
+                and _row_matches(row, context)
+            ):
+                nutrient_ids.add(str(row["nutrient_id"]))
+    return tuple(sorted(nutrient_ids))
 
 
 def resolve_requirements(
@@ -279,3 +379,24 @@ def resolve_requirements(
         profile_id=next(iter(profile_ids)) if len(profile_ids) == 1 else None,
         ambiguous_nutrients=tuple(ambiguous),
     )
+
+
+def validate_research_omitted_requirement_ids(
+    included_requirement_ids: list[str],
+    omitted_requirement_ids: list[str],
+    resolved_requirement_ids: set[str],
+) -> list[str]:
+    """Validate and normalize research-preview requirements omitted for missing ingredient data."""
+    included = [str(value) for value in included_requirement_ids]
+    omitted = [str(value) for value in omitted_requirement_ids]
+    if len(set(included)) != len(included):
+        raise ValueError("Included nutrient requirement IDs must be unique.")
+    if len(set(omitted)) != len(omitted):
+        raise ValueError("Omitted nutrient requirement IDs must be unique.")
+    overlap = set(included) & set(omitted)
+    if overlap:
+        raise ValueError("A nutrient requirement cannot be both included and omitted.")
+    unknown = set(omitted) - set(resolved_requirement_ids)
+    if unknown:
+        raise ValueError("Omitted nutrient requirement IDs must still resolve to exact source rows for this strain/age/sex context.")
+    return sorted(omitted)

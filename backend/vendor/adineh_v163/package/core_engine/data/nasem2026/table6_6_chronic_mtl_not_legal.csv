@@ -1,0 +1,17 @@
+﻿element_compound,printed_value,unit_basis,species_specified,footnote,footnote_meaning_condition
+Calcium,1.5,% diet,Growing poultry (meat birds),b,When diets contain adequate available phosphorus
+Calcium,5,% diet,Laying hen,b,When diets contain adequate available phosphorus
+Copper,250,mg/kg diet,Chicken and turkey,,
+Copper,100,mg/kg diet,Duck,,
+Iodine,300,mg/kg diet,Chicken and turkey,,
+Iron,500,mg/kg diet,Poultry,,
+Magnesium,0.5,% diet,Growing poultry (meat birds),a,a = references listed in NRC (2005)
+Magnesium,0.75,% diet,Laying hens,a,a = references listed in NRC (2005)
+Manganese,2000,mg/kg diet,Chicken,,
+Molybdenum,100,mg/kg diet,Poultry,,
+Phosphorus,1,% diet,Growing poultry (meat birds),c,When diets contain adequate levels of calcium
+Phosphorus,0.8,% diet,Laying hen,c,When diets contain adequate levels of calcium
+Potassium,10000,mg/kg diet,Nonruminants,,
+Selenium,3,mg/kg diet,Poultry,,
+Sodium chloride,1.5,g/kg BW,Poultry,d,"Per body weight, not per kg diet"
+Zinc,500,mg/kg diet,Poultry,,

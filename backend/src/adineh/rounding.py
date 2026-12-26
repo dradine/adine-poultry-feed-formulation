@@ -14,6 +14,8 @@ def round_inclusions_with_mass_balance(
     fractions: Mapping[str, float],
     ingredients: Sequence[Ingredient],
     decimals: int,
+    *,
+    prefer_low_cost: bool = True,
 ) -> dict[str, float]:
     if not isinstance(decimals, int) or decimals < 0 or decimals > 8:
         raise InputValidationError("Rounding decimals must be an integer from 0 to 8")
@@ -49,15 +51,20 @@ def round_inclusions_with_mass_balance(
         return {iid: rounded_ticks[iid] / scale for iid in ingredient_ids}
 
     direction = 1 if residual_ticks > 0 else -1
-    candidates: list[tuple[float, int, str]] = []
+    candidates: list[tuple[float | None, int, str]] = []
     for item in ingredients:
         iid = item.ingredient_id
         minimum = float(item.min_inclusion)
         maximum = float(item.max_inclusion)
-        cost = float(item.cost_per_kg)
-        if not all(math.isfinite(value) for value in (minimum, maximum, cost)):
+        try:
+            cost = float(item.cost_per_kg) if prefer_low_cost else None
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise InputValidationError(f"Cost-aware rounding requires a numeric price for {iid}") from exc
+        if not all(math.isfinite(value) for value in (minimum, maximum)):
             raise InputValidationError(f"Non-finite rounding metadata for {iid}")
-        if minimum < 0 or maximum > 1 or minimum > maximum or cost < 0:
+        if prefer_low_cost and (cost is None or not math.isfinite(cost) or cost < 0):
+            raise InputValidationError(f"Invalid price metadata for cost-aware rounding of {iid}")
+        if minimum < 0 or maximum > 1 or minimum > maximum:
             raise InputValidationError(f"Invalid rounding metadata for {iid}")
 
         minimum_ticks = math.ceil(minimum * scale - 1e-9)
@@ -71,10 +78,15 @@ def round_inclusions_with_mass_balance(
         if capacity > 0:
             candidates.append((cost, capacity, iid))
 
-    if direction > 0:
-        candidates.sort(key=lambda item: (item[0], -item[1], item[2]))
+    if prefer_low_cost:
+        if direction > 0:
+            candidates.sort(key=lambda item: (float(item[0]), -item[1], item[2]))
+        else:
+            candidates.sort(key=lambda item: (-float(item[0]), -item[1], item[2]))
     else:
-        candidates.sort(key=lambda item: (-item[0], -item[1], item[2]))
+        # Without prices, rounding residuals are assigned by available grid
+        # capacity and stable ingredient ID; no synthetic price is introduced.
+        candidates.sort(key=lambda item: (-item[1], item[2]))
 
     remaining = abs(residual_ticks)
     adjusted = dict(rounded_ticks)

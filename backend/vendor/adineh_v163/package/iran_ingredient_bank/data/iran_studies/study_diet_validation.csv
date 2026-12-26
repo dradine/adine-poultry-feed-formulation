@@ -1,0 +1,13 @@
+﻿source_id,phase,diet_arm,sum_inclusion_pct,target_pct,difference_pct_points,status,note
+IRAN_CANOLA_2026,FINISHER_D23_38,CM_E,99.992,100,-0.008,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,FINISHER_D23_38,CM_H,99.996,100,-0.004,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,FINISHER_D23_38,CM_L,99.999,100,-0.001,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,FINISHER_D23_38,SBM_CONTROL,100.012,100,0.012,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,GROWER_D11_22,CM_E,100.0,100,-0.0,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,GROWER_D11_22,CM_H,99.995,100,-0.005,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,GROWER_D11_22,CM_L,99.997,100,-0.003,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,GROWER_D11_22,SBM_CONTROL,99.992,100,-0.008,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,STARTER_D1_10,CM_E,100.011,100,0.011,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,STARTER_D1_10,CM_H,100.004,100,0.004,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,STARTER_D1_10,CM_L,99.999,100,-0.001,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.
+IRAN_CANOLA_2026,STARTER_D1_10,SBM_CONTROL,99.995,100,-0.005,PASS_ROUNDING_TOLERANCE,Arithmetic sum of the detailed study table; small deviations are rounding.

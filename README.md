@@ -1,3 +1,60 @@
+## دستورالعمل دائمی برای چت‌ها و عامل‌های بعدی
+
+**قبل از هر کار،** ابتدا [AGENTS.md](AGENTS.md) را به‌عنوان دستورالعمل اجباری عامل‌ها بخوانید؛ سپس [پروتکل تداوم کار و انتشار در برنامه اصلی](docs/CHAT_CONTINUITY_AND_LIVE_RELEASE_RULES_FA.md) و [معماری مصوب مرکز فرمولاسیون](docs/FORMULATION_CENTER_REBUILD_PLAN_FA.md) را کامل مرور کنید. تغییر فقط وقتی کامل است که پس از CI موفق در شاخه فعال استقرار ادغام شود، Railway نسخه جدید را deploy کند و خود برنامه اصلی از URL عمومی بررسی شود. PR باز یا commit روی شاخه فرعی به معنی اعمال تغییر در برنامه نیست. معماری مصوب دو مسیر «تحلیل جیره موجود» و «ساخت جیره جدید» حفظ شود؛ کنترل‌های علمی و عملیاتی پشت صحنه باقی بمانند و هیچ gate یا تأیید منبعی دور زده نشود.
+
+
+**قفل محدوده پروژه:** فقط مخزن `dradine/adine-poultry-feed-formulation`، شاخه `integration/v1.6.3-engine`، Supabase با ref `rizjpwmyvxvtbyzcnnvr` و Railway project/environment/service IDs ثبت‌شده در [سند قفل محدوده پروژه](docs/PROJECT_ISOLATION_GUARD_FA.md) مجازند. ورود یا تغییر هر پروژه مستقل دیگر کاربر ممنوع است. این قاعده برای تمام چت‌ها و عامل‌های بعدی لازم‌الاجراست.
+
+## وضعیت معتبر جاری پروژه — ۲۰۲۶-۱۲-۲۵
+
+- محصول فقط جیره مرغ گوشتی است. صفحه ورود دقیقاً دو گزینه دارد: «تحلیل جیره موجود» و «ساخت جیره جدید». گزینه ساخت باقی می‌ماند، اما تا تکمیل تحلیل هیچ توسعه‌ای روی آن انجام نمی‌شود.
+- مرجع UI و قرارداد تحلیل: [دامنه اجرایی تحلیل جیره موجود](docs/EXISTING_RATION_ANALYSIS_FOCUS_FA.md). دستور اجباری عامل‌ها: [AGENTS.md](AGENTS.md).
+- Frontend مستقیم و تأییدشده جیره: [adineh-frontend-production.up.railway.app](https://adineh-frontend-production.up.railway.app/). API: [adineh-api-production.up.railway.app](https://adineh-api-production.up.railway.app/).
+- دامنه `app.adinepoultryhealth.ir` فعلاً به سایت مستقل کلینیک و Supabase دیگری پاسخ می‌دهد؛ قرنطینه است و نباید برای جیره استفاده یا DNS آن تغییر داده شود. جزئیات در [سند قفل محدوده پروژه](docs/PROJECT_ISOLATION_GUARD_FA.md).
+- علت توقف تحلیل قبلی: ۲۴ ماده tenant فعال در Supabase هیچ‌کدام پروفایل عددی قابل استفاده نداشتند. برای Cobb500، منبع `COBB500_2022` نسخه `2022-01` با ۱۶ ردیف تأییدشده اما پوشش جزئی متصل است.
+- مسیر تحلیل دقیق بدون Lot در حالت `RESEARCH_PREVIEW` اجرا می‌شود؛ قیمت برای تحلیل مواد مغذی اجباری نیست. داده ناقص گزارش جزئی با known subtotal و missing items می‌دهد؛ مقدار مفقود صفر نمی‌شود، درصدهای فرمول ثابت می‌مانند، re-optimization انجام نمی‌شود و `production_eligible=false` است.
+- مرجع‌های as-fed محدود فعلی: ذرت، کنجاله سویا ۴۶٪، DCP، نمک و روغن سویا/پالمِ مشخص. روغن گیاهی عمومی، فرماسید، انزیمیت و مکمل ویتامین تا دریافت هویت دقیق و برچسب/COA unknown می‌مانند.
+- PR #70 در شاخه اصلاحی `fix/existing-ration-analysis-guardrails-2026-12-25` کد اجرایی آخرین بار روی commit `59dd5ced73247415ab08fcbd607d99b17f3b4a32` آزموده شد؛ commitهای بعدی فقط مستندات/پروتکل را تغییر داده‌اند؛ SHA فعلی PR باید در GitHub زنده بررسی شود تمام آزمون‌ها را گذرانده اما هنوز merge/deploy نشده است: ۱۱۲۴ تست بک‌اند، ۱۵ تست Playwright، typecheck/unit/build/PWA، archive integrity و Stage 8 database verification موفق.
+- پس از merge باید vendor v1.6.3، deployment هر دو سرویس و verifierهای زنده بررسی شوند؛ تا آن زمان این تغییرات را در برنامه اصلی منتشرشده اعلام نکنید.
+
+
+# Snapshot تاریخی پروژه — ۲۰۲۶-۱۲-۱۸ (برای سابقه؛ وضعیت زنده در بخش بالای README است)
+
+**مرجع واحد اسناد سویه‌های گوشتی:** [رجیستری رسمی منابع و نسخه‌ها](docs/BROILER_BREEDER_SOURCE_REGISTRY_2026-12-18_FA.md) · [ممیزی تطبیق با Supabase زنده](docs/BREEDER_SOURCE_AUDIT_2026-12-18_FA.md). پیش از افزودن یا اصلاح هر پروفایل سویه، ابتدا این دو سند و سپس فایل PDF رسمی را بررسی کنید. منابع قبلی حذف نشوند؛ خطاها با provenance و وضعیت superseded/invalidated ثبت شوند.
+
+**ممیزی استخراج جداول تغذیه‌ای سویه‌ها:** [گزارش استخراج و تطبیق صفحات/مراحل/مبنای مواد مغذی](docs/BROILER_NUTRIENT_TABLE_EXTRACTION_AUDIT_2026-12-18_FA.md). این گزارش برای Cobb500 (دو بازار وزنی)، Cobb700، Cobb800، Ross، Arbor Acres، Indian River و Hubbard Efficiency Plus شواهد صفحه‌ای و قواعد جلوگیری از اختلاط پروفایل‌ها را ثبت می‌کند. استخراج هنوز draft است؛ فایل‌های PDF باینری و SHA-256 واقعی، بازبینی مستقل و مجوز فعال‌سازی Solver باقی مانده‌اند.
+
+**استخراج مستقل Cobb800 2026:** [گزارش محدودیت‌ها و تطبیق جداول صفحات 20–21](docs/COBB800_2026_SOURCE_EXTRACT_AUDIT_FA.md) · [CSV مرجع 140 ردیفی](backend/vendor/adineh_v163/overrides/package/core_engine/data/cobb800_2026_reference_extract.csv). این داده‌ها reference-only هستند و به Resolver/LP وصل نشده‌اند؛ روز 50 و چند مبنای تغذیه‌ای همچنان مسدودند.
+
+**استخراج مستقل All-Plant 2022:** [گزارش Ross و Arbor Acres](docs/AVIAGEN_ALL_PLANT_2022_SOURCE_EXTRACT_AUDIT_FA.md) · [CSV مرجع 512 ردیفی](backend/vendor/adineh_v163/overrides/package/core_engine/data/aviagen_allplant_2022_reference_extract.csv). مبانی SID، ME-WPSA، Total Ca و classical avP حفظ شده‌اند؛ تمام ردیف‌ها reference-only و solver_eligible=false هستند.
+
+**ثبت پایدار منابع All-Plant در بسته:** شناسه‌های `ROSS_ALL_PLANT_2022` و `ARBOR_ACRES_ALL_PLANT_2022` در `source_register.csv` بسته اصلی و Override ثبت شده‌اند؛ لینک‌های رسمی به `ross-na.aviagen.com` و `aa-intl.aviagen.com` پین شده‌اند. اصلاحات در [PR #17](https://github.com/dradine/adine-poultry-feed-formulation/pull/17) ادغام شده‌اند (merge `f8587ef0616b18a4a9bac23278fc0ed5ff1aa50d`). CI این PR: Backend **1035 passed**، Frontend/PWA موفق، archive integrity موفق؛ Vendor v1.6.3 پس از ادغام نیز موفق اجرا شد. هر 512 ردیف All-Plant همچنان `solver_eligible=false` است؛ هیچ Supabase approval یا Solver activation انجام نشده است.
+
+**اتصال رسمی واریانت‌های Aviagen:** صفحات محصول Ross 308، Ross 708 و Arbor Acres Plus / Plus S مستقیماً اسناد تغذیه‌ای Broiler و نسخه‌های All-Plant را لینک می‌کنند. این اتصال در رجیستری به‌صورت صریح و بدون proxy ثبت شده؛ هنوز alias خودکار Resolver فعال نشده است.
+
+**اصلاح مبنای منابع Aviagen:** در PDFهای Ross 2022 و Arbor Acres 2022، روش SID برای اسیدهای آمینه و classical availability برای avP صریح است. مرز دقیق وزن 2.0 kg در مقدمه و عنوان Table 1 تعارض دارد؛ انتخاب خودکار کلاس برای 2.0 kg ممنوع است. جزئیات در رجیستری منابع ثبت شده است.
+
+**شاخه توسعه فعال:** `integration/v1.6.3-engine` · **PR:** [#4](https://github.com/dradine/adine-poultry-feed-formulation/pull/4) · **وضعیت:** Research / Candidate-only
+
+- محدوده فعلی محصول فقط جیره گوشتی است. نسخه اصلی موتور v1.6.3 و معماری فعلی حفظ می‌شوند؛ بازنویسی موتور یا تغییر خودسرانه نیازهای تغذیه‌ای مجاز نیست.
+- آخرین CI کامل روی commit مستنداتی `9d1151a5a9fa39fef563ab35174f52113b4d3faa` با Root push `50112411309` و PR `50112426138`، Vendor `50112411413` و Stage 8 DB PR `50112426089` همگی SUCCESS است. Backend/Frontend build، تست‌ها، PWA/Playwright، archive integrity، OpenAPI/Docker smoke، clean migration replay، pgTAP، race test دو session و backup/restore محلی موفق‌اند. این CIها گیت‌های زنده و علمی/میدانی را جایگزین نمی‌کنند.
+- DB verification run `50094469256` موفق است: clean migration replay، pgTAP، آزمون race با دو session مستقل و local backup/restore round-trip.
+- Supabase زنده: ۹۵ migration، ۴۳/۴۳ جدول public با RLS، آخرین migration `20261217114708_stage8_atomic_stock_snapshot_record_hash`. چهار FK index در migration شاخه موجودند اما هنوز در live اعمال نشده‌اند.
+- داده‌های عملیاتی واقعی (tenant، lot، COA/assay، قیمت، inventory، use-policy و formula run) هنوز صفرند؛ داده‌های مرجع به معنی داده تأییدشده برای تولید نیستند.
+- **`production_eligible=false`** باقی می‌ماند. PR #4 عمداً Draft و unmerged است؛ Stage 9 آغاز نشود.
+- **استقرار Railway واقعی — ۲۰۲۶-۱۲-۱۷:** پروژه `Adineh Broiler Feed Formulation` در workspace موجود ساخته شد؛ هر دو سرویس Frontend و API از شاخه `integration/v1.6.3-engine` با وضعیت Railway `online` و deployment موفق در منطقهٔ Amsterdam اجرا هستند. Frontend: https://adineh-frontend-production.up.railway.app ؛ API: https://adineh-api-production.up.railway.app (health route: `/health`). این Frontend فعلاً یک سرویس عادی Railpack با فایل‌های static است، نه Website/CDN صفر-container؛ بنابراین هر دو سرویس از اعتبار مصرف منابع استفاده می‌کنند و در Free plan می‌توانند هنگام idle بخوابند.
+- **هزینه و محدودیت حساب:** Railway فعلاً Trial با اعتبار یک‌بارهٔ $5 است؛ آخرین قرائت bill برابر currentBill=$0 و credit balance=$5 بود. هزینهٔ منابع از زمان استقرار تا ۱۶:۳۲ UTC در قیمت فهرست فقط حدود $0.00059 بوده است. هر دو سرویس به سقف Free یعنی 1 vCPU و 0.5GB RAM محدود و `sleepApplication=true` شده‌اند؛ اوج حافظهٔ اندازه‌گیری‌شده API حدود 224MB و Frontend حدود 75MB است. پس از Trial روی Free ($0 اشتراک، $5 اعتبار ماهانه، بدون کارت) بماند؛ سرویس‌های container در idle می‌خوابند و در صورت اتمام اعتبار متوقف می‌شوند. هیچ upgrade یا پرداختی انجام نشود.
+- **به‌روزرسانی اتصال امن پس از بازبینی زنده ۱۷:۱۹ UTC:** نام متغیرهای `SUPABASE_URL`، `SUPABASE_PUBLISHABLE_KEY` و `SUPABASE_SERVICE_ROLE_KEY` در Railway → Adineh API → Variables مشاهده شد و deployment بعدی موفق است. مقدار secret به‌صورت redacted باقی ماند و در GitHub/Frontend ثبت نشده است. این امر ثبت متغیر را تأیید می‌کند، نه موفقیت یک عملیات privileged تحت حساب واقعی؛ برای آن هنوز tenant و membership واقعی و آزمون authenticated لازم است. `SUPABASE_JWT_SECRET` فقط در صورت اثبات HS256 لازم است؛ برای ES256/RS256 از JWKS استفاده می‌شود.
+- بازبینی زنده پس از ثبت کلید، شامل وضعیت Railway، schema/RLS و شمارش داده‌های عملیاتی: [گزارش بازبینی runtime مرحله ۸](backend/docs/STAGE8_RUNTIME_RECHECK_2026-12-17_FA.md).
+- جزئیات کامل تنظیمات، deployment IDs، محدودیت‌ها و گیت‌های باقی‌مانده: [تصمیم میزبانی و تحویل Railway مرحله ۸](backend/docs/STAGE8_ZERO_COST_HOSTING_DECISION_2026-12-17_FA.md) و [ممیزی نهایی مرحله ۸](backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md).
+- Blueprint رایگان Render با شناسه `exs-dci0c6ivcj2c73df31j0` فقط به‌صورت metadata ثبت شده؛ برنامه‌ریزی اولیه با `need_payment_info` متوقف شد. هیچ سرویس، deploy، URL یا هزینه‌ای ایجاد نشده است.
+- ممیزی تجمیعی نقشه راه، مرجع علمی، معماری، اتصال موتور و گیت‌های انتشار: [FINAL PROJECT CONFORMANCE AUDIT](backend/docs/FINAL_PROJECT_CONFORMANCE_AUDIT_2026-12-17_FA.md). این گزارش وضعیت فعلی را از checkpointهای قدیمی جدا می‌کند؛ Stage 8 عملیاتی هنوز NOT PASS است.
+- برای وضعیت زنده، گیت‌های باقی‌مانده و جزئیات دقیق، ابتدا [ممیزی نهایی مرحله ۸](backend/docs/STAGE8_FINAL_RECONCILIATION_AUDIT_2026-12-17_FA.md)، [راهنمای Backup/Restore](backend/docs/STAGE8_BACKUP_RESTORE_RUNBOOK_2026-12-17_FA.md)، [TASK_TRACKER](TASK_TRACKER.md) و [DATABASE_STATUS](DATABASE_STATUS.md) را بخوانید.
+
+> یادداشت: checkpointها و آمار قدیمی‌تر پایین این README تاریخچه توسعه‌اند و ممکن است با وضعیت جاری بالا تفاوت داشته باشند. در صورت تعارض، ممیزی نهایی مرحله ۸ و نتایج CI جدیدتر ملاک‌اند.
+
+---
+
 # آدینه | سامانه تخصصی تحلیل و فرمولاسیون جیره طیور
 
 نسخه توسعه فعلی: **0.10.2**  
@@ -164,3 +221,11 @@ The shared v1.1 assay-cohort validator is now enforced in the active solver's da
 - Bidirectional sync now hydrates tenant-scoped lots, price history, assays (including superseded) and ration drafts into IndexedDB on startup/manual sync/after push; pending/conflict local work is preserved. Private COA download is implemented with tenant/lot path validation and Storage RLS. Remaining blockers: ingredient-use policy authoring/review UI and empty reviewer allowlist, all requirement/source approvals still draft, real two-device/two-tenant acceptance, independently optimized formulation alternatives, live Supabase migration application, real-device COA retrieval validation and real-farm acceptance.
 - NASEM 2026 numeric values already extracted and scientifically validated must be preserved unchanged; only technical use in the application is to be checked. User-entered lot-specific analysis and price data must not be blocked by reference-source license metadata.
 
+
+
+## Deployment readiness — 2026-12-10
+
+- No public URL is configured or verified on this branch. `vercel.json`, `frontend/vercel.json`, `render.yaml`, `fly.toml`, and `frontend/.env.production` are absent.
+- Frontend build-time configuration required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`. Backend secrets must be set only on the host: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, optional JWT secret, and exact `CORS_ORIGINS`.
+- Free-tier deployment proposal and release checks: `docs/DEPLOYMENT_STATUS_2026-12-10.md`. No hosting service has been provisioned and no cost incurred.
+- The unrelated poultry-health app domain must not be presented as the ration app URL.

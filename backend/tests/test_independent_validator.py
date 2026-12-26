@@ -118,3 +118,53 @@ def test_validator_module_does_not_depend_on_optimizer_implementation():
     assert "from .engine" not in source
     assert "scipy.optimize" not in source
     assert "linprog(" not in source
+
+
+def test_separate_validator_accepts_complete_unpriced_matrix_without_dummy_costs():
+    from types import SimpleNamespace
+
+    base, _ = snapshot()
+    ingredients = [
+        SimpleNamespace(
+            ingredient_id=item.ingredient_id,
+            nutrients=item.nutrients,
+            min_inclusion=0.0,
+            max_inclusion=1.0,
+            cost_per_kg=None,
+            cost_currency=None,
+            cost_basis=None,
+            cost_provenance=None,
+        )
+        for item in base
+    ]
+    candidate = {
+        "currency": None,
+        "inclusions": {"corn": 0.5, "soy": 0.5},
+        "cost_per_kg_as_fed": None,
+    }
+    result = independently_validate(candidate, ingredients, [requirement()], currency=None)
+    assert result["valid"] is True
+    assert result["mass_balance"] == pytest.approx(1.0)
+    assert result["recomputed_cost"] is None
+
+
+def test_separate_validator_rejects_price_metadata_in_unpriced_mode():
+    from types import SimpleNamespace
+
+    base, _ = snapshot()
+    ingredients = [
+        SimpleNamespace(
+            ingredient_id=item.ingredient_id,
+            nutrients=item.nutrients,
+            min_inclusion=0.0,
+            max_inclusion=1.0,
+            cost_per_kg=0.0 if index == 0 else None,
+            cost_currency=None,
+            cost_basis=None,
+            cost_provenance=None,
+        )
+        for index, item in enumerate(base)
+    ]
+    candidate = {"currency": None, "inclusions": {"corn": 0.5, "soy": 0.5}, "cost_per_kg_as_fed": None}
+    with pytest.raises(InputValidationError, match="contains price metadata"):
+        independently_validate(candidate, ingredients, [requirement()], currency=None)

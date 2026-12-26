@@ -71,17 +71,20 @@ def test_cloud_snapshot_reads_all_sync_entities_with_tenant_filters(monkeypatch)
         async def get(self, url, *, params, headers):
             calls.append((url, params, headers))
             if url.endswith("/ingredient_catalog"):
-                return FakeResponse([{"ingredient_id": "MAIZE_GRAIN", "canonical_name": "Maize"}])
+                return FakeResponse([{"ingredient_id": "MAIZE_GRAIN", "canonical_name": "Maize", "ingredient_group": "grains"}])
             return FakeResponse([])
 
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
-    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-role-test-key")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_unit_test_key")
     monkeypatch.setattr(database_module.httpx, "AsyncClient", lambda **kwargs: FakeAsyncClient())
 
     snapshot = asyncio.run(database_module.fetch_workspace_sync_snapshot(tenant_id=tenant_id))
 
     assert snapshot["tenant_id"] == tenant_id
     assert snapshot["catalog"][0]["ingredient_id"] == "MAIZE_GRAIN"
+    assert snapshot["catalog"][0]["ingredient_group"] == "grains"
+    catalog_call = next(call for call in calls if call[0].endswith("/ingredient_catalog"))
+    assert "ingredient_group" in catalog_call[1]["select"]
     assert snapshot["lots"] == snapshot["analyses"] == snapshot["prices"] == snapshot["drafts"] == []
     tenant_calls = [call for call in calls if not call[0].endswith("/ingredient_catalog")]
     assert {call[0].rsplit("/", 1)[-1] for call in tenant_calls} == {

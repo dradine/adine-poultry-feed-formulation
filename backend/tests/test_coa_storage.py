@@ -86,7 +86,7 @@ def test_coa_metadata_attach_verifies_storage_bytes_and_mime(monkeypatch):
     tenant_id, lot_id = str(uuid4()), str(uuid4())
     content = b"%PDF-1.7\\nverified-pdf-bytes"
     digest = hashlib.sha256(content).hexdigest()
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
 
     class Response:
         def __init__(self, *, status_code=200, body=None, headers=None, rows=None):
@@ -142,7 +142,7 @@ def test_coa_metadata_attach_rejects_declared_pdf_with_non_pdf_signature(monkeyp
     tenant_id, lot_id, actor_id = str(uuid4()), str(uuid4()), str(uuid4())
     content = b"this is not a PDF document"
     digest = hashlib.sha256(content).hexdigest()
-    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "service-key"))
+    monkeypatch.setattr(database, "_admin_config", lambda: ("https://db.example", "sb_secret_unit_test_key"))
 
     class Response:
         status_code = 200

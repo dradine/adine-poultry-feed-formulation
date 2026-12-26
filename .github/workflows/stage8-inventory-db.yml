@@ -1,0 +1,92 @@
+name: Stage 8 inventory database verification
+
+on:
+  push:
+    branches:
+      - integration/v1.6.3-engine
+      - integration/**
+    paths:
+      - "supabase/**"
+      - ".github/workflows/stage8-inventory-db.yml"
+      - "frontend/src/App.tsx"
+      - "frontend/src/components/InventoryWorkspace.tsx"
+      - "frontend/src/components/InventoryWorkspace.test.tsx"
+      - "backend/src/adineh/database.py"
+      - "backend/src/adineh/main.py"
+      - "backend/src/adineh/schemas.py"
+      - "backend/tests/test_stage8_**.py"
+      - "backend/scripts/stage8_inventory_race_test.sh"
+      - "backend/scripts/stage8_local_backup_restore_test.sh"
+      - "backend/tests/test_ci_workflow_contract.py"
+      - "backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv"
+      - "backend/src/adineh_v163/stock_projection.py"
+      - "backend/src/adineh_v163/procurement.py"
+      - "backend/src/adineh_v163/mixing_sheet.py"
+      - "backend/tests/v1_6_3/test_v163_v15_workbench_mixing_robust_sensitivity.py"
+      - "backend/vendor/adineh_v163/package/core_engine/src/adineh/stock_projection.py"
+      - "backend/vendor/adineh_v163/package/core_engine/src/adineh/procurement.py"
+  pull_request:
+    branches:
+      - feature/v0.10-foundation
+      - feature/**
+      - integration/**
+    paths:
+      - "supabase/**"
+      - ".github/workflows/stage8-inventory-db.yml"
+      - "frontend/src/App.tsx"
+      - "frontend/src/components/InventoryWorkspace.tsx"
+      - "frontend/src/components/InventoryWorkspace.test.tsx"
+      - "backend/src/adineh/database.py"
+      - "backend/src/adineh/main.py"
+      - "backend/src/adineh/schemas.py"
+      - "backend/tests/test_stage8_**.py"
+      - "backend/scripts/stage8_inventory_race_test.sh"
+      - "backend/scripts/stage8_local_backup_restore_test.sh"
+      - "backend/tests/test_ci_workflow_contract.py"
+      - "backend/tests/fixtures/ross308_iran_zinc_2024_price_scenario_1405-09-24.csv"
+      - "backend/src/adineh_v163/stock_projection.py"
+      - "backend/src/adineh_v163/procurement.py"
+      - "backend/src/adineh_v163/mixing_sheet.py"
+      - "backend/tests/v1_6_3/test_v163_v15_workbench_mixing_robust_sensitivity.py"
+      - "backend/vendor/adineh_v163/package/core_engine/src/adineh/stock_projection.py"
+      - "backend/vendor/adineh_v163/package/core_engine/src/adineh/procurement.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-supabase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Supabase CLI
+        id: supabase_setup
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.108.0
+      - name: Verify pinned Supabase CLI
+        run: supabase --version
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Start local Supabase services
+        run: supabase start -x studio,edge-runtime,logflare,vector,mailpit
+      - name: Apply all migrations and seeds on a clean database
+        run: supabase db reset --local
+      - name: Run pgTAP database tests
+        run: supabase test db
+      - name: Validate independent-session race harness syntax
+        run: bash -n backend/scripts/stage8_inventory_race_test.sh
+      - name: Run independent-session reservation and consumption race tests
+        run: |
+          eval "$(supabase status -o env)"
+          bash backend/scripts/stage8_inventory_race_test.sh "$DB_URL"
+      - name: Validate local backup/restore harness syntax
+        run: bash -n backend/scripts/stage8_local_backup_restore_test.sh
+      - name: Run local PostgreSQL backup/restore round-trip
+        run: bash backend/scripts/stage8_local_backup_restore_test.sh
+      - name: Stop local Supabase services
+        if: always() && steps.supabase_setup.outcome == 'success'
+        run: supabase stop --no-backup

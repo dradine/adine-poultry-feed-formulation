@@ -55,8 +55,20 @@ BEGIN
         RAISE EXCEPTION 'Pending analysis not found' USING ERRCODE = 'P0002';
     END IF;
     IF p_decision = 'approved' THEN
-        IF v_target.sample_date IS NULL OR NULLIF(btrim(v_target.lab_name), '') IS NULL THEN
-            RAISE EXCEPTION 'Sample date and laboratory are required for assay cohort approval' USING ERRCODE = '22023';
+        IF v_target.value IS NULL
+           OR v_target.value < 0
+           OR v_target.value::text IN ('NaN', 'Infinity', '-Infinity')
+           OR (v_target.uncertainty IS NOT NULL AND (
+               v_target.uncertainty < 0
+               OR v_target.uncertainty::text IN ('NaN', 'Infinity', '-Infinity')
+           ))
+           OR v_target.sample_date IS NULL
+           OR v_target.sample_date > current_date
+           OR NULLIF(btrim(v_target.lab_name), '') IS NULL
+           OR NULLIF(btrim(v_target.unit), '') IS NULL
+           OR NULLIF(btrim(v_target.method), '') IS NULL
+           OR (v_target.energy_system IS NOT NULL AND v_target.digestibility_system <> 'not_applicable') THEN
+            RAISE EXCEPTION 'Assay value, uncertainty, sample date, lab, unit and method must be valid before approval' USING ERRCODE = '22023';
         END IF;
 
         PERFORM 1

@@ -1,0 +1,13 @@
+{
+  "limits": {
+    "minimum_pelletability_score": null,
+    "maximum_abrasiveness_index": null,
+    "maximum_oil_pct": null,
+    "maximum_moisture_pct": null,
+    "maximum_crude_fiber_pct": null,
+    "minimum_starch_pct": null
+  },
+  "required_throughput_kg_per_hour": null,
+  "validated_press_capacity_kg_per_hour": null,
+  "note": "Limits and profiles are user/site/equipment specific; null values must be set only from validated plant evidence."
+}

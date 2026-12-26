@@ -1,0 +1,1 @@
+﻿quote_id,ingredient_id,variant_id,lot_id,price_value,price_unit,pack_weight_kg,quote_date_gregorian,valid_until_gregorian,quote_kind,source_id,source_name,source_locator,source_url,source_lineage,supplier,origin_country,origin_region,region,landed_adjustment_irr_per_kg,delivery_cost_included,unit_status,status,approved_by,approved_date,notes,site_id

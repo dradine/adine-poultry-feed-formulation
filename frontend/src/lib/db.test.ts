@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { localDb, markEntityConflict, mergeWorkspaceSyncSnapshot, saveIngredientAnalysisLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal } from "./db";
+import { localDb, markEntityConflict, mergeWorkspaceSyncSnapshot, saveIngredientAnalysisLocal, saveIngredientLotLocal, saveIngredientLotPriceLocal, queueDeleteFormulaDraftLocal, getLocalFormulaDrafts } from "./db";
 
 describe("markEntityConflict", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -88,6 +88,7 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.ingredientLots, "where").mockReturnValue(emptyRows as never);
     vi.spyOn(localDb.ingredientAnalyses, "where").mockReturnValue(emptyRows as never);
     vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue(emptyRows as never);
+    const catalogPut = vi.spyOn(localDb.ingredients, "bulkPut").mockResolvedValue([] as never);
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut").mockResolvedValue([] as never);
     const analysesPut = vi.spyOn(localDb.ingredientAnalyses, "bulkPut").mockResolvedValue([] as never);
     const draftsPut = vi.spyOn(localDb.formulaDrafts, "bulkPut").mockResolvedValue([] as never);
@@ -100,7 +101,7 @@ describe("cloud workspace snapshot merge", () => {
 
     const snapshot = {
       tenant_id: "tenant-1",
-      catalog: [{ ingredient_id: "MAIZE_GRAIN", canonical_name: "ذرت" }],
+      catalog: [{ ingredient_id: "MAIZE_GRAIN", canonical_name: "ذرت", ingredient_group: "grains" }],
       lots: [{
         lot_id: "lot-1", tenant_id: "tenant-1", ingredient_id: "MAIZE_GRAIN",
         lot_code: "M-1", supplier_name: "Supplier", status: "verified",
@@ -125,7 +126,11 @@ describe("cloud workspace snapshot merge", () => {
         draft_id: "draft-1", tenant_id: "tenant-1", draft_name: "Starter",
         strain_profile_id: "ROSS_308", age_day: 10, sex_basis: "as_hatched",
         phase_code: "STARTER", target_market_weight_g: 2500,
-        payload: { market_class: "medium_large", live_weight_g: 800, early_developing: true, digestibility_preference: "SID", proxy_acknowledged: false },
+        payload: {
+          market_class: "medium_large", live_weight_g: 800, early_developing: true,
+          digestibility_preference: "SID", proxy_acknowledged: false, batch_size_kg: 1000,
+          composition_rows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "12000", basis: "percent", ingredientNameSnapshot: "ذرت" }]
+        },
         record_version: 2, created_at: "2026-12-05T00:00:00Z", updated_at: "2026-12-06T00:00:00Z"
       }],
       analyses: [{
@@ -145,6 +150,7 @@ describe("cloud workspace snapshot merge", () => {
     const result = await mergeWorkspaceSyncSnapshot(snapshot, "tenant-1");
 
     expect(result).toEqual({ lots: 2, analyses: 1, drafts: 1, deletedLots: 0, deletedDrafts: 0, ambiguousPrices: 1 });
+    expect(catalogPut).toHaveBeenCalledWith([expect.objectContaining({ id: "MAIZE_GRAIN", name: "ذرت", category: "grains", tenantId: "tenant-1" })]);
     expect(lotsPut).toHaveBeenCalledWith(expect.arrayContaining([
       expect.objectContaining({
         id: "lot-1", ingredientName: "ذرت", pricePerKg: 250000,
@@ -161,7 +167,8 @@ describe("cloud workspace snapshot merge", () => {
     expect(draftsPut).toHaveBeenCalledWith([expect.objectContaining({
       id: "draft-1", name: "Starter", strainProfileId: "ROSS_308",
       digestibilityPreference: "SID", earlyDeveloping: true, version: 2,
-      syncState: "synced"
+      compositionRows: [{ ingredientId: "MAIZE_GRAIN", percent: "60", weightKg: "600", priceTomanPerKg: "12000", basis: "percent", ingredientNameSnapshot: "ذرت" }],
+      batchSizeKg: 1000, syncState: "synced"
     })]);
   });
 
@@ -192,6 +199,7 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue({
       equals: () => ({ toArray: async () => [] })
     } as never);
+    vi.spyOn(localDb.ingredients, "bulkPut").mockResolvedValue([] as never);
     const lotsPut = vi.spyOn(localDb.ingredientLots, "bulkPut");
     vi.spyOn(localDb.ingredientLots, "bulkDelete");
     vi.spyOn(localDb.ingredientAnalyses, "bulkPut");
@@ -248,6 +256,7 @@ describe("cloud workspace snapshot merge", () => {
     vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue({
       equals: () => ({ toArray: async () => [] })
     } as never);
+    vi.spyOn(localDb.ingredients, "bulkPut");
     const lotsDelete = vi.spyOn(localDb.ingredientLots, "bulkDelete");
     vi.spyOn(localDb.ingredientLots, "bulkPut");
     vi.spyOn(localDb.ingredientAnalyses, "bulkPut");
@@ -276,5 +285,99 @@ describe("cloud workspace snapshot merge", () => {
       tenant_id: "tenant-2", lots: [], analyses: [], prices: [], drafts: [], catalog: []
     }, "tenant-1")).rejects.toThrow("tenant");
     expect(lotsPut).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("strict ration draft deletion", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const draft = (version: number) => ({
+    id: "draft-1", tenantId: "tenant-1", name: "Starter",
+    strainProfileId: "COBB500", phaseCode: "STARTER", ageDay: 10,
+    sexBasis: "as_hatched" as const, targetMarketWeightG: 2500, marketClass: null,
+    liveWeightG: null, earlyDeveloping: false, digestibilityPreference: null,
+    proxyAcknowledged: false, version, createdAt: "2026-12-01T00:00:00Z",
+    updatedAt: "2026-12-01T00:00:00Z", syncState: version ? "synced" as const : "queued" as const
+  });
+
+  it("permanently removes an unsynced local draft and its pending create operation", async () => {
+    vi.spyOn(localDb.formulaDrafts, "get").mockResolvedValue(draft(0));
+    vi.spyOn(localDb.outbox, "where").mockReturnValue({
+      equals: () => ({ and: () => ({ toArray: async () => [{
+        opId: "create-1", tenantId: "tenant-1", entityType: "ration_draft",
+        entityId: "draft-1", action: "upsert", payload: {}, baseVersion: 0,
+        createdAt: "2026-12-01T00:00:00Z", status: "pending"
+      }] }) })
+    } as never);
+    const remove = vi.spyOn(localDb.formulaDrafts, "delete").mockResolvedValue(undefined);
+    const removeOutbox = vi.spyOn(localDb.outbox, "bulkDelete").mockResolvedValue(undefined);
+    vi.spyOn(localDb, "transaction").mockImplementation((async (...args: any[]) => {
+      const callback = args[args.length - 1] as () => Promise<unknown>;
+      return callback();
+    }) as never);
+
+    const result = await queueDeleteFormulaDraftLocal("tenant-1", "draft-1");
+
+    expect(result).toEqual({ queued: false });
+    expect(remove).toHaveBeenCalledWith("draft-1");
+    expect(removeOutbox).toHaveBeenCalledWith(["create-1"]);
+  });
+
+  it("queues a version-guarded server delete and hides the draft until server acceptance", async () => {
+    vi.spyOn(localDb.formulaDrafts, "get").mockResolvedValue(draft(4));
+    vi.spyOn(localDb.outbox, "where").mockReturnValue({
+      equals: () => ({ and: () => ({ toArray: async () => [] }) })
+    } as never);
+    const updateDraft = vi.spyOn(localDb.formulaDrafts, "update").mockResolvedValue(1);
+    const addDelete = vi.spyOn(localDb.outbox, "add").mockResolvedValue("delete-1");
+    vi.spyOn(localDb, "transaction").mockImplementation((async (...args: any[]) => {
+      const callback = args[args.length - 1] as () => Promise<unknown>;
+      return callback();
+    }) as never);
+
+    const result = await queueDeleteFormulaDraftLocal("tenant-1", "draft-1");
+
+    expect(result).toEqual({ queued: true });
+    expect(updateDraft).toHaveBeenCalledWith("draft-1", expect.objectContaining({ deletedAt: expect.any(String), syncState: "queued" }));
+    expect(addDelete).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: "tenant-1", entityType: "ration_draft", entityId: "draft-1",
+      action: "delete", payload: {}, baseVersion: 4, status: "pending"
+    }));
+  });
+
+  it("requires pending edits to sync before deleting a cloud draft", async () => {
+    vi.spyOn(localDb.formulaDrafts, "get").mockResolvedValue(draft(2));
+    vi.spyOn(localDb.outbox, "where").mockReturnValue({
+      equals: () => ({ and: () => ({ toArray: async () => [{
+        opId: "update-1", tenantId: "tenant-1", entityType: "ration_draft",
+        entityId: "draft-1", action: "upsert", payload: {}, baseVersion: 1,
+        createdAt: "2026-12-01T00:00:00Z", status: "pending"
+      }] }) })
+    } as never);
+
+    await expect(queueDeleteFormulaDraftLocal("tenant-1", "draft-1")).rejects.toThrow("تغییرات همگام‌نشده");
+  });
+
+  it("does not allow deletion while a sync conflict is unresolved", async () => {
+    vi.spyOn(localDb.formulaDrafts, "get").mockResolvedValue(draft(2));
+    vi.spyOn(localDb.outbox, "where").mockReturnValue({
+      equals: () => ({ and: () => ({ toArray: async () => [{
+        opId: "conflict-1", tenantId: "tenant-1", entityType: "ration_draft",
+        entityId: "draft-1", action: "upsert", payload: {}, baseVersion: 1,
+        createdAt: "2026-12-01T00:00:00Z", status: "conflict"
+      }] }) })
+    } as never);
+
+    await expect(queueDeleteFormulaDraftLocal("tenant-1", "draft-1")).rejects.toThrow("تعارض همگام‌سازی");
+  });
+
+  it("does not show a locally tombstoned draft as active", async () => {
+    vi.spyOn(localDb.formulaDrafts, "where").mockReturnValue({
+      equals: () => ({ toArray: async () => [draft(2), { ...draft(3), id: "draft-2", deletedAt: "2026-12-24T00:00:00Z" }] })
+    } as never);
+
+    const rows = await getLocalFormulaDrafts("tenant-1");
+    expect(rows.map((row) => row.id)).toEqual(["draft-1"]);
   });
 });

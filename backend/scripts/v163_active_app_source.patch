@@ -1,0 +1,11 @@
+--- a/backend/src/adineh_v163/formulation.py
++++ b/backend/src/adineh_v163/formulation.py
+@@ -148,7 +148,7 @@
+         if ing.matrix_status == "APPROVED_LOT_ASSAY":
+             if (
+                 ing.evidence_class != "APPROVED_SAME_LOT_ASSAY"
+-                or ing.source_id != "LAB_COA"
++                or ing.source_id not in {"LAB_COA", "APPROVED_LOT_ANALYSIS_SET"}
+                 or not (isinstance(ing.source_version, str) and ing.source_version.strip())
+                 or not (isinstance(ing.source_locator, str) and ing.source_locator.strip())
+             ):

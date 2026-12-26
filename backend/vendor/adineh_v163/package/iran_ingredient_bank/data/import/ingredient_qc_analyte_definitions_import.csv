@@ -1,0 +1,56 @@
+﻿ingredient_group,analyte,rationale,method_hint,priority,numeric_limit,limit_status
+ALL,Moisture/DM,Basis conversion and storage stability,Validated oven method / AOAC,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ALL,CP/Nitrogen,Protein and nitrogen balance; state N factor,Kjeldahl or Dumas,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ALL,EE,Energy variability and fat quality,Validated solvent extraction,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ALL,Crude fibre,Legacy fibre metric; method-dependent,AOAC fibre method,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ALL,Ash,Mineral and contamination indicator,Muffle furnace,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ALL,NDF/ADF,Fibre fractions; not interchangeable with CF,Van Soest detergent fibre methods,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ALL,Ca and total P,Mineral balance; total P is not available P,ICP-OES/AAS or validated colorimetry,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ALL,Na/K/Cl,Electrolyte balance,ICP/AAS or ion chromatography,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ALL,GE,"Gross energy, not AME/AMEn",Bomb calorimetry,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+GRAINS,Aflatoxin B1/total aflatoxins,Iranian poultry feed study documents occurrence in corn and finished feed,LC-MS/MS or validated HPLC/ELISA,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+GRAINS,DON,Fusarium toxin risk,LC-MS/MS or validated ELISA,RISK_BASED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+GRAINS,Fumonisins,Maize-associated toxin risk,LC-MS/MS or validated ELISA,RISK_BASED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+GRAINS,Zearalenone,Fusarium toxin risk,LC-MS/MS or validated ELISA,RISK_BASED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+GRAINS,Ochratoxin A,Storage-related fungal toxin risk,LC-MS/MS or validated HPLC,RISK_BASED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+GRAINS,Bulk density/test weight,Physical grain quality,Standard grain grading method,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+GRAINS,Damaged kernels/foreign matter,Storage and physical quality,Visual/grading protocol,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SOYBEAN_MEAL,Urease activity,Heat treatment adequacy; interpret with KOH solubility,Validated urease pH-rise method,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SOYBEAN_MEAL,KOH protein solubility,Overheating/underheating indicator,KOH solubility method; specify concentration,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SOYBEAN_MEAL,Trypsin inhibitor activity,Residual anti-nutritional activity,Validated trypsin inhibitor assay,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SOYBEAN_MEAL,Reactive lysine,Heat damage and lysine availability,Validated reactive lysine method,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SOYBEAN_MEAL,Protein dispersibility index,Processing quality,PDI method,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SOYBEAN_MEAL,Raffinose/stachyose,Oligosaccharide variation,HPLC/validated method,OPTIONAL,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+CANOLA_MEAL,Glucosinolates,Anti-nutritional factor; cultivar/process dependent,HPLC or validated method,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+CANOLA_MEAL,Sinapine,Optional quality marker,Validated chromatography,OPTIONAL,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+CANOLA_MEAL,Sulfur,Mineral/electrolyte context,ICP/combustion method,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SUNFLOWER_MEAL,Hull fraction,Explains fibre and energy variation,Physical separation,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SUNFLOWER_MEAL,NDF/ADF/lignin,Fibre quality and dehulling effect,Detergent fibre methods,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+SUNFLOWER_MEAL,Chlorogenic acid,Phenolic quality marker,Validated chromatography,OPTIONAL,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+RICE_BRAN,FFA/acid value,Lipolysis and rancidity,Titrimetric acid value,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+RICE_BRAN,Peroxide value/anisidine,Primary and secondary lipid oxidation,Validated oil oxidation methods,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+RICE_BRAN,Lipase/stabilization history,Storage stability,Supplier process record / validated assay,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+RICE_BRAN,Insoluble ash/silica,Rice hull contamination,Acid-insoluble ash method,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+DDGS,Sulfur,Process-related sulfur variability,ICP / validated mineral analysis,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+DDGS,Reactive lysine,Heat damage and AA availability,Validated reactive lysine method,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+DDGS,Color/heat damage,Processing severity indicator,Color standard + reactive lysine,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+DDGS,Mycotoxin panel,Source corn and process risk,LC-MS/MS,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ANIMAL_PROTEIN,Ash/Ca/P,Bone fraction and mineral variability,Muffle furnace + ICP-OES/AAS,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ANIMAL_PROTEIN,Pepsin digestibility,Protein quality and processing,Validated pepsin digestibility method,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ANIMAL_PROTEIN,TVN/histamine,Fish meal freshness/decomposition,Validated TVN/histamine assays,CORE_FOR_FISHMEAL,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ANIMAL_PROTEIN,Peroxide/anisidine/FFA,Lipid oxidation,Validated oxidation methods,CORE_FOR_HIGH_FAT_MEALS,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ANIMAL_PROTEIN,Salmonella/microbiology,Animal-origin ingredient safety,Validated ISO/AOAC methods,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+ANIMAL_PROTEIN,Species identity/traceability,Raw material identity and cross-contamination,Supplier traceability / validated species assay,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+OILS,FFA,Hydrolysis and energy value variation,Acid value titration,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+OILS,Peroxide value,Primary oxidation,Validated peroxide method,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+OILS,Anisidine/TOTOX,Secondary/total oxidation,Validated method,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+OILS,MIU,"Moisture, impurities, unsaponifiables",MIU/validated methods,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+OILS,Fatty acid profile,Fatty acid composition,GC-FID,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+MINERALS,Ca/P/Na/Cl,Actual elemental contribution,ICP-OES/AAS or validated titration,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+MINERALS,Fluorine,Contaminant in phosphate sources,Ion-selective electrode / validated method,CORE_FOR_PHOSPHATES,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+MINERALS,Heavy metals,Contaminant screening,ICP-MS/OES,RISK_BASED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+MINERALS,Particle size/solubility,Physical availability and handling,Sieve analysis / solubility test,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+PREMIX_ENZYME,Guaranteed active concentration,Product-specific nutrient contribution,Manufacturer COA + independent verification,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+PREMIX_ENZYME,Enzyme activity units,"Activity, not just inclusion rate",Product-specific validated enzyme assay,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+PREMIX_ENZYME,Homogeneity,Distribution in premix/feed,Validated tracer/mixing test,RECOMMENDED,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE
+PREMIX_ENZYME,Shelf life/stability,Potency during storage/pelleting,Manufacturer stability data + batch COA,CORE,,NO_VERIFIED_IRANIAN_LIMIT_IN_THIS_PACKAGE

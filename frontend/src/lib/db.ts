@@ -41,6 +41,17 @@ export interface LocalCoaFile {
   createdAt: string;
 }
 
+export interface LocalRationCompositionRow {
+  ingredientId: string;
+  percent: string;
+  weightKg: string;
+  priceTomanPerKg: string;
+  basis: "percent" | "weight";
+  ingredientNameSnapshot?: string;
+  ingredientGroupSnapshot?: string;
+  ingredientGradeSnapshot?: string;
+}
+
 export interface LocalFormulaDraft {
   id: string;
   tenantId: string;
@@ -55,10 +66,14 @@ export interface LocalFormulaDraft {
   earlyDeveloping: boolean;
   digestibilityPreference: "SID" | "digestible" | "total" | null;
   proxyAcknowledged: boolean;
+  mode?: "build" | "analyze";
+  compositionRows?: LocalRationCompositionRow[];
+  batchSizeKg?: number;
   version: number;
   createdAt: string;
   updatedAt: string;
   syncState: SyncState;
+  deletedAt?: string | null;
 }
 
 export interface OutboxOperation {
@@ -77,7 +92,13 @@ export interface OutboxOperation {
 }
 
 class AdinehLocalDatabase extends Dexie {
-  ingredients!: Table<{ id: string; tenantId: string; name: string; category: string; updatedAt: string }, string>;
+  ingredients!: Table<{
+    id: string; tenantId: string; name: string; category: string; updatedAt: string;
+    grade?: string | null; manufacturer?: string | null; sku?: string | null;
+    aliases?: string[]; nutrientProfile?: Record<string, unknown>;
+    archivedAt?: string | null; recordVersion?: number; scientificStatus?: string;
+    serverId?: string | null; cloud?: boolean;
+  }, string>;
   ingredientLots!: Table<LocalIngredientLot, string>;
   coaFiles!: Table<LocalCoaFile, string>;
   ingredientAnalyses!: Table<LocalIngredientAnalysis, string>;
@@ -307,6 +328,28 @@ export async function markLotPricePending(lotId: string, conflict = false) {
   await localDb.ingredientLots.update(lotId, { syncState: conflict ? "conflict" : "queued" });
 }
 
+function formulaDraftSyncPayload(record: LocalFormulaDraft, now: string): Record<string, unknown> {
+  return {
+    draft_name: record.name,
+    strain_profile_id: record.strainProfileId,
+    age_day: record.ageDay,
+    sex_basis: record.sexBasis,
+    phase_code: record.phaseCode,
+    target_market_weight_g: record.targetMarketWeightG,
+    payload: {
+      created_at_local: now,
+      market_class: record.marketClass,
+      live_weight_g: record.liveWeightG,
+      early_developing: record.earlyDeveloping,
+      digestibility_preference: record.digestibilityPreference,
+      proxy_acknowledged: record.proxyAcknowledged,
+      mode: record.mode ?? "analyze",
+      composition_rows: record.compositionRows ?? [],
+      batch_size_kg: record.batchSizeKg ?? null
+    }
+  };
+}
+
 export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" | "version" | "createdAt" | "updatedAt" | "syncState">) {
   const now = new Date().toISOString();
   const record: LocalFormulaDraft = {
@@ -323,22 +366,7 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
     entityType: "ration_draft",
     entityId: record.id,
     action: "upsert",
-    payload: {
-      draft_name: record.name,
-      strain_profile_id: record.strainProfileId,
-      age_day: record.ageDay,
-      sex_basis: record.sexBasis,
-      phase_code: record.phaseCode,
-      target_market_weight_g: record.targetMarketWeightG,
-      payload: {
-        created_at_local: now,
-        market_class: record.marketClass,
-        live_weight_g: record.liveWeightG,
-        early_developing: record.earlyDeveloping,
-        digestibility_preference: record.digestibilityPreference,
-        proxy_acknowledged: record.proxyAcknowledged
-      }
-    },
+    payload: formulaDraftSyncPayload(record, now),
     baseVersion: 0,
     createdAt: now,
     status: "pending"
@@ -348,6 +376,69 @@ export async function saveFormulaDraftLocal(input: Omit<LocalFormulaDraft, "id" 
     await localDb.outbox.add(operation);
   });
   return record;
+}
+
+export async function updateFormulaDraftLocal(
+  id: string,
+  input: Omit<LocalFormulaDraft, "id" | "version" | "createdAt" | "updatedAt" | "syncState">
+) {
+  const current = await localDb.formulaDrafts.get(id);
+  if (!current || current.tenantId !== input.tenantId) throw new Error("پیش‌نویس در فضای کاری جاری پیدا نشد.");
+  if (current.deletedAt) throw new Error("این پیش‌نویس در صف حذف قرار دارد و دیگر قابل ویرایش نیست.");
+  const now = new Date().toISOString();
+  const record: LocalFormulaDraft = { ...current, ...input, updatedAt: now, syncState: "queued" };
+  const related = await localDb.outbox.where("entityId").equals(id)
+    .and((operation) => operation.entityType === "ration_draft").toArray();
+  if (related.some((operation) => operation.status === "conflict")) {
+    throw new Error("این پیش‌نویس تعارض همگام‌سازی دارد؛ ابتدا تعارض را حل کنید و سپس ویرایش کنید.");
+  }
+  const pending = related.find((operation) => operation.action === "upsert" && ["pending", "failed"].includes(operation.status));
+  const operation: OutboxOperation = pending ? {
+    ...pending, payload: formulaDraftSyncPayload(record, now), createdAt: now, status: "pending",
+    lastError: undefined, baseVersion: current.version
+  } : {
+    opId: crypto.randomUUID(), tenantId: input.tenantId, entityType: "ration_draft", entityId: id,
+    action: "upsert", payload: formulaDraftSyncPayload(record, now), baseVersion: current.version,
+    createdAt: now, status: "pending"
+  };
+  await localDb.transaction("rw", localDb.formulaDrafts, localDb.outbox, async () => {
+    await localDb.formulaDrafts.put(record);
+    if (pending) await localDb.outbox.put(operation);
+    else await localDb.outbox.add(operation);
+  });
+  return record;
+}
+
+export async function queueDeleteFormulaDraftLocal(tenantId: string, id: string) {
+  const current = await localDb.formulaDrafts.get(id);
+  if (!current || current.tenantId !== tenantId) throw new Error("پیش‌نویس در فضای کاری جاری پیدا نشد.");
+  const related = await localDb.outbox.where("entityId").equals(id)
+    .and((operation) => operation.tenantId === tenantId && operation.entityType === "ration_draft").toArray();
+  if (related.some((operation) => operation.status === "conflict")) {
+    throw new Error("این پیش‌نویس تعارض همگام‌سازی دارد؛ ابتدا تعارض را حل کنید و سپس حذف کنید.");
+  }
+  if (current.version > 0 && related.some((operation) => operation.action === "upsert" && ["pending", "failed"].includes(operation.status))) {
+    throw new Error("این پیش‌نویس تغییرات همگام‌نشده دارد؛ ابتدا همگام‌سازی را کامل کنید و سپس حذف کنید.");
+  }
+  await localDb.transaction("rw", localDb.formulaDrafts, localDb.outbox, async () => {
+    if (current.version < 1) {
+      await localDb.formulaDrafts.delete(id);
+      if (related.length) await localDb.outbox.bulkDelete(related.map((operation) => operation.opId));
+      return;
+    }
+    const now = new Date().toISOString();
+    const deleteOperation: OutboxOperation = {
+      opId: crypto.randomUUID(), tenantId, entityType: "ration_draft", entityId: id,
+      action: "delete", payload: {}, baseVersion: current.version, createdAt: now, status: "pending"
+    };
+    await localDb.formulaDrafts.update(id, { deletedAt: now, updatedAt: now, syncState: "queued" });
+    await localDb.outbox.add(deleteOperation);
+  });
+  return { queued: current.version > 0 };
+}
+
+export async function markDraftDeleted(draftId: string) {
+  await localDb.formulaDrafts.delete(draftId);
 }
 
 export async function saveIngredientAnalysisLocal(input: Omit<LocalIngredientAnalysis, "id" | "version" | "createdAt" | "syncState" | "reviewStatus">) {
@@ -410,7 +501,57 @@ export async function markAnalysisReviewed(analysisId: string, reviewStatus: Loc
 }
 export async function getLocalFormulaDrafts(tenantId: string) {
   const rows = await localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray();
-  return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return rows.filter((row) => !row.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/**
+ * Adopt unassigned local-only records into the user's sole active workspace.
+ * This changes ownership scope only; it does not approve assays, alter values,
+ * or mark any ingredient/lot as production eligible.
+ */
+export async function adoptLocalOnlyDataToWorkspace(tenantId: string): Promise<{ adopted: number }> {
+  if (!tenantId.trim()) throw new Error("A valid workspace is required to adopt local-only data.");
+  return await localDb.transaction(
+    "rw",
+    [
+      localDb.ingredients,
+      localDb.ingredientLots,
+      localDb.ingredientAnalyses,
+      localDb.formulaDrafts,
+      localDb.outbox,
+      localDb.settings
+    ],
+    async (): Promise<{ adopted: number }> => {
+      const moveLocalRows = async (table: any) => table.where("tenantId").equals("local-only").modify((row: any) => {
+        row.tenantId = tenantId;
+        if (row.payload && typeof row.payload === "object") {
+          if ("tenant_id" in row.payload) row.payload.tenant_id = tenantId;
+          if ("tenantId" in row.payload) row.payload.tenantId = tenantId;
+        }
+      });
+      const counts = await Promise.all([
+        moveLocalRows(localDb.ingredients),
+        moveLocalRows(localDb.ingredientLots),
+        moveLocalRows(localDb.ingredientAnalyses),
+        moveLocalRows(localDb.formulaDrafts),
+        moveLocalRows(localDb.outbox)
+      ]);
+      const historyRows = await localDb.settings.toArray();
+      let historiesAdopted = 0;
+      for (const row of historyRows) {
+        const prefix = "tenantIngredientHistory:local-only:";
+        if (!row.key.startsWith(prefix)) continue;
+        const newKey = `tenantIngredientHistory:${tenantId}:${row.key.slice(prefix.length)}`;
+        const existing = await localDb.settings.get(newKey);
+        if (!existing) {
+          await localDb.settings.put({ key: newKey, value: row.value });
+          historiesAdopted += 1;
+        }
+        await localDb.settings.delete(row.key);
+      }
+      return { adopted: counts.reduce((total, count) => total + count, 0) + historiesAdopted };
+    }
+  );
 }
 
 export async function getLocalIngredientLots(tenantId: string) {
@@ -441,6 +582,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
   return localDb.transaction(
     "rw",
     localDb.outbox,
+    localDb.ingredients,
     localDb.ingredientLots,
     localDb.ingredientAnalyses,
     localDb.formulaDrafts,
@@ -471,6 +613,17 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       String(row.ingredient_id ?? ""),
       String(row.canonical_name ?? row.ingredient_id ?? "")
     ]));
+    const catalogToPut = snapshot.catalog.flatMap((row) => {
+      const id = String(row.ingredient_id ?? "").trim();
+      if (!id) return [];
+      return [{
+        id,
+        tenantId,
+        name: String(row.canonical_name ?? id),
+        category: String(row.ingredient_group ?? ""),
+        updatedAt: new Date().toISOString()
+      }];
+    });
     const pricesByLot = new Map<string, Record<string, unknown>>();
     const ambiguousPriceLotIds = new Set<string>();
     const now = Date.now();
@@ -575,6 +728,16 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
         earlyDeveloping: payload.early_developing === true,
         digestibilityPreference,
         proxyAcknowledged: payload.proxy_acknowledged === true,
+        mode: payload.mode === "build" ? "build" : "analyze",
+        compositionRows: Array.isArray(payload.composition_rows) ? payload.composition_rows.filter((item): item is LocalRationCompositionRow => {
+          if (!item || typeof item !== "object") return false;
+          const candidate = item as Record<string, unknown>;
+          return typeof candidate.ingredientId === "string" && typeof candidate.percent === "string"
+            && typeof candidate.weightKg === "string" && typeof candidate.priceTomanPerKg === "string"
+            && (candidate.basis === "percent" || candidate.basis === "weight");
+        }) : [],
+        batchSizeKg: Number.isFinite(Number(payload.batch_size_kg)) && Number(payload.batch_size_kg) > 0
+          ? Number(payload.batch_size_kg) : undefined,
         version: remoteVersion,
         createdAt: String(row.created_at ?? new Date().toISOString()),
         updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
@@ -627,6 +790,7 @@ export async function mergeWorkspaceSyncSnapshot(snapshot: WorkspaceSyncSnapshot
       });
     }
   
+    if (catalogToPut.length) await localDb.ingredients.bulkPut(catalogToPut);
     if (deletedLotIds.length) await localDb.ingredientLots.bulkDelete(deletedLotIds);
     if (lotsToPut.length) await localDb.ingredientLots.bulkPut(lotsToPut);
     if (analysesToPut.length) await localDb.ingredientAnalyses.bulkPut(analysesToPut);
@@ -653,15 +817,15 @@ export async function getPendingOutbox(tenantId: string) {
 }
 
 export async function getLocalCounts(tenantId: string) {
-  const [ingredients, drafts, pendingSync] = await Promise.all([
+  const [ingredients, draftRows, pendingSync] = await Promise.all([
     localDb.ingredientLots.where("tenantId").equals(tenantId).count(),
-    localDb.formulaDrafts.where("tenantId").equals(tenantId).count(),
+    localDb.formulaDrafts.where("tenantId").equals(tenantId).toArray(),
     localDb.outbox.where("[tenantId+status+createdAt]").between(
       [tenantId, "pending", Dexie.minKey],
       [tenantId, "pending", Dexie.maxKey]
     ).count()
   ]);
-  return { ingredients, drafts, pendingSync };
+  return { ingredients, drafts: draftRows.filter((row) => !row.deletedAt).length, pendingSync };
 }
 
 export async function updateOutboxStatus(opId: string, status: OutboxStatus, lastError?: string, serverSnapshot?: Record<string, unknown>, serverVersion?: number) {
@@ -686,7 +850,8 @@ export async function resolveConflictUseServer(opId: string) {
       if (current) await localDb.ingredientLots.put({ ...current, lotCode: String(row.lot_code ?? current.lotCode), supplierName: (row.supplier_name as string | null) ?? current.supplierName, dryMatterFraction: (row.dry_matter_fraction as number | null) ?? current.dryMatterFraction, coaDocumentRef: (row.coa_document_ref as string | null) ?? current.coaDocumentRef, status: (row.status as LocalIngredientLot["status"]) ?? current.status, coaReviewStatus: (row.coa_review_status as LocalIngredientLot["coaReviewStatus"]) ?? current.coaReviewStatus, version, updatedAt: String(row.updated_at ?? new Date().toISOString()), syncState: "synced" });
     } else if (operation.entityType === "ration_draft") {
       const current = await localDb.formulaDrafts.get(operation.entityId);
-      if (current) await localDb.formulaDrafts.put({ ...current, name: String(row.draft_name ?? current.name), strainProfileId: String(row.strain_profile_id ?? current.strainProfileId), ageDay: Number(row.age_day ?? current.ageDay), sexBasis: (row.sex_basis as LocalFormulaDraft["sexBasis"]) ?? current.sexBasis, phaseCode: String(row.phase_code ?? current.phaseCode), targetMarketWeightG: (row.target_market_weight_g as number | null) ?? current.targetMarketWeightG, marketClass: ((row.payload as Record<string, unknown> | undefined)?.market_class as string | null) ?? current.marketClass, liveWeightG: ((row.payload as Record<string, unknown> | undefined)?.live_weight_g as number | null) ?? current.liveWeightG, earlyDeveloping: Boolean((row.payload as Record<string, unknown> | undefined)?.early_developing ?? current.earlyDeveloping), digestibilityPreference: ((row.payload as Record<string, unknown> | undefined)?.digestibility_preference as LocalFormulaDraft["digestibilityPreference"]) ?? current.digestibilityPreference, proxyAcknowledged: Boolean((row.payload as Record<string, unknown> | undefined)?.proxy_acknowledged ?? current.proxyAcknowledged), version, updatedAt: String(row.updated_at ?? new Date().toISOString()), syncState: "synced" });
+      if (current && row.deleted_at != null) await localDb.formulaDrafts.delete(operation.entityId);
+      else if (current) await localDb.formulaDrafts.put({ ...current, name: String(row.draft_name ?? current.name), strainProfileId: String(row.strain_profile_id ?? current.strainProfileId), ageDay: Number(row.age_day ?? current.ageDay), sexBasis: (row.sex_basis as LocalFormulaDraft["sexBasis"]) ?? current.sexBasis, phaseCode: String(row.phase_code ?? current.phaseCode), targetMarketWeightG: (row.target_market_weight_g as number | null) ?? current.targetMarketWeightG, marketClass: ((row.payload as Record<string, unknown> | undefined)?.market_class as string | null) ?? current.marketClass, liveWeightG: ((row.payload as Record<string, unknown> | undefined)?.live_weight_g as number | null) ?? current.liveWeightG, earlyDeveloping: Boolean((row.payload as Record<string, unknown> | undefined)?.early_developing ?? current.earlyDeveloping), digestibilityPreference: ((row.payload as Record<string, unknown> | undefined)?.digestibility_preference as LocalFormulaDraft["digestibilityPreference"]) ?? current.digestibilityPreference, proxyAcknowledged: Boolean((row.payload as Record<string, unknown> | undefined)?.proxy_acknowledged ?? current.proxyAcknowledged), deletedAt: null, version, updatedAt: String(row.updated_at ?? new Date().toISOString()), syncState: "synced" });
     } else if (operation.entityType === "ingredient_analysis") {
       const current = await localDb.ingredientAnalyses.get(operation.entityId);
       if (current) await localDb.ingredientAnalyses.put({ ...current, reviewStatus: (row.review_status as LocalIngredientAnalysis["reviewStatus"]) ?? current.reviewStatus, syncState: "synced" });
