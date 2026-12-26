@@ -1844,7 +1844,7 @@ export default function App() {
     }
     const targetPrice = targetPricePerKg.trim() ? Number(targetPricePerKg) : null;
     if (targetPrice !== null && (!Number.isFinite(targetPrice) || targetPrice <= 0)) {
-      setCandidateMessage("قیمت هدف باید خالی یا عددی مثبت به تومان برای هر کیلوگرم باشد.");
+      setCandidateMessage("قیمت هدف باید خالی یا عددی مثبت به ریال برای هر کیلوگرم باشد.");
       return;
     }
     const requestBody = {
@@ -3059,7 +3059,7 @@ export default function App() {
                     <div className="candidate-launch-card">
                       <div className="draft-section-heading"><strong>ساخت خودکار جیره</strong><span>انتخاب مواد و محموله‌ها با موتور</span></div>
                       <p className="muted-note">سویه، سن و وزن زنده را مشخص کنید. وزن هدف و قیمت هدف اختیاری‌اند. موتور مواد اولیه و واریانت‌های واجد شرایط را از داده‌های تأییدشده انتخاب می‌کند؛ نیازی به انتخاب دستی مواد نیست.</p>
-                      <label>قیمت هدف هر کیلوگرم (تومان، اختیاری)<input type="number" min="0.001" step="any" value={targetPricePerKg} onChange={(event) => { setTargetPricePerKg(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="بدون هدف قیمت" /></label>
+                      <label>قیمت هدف هر کیلوگرم (ریال، اختیاری)<input type="number" min="0.001" step="any" value={targetPricePerKg} onChange={(event) => { setTargetPricePerKg(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="بدون هدف قیمت" /></label>
                       <button type="button" className="primary-button" disabled={candidateLoading || !online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId} onClick={() => void handleRunAutoCandidate()}>
                         {candidateLoading ? "در حال بررسی داده‌ها و ساخت جیره..." : "ساخت جیره خودکار"}
                       </button>
