@@ -3365,12 +3365,13 @@ export default function App() {
 
 
                     <div className="panel-footer">
-                      <span className="muted-note">اجرای پیش‌نمایش پژوهشی و مسیر عملیاتی از بخش «اجرای نهایی و دریافت نتیجه» در انتهای صفحه انجام می‌شود تا دو مسیر با هم اشتباه نشوند.</span>
+                      <span className="muted-note">ساخت خودکار فقط از مشخصات گله و داده‌های تأییدشده سمت سرور استفاده می‌کند؛ اگر هر گیت علمی یا عملیاتی ناقص باشد، علت توقف نمایش داده می‌شود و فرمول حدسی ساخته نمی‌شود.</span>
                     </div>
                     {candidateResult && (
                       <div className="candidate-result">
                         <div className="draft-section-heading"><strong>نتیجه Candidate</strong><span>{candidateResult.status}</span></div>
-                        {candidateResult.status === "BLOCKED" && <div className="notice-banner compact"><ShieldAlert size={18} /><div><strong>دلایل توقف ساخت خودکار</strong>{(candidateResult.blockers ?? []).map((item: Record<string, any>, index: number) => <p key={index}><strong>{item.code}</strong> · {item.message ?? item.detail ?? (item.nutrients ?? item.missing_nutrients ?? []).join("، ")}</p>)}</div></div>}
+                        {candidateResult.status === "BLOCKED" && <div className="notice-banner compact"><ShieldAlert size={18} /><div><strong>دلایل توقف ساخت خودکار</strong>{(candidateResult.blockers ?? []).map((item: Record<string, any>, index: number) => <div key={index}><p><strong>{item.code}</strong> · {item.message ?? (typeof item.detail === "string" ? item.detail : item.detail?.message ?? item.detail?.code ?? (item.detail ? JSON.stringify(item.detail) : (item.nutrients ?? item.missing_nutrients ?? []).join("، ")))}</p>{Array.isArray(item.excluded_lots) && item.excluded_lots.map((lot: Record<string, any>, lotIndex: number) => <small key={lotIndex}>Lot {lot.lot_id} · {lot.ingredient_id} · {lot.reason}</small>)}</div>)}</div></div>}
+                        {candidateResult.status === "BLOCKED" && candidateResult.ingredient_pool && <p className="muted-note">محموله‌های بررسی‌شده: {Number(candidateResult.ingredient_pool.candidate_lot_count ?? 0).toLocaleString("fa-IR")} · مواد واجد شرایط: {Number(candidateResult.ingredient_pool.eligible_ingredient_count ?? 0).toLocaleString("fa-IR")} · مجموعه قیمت کامل: {candidateResult.ingredient_pool.price_pool_complete ? "بله" : "خیر"}</p>}
                         {candidateResult.objective_name === "MIN_NORMALIZED_NUTRIENT_SUPPLY" && <p className="muted-note">قیمت کامل در دسترس نبود؛ این Candidate با هدف غیر‌اقتصادی و بدون قیمت ساختگی محاسبه شده است.</p>}
                         {candidateResult.target_price_per_kg !== null && candidateResult.target_price_per_kg !== undefined && <p className="muted-note">هدف قیمت: {(Number(candidateResult.target_price_per_kg) * 1000).toLocaleString("fa-IR")} ریال/تن · فاصله: {candidateResult.target_price_gap_per_kg === null || candidateResult.target_price_gap_per_kg === undefined ? "قابل ارزیابی نیست" : (Number(candidateResult.target_price_gap_per_kg) * 1000).toLocaleString("fa-IR") + " ریال/تن"}</p>}
                         {candidateResult.preview_only && <p className="muted-note">پیش‌نمایش پژوهشی · واجد شرایط تولید: خیر · پوشش کامل همه نیازمندی‌ها: خیر</p>}
@@ -3398,7 +3399,7 @@ export default function App() {
                             {(option.warnings ?? []).map((warning: string, index: number) => <small key={index}>{warning}</small>)}
                             {lastFormulationRequest && option.inclusion_fraction && Object.keys(option.inclusion_fraction).length > 0 && <button type="button" className="secondary-button" onClick={() => selectWorkbenchBase(option.inclusion_fraction, option.label)}>انتخاب این جیره برای ویرایش دستی</button>}
                           </div>
-                        )) : Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
+                        )) : candidateResult.engine !== "Adineh v1.6.3 auto formulation" && Object.entries(candidateResult.inclusions ?? {}).map(([ingredientId, fraction]) => {
                           const lot = selectedCandidateLots.find((item) => item.ingredientId === ingredientId);
                           return <div className="candidate-result-row" key={ingredientId}><span>{lot?.ingredientName ?? ingredientCatalog.find((item) => item.ingredient_id === ingredientId)?.canonical_name ?? candidateIngredientRows.find((row) => row.ingredientId === ingredientId)?.ingredientNameSnapshot ?? ingredientId}</span><strong>{(Number(fraction) * 100).toLocaleString("fa-IR", { maximumFractionDigits: 3 })}٪</strong></div>;
                         })}
