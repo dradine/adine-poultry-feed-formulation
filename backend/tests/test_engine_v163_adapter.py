@@ -362,3 +362,79 @@ def test_existing_lp_solver_accepts_explicit_non_economic_objective_without_dumm
     assert result.production_eligible is False
     assert result.objective_name == "MIN_NORMALIZED_NUTRIENT_SUPPLY"
 
+def test_lp_target_price_is_a_soft_absolute_deviation_objective():
+    from adineh_v163.formulation import Ingredient as EngineIngredient
+    from adineh_v163.formulation import NutrientConstraint, NutrientMeta, solve_least_cost
+
+    shared = {
+        "matrix_status": "APPROVED_LOT_ASSAY",
+        "evidence_class": "APPROVED_SAME_LOT_ASSAY",
+        "source_id": "APPROVED_LOT_ANALYSIS_SET",
+        "source_version": "lab-v1",
+        "source_locator": "ingredient_lots/lot/approved-analyses",
+        "cost_currency": "IRR",
+        "price_available": True,
+    }
+    ingredients = [
+        EngineIngredient(
+            ingredient_id="A", cost_per_kg=100, nutrients_per_kg={"CP": 200},
+            nutrient_metadata={"CP": NutrientMeta("g/kg", "as-fed", "total")},
+            variant_id="variant-A", lot_id="lot-A", **shared,
+        ),
+        EngineIngredient(
+            ingredient_id="B", cost_per_kg=200, nutrients_per_kg={"CP": 400},
+            nutrient_metadata={"CP": NutrientMeta("g/kg", "as-fed", "total")},
+            variant_id="variant-B", lot_id="lot-B", **shared,
+        ),
+    ]
+    result = solve_least_cost(
+        ingredients,
+        [NutrientConstraint("CP", minimum_per_kg=150, unit="g/kg", basis="as-fed", system_id="total")],
+        run_mode="OPERATIONAL",
+        objective_name="MIN_TARGET_PRICE_GAP",
+        target_cost_per_kg=160,
+    )
+    assert result.status == "OPTIMAL"
+    assert result.objective_name == "MIN_TARGET_PRICE_GAP"
+    assert result.objective_cost_per_kg == pytest.approx(160, abs=1e-6)
+    assert result.inclusion_fraction["A"] == pytest.approx(0.4, abs=1e-6)
+    assert result.inclusion_fraction["B"] == pytest.approx(0.6, abs=1e-6)
+    assert result.sensitivity_report["objective_is_feed_cost"] is False
+
+
+def test_lp_target_price_is_soft_when_target_is_outside_feasible_cost_range():
+    from adineh_v163.formulation import Ingredient as EngineIngredient
+    from adineh_v163.formulation import NutrientConstraint, NutrientMeta, solve_least_cost
+
+    shared = {
+        "matrix_status": "APPROVED_LOT_ASSAY",
+        "evidence_class": "APPROVED_SAME_LOT_ASSAY",
+        "source_id": "APPROVED_LOT_ANALYSIS_SET",
+        "source_version": "lab-v1",
+        "source_locator": "ingredient_lots/lot/approved-analyses",
+        "cost_currency": "IRR",
+        "price_available": True,
+    }
+    ingredients = [
+        EngineIngredient(
+            ingredient_id="A", cost_per_kg=100, nutrients_per_kg={"CP": 200},
+            nutrient_metadata={"CP": NutrientMeta("g/kg", "as-fed", "total")},
+            max_inclusion=1.0, variant_id="variant-A", lot_id="lot-A", **shared,
+        ),
+        EngineIngredient(
+            ingredient_id="B", cost_per_kg=200, nutrients_per_kg={"CP": 400},
+            nutrient_metadata={"CP": NutrientMeta("g/kg", "as-fed", "total")},
+            max_inclusion=0.5, variant_id="variant-B", lot_id="lot-B", **shared,
+        ),
+    ]
+    result = solve_least_cost(
+        ingredients,
+        [NutrientConstraint("CP", minimum_per_kg=150, unit="g/kg", basis="as-fed", system_id="total")],
+        run_mode="OPERATIONAL",
+        objective_name="MIN_TARGET_PRICE_GAP",
+        target_cost_per_kg=250,
+    )
+    assert result.status == "OPTIMAL"
+    assert result.objective_cost_per_kg == pytest.approx(150, abs=1e-6)
+    assert result.objective_value == pytest.approx(100, abs=1e-6)
+
