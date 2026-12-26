@@ -1837,9 +1837,9 @@ export default function App() {
     }
     const ageDay = Number(draftAge);
     const liveWeight = Number(draftLiveWeight);
-    const targetWeight = Number(draftMarketWeight);
-    if (!Number.isInteger(ageDay) || ageDay < 1 || ageDay > 70 || !Number.isFinite(liveWeight) || liveWeight <= 0 || !Number.isFinite(targetWeight) || targetWeight <= 0) {
-      setCandidateMessage("برای ساخت خودکار، سن، وزن زنده فعلی و وزن هدف بازار را معتبر وارد کنید.");
+    const targetWeight = draftMarketWeight.trim() ? Number(draftMarketWeight) : null;
+    if (!Number.isInteger(ageDay) || ageDay < 1 || ageDay > 70 || !Number.isFinite(liveWeight) || liveWeight <= 0 || (targetWeight !== null && (!Number.isFinite(targetWeight) || targetWeight <= 0))) {
+      setCandidateMessage("برای ساخت خودکار، سن و وزن زنده فعلی را معتبر وارد کنید؛ وزن هدف بازار اختیاری است و فقط در صورت نیاز منبع پرسیده می‌شود.");
       return;
     }
     const requestBody = {
