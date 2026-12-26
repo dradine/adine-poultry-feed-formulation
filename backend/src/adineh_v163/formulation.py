@@ -413,7 +413,7 @@ def solve_least_cost(
         sensitivity = {
             "status": "AVAILABLE_LOCAL_LP_SENSITIVITY",
             "objective_name": objective_name,
-            "objective_is_feed_cost": objective_coefficients is None,
+            "objective_is_feed_cost": objective_coefficients is None and target_cost_per_kg is None,
             "mass_balance_equality_marginal": float(res.eqlin.marginals[0]),
             "inequality_constraints": constraint_rows,
             "ingredient_variables": variable_rows,
