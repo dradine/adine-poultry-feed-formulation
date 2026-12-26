@@ -639,3 +639,10 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 ### وضعیت PR
 - PR #4 همچنان Draft و unmerged؛ حفظ شود.
 
+### یادداشت تکمیلی ممیزی داده
+- ممیزی جزئی بانک مرجع و مجوز منابع در `backend/docs/AUTO_FORMULATION_DATA_GAP_AUDIT_2026-12-26_FA.md` ثبت شد.
+- شمارش زنده دقیق بانک مرجع: 133 پروفایل، 48 شناسه ماده، 483 observation؛ approved=0، partial=91، missing=40.
+- 55 source documents و 62 source versions؛ فقط 7 نسخه منبع approved و 55 نسخه draft؛ 47 سند با license_status=unknown.
+- آخرین HEAD مستندات شاخه پس از این یادداشت‌ها: `c9e42f109c8f5929e83c3973adbe3e72783aba0f`. کد منتشرشده همچنان commit `b753ca19d2106b6f6d2dab49c88931ca91c36ed4` است؛ این تغییرات فقط مستندات‌اند.
+- مانع محصولی باقی‌مانده: auto builder هنوز fallback خودکار از tenant verified lots به global reference profiles ندارد؛ قبل از فعال‌سازی، باید ماتریس مرجع کامل و source-approved موجود باشد. با وضعیت فعلی، ساخت کامل باید BLOCKED بماند.
+
