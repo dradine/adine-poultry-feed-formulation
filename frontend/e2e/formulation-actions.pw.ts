@@ -140,15 +140,31 @@ test("existing-ration analysis enables exact-formula review from composition alo
   await expect(page.getByRole("button", { name: "تحلیل و دریافت گزارش جیره" })).toBeVisible();
 });
 
-test("build action opens the correctly labeled new-ration workspace", async ({ page }) => {
+test("build action opens a flock-first auto-formulation workflow without manual ingredient or lot selection", async ({ page }) => {
   await page.goto("/");
+  const localOnlyEntry = page.getByRole("button", { name: "ادامه فقط با حافظه محلی" });
+  if (await localOnlyEntry.isVisible().catch(() => false)) await localOnlyEntry.click();
   const launcher = page.getByRole("region", { name: "انتخاب عملیات اصلی" });
   await expect(launcher.getByRole("button", { name: "ساخت جیره جدید" })).toBeVisible();
   await launcher.getByRole("button", { name: "ساخت جیره جدید" }).click();
   await expect(page.getByRole("heading", { name: "ساخت جیره جدید", level: 3 })).toBeVisible();
-  await expect(page.getByText("ورود اطلاعات جیره")).toBeVisible();
-  await expect(page.getByText("ورودی‌های دستی اختیاری")).toBeVisible();
-  await expect(page.getByRole("button", { name: "ساخت جیره پیشنهادی (پیش‌نمایش پژوهشی)" })).toBeVisible();
+
+  const profileStep = page.locator(".analysis-step-profile");
+  await expect(profileStep).toBeVisible();
+  await expect(profileStep).toHaveAttribute("open", "");
+  await expect(profileStep.getByLabel("سویه / لاین")).toBeVisible();
+  await expect(profileStep.getByLabel("سن گله (روز)")).toBeVisible();
+  await expect(profileStep.getByLabel("جنسیت")).toBeVisible();
+  await expect(profileStep.getByLabel("میانگین وزن زنده فعلی (گرم)")).toHaveAttribute("required", "");
+  await expect(profileStep.getByLabel("وزن هدف بازار (گرم، اختیاری)")).toHaveValue("");
+  await expect(page.getByLabel("قیمت هدف هر تن")).toBeVisible();
+  await expect(page.getByLabel("نام گله / یادداشت (اختیاری برای ساخت)")).toHaveAttribute("required", null);
+
+  await expect(page.locator(".analysis-step-composition")).toHaveCount(0);
+  await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "ساخت جیره خودکار" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ساخت جیره پیشنهادی (پیش‌نمایش پژوهشی)" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Candidate عملیاتی (نیازمند محموله و تأیید کامل)" })).toHaveCount(0);
 });
 
 test("custom ingredients can be edited, archived, restored and inspected in revision history", async ({ page }) => {
