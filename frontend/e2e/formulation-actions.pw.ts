@@ -157,7 +157,10 @@ test("build action opens a flock-first auto-formulation workflow without manual 
   await expect(profileStep.getByLabel("جنسیت")).toBeVisible();
   await expect(profileStep.getByLabel("میانگین وزن زنده فعلی (گرم)")).toHaveAttribute("required", "");
   await expect(profileStep.getByLabel("وزن هدف بازار (گرم، اختیاری)")).toHaveValue("");
+  await expect(page.getByLabel("تعداد قطعه")).toBeVisible();
+  await expect(page.getByLabel("تعداد قطعه")).toHaveValue("");
   await expect(page.getByLabel("قیمت هدف هر تن")).toBeVisible();
+  await expect(page.getByLabel("قیمت هدف هر تن")).toHaveValue("");
   await expect(page.getByLabel("نام گله / یادداشت (اختیاری برای ساخت)")).toHaveAttribute("required", null);
 
   await expect(page.locator(".analysis-step-composition")).toHaveCount(0);
