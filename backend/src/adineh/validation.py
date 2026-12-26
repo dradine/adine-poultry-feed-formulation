@@ -146,8 +146,8 @@ def independently_validate(candidate, ingredients, requirements, *, currency: st
             if ing.cost_currency != currency or ing.cost_basis != "per_kg_as_fed":
                 raise InputValidationError("Independent validator cost metadata mismatch")
             ingredient_cost = _finite(ing.cost_per_kg, f"independent cost {iid}")
-            if ingredient_cost <= 0:
-                raise InputValidationError("Independent validator requires positive verified ingredient prices")
+            if ingredient_cost < 0:
+                raise InputValidationError("Independent validator found negative ingredient price")
             recomputed_cost += fraction * ingredient_cost
         supplied_cost = _finite(candidate.get("cost_per_kg_as_fed"), "candidate cost")
         if supplied_cost < 0:
