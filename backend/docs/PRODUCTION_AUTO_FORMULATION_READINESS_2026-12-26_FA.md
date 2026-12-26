@@ -95,3 +95,42 @@
 7. پس از آن، چندگزینه‌ای، compare/select/edit/revision و customer report/PDF را با داده معتبر تکمیل و E2E کنیم.
 
 **محدودیت ایمنی:** هیچ migration یا write برای تغییر وضعیت علمی/تأیید داده‌ها در این بررسی اجرا نشده است؛ فقط migration ثبت نسخه موتور قبلاً اعمال و تأیید خواندن آن انجام شده است. هیچ داده علمی یا COA ساختگی وارد نشده است.
+
+
+## پیگیری تکمیلی رجیستری واریانت‌ها — ۲۰۲۶-۱۲-۲۶
+
+برای رفع شکاف «رجیستری واریانت خالی» بدون ایجاد مجوز تولید، ۴۱ تعریف واریانت از فایل نسخه‌دار بانک مواد اولیه به tenant فعال وارد شد:
+
+- فایل مرجع: `backend/vendor/adineh_v163/package/iran_ingredient_bank/data/catalogs/ingredient_variants.csv`
+- Blob SHA-1 در GitHub: `265c5f0dc4105f32bac3d94a4b812a35a28c5e66`
+- تعداد واریانت‌ها: ۴۱
+- تعداد شناسه ماده پوشش‌داده‌شده: ۲۲
+- وضعیت: هر ۴۱ ردیف `approval_status=draft` و `is_active=true` برای ورود به گردش بازبینی؛ هیچ‌کدام approved نیستند.
+- `source_provenance` هر ۴۱ ردیف به فایل دقیق و هش آن متصل است و `solver_eligible=false` باقی مانده است.
+- نتیجه read-back از Supabase: `total=41, draft=41, approved=0, active=41, active_draft=41, reviewer_unassigned=41, provenance_ok=41`.
+
+فعال بودن این ردیف‌ها فقط به معنی حضور در صف بازبینی است؛ گیت تولید بر مبنای `approval_status=approved` و دیگر شواهد مستقل برقرار می‌ماند.
+
+### محدودیت گردش بازبینی مستقل
+
+در tenant فعلی فقط یک عضویت فعال با نقش owner وجود دارد. تابع دیتابیس به‌درستی اجازه نمی‌دهد نویسنده، واریانت خودش را بازبینی/تأیید کند و تأیید را به reviewer مستقلِ اختصاص‌یافته محدود کرده است. بنابراین هیچ‌یک از ۴۱ واریانت را تأیید نکردم و reviewer صوری نساختم.
+
+### دو محموله فعلی
+
+- ذرت، lot `1`: `unverified`، COA `not_submitted`، `variant_id=NULL`.
+- کنجاله سویا ۴۶٪، lot `Bb`: `unverified`، COA `not_submitted`، `variant_id=NULL`.
+
+هیچ واریانتی به این lotها bind نشد؛ RPC اتصال فقط واریانت approved و فعال، lot تأییدشده و COA تأییدشده را می‌پذیرد. هویت دقیق دو محموله نیز از داده موجود قابل اثبات نیست.
+
+### وضعیت گیت‌ها پس از این اصلاح
+
+| گیت | قبل | بعد |
+|---|---:|---:|
+| واریانت ثبت‌شده در tenant | ۰ | ۴۱ draft |
+| واریانت approved | ۰ | ۰ |
+| واریانت با reviewer مستقل | ۰ | ۰ |
+| lot متصل به variant | ۰ | ۰ |
+| lot verified + COA approved | ۰ | ۰ |
+| ingredient-use policy approved | ۰ | ۰ |
+
+این تغییر یک نقص واقعی در رجیستری را برطرف کرد، اما وضعیت `production_eligible=false` را تغییر نمی‌دهد.
