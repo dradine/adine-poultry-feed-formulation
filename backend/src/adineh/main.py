@@ -3270,6 +3270,7 @@ async def formulate_ration_auto(
         )
         raw_v163 = _v163_validate(fractions, v163_ingredients, constraints, ratios, validate_formula)
         independent_validation = {
+            "passed": bool(raw_active["valid"]) and bool(raw_v163.passed),
             "valid": bool(raw_active["valid"]) and bool(raw_v163.passed),
             "active_engine": raw_active,
             "v1_6_3_independent": {
@@ -3544,10 +3545,9 @@ async def formulate_ration_auto(
                         "cost_currency": currency if price_complete else None,
                         "cost_per_kg_as_fed": cost_per_kg,
                         "validation_report": {
-                            "passed": bool(independent.passed),
-                            "valid": bool(independent.passed),
-                            "errors": list(independent.errors),
-                            "mass_fraction": float(independent.mass_fraction),
+                            "independent_validation": independent_validation,
+                            "rounded_validation": rounded_validation,
+                            "rounding_decimals_used": rounding_decimals_used,
                             "objective_name": objective_name,
                             "requirement_coverage_complete": True,
                             "ingredient_matrix_complete": True,
