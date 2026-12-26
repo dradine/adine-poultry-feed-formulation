@@ -3067,7 +3067,7 @@ export default function App() {
                     <div className="candidate-launch-card">
                       <div className="draft-section-heading"><strong>ساخت خودکار جیره</strong><span>انتخاب مواد و محموله‌ها با موتور</span></div>
                       <p className="muted-note">سویه، سن و وزن زنده را مشخص کنید. وزن هدف و قیمت هدف اختیاری‌اند. موتور مواد اولیه و واریانت‌های واجد شرایط را از داده‌های تأییدشده انتخاب می‌کند؛ نیازی به انتخاب دستی مواد نیست.</p>
-                      <label>تعداد قطعه (اختیاری)<input aria-label="تعداد قطعه" type="number" min="1" step="1" value={autoBirdCount} onChange={(event) => { setAutoBirdCount(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="برای برآورد مقدار خوراک" /></label>
+                      <label>تعداد قطعه (اختیاری؛ ثبت در مشخصات گله)<input aria-label="تعداد قطعه" type="number" min="1" step="1" value={autoBirdCount} onChange={(event) => { setAutoBirdCount(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="اختیاری" /></label>
                       <label>قیمت هدف هر تن (ریال، اختیاری)<input aria-label="قیمت هدف هر تن" type="number" min="1" step="any" value={targetPricePerTon} onChange={(event) => { setTargetPricePerTon(event.target.value); setCandidateResult(null); setCandidateMessage(""); }} placeholder="بدون هدف قیمت" /></label>
                       <button type="button" className="primary-button" disabled={candidateLoading || !online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId} onClick={() => void handleRunAutoCandidate()}>
                         {candidateLoading ? "در حال بررسی داده‌ها و ساخت جیره..." : "ساخت جیره خودکار"}
