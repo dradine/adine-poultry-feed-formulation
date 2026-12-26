@@ -161,7 +161,7 @@ test("build action opens a flock-first auto-formulation workflow without manual 
   await expect(page.getByLabel("تعداد قطعه")).toHaveValue("");
   await expect(page.getByLabel("قیمت هدف هر تن")).toBeVisible();
   await expect(page.getByLabel("قیمت هدف هر تن")).toHaveValue("");
-  await expect(page.getByLabel("نام گله / یادداشت (اختیاری برای ساخت)")).toHaveAttribute("required", null);
+  await expect(page.getByLabel("نام گله / یادداشت (اختیاری برای ساخت)")).not.toHaveAttribute("required");
 
   await expect(page.locator(".analysis-step-composition")).toHaveCount(0);
   await expect(page.locator(".analysis-step-lots")).toHaveCount(0);
@@ -301,7 +301,7 @@ test("build and analysis drafts stay in their own workspace and never appear in 
 
   await page.getByRole("button", { name: "ساخت جیره جدید" }).click();
   await expect(page.getByRole("heading", { name: "ساخت جیره جدید", level: 3 })).toBeVisible();
-  await page.getByLabel("نام جیره / نام گله").fill("پیش‌نویس ساخت مستقل");
+  await page.getByLabel("نام گله / یادداشت (اختیاری برای ساخت)").fill("پیش‌نویس ساخت مستقل");
   await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
   const buildDrafts = page.locator(".draft-section");
   await expect(buildDrafts.getByText("پیش‌نویس‌های ساخت جیره")).toBeVisible();
