@@ -2936,3 +2936,428 @@ async def analyze_indian_river_reference(
     })
     return result
 
+@app.post("/v1/rations/formulate/auto", tags=["ration"])
+async def formulate_ration_auto(
+    payload: AutoFormulationRequest,
+    principal: TenantPrincipal = Depends(require_tenant_context),
+):
+    """Build a flock-first ration from server-selected approved variants and verified lots.
+
+    Price is optional. When the complete eligible pool has no single-currency active
+    price set, the existing LP solver uses a named non-economic nutrient-supply
+    objective. Partial breeder profiles, missing assays, missing policies or
+    incomplete ingredient matrices remain hard blockers.
+    """
+    tenant_id = _require_ration_operator(principal)
+    if payload.strain_profile_id not in OPERATIONAL_STRAIN_PROFILE_IDS:
+        return {
+            "status": "BLOCKED",
+            "code": "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED",
+            "production_eligible": False,
+            "blockers": [{
+                "code": "STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED",
+                "strain_profile_id": payload.strain_profile_id,
+                "message": "این سویه هنوز نگاشت مستقل و تأییدشده برای ساخت عملیاتی ندارد؛ هیچ سویه دیگری جایگزین نمی‌شود.",
+            }],
+        }
+
+    digestibility = payload.digestibility_preference
+    if digestibility is None:
+        if payload.strain_profile_id in {"COBB500", "HUBBARD_EFFICIENCY_PLUS"}:
+            digestibility = "digestible"
+        elif payload.strain_profile_id in {
+            "ROSS_308", "ROSS_308_AP", "ROSS_708", "ROSS_BROILER_2022",
+            "ARBOR_ACRES_BROILER_2022", "ARBOR_ACRES_PLUS", "ARBOR_ACRES_PLUS_S",
+        }:
+            digestibility = "SID"
+
+    profile_rows = await fetch_requirement_profiles()
+    strain_profiles = [
+        row for row in profile_rows
+        if payload.strain_profile_id in (row.get("scope") or {}).get(
+            "strain_profile_ids", [row.get("strain_profile_id")]
+        )
+    ]
+    market_class = payload.market_class
+    if market_class is None and payload.target_market_weight_g is not None:
+        matching_classes = {
+            (row.get("scope") or {}).get("market_class")
+            for row in strain_profiles
+            if (row.get("scope") or {}).get("market_class")
+            and (
+                (row.get("scope") or {}).get("market_weight_min_g") is None
+                or payload.target_market_weight_g >= float((row.get("scope") or {})["market_weight_min_g"])
+            )
+            and (
+                (row.get("scope") or {}).get("market_weight_max_g") is None
+                or payload.target_market_weight_g <= float((row.get("scope") or {})["market_weight_max_g"])
+            )
+        }
+        if len(matching_classes) == 1:
+            market_class = next(iter(matching_classes))
+
+    context = RequirementContext(
+        strain_profile_id=payload.strain_profile_id,
+        sex_basis=payload.sex_basis,
+        age_day=payload.age_day,
+        target_market_weight_g=payload.target_market_weight_g,
+        live_weight_g=payload.live_weight_g,
+        market_class=market_class,
+        early_developing=payload.early_developing,
+        allow_nasem_fallback=True,
+        digestibility_preference=digestibility,
+    )
+    breeder_profiles = [row for row in profile_rows if row.get("evidence_class") == "breeder_recommendation"]
+    nasem_profiles = [row for row in profile_rows if row.get("evidence_class") == "NASEM_minimum"]
+    required_ids = eligible_requirement_ids(
+        context=context,
+        breeder_profiles=breeder_profiles,
+        nasem_profiles=nasem_profiles,
+    )
+    requirement_blockers: list[dict[str, Any]] = []
+    if not strain_profiles:
+        requirement_blockers.append({
+            "code": "NO_APPROVED_STRAIN_REQUIREMENT_PROFILE",
+            "message": "برای این هویت سویه، پروفایل نیازمندی تأییدشده‌ای در رجیستری فعال وجود ندارد.",
+        })
+    if not required_ids:
+        requirement_blockers.append({
+            "code": "NO_IN_SCOPE_REQUIREMENTS",
+            "message": "با سن، جنس، وزن زنده و کلاس بازار فعلی، ردیف نیازمندی واجد دامنه پیدا نشد؛ وزن هدف یا کلاس بازار را نمی‌توان حدس زد.",
+        })
+    resolution = resolve_requirements(
+        context=context,
+        required_nutrients=required_ids,
+        breeder_profiles=breeder_profiles,
+        nasem_profiles=nasem_profiles,
+    ) if required_ids else None
+    if resolution is not None and not resolution.status.startswith("READY"):
+        requirement_blockers.append({
+            "code": resolution.status,
+            "missing_nutrients": list(resolution.missing_nutrients),
+            "ambiguous_nutrients": list(resolution.ambiguous_nutrients),
+            "warnings": list(resolution.warnings),
+        })
+    if resolution is not None and resolution.status.startswith("READY"):
+        partial = sorted({item.nutrient_id for item in resolution.decisions if item.coverage_status != "complete"})
+        if partial:
+            requirement_blockers.append({
+                "code": "BLOCKED_INCOMPLETE_PROFILE",
+                "nutrients": partial,
+                "message": "پوشش پروفایل نیازمندی ناقص است؛ تا تکمیل ریزمغذی‌ها، ویتامین‌ها و سایر ردیف‌های الزامی، حل‌گر جیره اجرا نمی‌شود.",
+            })
+        unapproved = sorted({
+            item.nutrient_id for item in resolution.decisions
+            if item.approval_status != "approved"
+            or item.source_version_approval_status != "approved"
+            or item.strain_profile_approval_status != "approved"
+        })
+        if unapproved:
+            requirement_blockers.append({
+                "code": "BLOCKED_UNAPPROVED_REQUIREMENTS",
+                "nutrients": unapproved,
+                "message": "یک یا چند نیازمندی از نسخه منبع یا پروفایل سویه تأیید کامل ندارند.",
+            })
+
+    pool = await fetch_auto_ingredient_pool(tenant_id=tenant_id)
+    ingredients: list[RationAnalysisIngredient] = pool["ingredients"]
+    ingredient_blockers: list[dict[str, Any]] = []
+    if len(ingredients) < 2:
+        ingredient_blockers.append({
+            "code": "BLOCKED_INSUFFICIENT_APPROVED_INGREDIENT_POOL",
+            "eligible_ingredient_count": len(ingredients),
+            "candidate_lot_count": pool["candidate_lot_count"],
+            "excluded_lots": pool["excluded_lots"][:30],
+            "message": "حداقل دو ماده با واریانت دقیقاً متصل، محموله تأییدشده و آنالیز هم‌محموله واجد شرایط لازم است؛ انتخاب خودکار از داده ناقص انجام نمی‌شود.",
+        })
+    policy_map: dict[str, dict[str, Any]] = {}
+    if ingredients:
+        try:
+            policy_rows = await fetch_ingredient_use_policies(
+                sorted({item.ingredient_id for item in ingredients})
+            )
+            policy_map = resolve_ingredient_use_policy_map(
+                policy_rows,
+                [item.ingredient_id for item in ingredients],
+                context,
+            )
+            for item in ingredients:
+                policy = policy_map[item.ingredient_id]
+                item.min_inclusion = float(policy["min_inclusion"])
+                item.max_inclusion = float(policy["max_inclusion"])
+        except HTTPException as exc:
+            ingredient_blockers.append({
+                "code": "BLOCKED_INGREDIENT_USE_POLICY",
+                "detail": exc.detail,
+                "message": "برای هر ماده باید سیاست مصرف نسخه‌دار و تأییدشده متناسب با سویه، جنس، سن و بازار وجود داشته باشد.",
+            })
+
+    if resolution is not None and resolution.status.startswith("READY") and ingredients:
+        for item in ingredients:
+            missing = [
+                decision.nutrient_id for decision in resolution.decisions
+                if decision.nutrient_id not in item.nutrients
+                or item.nutrients[decision.nutrient_id].value is None
+                or item.nutrients[decision.nutrient_id].basis != "as_fed"
+            ]
+            if missing:
+                ingredient_blockers.append({
+                    "code": "BLOCKED_INCOMPLETE_INGREDIENT_MATRIX",
+                    "ingredient_id": item.ingredient_id,
+                    "variant_id": item.variant_id,
+                    "lot_id": item.lot_id,
+                    "missing_nutrients": missing,
+                })
+
+    blockers = requirement_blockers + ingredient_blockers
+    if blockers:
+        return {
+            "status": "BLOCKED",
+            "code": "AUTO_FORMULATION_DATA_GATES_NOT_MET",
+            "production_eligible": False,
+            "approval_required": True,
+            "flock": {
+                "strain_profile_id": payload.strain_profile_id,
+                "age_day": payload.age_day,
+                "live_weight_g": payload.live_weight_g,
+                "sex_basis": payload.sex_basis,
+                "target_market_weight_g": payload.target_market_weight_g,
+                "market_class": market_class,
+            },
+            "requirements": {
+                "status": resolution.status if resolution else "NO_RESOLUTION",
+                "resolved_count": len(resolution.decisions) if resolution else 0,
+                "required_count": len(required_ids),
+                "coverage": sorted({item.coverage_status for item in resolution.decisions}) if resolution else [],
+            },
+            "ingredient_pool": {
+                "candidate_lot_count": pool["candidate_lot_count"],
+                "eligible_ingredient_count": len(ingredients),
+                "excluded_lots": pool["excluded_lots"][:30],
+                "price_pool_complete": pool["price_pool_complete"],
+            },
+            "blockers": blockers,
+        }
+
+    decisions = list(resolution.decisions)
+    requirements = [
+        SimpleNamespace(
+            nutrient_id=item.nutrient_id,
+            unit=item.unit,
+            basis=item.basis,
+            digestibility_system=item.digestibility_system,
+            energy_system=item.energy_system,
+            lower=item.lower_value if item.lower_value is not None else item.target_value,
+            upper=item.upper_value if item.upper_value is not None else item.target_value,
+            ratio_energy_nutrient_id=item.ratio_energy_nutrient_id,
+            ratio_numerator_unit=item.ratio_numerator_unit,
+            ratio_denominator_unit=item.ratio_denominator_unit,
+        )
+        for item in decisions
+    ]
+    currency = payload.currency
+    price_complete = bool(pool["price_pool_complete"]) and all(
+        item.cost_currency == currency and item.cost_per_kg is not None
+        for item in ingredients
+    )
+    if not price_complete:
+        for item in ingredients:
+            item.cost_per_kg = None
+            item.cost_currency = None
+            item.cost_basis = None
+            item.cost_provenance = None
+
+    engine_request = SimpleNamespace(
+        ingredients=ingredients,
+        requirements=requirements,
+        currency=currency,
+    )
+    try:
+        _validate_active_metadata(engine_request)
+        runtime = _v163_runtime()
+        FormulationError, V163Ingredient, NutrientConstraint, NutrientMeta, RatioConstraint, solve_least_cost, validate_formula = runtime
+        adapter_mode = "OPERATIONAL" if price_complete else "OPERATIONAL_UNPRICED"
+        v163_ingredients = _v163_build_ingredients(
+            engine_request, adapter_mode, V163Ingredient, NutrientMeta
+        )
+        constraints, ratios = _v163_build_constraints(
+            engine_request, NutrientConstraint, RatioConstraint
+        )
+        objective_coefficients = None
+        objective_name = "MIN_COST"
+        warnings: list[str] = []
+        if not price_complete:
+            objective_name = "MIN_NORMALIZED_NUTRIENT_SUPPLY"
+            nutrient_scales = {
+                item.nutrient_id: max(
+                    float(item.minimum_per_kg if item.minimum_per_kg is not None else item.maximum_per_kg or 1.0),
+                    1e-9,
+                )
+                for item in constraints
+            }
+            objective_coefficients = {
+                ingredient.ingredient_id: (
+                    sum(
+                        float(ingredient.nutrients_per_kg[constraint.nutrient_id])
+                        / nutrient_scales[constraint.nutrient_id]
+                        for constraint in constraints
+                    ) / max(len(constraints), 1)
+                )
+                for ingredient in v163_ingredients
+            }
+            warnings.append(
+                "No complete single-currency active price set was available. The solver used the explicit non-economic objective MIN_NORMALIZED_NUTRIENT_SUPPLY; no zero/dummy prices were inserted and no cost optimum is claimed."
+            )
+        result = solve_least_cost(
+            v163_ingredients,
+            constraints,
+            ratio_constraints=ratios,
+            run_mode="OPERATIONAL",
+            objective_coefficients=objective_coefficients,
+            objective_name=objective_name,
+        )
+        if result.status != "OPTIMAL":
+            return {
+                "status": "NO_FEASIBLE_CANDIDATE",
+                "solver_status": result.status,
+                "solver_message": result.message,
+                "objective_name": objective_name,
+                "production_eligible": False,
+                "approval_required": True,
+                "ingredient_pool_count": len(ingredients),
+                "warnings": warnings,
+            }
+        fractions = {str(key): float(value) for key, value in result.inclusion_fraction.items()}
+        independent = _v163_validate(fractions, v163_ingredients, constraints, ratios, validate_formula)
+        if not independent.passed:
+            return {
+                "status": "CANDIDATE_REJECTED_BY_INDEPENDENT_VALIDATOR",
+                "solver_status": result.status,
+                "independent_validation": {
+                    "passed": bool(independent.passed),
+                    "errors": list(independent.errors),
+                    "mass_fraction": float(independent.mass_fraction),
+                },
+                "production_eligible": False,
+                "approval_required": True,
+                "warnings": warnings,
+            }
+        candidate_rows = []
+        by_id = {item.ingredient_id: item for item in ingredients}
+        for ingredient_id, fraction in sorted(fractions.items(), key=lambda pair: pair[1], reverse=True):
+            item = by_id[ingredient_id]
+            candidate_rows.append({
+                "ingredient_id": ingredient_id,
+                "canonical_name": item.canonical_name,
+                "variant_id": item.variant_id,
+                "lot_id": item.lot_id,
+                "inclusion_fraction": fraction,
+                "percentage": fraction * 100.0,
+                "kg_per_ton": fraction * 1000.0,
+                "price_per_kg": item.cost_per_kg if price_complete else None,
+                "price_currency": item.cost_currency if price_complete else None,
+                "composition_source": {
+                    "source_id": item.provenance.source_id,
+                    "source_version": item.provenance.source_version,
+                    "source_hash": item.provenance.source_hash,
+                    "locator": item.provenance.locator,
+                },
+                "ingredient_use_policy": policy_map[ingredient_id],
+            })
+        analysis = []
+        totals = dict(result.nutrient_totals or {})
+        for requirement, decision in zip(requirements, decisions):
+            supply = (
+                result.ratio_values.get(f"{requirement.nutrient_id}/{requirement.ratio_energy_nutrient_id}")
+                if requirement.ratio_energy_nutrient_id else totals.get(requirement.nutrient_id)
+            )
+            lower_ok = requirement.lower is None or (supply is not None and supply >= requirement.lower - 1e-8)
+            upper_ok = requirement.upper is None or (supply is not None and supply <= requirement.upper + 1e-8)
+            analysis.append({
+                "nutrient_id": requirement.nutrient_id,
+                "supply": supply,
+                "unit": requirement.unit,
+                "basis": requirement.basis,
+                "digestibility_system": requirement.digestibility_system,
+                "energy_system": requirement.energy_system,
+                "lower": requirement.lower,
+                "upper": requirement.upper,
+                "status": "WITHIN_RANGE" if lower_ok and upper_ok else "OUT_OF_RANGE",
+                "source_id": decision.source_id,
+                "source_version": decision.source_version,
+                "source_hash": decision.source_hash,
+                "source_locator": decision.source_locator,
+            })
+        cost_per_kg = result.objective_cost_per_kg if price_complete else None
+        target_gap = (
+            float(cost_per_kg) - float(payload.target_price_per_kg)
+            if cost_per_kg is not None and payload.target_price_per_kg is not None else None
+        )
+        if payload.target_price_per_kg is not None and not price_complete:
+            warnings.append("Target price cannot be evaluated because a complete, current, single-currency price set is unavailable.")
+        return {
+            "status": "CANDIDATE_NOT_APPROVED",
+            "result_class": "candidate_only",
+            "engine": "Adineh v1.6.3 auto formulation",
+            "engine_version": "1.6.3",
+            "solver": "scipy.optimize.linprog(method=highs)",
+            "solver_status": result.status,
+            "solver_message": result.message,
+            "objective_name": objective_name,
+            "objective_value": result.objective_value,
+            "cost_per_kg_as_fed": cost_per_kg,
+            "currency": currency if price_complete else None,
+            "target_price_per_kg": payload.target_price_per_kg,
+            "target_price_gap_per_kg": target_gap,
+            "target_price_objective_applied": False,
+            "inclusions": fractions,
+            "ingredients": candidate_rows,
+            "nutrient_totals": totals,
+            "analysis": analysis,
+            "independent_validation": {
+                "passed": bool(independent.passed),
+                "errors": list(independent.errors),
+                "mass_fraction": float(independent.mass_fraction),
+            },
+            "requirement_resolution": {
+                "status": resolution.status,
+                "decisions": len(decisions),
+                "warnings": list(resolution.warnings),
+            },
+            "ingredient_use_policy_manifest": [
+                policy_map[ingredient_id] for ingredient_id in sorted(policy_map)
+            ],
+            "flock": {
+                "strain_profile_id": payload.strain_profile_id,
+                "age_day": payload.age_day,
+                "live_weight_g": payload.live_weight_g,
+                "sex_basis": payload.sex_basis,
+                "target_market_weight_g": payload.target_market_weight_g,
+                "market_class": market_class,
+                "bird_count": payload.bird_count,
+            },
+            "approval_required": True,
+            "production_eligible": False,
+            "persistence": {"persisted": False, "reason": "AUTO_DRAFT_PERSISTENCE_NOT_YET_CONNECTED"},
+            "warnings": warnings + [
+                "This is an automatically generated candidate, not an approved production formula.",
+                "Feed-mill feasibility, premix compatibility, pellet quality, mixing uniformity and on-farm validation still require review.",
+            ],
+        }
+    except V163AdapterError as exc:
+        return {
+            "status": "BLOCKED",
+            "code": exc.code,
+            "message": str(exc),
+            "production_eligible": False,
+            "approval_required": True,
+        }
+    except FormulationError as exc:
+        return {
+            "status": "NO_FEASIBLE_CANDIDATE",
+            "code": "AUTO_FORMULATION_INPUT_REJECTED",
+            "message": str(exc),
+            "production_eligible": False,
+            "approval_required": True,
+        }
+
