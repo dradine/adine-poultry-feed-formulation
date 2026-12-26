@@ -1634,7 +1634,6 @@ async def fetch_auto_ingredient_pool(*, tenant_id: str) -> dict[str, Any]:
             params={
                 "select": "lot_id,tenant_id,ingredient_id,status,deleted_at,coa_document_ref,coa_review_status,variant_id,variant_binding_provenance",
                 "tenant_id": f"eq.{tenant}",
-                "status": "eq.verified",
                 "deleted_at": "is.null",
                 "variant_id": "not.is.null",
                 "order": "ingredient_id.asc,lot_id.asc",
@@ -1727,8 +1726,14 @@ async def fetch_auto_ingredient_pool(*, tenant_id: str) -> dict[str, Any]:
         ingredient_id = str(lot["ingredient_id"])
         variant_id = str(lot.get("variant_id") or "")
         variant = variant_by_id.get(variant_id)
+        lot_eligible = True
+        if lot.get("status") != "verified":
+            excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "LOT_NOT_VERIFIED"})
+            lot_eligible = False
         if not variant or str(variant.get("ingredient_id")) != ingredient_id or str(variant.get("tenant_id")) != tenant:
             excluded.append({"lot_id": lot_id, "ingredient_id": ingredient_id, "reason": "EXACT_APPROVED_VARIANT_NOT_FOUND"})
+            lot_eligible = False
+        if not lot_eligible:
             continue
         variant_source = variant.get("source_provenance") or {}
         if not all(isinstance(variant_source.get(field), str) and variant_source[field].strip() for field in ("source_id", "source_version", "source_hash", "locator")) or len(str(variant_source.get("source_hash", ""))) != 64:
