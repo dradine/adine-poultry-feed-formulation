@@ -155,7 +155,7 @@ test("build action opens a flock-first auto-formulation workflow without manual 
   await expect(profileStep.getByLabel("سویه / لاین")).toBeVisible();
   await expect(profileStep.getByLabel("سن گله (روز)")).toBeVisible();
   await expect(profileStep.getByLabel("جنسیت")).toBeVisible();
-  await expect(profileStep.getByLabel("میانگین وزن زنده فعلی (گرم)")).toHaveAttribute("required", "");
+  await expect(profileStep.getByLabel("میانگین وزن زنده فعلی (گرم)")).toHaveAttribute("aria-required", "true");
   await expect(profileStep.getByLabel("وزن هدف بازار (گرم، اختیاری)")).toHaveValue("");
   await expect(page.getByLabel("تعداد قطعه")).toBeVisible();
   await expect(page.getByLabel("تعداد قطعه")).toHaveValue("");
