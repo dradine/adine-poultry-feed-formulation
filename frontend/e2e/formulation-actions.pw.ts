@@ -303,9 +303,9 @@ test("build and analysis drafts stay in their own workspace and never appear in 
   await expect(page.getByRole("heading", { name: "ساخت جیره جدید", level: 3 })).toBeVisible();
   await page.getByLabel("نام گله / یادداشت (اختیاری برای ساخت)").fill("پیش‌نویس ساخت مستقل");
   await page.getByRole("button", { name: "ذخیره پیش‌نویس" }).click();
+  await expect(page.locator(".draft-row")).toHaveCount(1);
   await expect(page.getByText("پیش‌نویس‌های ساخت جیره", { exact: true })).toBeVisible();
   await expect(page.getByText("پیش‌نویس ساخت مستقل", { exact: true })).toBeVisible();
-  await expect(page.locator(".draft-row")).toHaveCount(1);
 
   await page.locator(".workspace-heading").getByRole("button", { name: "بازگشت به صفحه اصلی" }).click();
   await page.getByRole("button", { name: "تحلیل جیره موجود" }).click();
