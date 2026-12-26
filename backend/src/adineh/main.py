@@ -2985,12 +2985,12 @@ async def formulate_ration_auto(
             for row in strain_profiles
             if (row.get("scope") or {}).get("market_class")
             and (
-                (row.get("scope") or {}).get("market_weight_min_g") is None
-                or payload.target_market_weight_g >= float((row.get("scope") or {})["market_weight_min_g"])
+                (row.get("scope") or {}).get("target_market_weight_min_g") is None
+                or payload.target_market_weight_g >= float((row.get("scope") or {})["target_market_weight_min_g"])
             )
             and (
-                (row.get("scope") or {}).get("market_weight_max_g") is None
-                or payload.target_market_weight_g <= float((row.get("scope") or {})["market_weight_max_g"])
+                (row.get("scope") or {}).get("target_market_weight_max_g") is None
+                or payload.target_market_weight_g <= float((row.get("scope") or {})["target_market_weight_max_g"])
             )
         }
         if len(matching_classes) == 1:
