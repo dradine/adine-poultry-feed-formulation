@@ -1830,6 +1830,57 @@ export default function App() {
     }
   }
 
+  async function handleRunAutoCandidate() {
+    if (!online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId) {
+      setCandidateMessage("ساخت خودکار به اتصال آنلاین، ورود معتبر و فضای کاری فعال نیاز دارد.");
+      return;
+    }
+    const ageDay = Number(draftAge);
+    const liveWeight = Number(draftLiveWeight);
+    const targetWeight = Number(draftMarketWeight);
+    if (!Number.isInteger(ageDay) || ageDay < 1 || ageDay > 70 || !Number.isFinite(liveWeight) || liveWeight <= 0 || !Number.isFinite(targetWeight) || targetWeight <= 0) {
+      setCandidateMessage("برای ساخت خودکار، سن، وزن زنده فعلی و وزن هدف بازار را معتبر وارد کنید.");
+      return;
+    }
+    const requestBody = {
+      strain_profile_id: draftStrain,
+      age_day: ageDay,
+      live_weight_g: liveWeight,
+      sex_basis: draftSex,
+      target_market_weight_g: targetWeight,
+      market_class: draftStrain === "COBB500" ? draftMarketClass : null,
+      early_developing: Boolean(earlyDeveloping),
+      currency: "IRR"
+    };
+    setCandidateLoading(true);
+    setCandidateMessage("");
+    setCandidateResult(null);
+    try {
+      const response = await fetch(apiBaseUrl + "/v1/rations/formulate/auto", {
+        method: "POST",
+        headers: tenantAuthHeaders(session.access_token, workspace.tenantId, { json: true }),
+        body: JSON.stringify(requestBody)
+      });
+      const body = await response.json().catch(() => ({}));
+      setCandidateResult(body);
+      if (!response.ok) {
+        const detail = typeof body.detail === "string" ? body.detail : body.detail?.message ?? body.detail?.code ?? "ساخت خودکار به دلیل گیت‌های داده‌ای متوقف شد.";
+        setCandidateMessage(String(detail));
+      } else if (body.status === "BLOCKED") {
+        const messages = (body.blockers ?? []).map((item: any) => item.message ?? item.code).filter(Boolean);
+        setCandidateMessage("جیره هنوز ساخته نشد: " + (messages.join("؛ ") || "گیت‌های علمی و عملیاتی کامل نیستند."));
+      } else if (body.status === "CANDIDATE_NOT_APPROVED") {
+        setCandidateMessage("پیش‌نویس خودکار ساخته شد؛ پیش از مصرف در فارم، تأیید متخصص تغذیه و بازبینی فنی لازم است.");
+      } else {
+        setCandidateMessage(body.message ?? body.solver_message ?? "موتور نتیجه نهایی قابل استفاده برنگرداند.");
+      }
+    } catch (error) {
+      setCandidateMessage(error instanceof Error ? error.message : "ارتباط با موتور ساخت خودکار برقرار نشد.");
+    } finally {
+      setCandidateLoading(false);
+    }
+  }
+
   async function handleRunCandidate(engine: "legacy" | "v163" | "multi" | "research" = "v163") {
     if (engine !== "research" && (!candidateOfflineCanRun || !workspace?.tenantId || !session?.user.id)) {
       setCandidateMessage("ساخت Candidate عملیاتی متوقف شد: " + (candidateReadinessBlockers.length
@@ -2960,8 +3011,8 @@ export default function App() {
                   </div>
                 </details>
                 {formulationMode === "build" && (
-                  <details open className="analysis-step-card analysis-step-composition">
-                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>مواد اولیه و قیمت برای ساخت جیره</strong><small>انتخاب از کاتالوگ؛ بدون نیاز به ثبت محموله در مسیر پژوهشی</small></span><span className="analysis-step-state">{candidateIngredientRows.length.toLocaleString("fa-IR")} ماده</span></summary>
+                  <details className="analysis-step-card analysis-step-composition">
+                    <summary><span className="analysis-step-index">۰۲</span><span className="analysis-step-copy"><strong>ورودی‌های دستی اختیاری</strong><small>برای سناریوی پژوهشی یا محدودکردن مواد؛ برای ساخت خودکار لازم نیست</small></span><span className="analysis-step-state">{candidateIngredientRows.length.toLocaleString("fa-IR")} ماده</span></summary>
                     <div className="analysis-step-body">
                       <p className="muted-note">در این مسیر، حل‌گر درصد ورود مواد را تعیین می‌کند؛ وزن و درصد دستی وارد نکنید. قیمت هر کیلو ماده به شکل خریداری‌شده (As-fed) را به تومان وارد کنید. برای هر ماده، پروفایل تغذیه‌ای عددی As-fed لازم است. اطلاعات دستی فقط برای پیش‌نمایش پژوهشی استفاده می‌شود و تأیید آزمایشگاهی یا مجوز تولید نیست.</p>
                       <div className="row-actions">
@@ -2998,6 +3049,16 @@ export default function App() {
                   </details>
                 )}
                 <section className="candidate-launch-panel">
+                  {formulationMode === "build" && (
+                    <div className="candidate-launch-card">
+                      <div className="draft-section-heading"><strong>ساخت خودکار جیره</strong><span>انتخاب مواد و محموله‌ها با موتور</span></div>
+                      <p className="muted-note">فقط سویه، سن، وزن زنده و وزن هدف بازار را مشخص کنید. موتور مواد اولیه و واریانت‌های واجد شرایط را از داده‌های تأییدشده انتخاب می‌کند؛ قیمت و انتخاب دستی مواد اجباری نیست.</p>
+                      <button type="button" className="primary-button" disabled={candidateLoading || !online || !apiBaseUrl || !session?.access_token || !workspace?.tenantId} onClick={() => void handleRunAutoCandidate()}>
+                        {candidateLoading ? "در حال بررسی داده‌ها و ساخت جیره..." : "ساخت جیره خودکار"}
+                      </button>
+                      {candidateMessage && <p className="inline-message" role="status">{candidateMessage}</p>}
+                    </div>
+                  )}
                     {formulationMode === "build" && (
                     <details className="analysis-step-card analysis-step-lots">
                     <summary><span className="analysis-step-index">۰۳</span><span className="analysis-step-copy"><strong>محموله‌های واقعی برای مسیر عملیاتی</strong><small>فقط برای Candidate عملیاتی؛ نیازمند آنالیز و تأیید lot</small></span><span className="analysis-step-state">{selectedCandidateLots.length.toLocaleString("fa-IR")} انتخاب‌شده</span></summary>
