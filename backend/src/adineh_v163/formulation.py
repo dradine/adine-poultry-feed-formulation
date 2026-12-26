@@ -120,6 +120,7 @@ def solve_least_cost(
     max_cost_per_kg: float | None = None,
     objective_coefficients: Mapping[str, float] | None = None,
     objective_name: str = "MIN_COST",
+    target_cost_per_kg: float | None = None,
 ) -> FormulationResult:
     if run_mode not in {"OPERATIONAL", "SCENARIO"}:
         raise FormulationError("run_mode must be OPERATIONAL or SCENARIO")
@@ -127,6 +128,13 @@ def solve_least_cost(
         raise FormulationError("no ingredients")
     if not isinstance(objective_name, str) or not objective_name.strip():
         raise FormulationError("objective_name must be a non-empty string")
+    if target_cost_per_kg is not None and (
+        isinstance(target_cost_per_kg, bool) or not isinstance(target_cost_per_kg, (int, float))
+        or not math.isfinite(target_cost_per_kg) or target_cost_per_kg <= 0
+    ):
+        raise FormulationError("target_cost_per_kg must be finite and >0")
+    if target_cost_per_kg is not None and (objective_coefficients is not None or objective_name != "MIN_TARGET_PRICE_GAP"):
+        raise FormulationError("target-price objective requires objective_name MIN_TARGET_PRICE_GAP and no custom ingredient coefficients")
     if max_cost_per_kg is not None and (
         isinstance(max_cost_per_kg, bool) or not isinstance(max_cost_per_kg, (int, float))
         or not math.isfinite(max_cost_per_kg) or max_cost_per_kg < 0
@@ -150,6 +158,8 @@ def solve_least_cost(
     all_prices_available = price_flags == {True}
     if not all_prices_available and (objective_coefficients is None or objective_name == "MIN_COST"):
         raise FormulationError("an unpriced formulation requires an explicit non-economic objective; MIN_COST cannot run without prices")
+    if target_cost_per_kg is not None and not all_prices_available:
+        raise FormulationError("target-price objective requires a complete active price set for every ingredient")
     if not all_prices_available and max_cost_per_kg is not None:
         raise FormulationError("a cost cap cannot be applied when ingredient prices are unavailable")
     for ing in ingredients:
@@ -202,7 +212,12 @@ def solve_least_cost(
         raise FormulationError(f"all ingredient prices must use one currency; got {sorted(currencies)}")
 
     actual_cost_coefficients = {i.ingredient_id: float(i.cost_per_kg) for i in ingredients}
-    if objective_coefficients is None:
+    if target_cost_per_kg is not None:
+        # Minimize absolute distance from the target price; a tiny normalized
+        # cost term breaks ties toward the cheaper of equally close formulas.
+        scale = max(float(target_cost_per_kg), 1.0)
+        objective = [1e-9 * actual_cost_coefficients[i.ingredient_id] / scale for i in ingredients] + [1.0]
+    elif objective_coefficients is None:
         objective = [actual_cost_coefficients[i.ingredient_id] for i in ingredients]
     else:
         if set(objective_coefficients) != set(ids):
@@ -313,11 +328,26 @@ def solve_least_cost(
         ub_labels.append({"kind": "RATIO_DENOMINATOR_MINIMUM", "ratio_id": ratio_id,
                           "denominator_minimum": rc.denominator_minimum, "rhs_sign": -1})
 
+    bounds = [(i.min_inclusion, i.max_inclusion) for i in ingredients]
+    if target_cost_per_kg is not None:
+        price_coefficients = [float(i.cost_per_kg) for i in ingredients]
+        A_ub = [row + [0.0] for row in A_ub]
+        A_ub.extend([
+            price_coefficients + [-1.0],
+            [-value for value in price_coefficients] + [-1.0],
+        ])
+        b_ub.extend([float(target_cost_per_kg), -float(target_cost_per_kg)])
+        ub_labels.extend([
+            {"kind": "TARGET_PRICE_DEVIATION_POSITIVE", "target_price_per_kg": float(target_cost_per_kg), "rhs_sign": 1},
+            {"kind": "TARGET_PRICE_DEVIATION_NEGATIVE", "target_price_per_kg": float(target_cost_per_kg), "rhs_sign": 1},
+        ])
+        A_eq = [row + [0.0] for row in A_eq]
+        bounds.append((0.0, None))
     res = linprog(
         objective,
         A_ub=A_ub or None, b_ub=b_ub or None,
         A_eq=A_eq, b_eq=b_eq,
-        bounds=[(i.min_inclusion, i.max_inclusion) for i in ingredients],
+        bounds=bounds,
         method="highs",
     )
     if not res.success:
@@ -329,7 +359,7 @@ def solve_least_cost(
             cost_cap_per_kg=max_cost_per_kg,
         )
 
-    inclusions = {i.ingredient_id: float(x) for i, x in zip(ingredients, res.x)}
+    inclusions = {i.ingredient_id: float(x) for i, x in zip(ingredients, res.x[:len(ingredients)])}
     totals = {
         c.nutrient_id: sum(inclusions[i.ingredient_id] * i.nutrients_per_kg[c.nutrient_id] for i in ingredients)
         for c in constraints
