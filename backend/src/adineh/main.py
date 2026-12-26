@@ -3247,6 +3247,8 @@ async def formulate_ration_auto(
         candidate_rows = []
         by_id = {item.ingredient_id: item for item in ingredients}
         for ingredient_id, fraction in sorted(fractions.items(), key=lambda pair: pair[1], reverse=True):
+            if fraction <= 1e-10:
+                continue
             item = by_id[ingredient_id]
             candidate_rows.append({
                 "ingredient_id": ingredient_id,
@@ -3404,10 +3406,38 @@ async def formulate_ration_auto(
                     solver_name="scipy.optimize.linprog",
                     solver_version=getattr(scipy, "__version__", None),
                     candidate={
-                        "status": "CANDIDATE_NOT_APPROVED",
-                        "production_eligible": False,
-                        "approval_required": True,
-                        "objective_name": objective_name,
+                        "formula_name": f"Auto {payload.strain_profile_id} d{payload.age_day}",
+                        "validation_status": "valid",
+                        "candidate_hash": sha256_snapshot([
+                            {
+                                "ingredient_id": row["ingredient_id"],
+                                "lot_id": row["lot_id"],
+                                "inclusion_fraction": row["inclusion_fraction"],
+                            }
+                            for row in candidate_rows
+                        ]),
+                        "cost_currency": currency if price_complete else None,
+                        "cost_per_kg_as_fed": cost_per_kg,
+                        "validation_report": {
+                            "passed": bool(independent.passed),
+                            "errors": list(independent.errors),
+                            "mass_fraction": float(independent.mass_fraction),
+                            "objective_name": objective_name,
+                            "requirement_coverage_complete": True,
+                            "ingredient_matrix_complete": True,
+                        },
+                        "release_blockers": [
+                            "MANUAL_NUTRITIONIST_APPROVAL_REQUIRED",
+                            "PRODUCTION_RELEASE_GATE_NOT_GRANTED",
+                        ],
+                        "lines": [
+                            {
+                                "ingredient_id": row["ingredient_id"],
+                                "lot_id": row["lot_id"],
+                                "inclusion_fraction": row["inclusion_fraction"],
+                            }
+                            for row in candidate_rows
+                        ],
                     },
                 )
                 persistence = {
