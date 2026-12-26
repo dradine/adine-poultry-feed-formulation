@@ -600,3 +600,8 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - پس از CI موفق، می‌توان کد را روی Railway منتشر کرد تا دکمه و دلایل انسداد در رابط دیده شوند؛ این انتشار به معنی آماده بودن جیره تولیدی نیست.
 - PR #4 باید Draft و unmerged بماند. هیچ migration یا write در Supabase زنده برای این تغییرات انجام نشده است.
 
+### تکمیل persistence ساخت خودکار
+- در مسیر موفق `/v1/rations/formulate/auto`، ورودی کامل، source manifest، خروجی، objective و نتیجه validator مستقل با `persist_engine_run` در `engine_runs` به‌صورت immutable ذخیره می‌شوند.
+- شناسه موتور مورد استفاده: `ration_auto_v163`، نسخه معنایی `1.6.3+auto.1`؛ پیش از فعال شدن persistence باید همین هویت نرم‌افزاری پس از CI در `engine_versions` با وضعیت `test_passed` ثبت شود.
+- ثبت engine version صرفاً تأیید تست نرم‌افزار است و تأیید منبع علمی، مواد اولیه یا مجوز تولید نیست.
+
