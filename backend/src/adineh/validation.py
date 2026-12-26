@@ -22,7 +22,7 @@ def _finite(value: float, label: str) -> float:
     return result
 
 
-def independently_validate(candidate, ingredients, requirements, *, currency, tolerance=1e-8):
+def independently_validate(candidate, ingredients, requirements, *, currency: str | None, tolerance=1e-8):
     """Independent post-solver recomputation from the original snapshots.
 
     This deliberately does not call the solver matrix builder, `_validate_vector`,
