@@ -538,3 +538,34 @@ HEAD پیش از ثبت این یادداشت: `dcf3290831c3e6185c622eb7d3209b3c
 - آزمون‌های افزوده‌شده، تفاوت source role سال 2022/2025 و مرز Starter extension را قفل می‌کنند.
 
 **محدودیت پابرجا:** Indian River هنوز مجوز ساخت/تولید عملیاتی ندارد. profile/source rows در رجیستری به‌صورت draft/reference-only هستند و coverage/solver/API integration کامل اثبات نشده است. به همین علت عمداً به `OPERATIONAL_STRAIN_PROFILE_IDS` اضافه نشد؛ اضافه‌کردن هویت بدون منبع approved و coverage کامل می‌تواند گیت تولید را باز کند. هیچ migration زنده، تغییر Supabase یا deploy در این اصلاح انجام نشد.
+---
+
+## 2026-12-26 — اتصال تحلیل مرجع Indian River به مسیر واقعی تحلیل
+
+### تغییرات ثبت‌شده در شاخه
+- ماژول `backend/src/adineh/indian_river_analysis.py` با استفاده از آداپتر بومی `adineh_v163.indian_river` اضافه شد؛ موتور/solver موازی ساخته نشده است.
+- endpoint مستقل: `POST /v1/rations/analyze/indian-river-reference`
+- صفحه تحلیل جیره برای `INDIAN_RIVER` مستقیماً به همین endpoint متصل شد و دیگر برای این مسیر به Requirement Preview عملیاتی یا allowlist تولید وابسته نیست.
+- در UI انتخاب نوع منبع Standard Corn/Wheat/Soy یا All-Plant و کلاس وزن مرجع افزوده شد؛ وزن هدف دقیق ۲٫۰ کیلوگرم بدون انتخاب صریح کلاس پذیرفته نمی‌شود.
+- نگاشت مواد مغذی فقط با تطبیق دقیق شناسه، واحد، مبنای as-fed و سیستم تحلیلی انجام می‌شود. برای فسفر، `available_classical` لازم است و سیستم عمومی `available` جایگزین آن نمی‌شود.
+- مقدار ناموجود، نامشخص باقی می‌ماند؛ مقدار جزئی مواد دارای داده به‌عنوان supply کل گزارش نمی‌شود.
+- `CRUDE_PROTEIN` در منبع Indian River به‌عنوان guidance و نه requirement نمایش داده می‌شود. `ADDED_AMOUNT` از غلظت کل مواد اولیه استنتاج نمی‌شود. تعارض‌های ثبت‌شده منبع به‌صورت `SOURCE_CONFLICT` حفظ می‌شوند.
+- برای روز ۱۱ تا ۱۴، Starter فقط با override صریح قابل انتخاب است؛ در روز بعد از پایان override، هشدار بازبینی انتقال باقی می‌ماند.
+- مبنای منبع As-hatched و SID است؛ تفکیک عددی نر/ماده از این جداول استنتاج نمی‌شود.
+- مکمل ۲۰۲۵ فقط سند راهنمای تفسیری است؛ جدول عددی همچنان نسخه ۲۰۲۲ است.
+
+### مرزهای ایمنی و وضعیت عملیاتی
+- این endpoint فقط تحلیل/مقایسه مرجع یک فرمول ثابت است؛ فرمول را تغییر نمی‌دهد، بهینه‌سازی نمی‌کند، قیمت‌گذاری یا lot verification انجام نمی‌دهد و نتیجه را به‌عنوان engine run عملیاتی ذخیره نمی‌کند.
+- خروجی صریحاً `preview_only=true`, `production_eligible=false`, `solver_eligible=false` و `compliance_status=REFERENCE_COMPARISON_ONLY` دارد.
+- مسیر ساخت جیره و مجوز تولید Indian River همچنان fail-closed است؛ این اتصال، تأیید عملیاتی یا جایگزینی منبع سویه‌های دیگر نیست.
+- اصلاح `engine_guard` باعث می‌شود نبود mapping دقیق هویت سویه با خطای `STRAIN_PROFILE_NOT_OPERATIONALLY_CONNECTED` گزارش شود، نه اینکه به‌اشتباه به‌عنوان صرفاً provenance mismatch طبقه‌بندی شود.
+
+### تست و CI
+- تست‌های جدید: `backend/tests/test_indian_river_reference_analysis.py`؛ شامل API، موازنه جرمی، داده ناقص، سیستم فسفر کلاسیک، All-Plant، فاز Starter و انتقال روز بعد از override.
+- برای commit `243bb9e77a4e80bddb4fdbd247a38ceec63939da`:
+  - Vendor and validate Adineh v1.6.3: run `51867594268` — success.
+  - Adineh CI (push): run `51867594261` — success؛ شامل backend tests، OpenAPI، ساخت image و smoke test، و frontend/PWA.
+  - Adineh CI (pull request): run `51867599631` — success.
+  - Stage 8 inventory database verification: run `51867599718` — success؛ فقط محیط local CI.
+- PR #4 همچنان Draft و unmerged است. هیچ deploy به Railway، migration، write یا تغییر داده‌ای در Supabase زنده انجام نشده است.
+
