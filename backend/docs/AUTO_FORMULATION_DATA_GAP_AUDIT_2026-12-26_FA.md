@@ -20,6 +20,7 @@
 - Source versions: approved=7، draft=55.
 - License status اسناد: public_domain=5، research_only=2، non_commercial=1، unknown=47.
 - بنابراین وجود ردیف در بانک مرجع به معنی solver eligibility یا مجوز استفاده تجاری نیست.
+- ساختار فعلی `ingredient_reference_values` فقط nutrient_id، mean/sd/min/max، unit، basis، sample_count، method، source_locator و notes را نگه می‌دارد؛ فیلدهای صریح `digestibility_system`، `energy_system`، phosphorus availability system و provenance نسخه منبع در سطح هر nutrient value ندارد. بنابراین اتصال امن این داده‌ها به requirementهای SID/digestible، AMEn و phosphorus source-specific به توسعه schema و resolver نیاز دارد.
 
 ### پروفایل نیازمندی سویه
 - Requirement profiles: approved=27، draft=7، blocked=1.
